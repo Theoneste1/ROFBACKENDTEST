@@ -525,14 +525,14 @@ export class TestsService {
     return test;
   }
 
-  private async requireSubject(disciplineId: string) {
+  async requireSubject(disciplineId: string) {
     const d = await this.prisma.discipline.findUnique({ where: { id: disciplineId }, select: { isActive: true } });
     if (!d) throw new AppError(HttpStatus.BAD_REQUEST, 'SUBJECT_NOT_FOUND', 'Subject not found.', { subjectId: disciplineId });
     if (!d.isActive) throw new AppError(HttpStatus.BAD_REQUEST, 'SUBJECT_INACTIVE', 'This subject is not active. Choose another subject, or ask an administrator to reactivate it.', { subjectId: disciplineId });
   }
 
   /** The full test: details, totals, files and questions in order. */
-  private async detail(id: string) {
+  async detail(id: string) {
     const [test, questions, submissionCount] = await Promise.all([
       this.prisma.test.findUnique({ where: { id }, include: TEST_INCLUDE }),
       this.prisma.testQuestion.findMany({ where: { testId: id }, orderBy: { order: 'asc' }, select: { id: true, order: true, prompt: true, maxMarks: true } }),

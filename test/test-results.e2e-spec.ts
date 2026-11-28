@@ -600,4 +600,88 @@ describe('Test Management Phase 4 — publication, results, rankings, dashboards
     const sd = await count(() => http().get('/api/v1/teacher/test-dashboard').set(bearer(ta)).expect(200));
     expect(sd).toBeLessThan(30);
   }, 240_000);
+
+  // ── Administrator corrections after marking and publication (owner 2026-11-28): marks scaled as new versions ──
+  describe('an Administrator corrects a marked, published test (paper marking)', () => {
+    let id: string;
+    let q: string[];
+    const C = (testId: string) => `${T}/${testId}/corrections`;
+    beforeAll(async () => {
+      id = await publishedTest('Correction round');
+      q = await questionsOf(id);
+      await submitTyped(sj, id, 'Answer of j');
+      await submitTyped(sj2, id, 'Answer of j2');
+      await closeNow(id);
+      await http().post(`${M(id)}/distribute`).set(bearer(hm)).send({ coachIds: [c1Id] }).expect(200);
+      await markAndSubmit(c1, id, stJ, marks(q, 4, 13, 'Sign error', 'Well argued'));
+      await markAndSubmit(c1, id, stJ2, marks(q, 5, 10));
+      await approve(hm, id, stJ);
+      await approve(admin, id, stJ2);
+      await http().post(`${R(id)}/publish`).set(bearer(admin)).send({}).expect(200);
+    });
+
+    it('Head Coaches are refused (403 ADMIN_ONLY) even with tests.manage; nothing changes', async () => {
+      const body = { questions: [{ id: q[0], prompt: 'Q one', maxMarks: 5 }, { id: q[1], prompt: 'Q two', maxMarks: 30 }], reason: 'Out of 35', confirm: true };
+      expect(await status(http().post(`${C(id)}/preview`).set(bearer(hm)).send({ questions: body.questions }))).toEqual([403, 'ADMIN_ONLY']);
+      expect(await status(http().post(C(id)).set(bearer(hm)).send(body))).toEqual([403, 'ADMIN_ONLY']);
+      expect((await p().test.findUniqueOrThrow({ where: { id } })).maxMarks).toBe(20);
+    });
+
+    it('preview: what changes, submissions, marking state, the papers rescaled (published), no blocker; nothing is written', async () => {
+      const before = await p().testMarking.count({ where: { submission: { testId: id } } });
+      const v = (await http().post(`${C(id)}/preview`).set(bearer(admin)).send({ questions: [{ id: q[0], prompt: 'Q one', maxMarks: 5 }, { id: q[1], prompt: 'Q two', maxMarks: 30 }] }).expect(200)).body;
+      expect(v).toMatchObject({ submissions: 2, markingStarted: true, markingFinished: 2, significant: true, reasonRequired: true, blockers: [] });
+      expect(v.changes.map((c: { field: string; before: unknown; after: unknown }) => [c.field, c.before, c.after])).toEqual([[`questions.${q[1]}.maxMarks`, 15, 30], ['maxMarks', 20, 35]]);
+      expect(v.rescale).toMatchObject({ papers: 2, published: 2, questions: [{ questionId: q[1], order: 2, from: 15, to: 30, marked: 2 }] });
+      expect(v.rescale.sample.map((x: { before: number; after: number }) => [x.before, x.after]).sort()).toEqual([[15, 25], [17, 30]]);
+      expect(v.effects.join(' ')).toMatch(/scaled proportionally/);
+      expect(await p().testMarking.count({ where: { submission: { testId: id } } })).toBe(before);
+      expect((await p().test.findUniqueOrThrow({ where: { id } })).maxMarks).toBe(20);
+    });
+
+    it('a reason and a confirmation are required after submissions; then the marks are scaled as new versions and the students see them', async () => {
+      const body = { questions: [{ id: q[0], prompt: 'Q one', maxMarks: 5 }, { id: q[1], prompt: 'Q two', maxMarks: 30 }] };
+      expect(await status(http().post(C(id)).set(bearer(admin)).send({ ...body, confirm: true }))).toEqual([400, 'REASON_REQUIRED']);
+      const unconfirmed = await http().post(C(id)).set(bearer(admin)).send({ ...body, reason: 'Question 2 is worth 30' }).expect(409);
+      expect(unconfirmed.body.code).toBe('CONFIRMATION_REQUIRED');
+      expect(unconfirmed.body.details.rescale.papers).toBe(2);
+      const firsts = await p().testMarking.findMany({ where: { submission: { testId: id }, kind: 'FIRST' }, orderBy: { id: 'asc' }, select: { id: true, totalMarks: true, status: true, scores: { orderBy: { questionId: 'asc' }, select: { questionId: true, marks: true } } } });
+      const answersBefore = await p().testSubmissionVersion.findMany({ where: { submission: { testId: id } }, orderBy: { id: 'asc' } });
+
+      const t = (await http().post(C(id)).set(bearer(admin)).send({ ...body, reason: 'Question 2 is worth 30', confirm: true }).expect(200)).body;
+      expect([t.maxMarks, t.questions.map((x: { maxMarks: number }) => x.maxMarks)]).toEqual([35, [5, 30]]);
+      // The students see the new marks: 4 + 13→26 = 30; 5 + 10→20 = 25 (the published results follow the final marking).
+      expect((await http().get(`${MR}/${id}`).set(bearer(sj)).expect(200)).body.result.totalMarks).toBe(30);
+      expect((await http().get(`${MR}/${id}`).set(bearer(sj2)).expect(200)).body.result.totalMarks).toBe(25);
+      // Nothing earlier was rewritten: the first markings are identical, the answers too.
+      expect(await p().testMarking.findMany({ where: { submission: { testId: id }, kind: 'FIRST' }, orderBy: { id: 'asc' }, select: { id: true, totalMarks: true, status: true, scores: { orderBy: { questionId: 'asc' }, select: { questionId: true, marks: true } } } })).toEqual(firsts);
+      expect(await p().testSubmissionVersion.findMany({ where: { submission: { testId: id } }, orderBy: { id: 'asc' } })).toEqual(answersBefore);
+      // The new final markings: ADJUSTMENT, approved, each change logged with the reason; the papers stay PUBLISHED.
+      const subJ = await p().testSubmission.findUniqueOrThrow({ where: { testId_studentId: { testId: id, studentId: stJ } }, select: { status: true, finalMarking: { select: { kind: true, status: true, totalMarks: true, comment: true } }, finalMarkingId: true } });
+      expect(subJ.status).toBe('PUBLISHED');
+      expect(subJ.finalMarking).toEqual({ kind: 'ADJUSTMENT', status: 'APPROVED', totalMarks: 30, comment: 'Well argued' });
+      const log = await p().testMarkChange.findMany({ where: { markingId: subJ.finalMarkingId! }, select: { questionId: true, oldMarks: true, newMarks: true, reason: true } });
+      expect(log).toEqual([{ questionId: q[1], oldMarks: 13, newMarks: 26, reason: 'Maximum changed: Question 2 is worth 30' }]);
+      const audit = (await auditOf('TEST_CORRECTED', id)).at(-1)!;
+      expect(audit.metadata).toMatchObject({ reason: 'Question 2 is worth 30', submissions: 2, markingStarted: true });
+      expect((audit.metadata as { rescaled: Array<{ before: number; after: number }> }).rescaled.map((r) => [r.before, r.after]).sort()).toEqual([[15, 25], [17, 30]]);
+    });
+
+    it('after marking: settings and wording change (wording versioned); adding or removing a question is refused with the reason', async () => {
+      const t0 = (await http().get(`${T}/${id}`).set(bearer(admin)).expect(200)).body;
+      const list = t0.questions.map((x: { id: string; prompt: string; maxMarks: number }) => ({ id: x.id, prompt: x.prompt, maxMarks: x.maxMarks }));
+      const added = await http().post(C(id)).set(bearer(admin)).send({ questions: [...list, { prompt: 'Q three', maxMarks: 5 }], reason: 'More', confirm: true }).expect(409);
+      expect(added.body.code).toBe('CORRECTION_BLOCKED');
+      expect(added.body.details.blockers.map((b: { code: string }) => b.code)).toEqual(['QUESTION_COUNT_AFTER_MARKING']);
+      expect(await status(http().post(C(id)).set(bearer(admin)).send({ questions: list.slice(0, 1), maxMarks: 5, reason: 'Less', confirm: true }))).toEqual([409, 'CORRECTION_BLOCKED']);
+      const t = (await http().post(C(id)).set(bearer(admin)).send({
+        title: 'Correction round (final)', division: 'JUNIOR', answerFormat: 'TYPED_ONLY',
+        questions: [list[0], { ...list[1], prompt: 'Q two (typo fixed)' }], reason: 'Title, level and a typo', confirm: true,
+      }).expect(200)).body;
+      expect([t.title, t.division, t.answerFormat, t.questions[1].prompt, t.maxMarks]).toEqual(['Correction round (final)', 'JUNIOR', 'TYPED_ONLY', 'Q two (typo fixed)', 35]);
+      const history = await p().testQuestionPromptHistory.findMany({ where: { questionId: q[1] }, select: { version: true, prompt: true, reason: true } });
+      expect(history).toEqual([{ version: 1, prompt: 'Q two', reason: 'Title, level and a typo' }]);
+      expect((await http().get(`${MR}/${id}`).set(bearer(sj)).expect(200)).body.result.totalMarks).toBe(30);
+    });
+  });
 });
