@@ -520,8 +520,8 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     const pagesBefore = await p().testAnswerPage.count({ where: { version: { submission: { testId: id } } } });
     const body = { questions: [{ prompt: 'Question 1', maxMarks: 8 }, { prompt: 'Question 2', maxMarks: 12 }], reason: 'The test was created without its questions' };
 
-    // Refused: an Administrator once papers exist; a Super Administrator without a reason, or with marks that do not add up.
-    expect(await status(http().put(`${T}/${id}/questions`).set(bearer(admin)).send(body))).toEqual([403, 'SUPER_ADMIN_REQUIRED']);
+    // Refused: a Head Coach once papers exist (owner 2026-11-28: Administrators may); without a reason, or with marks that do not add up.
+    expect(await status(http().put(`${T}/${id}/questions`).set(bearer(hm)).send(body))).toEqual([403, 'ADMIN_REQUIRED']);
     expect(await status(http().put(`${T}/${id}/questions`).set(bearer(superAdmin)).send({ questions: body.questions }))).toEqual([400, 'REASON_REQUIRED']);
     expect(await status(http().put(`${T}/${id}/questions`).set(bearer(superAdmin)).send({ ...body, questions: [{ prompt: 'Only one', maxMarks: 8 }] }))).toEqual([409, 'QUESTION_MARKS_MISMATCH']);
     expect(await p().testQuestion.count({ where: { testId: id } })).toBe(0);
@@ -545,6 +545,10 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
 
     // Once marking has started, the questions are frozen, even for a Super Administrator.
     expect(await status(http().put(`${T}/${id}/questions`).set(bearer(superAdmin)).send({ ...body, questions: [{ prompt: 'All', maxMarks: 20 }] }))).toEqual([409, 'MARKING_STARTED']);
+    // Owner 2026-11-28: Administrators change every setting after submissions, but not once marking has started.
+    expect(await status(http().put(`${T}/${id}/questions`).set(bearer(admin)).send({ ...body, questions: [{ prompt: 'All', maxMarks: 20 }] }))).toEqual([409, 'MARKING_STARTED']);
+    expect(await status(http().patch(`${T}/${id}`).set(bearer(admin)).send({ answerFormat: 'TYPED_ONLY' }))).toEqual([409, 'MARKING_STARTED']);
+    expect(await status(http().put(`${T}/${id}/files/paper`).set(bearer(admin)).attach('file', PDF, 'paper2.pdf'))).toEqual([409, 'MARKING_STARTED']);
     expect(await p().testQuestion.count({ where: { testId: id } })).toBe(2);
   });
 
@@ -579,7 +583,7 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     const [q1] = await qids(id);
     await expect(p().testQuestion.update({ where: { id: q1 }, data: { maxMarks: 6 } })).rejects.toThrow(/frozen/);
     await expect(p().testQuestion.update({ where: { id: q1 }, data: { prompt: 'Changed' } })).rejects.toThrow(/wording is frozen/);
-    expect(await status(http().post(`${QM(id)}/questions/${q1}/wording-correction`).set(bearer(admin)).send({ prompt: 'Fixed', reason: 'Typo in question' }))).toEqual([403, 'SUPER_ADMIN_ONLY']);
+    expect(await status(http().post(`${QM(id)}/questions/${q1}/wording-correction`).set(bearer(hm)).send({ prompt: 'Fixed', reason: 'Typo in question' }))).toEqual([403, 'ADMIN_ONLY']);
     await http().post(`${QM(id)}/questions/${q1}/wording-correction`).set(bearer(superAdmin)).send({ prompt: 'Question 1 (corrected)', reason: 'Typo in question' }).expect(200);
     expect(await p().testQuestion.findUniqueOrThrow({ where: { id: q1 }, select: { prompt: true, promptVersion: true } })).toEqual({ prompt: 'Question 1 (corrected)', promptVersion: 2 });
     expect(await p().testQuestionPromptHistory.findFirstOrThrow({ where: { questionId: q1 }, select: { version: true, prompt: true } })).toEqual({ version: 1, prompt: 'Question 1' });

@@ -37,6 +37,10 @@ export class SetTestQuestionsDto {
   @ValidateNested({ each: true }) @Type(() => TestQuestionInputDto)
   questions: TestQuestionInputDto[];
 
+  /** The test's new maximum, set together with the questions (a published test's questions must total it). */
+  @IsOptional() @IsInt() @Min(1) @Max(1000)
+  maxMarks?: number;
+
   /** Why the questions are set (3–500 characters; kept in the audit log). Required once students have submitted. */
   @IsOptional() @IsString() @Transform(trim) @Length(3, 500)
   reason?: string;

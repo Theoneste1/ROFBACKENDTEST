@@ -14,7 +14,8 @@
  * Phase 2: once ANY student has submitted (TestSubmission rows; the submit transaction holds the test row FOR SHARE, so
  * this check and a submission never race), the test keeps its subject, division, answer format, opening time, deadline
  * (a later one is given by an extension, which never changes closesAt) and maximum; its questions keep their number,
- * order and marks; its paper stays. 409 TEST_LOCKED_BY_SUBMISSIONS (with the fields). Unpublishing or deleting it: 409
+ * order and marks; its paper stays. 409 TEST_LOCKED_BY_SUBMISSIONS (with the fields). Owner 2026-11-28: Administrators
+ * and Super Administrators still change all of it until marking starts (then 409 MARKING_STARTED). Unpublishing or deleting it: 409
  * TEST_HAS_SUBMISSIONS. Still editable: the title, a question's wording, the marking guide. (submission-rules.ts)
  */
 import { DivisionsService } from '../divisions/divisions.service.js';
@@ -34,7 +35,7 @@ import type {
   CreateTestDto, ListTestsQueryDto, ReorderTestQuestionsDto, TestFileKindParam, TestQuestionInputDto, UpdateTestDto,
   UpdateTestQuestionDto,
 } from './dto/test.dto.js';
-import { lockedBySubmissions, lockedFieldsIn } from './submission-rules.js';
+import { lockedBySubmissions, lockedFieldsIn, lockedFieldsText, markingStartedForCorrection } from './submission-rules.js';
 import {
   MAX_QUESTIONS, assertMaxMarksCoversQuestions, assertPublishable, assertQuestionMarks, assertSubjectInScope, assertWindow,
   neutralFileName, nextOriginalClosesAt, questionTotals, subjectFilter, type SubjectScope,
@@ -177,20 +178,35 @@ export class TestsService {
       const adminDeadline = isAdmin(user) && asLocked.includes('closesAt');
       const locked = adminDeadline ? asLocked.filter((f) => f !== 'closesAt') : asLocked;
       const submitted = asLocked.length ? await hasSubmissions(tx, id) : false;
-      if (locked.length && submitted) throw lockedBySubmissions('its ' + locked.join(', '), locked);
+      // Owner 2026-11-28: Administrators and Super Administrators change every setting after submissions too, until
+      // marking starts (the database freezes the maximum from then on). Nobody else.
+      const adminCorrection = locked.length > 0 && submitted && isAdmin(user);
+      if (adminCorrection && (await markingStarted(tx, id))) throw markingStartedForCorrection(lockedFieldsText(locked));
+      if (locked.length && submitted && !adminCorrection) throw lockedBySubmissions(lockedFieldsText(locked), locked);
       const deadlineAfterSubmissions = adminDeadline && submitted;
-      if (dto.subjectId && dto.subjectId !== test.disciplineId && test.status !== 'DRAFT') {
-        throw new AppError(HttpStatus.CONFLICT, 'TEST_PUBLISHED', 'A published test keeps its subject. Unpublish it first.');
+      const subjectChange = Boolean(dto.subjectId && dto.subjectId !== test.disciplineId);
+      if (subjectChange && test.status !== 'DRAFT' && !isAdmin(user)) {
+        throw new AppError(HttpStatus.CONFLICT, 'TEST_PUBLISHED', 'A published test keeps its subject. Unpublish it first, or ask an Administrator.');
       }
+      if (subjectChange && test.status !== 'DRAFT' && (await markingStarted(tx, id))) throw markingStartedForCorrection('its subject');
       const opensAt = dto.opensAt ? new Date(dto.opensAt) : test.opensAt;
       const closesAt = dto.closesAt ? new Date(dto.closesAt) : test.closesAt;
       assertWindow(opensAt, closesAt);
       const maxMarks = dto.maxMarks ?? test.maxMarks;
-      if (dto.maxMarks !== undefined && dto.maxMarks !== test.maxMarks) {
+      const maxChange = dto.maxMarks !== undefined && dto.maxMarks !== test.maxMarks;
+      if (maxChange) {
         const marks = await questionMarks(tx, id);
+        const sum = marks.reduce((a, m) => a + m, 0);
+        if (test.status === 'PUBLISHED' && marks.length > 0 && sum !== maxMarks) {
+          throw new AppError(HttpStatus.CONFLICT, 'QUESTION_MARKS_MISMATCH',
+            `This test's ${marks.length} questions total ${sum} marks, so the maximum cannot be ${maxMarks} on its own. Change the question marks instead (Questions tab): the maximum follows their total.`,
+            { maxMarks, questionMarks: sum });
+        }
         assertMaxMarksCoversQuestions(maxMarks, marks);
         assertQuestionMarks(test.status, maxMarks, marks);
       }
+      // The database allows the maximum to change after submissions only inside a correction, and only before marking.
+      if (maxChange && submitted) await tx.$executeRaw`SELECT set_config('rof.question_structure_correction', 'on', true)`;
       const data: Prisma.TestUncheckedUpdateInput = {
         ...(dto.title !== undefined && { title: dto.title }),
         ...(dto.subjectId !== undefined && { disciplineId: dto.subjectId }),
@@ -201,6 +217,7 @@ export class TestsService {
         ...(dto.maxMarks !== undefined && { maxMarks }),
       };
       await tx.test.update({ where: { id }, data });
+      if (maxChange && submitted) await tx.$executeRaw`SELECT set_config('rof.question_structure_correction', '', true)`;
       const before: Record<string, unknown> = {};
       const after: Record<string, unknown> = {};
       for (const [k, v] of changed) {
@@ -211,7 +228,7 @@ export class TestsService {
       }
       await this.audit.log({
         actorId: user.id, actorRole: user.role, action: 'TEST_UPDATED', entity: 'Test', entityId: id,
-        metadata: { subjectId: dto.subjectId ?? test.disciplineId, before, after, status: test.status, ...(deadlineAfterSubmissions && { deadlineChangedAfterSubmissions: true }) },
+        metadata: { subjectId: dto.subjectId ?? test.disciplineId, before, after, status: test.status, ...(deadlineAfterSubmissions && { deadlineChangedAfterSubmissions: true }), ...(adminCorrection && { correctedAfterSubmissions: locked }) },
       }, tx);
     });
     return this.detail(id);
@@ -298,19 +315,20 @@ export class TestsService {
 
   /**
    * The whole question list at once (owner 2026-11-27: a Super Administrator adds the questions of a test that already has
-   * papers, e.g. to mark it question by question). After submissions: SUPER_ADMIN only, a reason, and no marking started
+   * papers, e.g. to mark it question by question). After submissions: Administrators and Super Administrators (owner
+   * 2026-11-28), a reason, and no marking started
    * (no assignment, marking or question task) — the database guard allows it only then (rof.question_structure_correction).
    * Submissions, answer pages and files are never touched.
    */
-  async setQuestions(id: string, dto: { questions: Array<{ prompt: string; maxMarks: number }>; reason?: string }, user: AuthUser) {
+  async setQuestions(id: string, dto: { questions: Array<{ prompt: string; maxMarks: number }>; maxMarks?: number; reason?: string }, user: AuthUser) {
     await this.loadInScope(id, user);
     await this.prisma.$transaction(async (tx) => {
       const test = await lockTest(tx, id);
       const submitted = await hasSubmissions(tx, id);
       if (submitted) {
-        if (user.role !== 'SUPER_ADMIN') {
-          throw new AppError(HttpStatus.FORBIDDEN, 'SUPER_ADMIN_REQUIRED',
-            'Students have already submitted to this test: only a Super Administrator can change its questions.');
+        if (!isAdmin(user)) {
+          throw new AppError(HttpStatus.FORBIDDEN, 'ADMIN_REQUIRED',
+            'Students have already submitted to this test: only an Administrator can change its questions.');
         }
         if (!dto.reason || dto.reason.trim().length < 3) {
           throw new AppError(HttpStatus.BAD_REQUEST, 'REASON_REQUIRED', 'Give the reason for changing the questions (at least 3 characters).');
@@ -321,16 +339,20 @@ export class TestsService {
             'Marking has started on this test, so its questions can no longer change. Ask the technical team for a correction.');
         }
       }
-      assertQuestionMarks(test.status, test.maxMarks, dto.questions.map((q) => q.maxMarks));
+      // The test maximum may change with the questions (owner 2026-11-28: e.g. 5 x 20 = 100 becomes 5 x 8 = 40).
+      const maxMarks = dto.maxMarks ?? test.maxMarks;
+      assertQuestionMarks(test.status, maxMarks, dto.questions.map((q) => q.maxMarks));
       const before = await tx.testQuestion.findMany({ where: { testId: id }, orderBy: { order: 'asc' }, select: { order: true, maxMarks: true } });
       if (submitted) await tx.$executeRaw`SELECT set_config('rof.question_structure_correction', 'on', true)`;
       await tx.testQuestion.deleteMany({ where: { testId: id } });
       await tx.testQuestion.createMany({ data: dto.questions.map((q, i) => ({ testId: id, order: i + 1, prompt: q.prompt, maxMarks: q.maxMarks })) });
+      if (maxMarks !== test.maxMarks) await tx.test.update({ where: { id }, data: { maxMarks } });
       if (submitted) await tx.$executeRaw`SELECT set_config('rof.question_structure_correction', '', true)`;
       await this.audit.log({
         actorId: user.id, actorRole: user.role, action: 'TEST_QUESTIONS_SET', entity: 'Test', entityId: id,
         metadata: {
           subjectId: test.disciplineId, afterSubmissions: submitted, reason: dto.reason?.trim() ?? null,
+          ...(maxMarks !== test.maxMarks && { maxMarks: { before: test.maxMarks, after: maxMarks } }),
           before: before.map((q) => ({ order: q.order, maxMarks: q.maxMarks })),
           after: dto.questions.map((q, i) => ({ order: i + 1, maxMarks: q.maxMarks })),
         },
@@ -423,14 +445,14 @@ export class TestsService {
     const stored = await this.storage.store(file, PURPOSE_OF[kind], user.id);
     await this.prisma.$transaction(async (tx) => {
       const test = await lockTest(tx, id);
-      if (kind === 'PAPER' && (await hasSubmissions(tx, id))) throw lockedBySubmissions('its paper');
+      if (kind === 'PAPER' && (await hasSubmissions(tx, id))) await assertAdminPaperCorrection(tx, id, user);
       // Question-level marking (Rev 5.2 addendum 5.2 §4): the guide is frozen once tasks exist; only a Super Admin corrects
       // it, with a reason (the old file stays referenced by the assessments made against it).
       const guideFrozen = kind === 'MARKING_GUIDE' && test.markingMode === 'QUESTION'
         && (await tx.testQuestionTask.count({ where: { submission: { testId: id } } })) > 0;
       if (guideFrozen) {
-        if (user.role !== 'SUPER_ADMIN' || !correctionReason || correctionReason.trim().length < 3) {
-          throw new AppError(HttpStatus.CONFLICT, 'GUIDE_FROZEN', 'Marking has begun on this test, so its marking guide can only be corrected by a Super Administrator, with a reason.');
+        if (!isAdmin(user) || !correctionReason || correctionReason.trim().length < 3) {
+          throw new AppError(HttpStatus.CONFLICT, 'GUIDE_FROZEN', 'Marking has begun on this test, so its marking guide can only be corrected by an Administrator, with a reason.');
         }
         await tx.$executeRaw`SELECT set_config('rof.question_guide_correction', 'on', true)`;
       }
@@ -456,7 +478,7 @@ export class TestsService {
       const test = await lockTest(tx, id);
       const link = await tx.testFile.findUnique({ where: { testId_kind: { testId: id, kind } }, select: { id: true, fileId: true } });
       if (!link) throw fileNotFound();
-      if (kind === 'PAPER' && (await hasSubmissions(tx, id))) throw lockedBySubmissions('its paper');
+      if (kind === 'PAPER' && (await hasSubmissions(tx, id))) await assertAdminPaperCorrection(tx, id, user);
       if (kind === 'PAPER' && test.status === 'PUBLISHED' && (await tx.testQuestion.count({ where: { testId: id } })) === 0) {
         throw new AppError(HttpStatus.CONFLICT, 'TEST_NOT_READY', 'Add the question paper or at least one question before publishing the test.', { problems: ['NO_PAPER_OR_QUESTIONS'] });
       }
@@ -537,6 +559,18 @@ async function hasSubmissions(tx: Tx, testId: string): Promise<boolean> {
 
 const hasSubmissionsError = (what: string) => new AppError(HttpStatus.CONFLICT, 'TEST_HAS_SUBMISSIONS',
   `Students have already submitted to this test: it cannot be ${what}.`);
+
+/** After submissions the paper changes only by an Administrator, before marking starts (owner 2026-11-28). */
+async function assertAdminPaperCorrection(tx: Tx, testId: string, user: AuthUser) {
+  if (!isAdmin(user)) throw lockedBySubmissions('its paper');
+  if (await markingStarted(tx, testId)) throw markingStartedForCorrection('its paper');
+}
+
+/** Marking has started: any marker assignment, marking or question task (the database's question_marking_started). */
+async function markingStarted(tx: Tx, testId: string): Promise<boolean> {
+  const [s] = await tx.$queryRaw<Array<{ started: boolean }>>`SELECT question_marking_started(${testId}) AS "started"`;
+  return s.started;
+}
 
 async function questionMarks(tx: Tx, testId: string): Promise<number[]> {
   return (await tx.testQuestion.findMany({ where: { testId }, select: { maxMarks: true } })).map((q) => q.maxMarks);
