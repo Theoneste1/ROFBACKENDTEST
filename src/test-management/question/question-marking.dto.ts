@@ -166,3 +166,15 @@ export class ApproveManyQuestionsDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @ArrayUnique() @IsUUID('all', { each: true })
   taskIds!: string[];
 }
+
+/** POST /marking/tasks/:code/:ref/move — a marking coach moves a paper sent to the wrong test (owner 2026-11-29). */
+export class CoachMovePaperDto {
+  @IsUUID()
+  testId!: string;
+
+  @IsString() @Transform(trim) @Length(1, 40)
+  level!: string;
+
+  @IsString() @Transform(trim) @Length(5, 500)
+  reason!: string;
+}

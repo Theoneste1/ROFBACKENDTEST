@@ -4911,6 +4911,24 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/marking/tasks/{code}/{ref}/move",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Question marking"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/marking/tasks/{code}/{ref}/move",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Question marking"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/marking/tasks/{code}/{ref}/pages/{page}",
     "roles": [
       "MENTOR",

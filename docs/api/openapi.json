@@ -57742,6 +57742,110 @@
         "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
+    "/api/v1/marking/tasks/{code}/{ref}/move": {
+      "get": {
+        "operationId": "QuestionMarkingController_moveOptions",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A paper sent to the wrong test (owner 2026-11-29): where it can go, and whether it can move now.",
+        "tags": [
+          "Tests · Question marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      },
+      "post": {
+        "operationId": "QuestionMarkingController_move",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachMovePaperDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Move it before it is marked: { testId, level, reason }. 403 MOVE_NOT_ALLOWED; 409 PAPER_MARKING_STARTED, DUPLICATE_SUBMISSION.",
+        "tags": [
+          "Tests · Question marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
     "/api/v1/marking/tasks": {
       "get": {
         "operationId": "QuestionMarkingController_queue",
@@ -65404,6 +65508,30 @@
           }
         },
         "required": [
+          "reason"
+        ]
+      },
+      "CoachMovePaperDto": {
+        "type": "object",
+        "properties": {
+          "testId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "testId",
+          "level",
           "reason"
         ]
       },

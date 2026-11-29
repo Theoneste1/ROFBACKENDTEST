@@ -530,6 +530,12 @@ export const MIGRATION_OBJECTS = {
   // refuses while any mark has decimals.
   // Moving prepared answers (owner 2026-11-29; renumbered from 20270105000000 after decimal marks): one helper (the
   // marker); the task guard re-created to allow removing untouched FIRST tasks inside the move only; rollback restores it.
+  // Coaches move a wrongly sent paper (owner 2026-11-29): nothing created; the four history guards re-created to allow
+  // removing the empty history of opened-but-unmarked questions inside a paper move only; rollback restores them.
+  '20270109000000_coach_paper_move': {
+    creates: {},
+    redefines: { functions: ['test_task_claim_guard', 'test_question_assessment_guard', 'question_marking_append_only', 'test_paper_access_guard'] },
+  },
   '20270108000000_admin_paper_move': {
     creates: { functions: ['admin_paper_move_active'] },
     redefines: { functions: ['test_question_task_guard'] },
@@ -842,6 +848,23 @@ export const MOVE_2027_OBJECTS = {
 };
 
 /**
+ * The coachmove-2027 release (owner, 2026-11-29): a marking coach moves a paper sent to the wrong test, before it is marked.
+ * Four re-created guards; no table, column, function or row is created. Production must hold move-2027 first.
+ */
+export const COACHMOVE_2027_MIGRATIONS = [
+  '20270109000000_coach_paper_move',
+];
+
+/** What the coachmove-2027 migration creates (checked against its SQL by the tests): nothing. */
+export const COACHMOVE_2027_OBJECTS = {
+  tables: [],
+  enums: [],
+  columns: [],
+  triggers: [],
+  functions: [],
+};
+
+/**
  * Backup EVIDENCE for the question-marking rollback (design 5.1 point 6: evidence, not acknowledgement). `verify-backup`
  * restores a dump into a separate scratch database and computes these checksums there and on the target; when they are
  * equal it writes a manifest. `rollback --evidence <manifest>` puts the manifest in `setting` on the rollback connection;
@@ -1133,6 +1156,29 @@ export const RELEASES = {
         || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
         || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name) || CORRECTIONS_2027_MIGRATIONS.includes(name)
         || HCMARK_2027_MIGRATIONS.includes(name) || DECIMAL_2027_MIGRATIONS.includes(name),
+    },
+  },
+  'coachmove-2027': {
+    label: `coaches moving a wrongly sent paper (${COACHMOVE_2027_MIGRATIONS.length} migration after moving prepared answers)`,
+    count: COACHMOVE_2027_MIGRATIONS.length,
+    owns: (name) => COACHMOVE_2027_MIGRATIONS.includes(name),
+    last: COACHMOVE_2027_MIGRATIONS.at(-1).slice(0, 14),
+    precheck: 'scripts/release/coachmove-2027-precheck.sql',
+    postcheck: 'scripts/release/coachmove-2027-postcheck.sql',
+    migrations: COACHMOVE_2027_MIGRATIONS,
+    objects: COACHMOVE_2027_OBJECTS,
+    // The target must already hold the fifteen releases before it, move-2027 included.
+    requires: {
+      label: 'Phase 1, post-Phase-1, design areas, late 2026, dec 2026, levels 2026, the launch release, banking, question-level marking, session inactivity, submission reports, Administrator test corrections, Head Coach marking, decimal marks and moving prepared answers',
+      count: PHASE1_COUNT + POST_PHASE1_MIGRATIONS.length + AREAS_2026_MIGRATIONS.length + LATE_2026_MIGRATIONS.length + DEC_2026_MIGRATIONS.length
+        + LEVELS_2026_MIGRATIONS.length + LAUNCH_2026_MIGRATIONS.length + BANKING_2026_MIGRATIONS.length + QUESTION_MARKING_2027_MIGRATIONS.length
+        + SESSION_2027_MIGRATIONS.length + REPORTS_2027_MIGRATIONS.length + CORRECTIONS_2027_MIGRATIONS.length + HCMARK_2027_MIGRATIONS.length
+        + DECIMAL_2027_MIGRATIONS.length + MOVE_2027_MIGRATIONS.length,
+      owns: (name) => PHASE1.test(name) || POST_PHASE1_MIGRATIONS.includes(name) || AREAS_2026_MIGRATIONS.includes(name)
+        || LATE_2026_MIGRATIONS.includes(name) || DEC_2026_MIGRATIONS.includes(name) || LEVELS_2026_MIGRATIONS.includes(name)
+        || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
+        || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name) || CORRECTIONS_2027_MIGRATIONS.includes(name)
+        || HCMARK_2027_MIGRATIONS.includes(name) || DECIMAL_2027_MIGRATIONS.includes(name) || MOVE_2027_MIGRATIONS.includes(name),
     },
   },
 };
