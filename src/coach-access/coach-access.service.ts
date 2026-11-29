@@ -33,6 +33,11 @@ export const CAPABILITY_LABELS: Readonly<Record<CoachCapability, string>> = {
 
 const PERSON = { select: { id: true, firstName: true, lastName: true } } as const;
 
+/** What can be taken away per programme: everything for a Coach; for a Head Coach only marking (owner 2026-11-29). */
+export function capabilitiesOf(role: string): readonly CoachCapability[] {
+  return role === 'HEAD_COACH' ? ['MARKING'] : COACH_CAPABILITIES;
+}
+
 @Injectable()
 export class CoachAccessService {
   constructor(private readonly prisma: PrismaService, private readonly access: AccessService, private readonly audit: AuditService) {}
@@ -80,8 +85,10 @@ export class CoachAccessService {
       where: { id: coachId },
       select: { id: true, role: true, firstName: true, lastName: true, programmeMemberships: { where: { isActive: true }, select: { disciplineId: true } } },
     });
-    if (!coach || coach.role !== 'MENTOR') throw new NotFoundException('Coach not found.');
+    if (!coach || (coach.role !== 'MENTOR' && coach.role !== 'HEAD_COACH')) throw new NotFoundException('Coach not found.');
     const scope = await this.access.programmeScope(actor);
+    // Head Coach marking (owner 2026-11-29): only an Administrator takes marking away from a Head Coach (never a peer).
+    if (coach.role === 'HEAD_COACH' && scope !== 'all') throw new NotFoundException('Coach not found.');
     const memberOf = coach.programmeMemberships.map((m) => m.disciplineId);
     const managed = scope === 'all' ? memberOf : memberOf.filter((d) => scope.includes(d));
     // A Head Coach sees a coach only through a programme they head.
@@ -101,10 +108,10 @@ export class CoachAccessService {
     ]);
     return {
       coach: { id: coach.id, firstName: coach.firstName, lastName: coach.lastName },
-      capabilities: COACH_CAPABILITIES.map((c) => ({ key: c, label: CAPABILITY_LABELS[c] })),
+      capabilities: capabilitiesOf(coach.role).map((c) => ({ key: c, label: CAPABILITY_LABELS[c] })),
       programmes: disciplines.map((d) => ({
         programme: d,
-        access: COACH_CAPABILITIES.map((c) => {
+        access: capabilitiesOf(coach.role).map((c) => {
           const active = rows.find((r) => r.disciplineId === d.id && r.capability === c && !r.liftedAt);
           return { capability: c, allowed: !active, removed: active ? { id: active.id, reason: active.reason, at: active.createdAt, by: active.createdBy } : null };
         }),
@@ -118,7 +125,10 @@ export class CoachAccessService {
    * one programme. Idempotent; audited when it changes. 400 NOT_A_PROGRAMME_MEMBER when the coach is not in it.
    */
   async set(coachId: string, dto: SetCoachAccessDto, actor: AuthUser) {
-    const { managed } = await this.managed(actor, coachId);
+    const { coach, managed } = await this.managed(actor, coachId);
+    if (!capabilitiesOf(coach.role).includes(dto.capability)) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'CAPABILITY_NOT_FOR_ROLE', 'For a Head Coach only marking can be taken away or given back here. Choose Marking.', { capability: dto.capability });
+    }
     const scope = await this.access.programmeScope(actor);
     if (scope !== 'all' && !scope.includes(dto.programmeId)) {
       throw scopeForbidden('A Head Coach changes a coach’s access only in the programmes they head.', { programmeId: dto.programmeId });

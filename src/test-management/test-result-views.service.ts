@@ -284,10 +284,10 @@ export class TestResultViewsService {
         SELECT t."disciplineId", count(*)::int AS "n" FROM "TestExtension" e JOIN "Test" t ON t."id" = e."testId"
          WHERE e."cancelledAt" IS NULL AND e."newDeadline" > ${now} AND (${subjectIds}::text[] IS NULL OR t."disciplineId" = ANY(${subjectIds}::text[]))
          GROUP BY t."disciplineId"`,
-      // Coaches who may mark each subject (marker-reach.ts): authorised or members of its programme, ACTIVE, not restricted.
+      // Coaches and Head Coaches who may mark each subject (marker-reach.ts): authorised or members of its programme, ACTIVE, not restricted.
       this.prisma.$queryRaw<Array<{ disciplineId: string; n: number }>>`
         SELECT d."id" AS "disciplineId", count(DISTINCT u."id")::int AS "n"
-          FROM "Discipline" d JOIN "User" u ON u."role" = 'MENTOR' AND u."accountStatus" = 'ACTIVE'
+          FROM "Discipline" d JOIN "User" u ON u."role" IN ('MENTOR', 'HEAD_COACH') AND u."accountStatus" = 'ACTIVE'
          WHERE (${subjectIds}::text[] IS NULL OR d."id" = ANY(${subjectIds}::text[]))
            AND (EXISTS (SELECT 1 FROM "MarkerAuthorization" a WHERE a."coachId" = u."id" AND a."disciplineId" = d."id" AND a."revokedAt" IS NULL)
              OR EXISTS (SELECT 1 FROM "ProgrammeMembership" pm WHERE pm."userId" = u."id" AND pm."disciplineId" = d."id" AND pm."isActive"))

@@ -123,7 +123,7 @@ describe('Test Management Phase 3 — distribution, blind marking, review (e2e)'
     };
     await check([sj, ta, c1], staff);
     await check([sj, ta, c1, admin], choose);            // G4: Administrators never choose or adjust marks
-    await check([sj, ta, admin, hm], marker);            // Administrators and Head Coaches never mark
+    await check([sj, ta, admin], marker);                // Administrators never mark (Head Coaches do since 2026-11-29)
     for (const [method, path] of [...staff, ...choose, ...marker]) expect((await (http() as any)[method](path)).status).toBe(401);
     // A Head Coach of another subject: the test is not theirs.
     const t = await publishedTest({ title: 'Scope check' });

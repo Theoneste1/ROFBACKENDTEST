@@ -3676,7 +3676,8 @@
     "method": "GET",
     "path": "/api/v1/marking/dashboard",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Marking"
   },
@@ -4795,7 +4796,8 @@
     "method": "GET",
     "path": "/api/v1/marking/queue",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Marking"
   },
@@ -4803,7 +4805,8 @@
     "method": "GET",
     "path": "/api/v1/marking/submissions/{code}",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Marking"
   },
@@ -4811,7 +4814,8 @@
     "method": "PUT",
     "path": "/api/v1/marking/submissions/{code}/marking",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Marking"
   },
@@ -4819,7 +4823,8 @@
     "method": "GET",
     "path": "/api/v1/marking/submissions/{code}/marking-guide",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Marking"
   },
@@ -4827,7 +4832,8 @@
     "method": "POST",
     "path": "/api/v1/marking/submissions/{code}/marking/submit",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Marking"
   },
@@ -4835,7 +4841,8 @@
     "method": "GET",
     "path": "/api/v1/marking/submissions/{code}/pages/{page}",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Marking"
   },
@@ -4843,7 +4850,8 @@
     "method": "GET",
     "path": "/api/v1/marking/submissions/{code}/paper",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Marking"
   },
@@ -4851,7 +4859,8 @@
     "method": "GET",
     "path": "/api/v1/marking/tasks",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Question marking"
   },
@@ -4859,7 +4868,8 @@
     "method": "GET",
     "path": "/api/v1/marking/tasks/{code}/{ref}",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Question marking"
   },
@@ -4867,7 +4877,8 @@
     "method": "POST",
     "path": "/api/v1/marking/tasks/{code}/{ref}/claim",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Question marking"
   },
@@ -4875,7 +4886,8 @@
     "method": "POST",
     "path": "/api/v1/marking/tasks/{code}/{ref}/heartbeat",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Question marking"
   },
@@ -4883,7 +4895,8 @@
     "method": "GET",
     "path": "/api/v1/marking/tasks/{code}/{ref}/marking-guide",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Question marking"
   },
@@ -4891,7 +4904,8 @@
     "method": "PUT",
     "path": "/api/v1/marking/tasks/{code}/{ref}/marks",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Question marking"
   },
@@ -4899,7 +4913,8 @@
     "method": "GET",
     "path": "/api/v1/marking/tasks/{code}/{ref}/pages/{page}",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Question marking"
   },
@@ -4907,7 +4922,8 @@
     "method": "GET",
     "path": "/api/v1/marking/tasks/{code}/{ref}/paper",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Question marking"
   },
@@ -4915,7 +4931,8 @@
     "method": "POST",
     "path": "/api/v1/marking/tasks/{code}/{ref}/release",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Question marking"
   },
@@ -4923,7 +4940,8 @@
     "method": "POST",
     "path": "/api/v1/marking/tasks/{code}/{ref}/submit",
     "roles": [
-      "MENTOR"
+      "MENTOR",
+      "HEAD_COACH"
     ],
     "tag": "Tests · Question marking"
   },

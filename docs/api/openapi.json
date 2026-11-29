@@ -56473,10 +56473,11 @@
           "Tests · Marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/submissions/{code}": {
@@ -56512,10 +56513,11 @@
           "Tests · Marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/submissions/{code}/pages/{page}": {
@@ -56565,10 +56567,11 @@
           "Tests · Marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/submissions/{code}/paper": {
@@ -56610,10 +56613,11 @@
           "Tests · Marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/submissions/{code}/marking-guide": {
@@ -56655,10 +56659,11 @@
           "Tests · Marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/submissions/{code}/marking": {
@@ -56704,10 +56709,11 @@
           "Tests · Marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/submissions/{code}/marking/submit": {
@@ -56753,10 +56759,11 @@
           "Tests · Marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/admin/tests/{id}/results": {
@@ -57728,10 +57735,11 @@
           "Marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/tasks": {
@@ -57793,10 +57801,11 @@
           "Tests · Question marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/claim": {
@@ -57840,10 +57849,11 @@
           "Tests · Question marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}": {
@@ -57887,10 +57897,11 @@
           "Tests · Question marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/pages/{page}": {
@@ -57948,10 +57959,11 @@
           "Tests · Question marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/paper": {
@@ -58001,10 +58013,11 @@
           "Tests · Question marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/marking-guide": {
@@ -58054,10 +58067,11 @@
           "Tests · Question marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/heartbeat": {
@@ -58101,10 +58115,11 @@
           "Tests · Question marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/marks": {
@@ -58158,10 +58173,11 @@
           "Tests · Question marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/submit": {
@@ -58215,10 +58231,11 @@
           "Tests · Question marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/release": {
@@ -58262,10 +58279,11 @@
           "Tests · Question marking"
         ],
         "x-roles": [
-          "MENTOR"
+          "MENTOR",
+          "HEAD_COACH"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking": {

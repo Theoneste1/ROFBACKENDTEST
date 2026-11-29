@@ -145,7 +145,7 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     };
     await check([sj, cx], staff);
     await check([sj, cx, admin, superAdmin], decide);   // G4: Administrators and Super Admins never decide marks
-    await check([sj, admin, superAdmin, hm], coach);    // nobody but a Coach marks
+    await check([sj, admin, superAdmin], coach);        // nobody but a Coach or (owner 2026-11-29) a Head Coach marks
     for (const [method, path] of [...staff, ...decide, ...coach]) expect((await (http() as any)[method](path)).status).toBe(401);
   });
 
@@ -495,13 +495,19 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     const t1 = await taskId(id, stJ2, 1);
     expect(await p().testQuestionTask.findUniqueOrThrow({ where: { id: t1 }, select: { status: true, holderId: true } })).toEqual({ status: 'NOT_STARTED', holderId: null });
     expect(await p().testQuestionMarker.count({ where: { questionId: q1, coachId: vId, endedAt: null } })).toBe(0);
-    // A role change (Coach → Head Coach): no longer a coach, so the same.
+    // A role change to Head Coach keeps the work while they still head the subject (Head Coach marking, owner 2026-11-29);
+    // a change to a role that never marks (Teacher) ends it, as before.
     await p().programmeMembership.updateMany({ where: { userId: vId, disciplineId: maths }, data: { isActive: true, endedAt: null } });
     await setMarkers(id, q2, [vId]).expect(200);
     const cv2 = await login(ctx, 'qm.v');
     await claim(cv2, code, 'q2').expect(200);
     const role = await http().patch(`/api/v1/admin/users/${vId}`).set(bearer(admin)).send({ role: 'HEAD_COACH' });
     expect([role.status, role.body?.code ?? null]).toEqual([200, null]);
+    const marking = await p().$queryRaw<Array<{ ok: boolean }>>`SELECT can_mark_subject(${vId}, ${maths}) AS "ok"`;
+    const held = await p().testQuestionTask.findUniqueOrThrow({ where: { id: t2 }, select: { status: true, holderId: true } });
+    expect(held).toEqual(marking[0].ok ? { status: 'IN_PROGRESS', holderId: vId } : { status: 'NOT_STARTED', holderId: null });
+    const teacher = await http().patch(`/api/v1/admin/users/${vId}`).set(bearer(admin)).send({ role: 'TEACHER' });
+    expect([teacher.status, teacher.body?.code ?? null]).toEqual([200, null]);
     expect(await p().testQuestionTask.findUniqueOrThrow({ where: { id: t2 }, select: { status: true, holderId: true } })).toEqual({ status: 'NOT_STARTED', holderId: null });
     expect((await p().testTaskClaim.findFirstOrThrow({ where: { taskId: t2, coachId: vId } })).endReason).toBe('AUTHORISATION_LOST');
   });

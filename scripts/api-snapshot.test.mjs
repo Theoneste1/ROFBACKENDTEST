@@ -414,7 +414,9 @@ const ASSIGNMENT_CORRECTIONS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-a
 const APPROVE_MANY_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-approve-many.json';
 /** Bulk reassign (2026-11-29): one route and its DTO. Additive only. */
 const BULK_REASSIGN_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-bulk-reassign.json';
-const CURRENT_SNAPSHOT = BULK_REASSIGN_SNAPSHOT;
+/** Head Coach marking (2026-11-29): HEAD_COACH on the 18 marking routes (tests.mark). Additive only. */
+const HEAD_COACH_MARKING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-head-coach-marking.json';
+const CURRENT_SNAPSHOT = HEAD_COACH_MARKING_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2254,6 +2256,34 @@ describe('approved API contract history', () => {
     assert.deepEqual(res.additive, [
       'POST /api/v1/admin/test-submissions/reassign: operation added',
       'schema ReassignManySubmissionsDto: added',
+    ]);
+  });
+
+  test('bulk reassign → Head Coach marking (2026-11-29): HEAD_COACH on the 18 marking routes; nothing breaking or for review', () => {
+    for (const f of [BULK_REASSIGN_SNAPSHOT, HEAD_COACH_MARKING_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(BULK_REASSIGN_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(HEAD_COACH_MARKING_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/marking/dashboard: roles added: HEAD_COACH',
+      'GET /api/v1/marking/queue: roles added: HEAD_COACH',
+      'GET /api/v1/marking/submissions/{code}/marking-guide: roles added: HEAD_COACH',
+      'GET /api/v1/marking/submissions/{code}/pages/{page}: roles added: HEAD_COACH',
+      'GET /api/v1/marking/submissions/{code}/paper: roles added: HEAD_COACH',
+      'GET /api/v1/marking/submissions/{code}: roles added: HEAD_COACH',
+      'GET /api/v1/marking/tasks/{code}/{ref}/marking-guide: roles added: HEAD_COACH',
+      'GET /api/v1/marking/tasks/{code}/{ref}/pages/{page}: roles added: HEAD_COACH',
+      'GET /api/v1/marking/tasks/{code}/{ref}/paper: roles added: HEAD_COACH',
+      'GET /api/v1/marking/tasks/{code}/{ref}: roles added: HEAD_COACH',
+      'GET /api/v1/marking/tasks: roles added: HEAD_COACH',
+      'POST /api/v1/marking/submissions/{code}/marking/submit: roles added: HEAD_COACH',
+      'POST /api/v1/marking/tasks/{code}/{ref}/claim: roles added: HEAD_COACH',
+      'POST /api/v1/marking/tasks/{code}/{ref}/heartbeat: roles added: HEAD_COACH',
+      'POST /api/v1/marking/tasks/{code}/{ref}/release: roles added: HEAD_COACH',
+      'POST /api/v1/marking/tasks/{code}/{ref}/submit: roles added: HEAD_COACH',
+      'PUT /api/v1/marking/submissions/{code}/marking: roles added: HEAD_COACH',
+      'PUT /api/v1/marking/tasks/{code}/{ref}/marks: roles added: HEAD_COACH',
     ]);
   });
 

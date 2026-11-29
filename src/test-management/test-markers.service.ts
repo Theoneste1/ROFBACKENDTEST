@@ -4,7 +4,7 @@
  *
  *   - granted and revoked by an Administrator (every subject) or one of the subject's Head Coaches (only subjects they
  *     head; only coaches who are active members of that subject — coaches join a programme through an Administrator);
- *   - only ACTIVE Coach (MENTOR) accounts can be authorised; at most one active authorisation per coach and subject
+ *   - only ACTIVE Coach (MENTOR) and Head Coach (owner 2026-11-29) accounts can be authorised; at most one active authorisation per coach and subject
  *     (serialised per pair, with the partial unique index as the backstop);
  *   - a revocation needs a reason and keeps the row (history); both are audited in the same transaction;
  *   - a coach's olympiadInterests are shown as a hint only: an interest NEVER grants marking.
@@ -22,6 +22,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { GrantMarkerDto, ListMarkersQueryDto, MarkerCandidatesQueryDto, RevokeMarkerDto } from './dto/test.dto.js';
 import { assertSubjectInScope, subjectFilter, type SubjectScope } from './test-rules.js';
+import { MARKER_ROLES, type MarkerRole } from './marker-reach.js';
 
 const PERSON = { select: { id: true, username: true, firstName: true, lastName: true } } as const;
 const AUTH_INCLUDE = {
@@ -68,7 +69,7 @@ export class TestMarkersService {
   }
 
   /**
-   * Coaches who could be authorised for the subject: ACTIVE Coach accounts (for a Head Coach, only active members of that
+   * Coaches who could be authorised for the subject: ACTIVE Coach and Head Coach accounts (owner 2026-11-29) (for a Head Coach, only active members of that
    * subject's programme), with whether they are already authorised and whether they declared an interest in it.
    */
   async candidates(q: MarkerCandidatesQueryDto, user: AuthUser) {
@@ -76,7 +77,7 @@ export class TestMarkersService {
     const subject = await this.requireSubject(q.subjectId);
     assertSubjectInScope(scope, subject.id);
     const where: Prisma.UserWhereInput = {
-      role: 'MENTOR', accountStatus: 'ACTIVE',
+      role: { in: [...MARKER_ROLES] }, accountStatus: 'ACTIVE',
       ...(scope !== 'all' && { programmeMemberships: { some: { disciplineId: subject.id, isActive: true } } }),
       ...(q.q && { OR: [
         { firstName: { contains: q.q, mode: 'insensitive' } },
@@ -89,7 +90,7 @@ export class TestMarkersService {
       this.prisma.user.findMany({
         where, skip, take, orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
         select: {
-          id: true, username: true, firstName: true, lastName: true, olympiadInterests: true,
+          id: true, username: true, firstName: true, lastName: true, role: true, olympiadInterests: true,
           markerAuthorizations: { where: { disciplineId: subject.id, revokedAt: null }, select: { id: true } },
           programmeMemberships: { where: { disciplineId: subject.id, isActive: true }, select: { id: true } },
           coachRestrictions: { where: { disciplineId: subject.id, capability: 'MARKING', liftedAt: null }, select: { id: true, reason: true } },
@@ -99,6 +100,8 @@ export class TestMarkersService {
     ]);
     return paginated(rows.map((u) => ({
       id: u.id, username: u.username, firstName: u.firstName, lastName: u.lastName,
+      /** MENTOR (Coach) or HEAD_COACH (Head Coach marking, owner 2026-11-29). */
+      role: u.role,
       /** A hint only: an interest never grants marking. */
       interestedInSubject: (u.olympiadInterests as string[]).includes(subject.code),
       authorizationId: u.markerAuthorizations[0]?.id ?? null,
@@ -115,8 +118,8 @@ export class TestMarkersService {
     const subject = await this.requireSubject(dto.subjectId);
     assertSubjectInScope(scope, subject.id);
     const coach = await this.prisma.user.findUnique({ where: { id: dto.coachId }, select: { id: true, role: true, accountStatus: true } });
-    if (!coach || coach.role !== 'MENTOR') {
-      throw new AppError(HttpStatus.BAD_REQUEST, 'NOT_A_COACH', 'Only Coach accounts can be authorised to mark.', { coachId: dto.coachId });
+    if (!coach || !MARKER_ROLES.includes(coach.role as MarkerRole)) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'NOT_A_COACH', 'Only Coach and Head Coach accounts can be authorised to mark. Choose a coach or a Head Coach.', { coachId: dto.coachId });
     }
     if (coach.accountStatus !== 'ACTIVE') {
       throw new AppError(HttpStatus.CONFLICT, 'ACCOUNT_NOT_ACTIVE', 'This coach account is not active.', { accountStatus: coach.accountStatus });

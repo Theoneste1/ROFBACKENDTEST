@@ -491,7 +491,9 @@ describe('six-role guard matrix (P1-06): TEACHER, HEAD_COACH and SUPER_ADMIN on 
       'programmes.manageMembers', 'reports.view', 'reviews.grade', 'students.classifyLevel', 'students.viewScoped',
       // Olympiad levels (2026-11-21): students.classifyLevel — the service limits a Head Coach to their programmes' students.
       // Test Management Phase 1 (2026-11-19): programme scope — the services restrict a Head Coach to the subjects they head.
-      'tests.adjustMarks', 'tests.distribute', 'tests.extensions', 'tests.manage', 'tests.manageMarkers', 'tests.publishResults', 'tests.review',
+      'tests.adjustMarks', 'tests.distribute', 'tests.extensions', 'tests.manage', 'tests.manageMarkers',
+      // Head Coach marking (owner 2026-11-29): tests.mark — the subjects they head; never a decision on their own marking.
+      'tests.mark', 'tests.publishResults', 'tests.review',
       'tests.view', 'tests.viewRankings', 'tests.viewResults', 'tests.viewSubmissions',
       'users.manageCoaches',
       // Table layouts (2026-11-22): a Head Coach (users.view, programme) keeps their own column layout of the user tables.
