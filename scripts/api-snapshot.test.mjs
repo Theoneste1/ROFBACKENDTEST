@@ -406,7 +406,9 @@ const SESSION_ACTIVITY_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-28-session
 const SUBMISSION_REASSIGNMENT_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-28-submission-reassignment.json';
 /** Submission reports and sharing (2026-11-28): summary, access log, revoke one grant, PDF export, school grants and expiry. Additive only. */
 const SUBMISSION_REPORTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-28-submission-reports.json';
-const CURRENT_SNAPSHOT = SUBMISSION_REPORTS_SNAPSHOT;
+/** Administrator test corrections (2026-11-28): preview and apply a correction of any setting and the questions; set questions with the maximum. Additive only. */
+const TEST_CORRECTIONS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-28-test-corrections.json';
+const CURRENT_SNAPSHOT = TEST_CORRECTIONS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2192,6 +2194,22 @@ describe('approved API contract history', () => {
       'POST /api/v1/reports/{id}/grants/{grantId}/revoke: operation added',
       'PUT /api/v1/reports/{id}/grants › request application/json.grants[].expiresAt: new optional field',
       'PUT /api/v1/reports/{id}/grants › request application/json.grants[].schoolId: new optional field',
+    ]);
+  });
+
+  test('submission reports → Administrator test corrections (2026-11-28): two routes, three DTOs, an optional maximum; nothing breaking or for review', () => {
+    for (const f of [SUBMISSION_REPORTS_SNAPSHOT, TEST_CORRECTIONS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(SUBMISSION_REPORTS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(TEST_CORRECTIONS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'POST /api/v1/admin/tests/{id}/corrections/preview: operation added',
+      'POST /api/v1/admin/tests/{id}/corrections: operation added',
+      'PUT /api/v1/admin/tests/{id}/questions › request application/json.maxMarks: new optional field',
+      'schema CorrectionQuestionDto: added',
+      'schema TestCorrectionChangesDto: added',
+      'schema TestCorrectionDto: added',
     ]);
   });
 

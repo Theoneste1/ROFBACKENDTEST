@@ -14,8 +14,9 @@ import { FILE_RULES } from '../common/storage/file-rules.js';
 import { uploadOptions } from '../common/storage/upload-options.js';
 import {
   CreateTestDto, GrantMarkerDto, ListMarkersQueryDto, ListTestsQueryDto, MarkerCandidatesQueryDto, ReorderTestQuestionsDto,
-  RevokeMarkerDto, SetTestQuestionsDto, TEST_FILE_KINDS, TestQuestionInputDto, UpdateTestDto, UpdateTestQuestionDto, type TestFileKindParam,
+  RevokeMarkerDto, SetTestQuestionsDto, TEST_FILE_KINDS, TestCorrectionChangesDto, TestCorrectionDto, TestQuestionInputDto, UpdateTestDto, UpdateTestQuestionDto, type TestFileKindParam,
 } from './dto/test.dto.js';
+import { TestCorrectionsService } from './test-corrections.service.js';
 import { TestMarkersService } from './test-markers.service.js';
 import { TestsService } from './tests.service.js';
 
@@ -43,7 +44,32 @@ const TEST_FILE_UPLOAD = uploadOptions(
 @ApiTags('Admin · Tests')
 @Controller('admin/tests')
 export class TestsController {
-  constructor(private readonly tests: TestsService) {}
+  constructor(private readonly tests: TestsService, private readonly corrections: TestCorrectionsService) {}
+
+  /**
+   * Administrators and Super Administrators (owner 2026-11-28): what a correction of the test would change and affect —
+   * submissions, marking state, papers whose final marks are rescaled, what blocks it. Nothing is written.
+   * Anyone else: 403 ADMIN_ONLY.
+   */
+  @Post(':id/corrections/preview')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('tests.manage')
+  previewCorrection(@Param('id', ParseUUIDPipe) id: string, @Body() dto: TestCorrectionChangesDto, @CurrentUser() user: AuthUser) {
+    return this.corrections.preview(id, dto, user);
+  }
+
+  /**
+   * Administrators and Super Administrators: correct any setting and the questions at any stage. After submissions: a
+   * reason and confirm: true (409 CONFIRMATION_REQUIRED with the preview otherwise). Marks after marking are scaled as new
+   * versions. 409 CORRECTION_BLOCKED (marking in progress on a changed question; questions added or removed after
+   * marking started). Returns the test.
+   */
+  @Post(':id/corrections')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('tests.manage')
+  correct(@Param('id', ParseUUIDPipe) id: string, @Body() dto: TestCorrectionDto, @CurrentUser() user: AuthUser) {
+    return this.corrections.apply(id, dto, user);
+  }
 
   /** The subjects the caller manages tests in: { id, code, name }[] (Administrators: every active subject). */
   @Get('subjects')

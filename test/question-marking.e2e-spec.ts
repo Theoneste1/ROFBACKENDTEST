@@ -520,8 +520,8 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     const pagesBefore = await p().testAnswerPage.count({ where: { version: { submission: { testId: id } } } });
     const body = { questions: [{ prompt: 'Question 1', maxMarks: 8 }, { prompt: 'Question 2', maxMarks: 12 }], reason: 'The test was created without its questions' };
 
-    // Refused: an Administrator once papers exist; a Super Administrator without a reason, or with marks that do not add up.
-    expect(await status(http().put(`${T}/${id}/questions`).set(bearer(admin)).send(body))).toEqual([403, 'SUPER_ADMIN_REQUIRED']);
+    // Refused: a Head Coach once papers exist (owner 2026-11-28: Administrators may); without a reason, or with marks that do not add up.
+    expect(await status(http().put(`${T}/${id}/questions`).set(bearer(hm)).send(body))).toEqual([403, 'ADMIN_REQUIRED']);
     expect(await status(http().put(`${T}/${id}/questions`).set(bearer(superAdmin)).send({ questions: body.questions }))).toEqual([400, 'REASON_REQUIRED']);
     expect(await status(http().put(`${T}/${id}/questions`).set(bearer(superAdmin)).send({ ...body, questions: [{ prompt: 'Only one', maxMarks: 8 }] }))).toEqual([409, 'QUESTION_MARKS_MISMATCH']);
     expect(await p().testQuestion.count({ where: { testId: id } })).toBe(0);
@@ -545,7 +545,81 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
 
     // Once marking has started, the questions are frozen, even for a Super Administrator.
     expect(await status(http().put(`${T}/${id}/questions`).set(bearer(superAdmin)).send({ ...body, questions: [{ prompt: 'All', maxMarks: 20 }] }))).toEqual([409, 'MARKING_STARTED']);
+    // Owner 2026-11-28: Administrators change every setting after submissions, but not once marking has started.
+    expect(await status(http().put(`${T}/${id}/questions`).set(bearer(admin)).send({ ...body, questions: [{ prompt: 'All', maxMarks: 20 }] }))).toEqual([409, 'MARKING_STARTED']);
+    expect(await status(http().patch(`${T}/${id}`).set(bearer(admin)).send({ answerFormat: 'TYPED_ONLY' }))).toEqual([409, 'MARKING_STARTED']);
+    expect(await status(http().put(`${T}/${id}/files/paper`).set(bearer(admin)).attach('file', PDF, 'paper2.pdf'))).toEqual([409, 'MARKING_STARTED']);
     expect(await p().testQuestion.count({ where: { testId: id } })).toBe(2);
+  });
+
+  it('Administrator correction after question marking (owner 2026-11-28): decisions superseded by ADJUSTED scaled ones, a new COMPOSED final, marking in progress blocks that question only', async () => {
+    const id = await readyTest('Rescale');
+    const C = `${T}/${id}/corrections`;
+    const code = await codeOf(id, stJ);
+    for (const [tok, ref, m] of [[cx, 'q1', 4], [cy, 'q2', 8], [cz, 'q3', 3]] as const) {
+      await claim(tok, code, ref).expect(200);
+      await submitQ(tok, code, ref, { marks: m }).expect(200);
+    }
+    for (const n of [1, 2, 3]) await http().post(`${QM(id)}/tasks/${await taskId(id, stJ, n)}/approve`).set(bearer(hm)).send({}).expect(200);
+    const before = await paperOf(id, stJ);
+    expect(before.status).toBe('APPROVED');
+    const oldFinal = before.finalMarkingId!;
+    // Another paper: question 2 is being marked right now (a draft held by a coach).
+    const code2 = await codeOf(id, stJ2);
+    await claim(cy, code2, 'q2').expect(200);
+    await save(cy, code2, 'q2', { marks: 6 }).expect(200);
+    const qs = (await http().get(`${T}/${id}`).set(bearer(admin)).expect(200)).body.questions as Array<{ id: string; prompt: string; maxMarks: number }>;
+    const list = (m: number[]) => qs.map((x, i) => ({ id: x.id, prompt: x.prompt, maxMarks: m[i] }));
+
+    // Question 2's maximum cannot change while it is being marked: the preview says why; nothing changes.
+    const blocked = (await http().post(`${C}/preview`).set(bearer(admin)).send({ questions: list([5, 20, 5]) }).expect(200)).body;
+    expect(blocked.blockers).toEqual([expect.objectContaining({ code: 'MARKING_IN_PROGRESS', count: 1 })]);
+    expect(await status(http().post(C).set(bearer(admin)).send({ questions: list([5, 20, 5]), reason: 'Q2 out of 20', confirm: true }))).toEqual([409, 'CORRECTION_BLOCKED']);
+
+    // Question 1 (nobody marking it): 5 → 10. stJ's 4 becomes 8 as an ADJUSTED decision; the old one is superseded, kept.
+    const v = (await http().post(`${C}/preview`).set(bearer(admin)).send({ questions: list([10, 10, 5]) }).expect(200)).body;
+    expect(v).toMatchObject({ markingStarted: true, blockers: [], rescale: { decisions: 1, papers: 1, published: 0 } });
+    expect(v.rescale.sample).toEqual([expect.objectContaining({ before: 15, after: 19 })]);
+    const t = (await http().post(C).set(bearer(admin)).send({ questions: list([10, 10, 5]), reason: 'Question 1 is out of 10', confirm: true }).expect(200)).body;
+    expect(t.maxMarks).toBe(25);
+    const t1 = await taskId(id, stJ, 1);
+    const ds = await p().testQuestionDecision.findMany({ where: { taskId: t1 }, orderBy: { decidedAt: 'asc' }, select: { source: true, marks: true, supersededAt: true, supersedeReason: true } });
+    expect(ds.map((d) => [d.source, d.marks, d.supersededAt !== null, d.supersedeReason])).toEqual([
+      ['APPROVED_AS_MARKED', 4, true, 'Question 1 is out of 10'], ['ADJUSTED', 8, false, null],
+    ]);
+    const after = await paperOf(id, stJ);
+    expect(after.status).toBe('APPROVED');
+    expect(after.finalMarkingId).not.toBe(oldFinal);
+    expect(await p().testMarking.findUniqueOrThrow({ where: { id: after.finalMarkingId! }, select: { kind: true, status: true, totalMarks: true } })).toEqual({ kind: 'COMPOSED', status: 'APPROVED', totalMarks: 8 + 8 + 3 });
+    expect((await p().testMarking.findUniqueOrThrow({ where: { id: oldFinal }, select: { totalMarks: true } })).totalMarks).toBe(15);   // history kept
+    // The coach's own assessment versions are untouched (what they gave, out of what they saw).
+    expect((await p().testAssessmentVersion.findMany({ where: { assessment: { taskId: t1 } }, select: { marks: true } })).map((x) => x.marks)).toEqual([4]);
+
+    // Once the coach releases question 2, it can change too: 8 of 10 → 16 of 20.
+    await release(cy, code2, 'q2').expect(200);
+    await http().post(C).set(bearer(admin)).send({ questions: list([10, 20, 5]), reason: 'Question 2 is out of 20', confirm: true }).expect(200);
+    const final = await paperOf(id, stJ);
+    expect((await p().testMarking.findUniqueOrThrow({ where: { id: final.finalMarkingId! }, select: { totalMarks: true } })).totalMarks).toBe(8 + 16 + 3);
+    expect((await p().test.findUniqueOrThrow({ where: { id } })).maxMarks).toBe(35);
+    // Questions cannot be added once marking has started; a Head Coach cannot correct at all.
+    expect(await status(http().post(C).set(bearer(admin)).send({ questions: [...list([10, 20, 5]), { prompt: 'Q4', maxMarks: 5 }], reason: 'More', confirm: true }))).toEqual([409, 'CORRECTION_BLOCKED']);
+    expect(await status(http().post(C).set(bearer(hm)).send({ title: 'Renamed', reason: 'x y z', confirm: true }))).toEqual([403, 'ADMIN_ONLY']);
+    // The database still refuses a maximum change outside an Administrator's correction.
+    await expect(p().testQuestion.update({ where: { id: qs[0].id }, data: { maxMarks: 9 } })).rejects.toThrow(/frozen/);
+  });
+
+  it('Administrator correction before any submission: an ordinary edit (no reason, no confirmation); questions added and removed', async () => {
+    const res = await http().post(T).set(bearer(admin)).send({
+      title: 'Draft to correct', subjectId: maths, division: 'ALL', answerFormat: 'BOTH', opensAt: minutes(60), closesAt: minutes(120), maxMarks: 10,
+      questions: [{ prompt: 'A', maxMarks: 4 }, { prompt: 'B', maxMarks: 6 }],
+    }).expect(201);
+    const id = res.body.id as string;
+    const [a] = res.body.questions as Array<{ id: string }>;
+    const v = (await http().post(`${T}/${id}/corrections/preview`).set(bearer(admin)).send({ questions: [{ id: a.id, prompt: 'A', maxMarks: 4 }, { prompt: 'C', maxMarks: 8 }] }).expect(200)).body;
+    expect(v).toMatchObject({ submissions: 0, markingStarted: false, significant: false, reasonRequired: false, blockers: [] });
+    const t = (await http().post(`${T}/${id}/corrections`).set(bearer(admin)).send({ questions: [{ id: a.id, prompt: 'A', maxMarks: 4 }, { prompt: 'C', maxMarks: 8 }] }).expect(200)).body;
+    expect([t.maxMarks, t.questions.map((x: { prompt: string }) => x.prompt)]).toEqual([12, ['A', 'C']]);
+    expect(await status(http().post(`${T}/${id}/corrections`).set(bearer(admin)).send({}))).toEqual([400, 'NO_CHANGES']);
   });
 
   it('before any submission an Administrator sets the questions at once, no reason needed', async () => {
@@ -579,7 +653,7 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     const [q1] = await qids(id);
     await expect(p().testQuestion.update({ where: { id: q1 }, data: { maxMarks: 6 } })).rejects.toThrow(/frozen/);
     await expect(p().testQuestion.update({ where: { id: q1 }, data: { prompt: 'Changed' } })).rejects.toThrow(/wording is frozen/);
-    expect(await status(http().post(`${QM(id)}/questions/${q1}/wording-correction`).set(bearer(admin)).send({ prompt: 'Fixed', reason: 'Typo in question' }))).toEqual([403, 'SUPER_ADMIN_ONLY']);
+    expect(await status(http().post(`${QM(id)}/questions/${q1}/wording-correction`).set(bearer(hm)).send({ prompt: 'Fixed', reason: 'Typo in question' }))).toEqual([403, 'ADMIN_ONLY']);
     await http().post(`${QM(id)}/questions/${q1}/wording-correction`).set(bearer(superAdmin)).send({ prompt: 'Question 1 (corrected)', reason: 'Typo in question' }).expect(200);
     expect(await p().testQuestion.findUniqueOrThrow({ where: { id: q1 }, select: { prompt: true, promptVersion: true } })).toEqual({ prompt: 'Question 1 (corrected)', promptVersion: 2 });
     expect(await p().testQuestionPromptHistory.findFirstOrThrow({ where: { questionId: q1 }, select: { version: true, prompt: true } })).toEqual({ version: 1, prompt: 'Question 1' });

@@ -1953,6 +1953,26 @@
     "tag": "Admin · Tests"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/tests/{id}/corrections",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Tests"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/tests/{id}/corrections/preview",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Tests"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/tests/{id}/extension-targets",
     "roles": [

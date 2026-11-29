@@ -199,7 +199,9 @@ describe('Test Management Phase 1 (e2e)', () => {
       expect(await status(http().post(`${T}/${id}/questions`).set(bearer(admin)).send({ prompt: 'Extra', maxMarks: 1 }))).toEqual([400, 'QUESTION_MARKS_EXCEED_TOTAL']);
       expect(await status(http().patch(`${T}/${id}/questions/${t.questions[0].id}`).set(bearer(admin)).send({ maxMarks: 1 }))).toEqual([409, 'QUESTION_MARKS_MISMATCH']);
       expect(await status(http().patch(`${T}/${id}`).set(bearer(admin)).send({ maxMarks: 25 }))).toEqual([409, 'QUESTION_MARKS_MISMATCH']);
-      expect(await status(http().patch(`${T}/${id}`).set(bearer(admin)).send({ subjectId: maths }))).toEqual([409, 'TEST_PUBLISHED']);
+      // A published test's subject: an Administrator may change it (owner 2026-11-28), and back again.
+      expect((await http().patch(`${T}/${id}`).set(bearer(admin)).send({ subjectId: maths }).expect(200)).body.subject.id).toBe(maths);
+      expect((await http().patch(`${T}/${id}`).set(bearer(admin)).send({ subjectId: physics }).expect(200)).body.subject.id).toBe(physics);
       expect(await status(http().delete(`${T}/${id}`).set(bearer(admin)))).toEqual([409, 'TEST_PUBLISHED']);
       expect(await status(http().patch(`${T}/${id}`).set(bearer(admin)).send({}))).toEqual([400, 'NO_CHANGES']);
       t = (await http().post(`${T}/${id}/unpublish`).set(bearer(admin)).expect(200)).body;
