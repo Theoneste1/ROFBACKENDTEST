@@ -534,7 +534,10 @@ export const MIGRATION_OBJECTS = {
   // removing the empty history of opened-but-unmarked questions inside a paper move only; rollback restores them.
   // Archive a test (owner 2026-11-29): three nullable columns of "Test" and an index; rollback refuses while any test is archived.
   '20270111000000_test_archive': {
-    creates: { columns: ['Test.archivedAt', 'Test.archivedById', 'Test.archiveReason'] },
+    creates: {
+      columns: [['Test', 'archivedAt'], ['Test', 'archivedById'], ['Test', 'archiveReason']],
+      indexes: [['Test', 'Test_archivedAt_idx']],
+    },
     redefines: {},
   },
   // Moving a paper discards the marks given under the wrong test (owner 2026-11-29: "Any coach discards + moves"):
@@ -906,7 +909,7 @@ export const ARCHIVE_2027_MIGRATIONS = [
 export const ARCHIVE_2027_OBJECTS = {
   tables: [],
   enums: [],
-  columns: ['Test.archivedAt', 'Test.archivedById', 'Test.archiveReason'],
+  columns: [['Test', 'archivedAt'], ['Test', 'archivedById'], ['Test', 'archiveReason']],
   triggers: [],
   functions: [],
 };
