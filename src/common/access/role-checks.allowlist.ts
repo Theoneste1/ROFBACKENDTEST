@@ -19,6 +19,14 @@ export interface AllowlistEntry {
 }
 
 export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
+  {
+    file: 'src/test-management/archived-marks.service.ts', rule: 'U1', code: '!isAdmin(user)',
+    reason: 'Archived marks (owner 2026-11-29): an Administrator sees every move; anyone else (the route admits Head Coaches) only the moves of the subjects they head — a narrower list, never a wider one.',
+  },
+  {
+    file: 'src/test-management/archived-marks.service.ts', rule: 'U3', code: '!isAdmin(user)',
+    reason: 'Archived marks (owner 2026-11-29): an Administrator sees every move; anyone else (the route admits Head Coaches) only the moves of the subjects they head — a narrower list, never a wider one.',
+  },
   // ── Custom reports: any data, templates, protected fields (src/custom-reports) ──
   {
     file: 'src/custom-reports/custom-reports.service.ts', rule: 'U2', code: "viewer.role === 'SUPER_ADMIN' ? {} : { [src.idField ?? 'id']: { in: [] } }",

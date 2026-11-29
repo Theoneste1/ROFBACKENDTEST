@@ -8,6 +8,7 @@ import {
   AdminTestExtensionsController, AdminTestSubmissionsController, AdminSubmissionSearchController, MyTestsController, TeacherTestsController,
 } from './test-submissions.controller.js';
 import { TestSubmissionsService } from './test-submissions.service.js';
+import { ArchivedMarksService } from './archived-marks.service.js';
 import { SubmissionReassignmentService } from './submission-reassignment.service.js';
 import { AdminTestMarkingController, MarkingController } from './test-marking.controller.js';
 import { TestMarkerService } from './test-marker.service.js';
@@ -41,6 +42,7 @@ import { QuestionSweepService } from './question/question-sweep.service.js';
     QuestionMarkingController, AdminQuestionMarkingController,
   ],
   providers: [
+    ArchivedMarksService,
     TestsService, TestCorrectionsService, TestMarkersService, TestFileKindPipe, TestDeadlineService, TestExtensionsService, TestSubmissionsService, SubmissionReassignmentService,
     TestMarkingService, TestMarkerService, TestResultsService, TestResultViewsService,
     QuestionMarkerService, QuestionMarkingService, QuestionSweepService, CoachPaperMoveService,

@@ -420,7 +420,9 @@ const HEAD_COACH_MARKING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-head-
 const COACH_MOVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-coach-move.json';
 /** A move discards the wrong-test marks (2026-11-29): one optional request field on the three move routes. Additive only. */
 const DISCARD_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-discard-marks.json';
-const CURRENT_SNAPSHOT = DISCARD_MARKS_SNAPSHOT;
+/** Archived marks (2026-11-29): one read-only route listing the marks paper moves discarded. Additive only. */
+const ARCHIVED_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-archived-marks.json';
+const CURRENT_SNAPSHOT = ARCHIVED_MARKS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2274,6 +2276,15 @@ describe('approved API contract history', () => {
       'POST /api/v1/admin/tests/{id}/submissions/{submissionId}/reassignment › request application/json.discardMarks: new optional field',
       'POST /api/v1/marking/tasks/{code}/{ref}/move › request application/json.discardMarks: new optional field',
     ]);
+  });
+
+  test('a move discards the wrong-test marks → archived marks (2026-11-29): one read-only route; nothing breaking or for review', () => {
+    for (const f of [DISCARD_MARKS_SNAPSHOT, ARCHIVED_MARKS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(DISCARD_MARKS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(ARCHIVED_MARKS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, ['GET /api/v1/admin/test-submissions/archived-marks: operation added']);
   });
 
   test('Head Coach marking → coach moves a wrongly sent paper (2026-11-29): two routes and their DTO; nothing breaking or for review', () => {

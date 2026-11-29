@@ -220,4 +220,25 @@ describe('A marking coach moves a wrongly sent paper (owner 2026-11-29) — e2e'
     const anyDecision = await p().testQuestionDecision.findFirst();
     if (anyDecision) await expect(p().testQuestionDecision.delete({ where: { id: anyDecision.id } })).rejects.toThrow(/never deleted/);
   });
+
+  it('owner 2026-11-29 "Archived marks": every mark a move discarded is listed (paper, question, marks, coach, from/to, who moved it and why); Administrators and the Head Coach of the subject see it, a Coach is refused', async () => {
+    const A = '/api/v1/admin/test-submissions/archived-marks';
+    const all = (await http().get(A).query({ limit: 100 }).set(bearer(admin)).expect(200)).body;
+    expect(all.meta.total).toBeGreaterThan(0);
+    // Exactly the marks the moves' audit entries recorded (one entry per move: TEST_SUBMISSION_REASSIGNED).
+    const audited = await p().$queryRaw<Array<{ n: bigint }>>`
+      SELECT coalesce(sum(jsonb_array_length("metadata"->'discardedMarks')), 0)::bigint AS n FROM "AuditLog"
+       WHERE "action" = 'TEST_SUBMISSION_REASSIGNED' AND jsonb_typeof("metadata"->'discardedMarks') = 'array'`;
+    expect(all.meta.total).toBe(Number(audited[0].n));
+    const row = all.data[0];
+    expect(Object.keys(row).sort()).toEqual(['comment', 'fromSubject', 'fromTest', 'markedBy', 'marks', 'movedAt', 'movedBy', 'movedByRole', 'paperCode', 'question', 'reason', 'state', 'student', 'toSubject', 'toTest']);
+    expect(typeof row.paperCode).toBe('string');
+    expect(row.fromTest).not.toBe(row.toTest);
+    // Search by paper code narrows the list to that paper.
+    const one = (await http().get(A).query({ q: row.paperCode }).set(bearer(admin)).expect(200)).body;
+    expect(one.data.every((x: { paperCode: string }) => x.paperCode === row.paperCode)).toBe(true);
+    // The Head Coach of Mathematics (the moves came from Mathematics) sees them; a Coach has no access.
+    expect((await http().get(A).set(bearer(hm)).expect(200)).body.meta.total).toBeGreaterThan(0);
+    expect((await http().get(A).set(bearer(cx))).status).toBe(403);
+  });
 });
