@@ -412,6 +412,9 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   // Coach; deciding after a second assessment: tests.adjustMarks — the subject's Head Coach only, G4).
   'GET /api/v1/marking/tasks  QuestionMarkingController.queue':                                                  COACHES_ONLY,
   'POST /api/v1/marking/tasks/:code/:ref/claim  QuestionMarkingController.claim':                                COACHES_ONLY,
+  // A marking coach moves a paper sent to the wrong test, before it is marked (owner 2026-11-29): tests.mark + the service checks.
+  'GET /api/v1/marking/tasks/:code/:ref/move  QuestionMarkingController.moveOptions':                           COACHES_ONLY,
+  'POST /api/v1/marking/tasks/:code/:ref/move  QuestionMarkingController.move':                                  COACHES_ONLY,
   'GET /api/v1/marking/tasks/:code/:ref  QuestionMarkingController.detail':                                      COACHES_ONLY,
   'GET /api/v1/marking/tasks/:code/:ref/pages/:page  QuestionMarkingController.page':                            COACHES_ONLY,
   'GET /api/v1/marking/tasks/:code/:ref/paper  QuestionMarkingController.paper':                                 COACHES_ONLY,

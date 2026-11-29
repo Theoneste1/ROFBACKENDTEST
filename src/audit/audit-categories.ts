@@ -80,6 +80,8 @@ export const AUDIT_CATEGORIES = {
     'TEST_ANSWER_PAGE_UPLOADED', 'TEST_ANSWER_PAGE_REMOVED', 'TEST_SUBMITTED', 'TEST_SUBMISSION_REPLACED',
     // A submitted answer is locked; an Administrator authorizes one more version, with a reason (owner 2026-11-21)
     'TEST_RESUBMISSION_AUTHORIZED', 'TEST_RESUBMISSION_CANCELLED', 'TEST_SUBMISSION_REASSIGNED',
+    // A marking coach moves a paper sent to the wrong test, before it is marked (owner 2026-11-29)
+    'TEST_SUBMISSION_MOVED_BY_MARKER',
     // Phase 3: distribution, marking and review (the actor: Administrator, Head Coach or the marking coach)
     'TEST_MARKING_DISTRIBUTED', 'TEST_MARKER_ASSIGNED', 'TEST_MARKER_REASSIGNED',
     'TEST_MARKING_DRAFT_SAVED', 'TEST_MARKING_SUBMITTED',

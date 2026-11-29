@@ -20,6 +20,7 @@ import {
 import { TestResultViewsService } from './test-result-views.service.js';
 import { TestResultsService } from './test-results.service.js';
 import { AdminQuestionMarkingController, QuestionMarkingController } from './question/question-marking.controller.js';
+import { CoachPaperMoveService } from './question/coach-paper-move.service.js';
 import { QuestionMarkerService } from './question/question-marker.service.js';
 import { QuestionMarkingService } from './question/question-marking.service.js';
 import { QuestionSweepService } from './question/question-sweep.service.js';
@@ -42,7 +43,7 @@ import { QuestionSweepService } from './question/question-sweep.service.js';
   providers: [
     TestsService, TestCorrectionsService, TestMarkersService, TestFileKindPipe, TestDeadlineService, TestExtensionsService, TestSubmissionsService, SubmissionReassignmentService,
     TestMarkingService, TestMarkerService, TestResultsService, TestResultViewsService,
-    QuestionMarkerService, QuestionMarkingService, QuestionSweepService,
+    QuestionMarkerService, QuestionMarkingService, QuestionSweepService, CoachPaperMoveService,
   ],
 })
 export class TestManagementModule {}

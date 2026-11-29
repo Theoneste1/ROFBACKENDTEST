@@ -6,10 +6,11 @@ import { RequirePermission } from '../../auth/decorators/require-permission.deco
 import type { AuthUser } from '../../common/auth-user.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import {
-  ApproveManyQuestionsDto, AssignQuestionTaskDto, DecideQuestionDto, MarkingModeDto, QuestionHistoryQueryDto, QuestionMarkersDto, QuestionMarksDto,
+  ApproveManyQuestionsDto, AssignQuestionTaskDto, CoachMovePaperDto, DecideQuestionDto, MarkingModeDto, QuestionHistoryQueryDto, QuestionMarkersDto, QuestionMarksDto,
   QuestionQueueQueryDto, QuestionReviewDto, QuestionTasksQueryDto, ReasonDto, ReopenQuestionDto, ReturnQuestionDto,
   SecondAssessmentDto, StructureCorrectionDto, WordingCorrectionDto,
 } from './question-marking.dto.js';
+import { CoachPaperMoveService } from './coach-paper-move.service.js';
 import { QuestionMarkerService } from './question-marker.service.js';
 import { QuestionMarkingService } from './question-marking.service.js';
 
@@ -25,7 +26,22 @@ const isDownload = (v: string | undefined) => v === '1' || v === 'true';
 @ApiTags('Tests · Question marking')
 @Controller('marking/tasks')
 export class QuestionMarkingController {
-  constructor(private readonly marker: QuestionMarkerService) {}
+  constructor(private readonly marker: QuestionMarkerService, private readonly moving: CoachPaperMoveService) {}
+
+  /** A paper sent to the wrong test (owner 2026-11-29): where it can go, and whether it can move now. */
+  @Get(':code/:ref/move')
+  @RequirePermission('tests.mark')
+  moveOptions(@Param('code') code: string, @Param('ref') ref: string, @CurrentUser() user: AuthUser) {
+    return this.moving.options(user, code, ref);
+  }
+
+  /** Move it before it is marked: { testId, level, reason }. 403 MOVE_NOT_ALLOWED; 409 PAPER_MARKING_STARTED, DUPLICATE_SUBMISSION. */
+  @Post(':code/:ref/move')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('tests.mark')
+  move(@Param('code') code: string, @Param('ref') ref: string, @Body() dto: CoachMovePaperDto, @CurrentUser() user: AuthUser) {
+    return this.moving.move(user, code, ref, dto);
+  }
 
   /** My queue: ?view=TO_MARK|MINE|RETURNED|SUBMITTED|ALL, ?testId, ?question; counts per view; others' as "TAKEN". */
   @Get()

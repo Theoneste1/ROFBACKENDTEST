@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 533 endpoints — 31 public, 240 administrator-only (Admin and / or Super Admin).
+Totals: 535 endpoints — 31 public, 240 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -834,6 +834,8 @@ Totals: 533 endpoints — 31 public, 240 administrator-only (Admin and / or Supe
 | POST | `/api/v1/marking/tasks/{code}/{ref}/heartbeat` |  |  |  | ✓ | ✓ |  |  |
 | GET | `/api/v1/marking/tasks/{code}/{ref}/marking-guide` |  |  |  | ✓ | ✓ |  |  |
 | PUT | `/api/v1/marking/tasks/{code}/{ref}/marks` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/tasks/{code}/{ref}/move` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/tasks/{code}/{ref}/move` |  |  |  | ✓ | ✓ |  |  |
 | GET | `/api/v1/marking/tasks/{code}/{ref}/pages/{page}` |  |  |  | ✓ | ✓ |  |  |
 | GET | `/api/v1/marking/tasks/{code}/{ref}/paper` |  |  |  | ✓ | ✓ |  |  |
 | POST | `/api/v1/marking/tasks/{code}/{ref}/release` |  |  |  | ✓ | ✓ |  |  |

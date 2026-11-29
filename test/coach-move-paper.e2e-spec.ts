@@ -1,0 +1,106 @@
+/**
+ * A marking coach moves a paper sent to the wrong test, before it is marked (owner 2026-11-29: "I am marking Physics and
+ * find a paper that should have been submitted to Computing — I should be able to move it"). Question-level marking.
+ *
+ * Fixtures: a Mathematics test marked by question (coach X marks both questions; Head Coach HM heads Mathematics but marks
+ * none of its questions); a published Physics test as the destination. Students J and J2 submit to Mathematics.
+ */
+import { randomUUID } from 'node:crypto';
+
+import { createTestApp, login, bearer, PDF, type TestContext } from './helpers.js';
+
+const minutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
+
+describe('A marking coach moves a wrongly sent paper (owner 2026-11-29) — e2e', () => {
+  let ctx: TestContext;
+  let admin: string, hm: string, cx: string, sj: string, sj2: string;
+  let maths: string, physics: string, xId: string, hmId: string, stJ: string, stJ2: string, mathsTest: string, physicsTest: string;
+  const http = () => ctx.http();
+  const p = () => ctx.prisma;
+  const status = async (req: any) => { const r = await req; return [r.status, r.body?.code ?? null]; };
+  const T = '/api/v1/admin/tests';
+  const ME = '/api/v1/me/tests';
+  const MT = '/api/v1/marking/tasks';
+  const QM = (id: string) => `${T}/${id}/question-marking`;
+  const closeNow = (id: string) => p().$executeRaw`UPDATE "Test" SET "closesAt" = (clock_timestamp() AT TIME ZONE 'UTC') - interval '1 second', "opensAt" = (clock_timestamp() AT TIME ZONE 'UTC') - interval '2 hours' WHERE "id" = ${id}`;
+  const submit = (token: string, id: string) =>
+    http().post(`${ME}/${id}/submission`).set(bearer(token)).send({ clientKey: randomUUID(), typedAnswer: 'My answers' }).expect(201);
+  const paperOf = (testId: string, studentId: string) => p().testSubmission.findUniqueOrThrow({ where: { testId_studentId: { testId, studentId } } });
+  const publishedTest = async (title: string, subjectId: string) => {
+    const res = await http().post(T).set(bearer(admin)).send({
+      title, subjectId, division: 'ALL', answerFormat: 'BOTH', opensAt: minutes(-60), closesAt: minutes(120), maxMarks: 20,
+      questions: [{ prompt: 'Question 1', maxMarks: 5 }, { prompt: 'Question 2', maxMarks: 15 }],
+    }).expect(201);
+    const id = res.body.id as string;
+    await http().put(`${T}/${id}/files/marking-guide`).set(bearer(admin)).attach('file', PDF, 'guide.pdf').expect(200);
+    await http().post(`${T}/${id}/publish`).set(bearer(admin)).expect(200);
+    return id;
+  };
+
+  beforeAll(async () => {
+    process.env.HEAD_COACHES_ENABLED = 'true';
+    process.env.QUESTION_MARKING_ENABLED = 'true';
+    ctx = await createTestApp();
+    maths = (await p().discipline.findUniqueOrThrow({ where: { code: 'MATHEMATICS' } })).id;
+    physics = (await p().discipline.create({ data: { code: 'PHYSICS_MOVE', name: 'Physics', sortOrder: 1 } })).id;
+    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash;
+    const mk = async (username: string, role: 'HEAD_COACH' | 'MENTOR') =>
+      (await p().user.create({ data: { username, firstName: username, lastName: 'Test', email: `${username}@test.local`, role, passwordHash: hash, activatedAt: new Date() } })).id;
+    hmId = await mk('cmp.head', 'HEAD_COACH');
+    xId = await mk('cmp.x', 'MENTOR');
+    await p().programmeMembership.create({ data: { userId: hmId, disciplineId: maths, source: 'MANUAL' } });
+    stJ = ctx.ids.studentJunior; stJ2 = ctx.ids.studentJunior2;
+    admin = await login(ctx, 'admin');
+    hm = await login(ctx, 'cmp.head'); cx = await login(ctx, 'cmp.x');
+    sj = await login(ctx, 'student.j'); sj2 = await login(ctx, 'student.j2');
+    await http().post('/api/v1/admin/test-markers').set(bearer(admin)).send({ coachId: xId, subjectId: maths }).expect(201);
+
+    mathsTest = await publishedTest('Mathematics (move source)', maths);
+    physicsTest = await publishedTest('Physics (move destination)', physics);
+    await http().patch(`${QM(mathsTest)}/mode`).set(bearer(hm)).send({ mode: 'QUESTION' }).expect(200);
+    const qs = await p().testQuestion.findMany({ where: { testId: mathsTest }, orderBy: { order: 'asc' } });
+    for (const q of qs) await http().put(`${QM(mathsTest)}/questions/${q.id}/markers`).set(bearer(hm)).send({ add: [xId] }).expect(200);
+    await submit(sj, mathsTest); await submit(sj2, mathsTest);
+    await closeNow(mathsTest);
+    await http().post(`${QM(mathsTest)}/tasks/generate`).set(bearer(hm)).send({}).expect(200);
+  });
+  afterAll(async () => {
+    delete process.env.HEAD_COACHES_ENABLED; delete process.env.QUESTION_MARKING_ENABLED;
+    await ctx?.app.close();
+  });
+
+  it('the coach who opened a question (no marks) moves the paper to the Physics test: tasks and their empty history removed, audited, blind', async () => {
+    const sub = await paperOf(mathsTest, stJ);
+    await http().post(`${MT}/${sub.publicCode}/q1/claim`).set(bearer(cx)).expect(200);
+
+    const opts = (await http().get(`${MT}/${sub.publicCode}/q1/move`).set(bearer(cx)).expect(200)).body;
+    expect(opts.blocked).toBeNull();
+    expect(opts.destinations.map((d: { id: string }) => d.id)).toContain(physicsTest);
+    expect(JSON.stringify(opts)).not.toMatch(/studentId|firstName|lastName|username/);
+
+    const r = (await http().post(`${MT}/${sub.publicCode}/q1/move`).set(bearer(cx)).send({ testId: physicsTest, level: sub.level, reason: 'Sent to Mathematics by mistake' }).expect(200)).body;
+    expect(r).toMatchObject({ moved: true, code: sub.publicCode, removedQuestions: 2, to: { testTitle: 'Physics (move destination)', subjectName: 'Physics' } });
+    expect(JSON.stringify(r)).not.toMatch(/studentId|firstName|lastName|username/);
+
+    const after = await p().testSubmission.findUniqueOrThrow({ where: { id: sub.id } });
+    expect([after.testId, after.status]).toEqual([physicsTest, 'SUBMITTED']);
+    expect(await p().testQuestionTask.count({ where: { submissionId: sub.id } })).toBe(0);
+    expect(await p().testTaskClaim.count({ where: { coachId: xId, task: { submissionId: sub.id } } })).toBe(0);
+    const audit = await p().auditLog.findMany({ where: { entityId: sub.id, action: { in: ['TEST_SUBMISSION_MOVED_BY_MARKER', 'TEST_SUBMISSION_REASSIGNED'] } } });
+    expect(audit.map((a) => a.action).sort()).toEqual(['TEST_SUBMISSION_MOVED_BY_MARKER', 'TEST_SUBMISSION_REASSIGNED']);
+    expect(await p().testSubmissionCorrection.count({ where: { submissionId: sub.id, actorRole: 'MENTOR' } })).toBe(1);
+  });
+
+  it('refused once marks were saved on a question of the paper; refused for a Head Coach who marks none of its questions and for an Administrator', async () => {
+    const sub = await paperOf(mathsTest, stJ2);
+    await http().post(`${MT}/${sub.publicCode}/q1/claim`).set(bearer(cx)).expect(200);
+    await http().put(`${MT}/${sub.publicCode}/q1/marks`).set(bearer(cx)).send({ marks: 2.5 }).expect(200);
+    const body = { testId: physicsTest, level: sub.level, reason: 'Sent to Mathematics by mistake' };
+    expect(await status(http().post(`${MT}/${sub.publicCode}/q1/move`).set(bearer(cx)).send(body))).toEqual([409, 'PAPER_MARKING_STARTED']);
+    expect((await http().get(`${MT}/${sub.publicCode}/q1/move`).set(bearer(cx)).expect(200)).body.blocked).toMatch(/ask an Administrator/);
+    expect(await status(http().post(`${MT}/${sub.publicCode}/q2/move`).set(bearer(hm)).send(body))).toEqual([403, 'MOVE_NOT_ALLOWED']);
+    expect((await status(http().post(`${MT}/${sub.publicCode}/q1/move`).set(bearer(admin)).send(body)))[0]).toBe(403);
+    expect((await paperOf(mathsTest, stJ2)).testId).toBe(mathsTest);
+    expect(await p().testQuestionTask.count({ where: { submissionId: sub.id } })).toBe(2);
+  });
+});
