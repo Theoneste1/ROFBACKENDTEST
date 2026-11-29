@@ -47,7 +47,7 @@ describe('Student Profile Overview (e2e)', () => {
   it('holds the basic identity only — never contact data, date of birth, guardian or home place', async () => {
     const body = (await http().get(O(target)).set(bearer(admin)).expect(200)).body;
     expect(body).toEqual({
-      id: target, firstName: 'Aline', lastName: 'Uwase', username: 'ov.target', avatarUrl: null, country: 'RW',
+      id: target, firstName: 'Aline', lastName: 'Uwase', username: 'ov.target', nameHidden: false, avatarUrl: null, country: 'RW',
       school: { id: school, name: 'GS Overview' }, gradeLevel: 'S2', olympiadLevel: { id: ctx.ids.junior, code: 'JUNIOR', name: 'Junior' },
       olympiadInterests: ['MATHEMATICS', 'PHYSICS'], olympiadInterestOther: 'Chemistry', accountStatus: 'ACTIVE',
     });
@@ -62,6 +62,16 @@ describe('Student Profile Overview (e2e)', () => {
       expect(b.olympiadLevel.code).toBe('JUNIOR');
     }
     for (const token of [coach, teacherIn]) expect((await http().get(O(target)).set(bearer(token)).expect(200)).body.accountStatus).toBe('ACTIVE');
+  });
+
+  it('another student sees the username, never the real name (owner 2026-11-29, as on the leaderboard); the student and staff see the name', async () => {
+    const other = (await http().get(O(target)).set(bearer(classmate)).expect(200)).body;
+    expect([other.firstName, other.lastName, other.username, other.nameHidden]).toEqual(['ov.target', '', 'ov.target', true]);
+    expect(JSON.stringify(other)).not.toMatch(/Aline|Uwase/);
+    for (const token of [student, coach, teacherIn, admin]) {
+      const b = (await http().get(O(target)).set(bearer(token)).expect(200)).body;
+      expect([b.firstName, b.lastName, b.nameHidden]).toEqual(['Aline', 'Uwase', false]);
+    }
   });
 
   it('anyone else: 404 (as an unknown student); signed out: 401; a non-student account: 404', async () => {

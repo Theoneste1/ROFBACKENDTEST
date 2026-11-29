@@ -49,6 +49,10 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     reason: "Administrator test corrections (owner 2026-11-28): the role is only RECORDED on the mark-change log row (who rescaled the marks), never used to decide anything; the decision is isAdmin(user) at the top of preview / apply (403 ADMIN_ONLY for any other or unknown role).",
   },
   {
+    file: 'src/users/student-overview.service.ts', rule: 'U6', code: "nameHidden = isStudent(viewer) && viewer.id !== s.id",
+    reason: "Student overview (owner 2026-11-29): another STUDENT sees the username in place of the real name, as on the leaderboard; the check only ever HIDES the name (the student themself and staff see it). Access itself is decided by mayView (404 otherwise).",
+  },
+  {
     file: 'src/test-management/tests.service.ts', rule: 'U6', code: "adminCorrection = locked.length > 0 && submitted && isAdmin(user)",
     reason: "update(): only an Administrator or Super Administrator may change a test's locked settings after students submitted, and only until marking starts (owner 2026-11-28: 'change all settings of the test'); any other role, an unknown one included, keeps the lock (409 TEST_LOCKED_BY_SUBMISSIONS).",
   },
