@@ -799,6 +799,16 @@
   },
   {
     "method": "POST",
+    "path": "/api/v1/admin/tests/{id}/question-marking/tasks/approve-many",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Question marking"
+  },
+  {
+    "method": "POST",
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/generate",
     "roles": [
       "HEAD_COACH",
@@ -1903,6 +1913,15 @@
     "tag": "Admin · Tests"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/test-submissions/reassign",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Tests"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/tests",
     "roles": [
@@ -2557,6 +2576,24 @@
   {
     "method": "PATCH",
     "path": "/api/v1/assignments/{id}/close",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Assignments"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/assignments/{id}/corrections",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Assignments"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/assignments/{id}/corrections/preview",
     "roles": [
       "ADMIN",
       "SUPER_ADMIN"

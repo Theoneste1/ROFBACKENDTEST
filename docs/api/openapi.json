@@ -39026,6 +39026,105 @@
         "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
       }
     },
+    "/api/v1/assignments/{id}/corrections/preview": {
+      "post": {
+        "operationId": "AssignmentsController_previewCorrection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentCorrectionChangesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Assignments"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "assignments.publish",
+        "description": "**Access:** permission `assignments.publish` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/assignments/{id}/corrections": {
+      "post": {
+        "operationId": "AssignmentsController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentCorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Administrators and Super Administrators: correct any setting at any stage. After submissions: a reason and\nconfirm: true (409 CONFIRMATION_REQUIRED with the preview otherwise). Marks already given are scaled proportionally\nwhen the maximum changes, each change in the audit log.",
+        "tags": [
+          "Assignments"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "assignments.publish",
+        "description": "**Access:** permission `assignments.publish` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/assignments/{id}/publish": {
       "patch": {
         "operationId": "AssignmentsController_publish",
@@ -54661,6 +54760,47 @@
         "description": "**Access:** permission `tests.reassignSubmission` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/test-submissions/reassign": {
+      "post": {
+        "operationId": "AdminSubmissionSearchController_reassignMany",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReassignManySubmissionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reassign many answers at once (owner 2026-11-28): { submissionIds (1–500), testId, level?, reason, dryRun? }. Each is\nmoved exactly as Reassign on its own (same checks, own transaction, correction row and audit); one that cannot move\nis skipped with the reason. dryRun: every check, nothing changes. { dryRun, ready, ok, skipped }.",
+        "tags": [
+          "Admin · Tests"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.reassignSubmission",
+        "description": "**Access:** permission `tests.reassignSubmission` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/me/tests": {
       "get": {
         "operationId": "MyTestsController_list",
@@ -58662,6 +58802,57 @@
             }
           }
         },
+        "tags": [
+          "Admin · Question marking"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.review",
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/tests/{id}/question-marking/tasks/approve-many": {
+      "post": {
+        "operationId": "AdminQuestionMarkingController_approveMany",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveManyQuestionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve several marked questions at once (owner 2026-11-28): each exactly as Approve on its own (same checks, same\nrecords, its own transaction). One that cannot be approved now (no longer awaiting review, held by another reviewer,\na second assessment pending, …) is skipped with the reason; the others are approved. { approved, approvedTaskIds, skipped }.",
         "tags": [
           "Admin · Question marking"
         ],
@@ -63390,6 +63581,114 @@
           }
         }
       },
+      "AssignmentCorrectionChangesDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "points": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "maximumMarks": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "allowResubmission": {
+            "type": "boolean"
+          },
+          "maxResubmissions": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "allowLateSubmission": {
+            "type": "boolean"
+          },
+          "courseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "divisionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AssignmentCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "points": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "maximumMarks": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "allowResubmission": {
+            "type": "boolean"
+          },
+          "maxResubmissions": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "allowLateSubmission": {
+            "type": "boolean"
+          },
+          "courseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "divisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why (3–500 characters; kept in the audit log). Required once students have submitted.",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "true once the Administrator has seen the preview (required once students have submitted)."
+          }
+        }
+      },
       "RejectAssignmentDto": {
         "type": "object",
         "properties": {
@@ -64630,6 +64929,46 @@
           "reason"
         ]
       },
+      "ReassignManySubmissionsDto": {
+        "type": "object",
+        "properties": {
+          "submissionIds": {
+            "description": "1–500 submissions (they may come from several tests).",
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "testId": {
+            "type": "string",
+            "description": "The correct test for all of them (the current one, to correct only the level).",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "string",
+            "description": "The correct level for all of them; omitted: each keeps its own level (it must suit the test)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "5–500 characters; recorded for each answer with the values before and after.",
+            "minLength": 5,
+            "maxLength": 500
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true: check only, nothing changes."
+          }
+        },
+        "required": [
+          "submissionIds",
+          "testId",
+          "reason"
+        ]
+      },
       "SubmitTestAnswerDto": {
         "type": "object",
         "properties": {
@@ -65144,6 +65483,24 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "ApproveManyQuestionsDto": {
+        "type": "object",
+        "properties": {
+          "taskIds": {
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "taskIds"
         ]
       },
       "QuestionReviewDto": {
