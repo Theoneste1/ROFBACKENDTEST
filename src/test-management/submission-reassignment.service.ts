@@ -150,7 +150,44 @@ export class SubmissionReassignmentService {
    */
   async reassign(testId: string, submissionId: string, dto: ReassignSubmissionDto, user: AuthUser) {
     await this.tests.loadInScope(testId, user);
-    const result = await this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction((tx) => this.correctOne(tx, testId, submissionId, dto, user, true));
+    return { ...result, submission: await this.submissions.staffDetail(result.after.testId, submissionId, user) };
+  }
+
+  /**
+   * Many answers at once (owner 2026-11-28: "reassign all the exams submitted in Middle Math into Junior Math in bulk"):
+   * each exactly as reassign() — same checks, its own transaction, its correction row and audit entry. One that cannot
+   * move is skipped with the reason; the others move. dryRun: every check, nothing written.
+   */
+  async reassignMany(dto: { submissionIds: string[]; testId: string; level?: string; reason: string; dryRun?: boolean }, user: AuthUser) {
+    const ok: Array<{ submissionId: string; publicCode: string; student: string; from: string; to: string; moved: boolean }> = [];
+    const skipped: Array<{ submissionId: string; publicCode: string | null; student: string | null; code: string; message: string }> = [];
+    const write = dto.dryRun !== true;
+    for (const submissionId of [...new Set(dto.submissionIds)]) {
+      const s = await this.prisma.testSubmission.findUnique({ where: { id: submissionId }, select: { testId: true, level: true, publicCode: true, student: { select: { firstName: true, lastName: true } } } });
+      const who = s ? `${s.student.firstName} ${s.student.lastName}`.trim() : null;
+      if (!s) { skipped.push({ submissionId, publicCode: null, student: null, code: 'SUBMISSION_NOT_FOUND', message: 'Submission not found.' }); continue; }
+      try {
+        await this.tests.loadInScope(s.testId, user);
+        const level = dto.level ?? s.level;
+        if (!level) throw new AppError(HttpStatus.BAD_REQUEST, 'LEVEL_REQUIRED', 'This answer has no level yet: choose the level for the answers.');
+        const one = { testId: dto.testId, level, reason: dto.reason, expectedTestId: s.testId };
+        const r = await this.prisma.$transaction(async (tx) => {
+          const out = await this.correctOne(tx, s.testId, submissionId, one, user, write);
+          return out;
+        });
+        ok.push({ submissionId, publicCode: s.publicCode, student: who ?? '', from: `${r.before.subjectName} · ${r.before.testTitle} · ${r.before.level ?? '—'}`, to: `${r.after.subjectName} · ${r.after.testTitle} · ${r.after.level}`, moved: r.moved });
+      } catch (e) {
+        if (!(e instanceof AppError)) throw e;
+        skipped.push({ submissionId, publicCode: s.publicCode, student: who, code: e.code, message: e.message });
+      }
+    }
+    return { dryRun: !write, ready: ok.length, ok, skipped };
+  }
+
+  /** One correction inside the caller's transaction: every check, then (write) the move, its correction row and audit. */
+  private async correctOne(tx: Tx, testId: string, submissionId: string, dto: { testId: string; level: string; reason: string; expectedTestId?: string }, user: AuthUser, write: boolean) {
+    {
       // The row is locked: a concurrent submit, replacement, marking assignment or second correction waits.
       const [locked] = await tx.$queryRaw<Array<{ id: string; testId: string }>>`
         SELECT "id", "testId" FROM "TestSubmission" WHERE "id" = ${submissionId} FOR UPDATE`;
@@ -187,6 +224,9 @@ export class SubmissionReassignmentService {
         }
       }
 
+      const before0 = { testId: sub.test.id, testTitle: sub.test.title, subjectCode: sub.test.discipline.code, subjectName: sub.test.discipline.name, testDivision: sub.test.division, level: sub.level };
+      const after0 = { testId: dest.id, testTitle: dest.title, subjectCode: dest.discipline.code, subjectName: dest.discipline.name, testDivision: dest.division, level: dto.level };
+      if (!write) return { before: before0, after: after0, moved: moving };
       await tx.testSubmission.update({ where: { id: sub.id }, data: { testId: dest.id, level: dto.level } });
       const before = { testId: sub.test.id, testTitle: sub.test.title, subjectCode: sub.test.discipline.code, subjectName: sub.test.discipline.name, testDivision: sub.test.division, level: sub.level };
       const after = { testId: dest.id, testTitle: dest.title, subjectCode: dest.discipline.code, subjectName: dest.discipline.name, testDivision: dest.division, level: dto.level };
@@ -203,8 +243,7 @@ export class SubmissionReassignmentService {
         metadata: { studentId: sub.studentId, publicCode: sub.publicCode, status: sub.status, before, after, reason: dto.reason, movedTest: moving, markingStarted: markingStarted(marking) },
       }, tx);
       return { before, after, moved: moving };
-    });
-    return { ...result, submission: await this.submissions.staffDetail(result.after.testId, submissionId, user) };
+    }
   }
 
   /** GET …/reassignment/history: the corrections of this submission, newest first (from the audit log). */

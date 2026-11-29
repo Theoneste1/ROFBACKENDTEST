@@ -54760,6 +54760,47 @@
         "description": "**Access:** permission `tests.reassignSubmission` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/test-submissions/reassign": {
+      "post": {
+        "operationId": "AdminSubmissionSearchController_reassignMany",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReassignManySubmissionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reassign many answers at once (owner 2026-11-28): { submissionIds (1–500), testId, level?, reason, dryRun? }. Each is\nmoved exactly as Reassign on its own (same checks, own transaction, correction row and audit); one that cannot move\nis skipped with the reason. dryRun: every check, nothing changes. { dryRun, ready, ok, skipped }.",
+        "tags": [
+          "Admin · Tests"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.reassignSubmission",
+        "description": "**Access:** permission `tests.reassignSubmission` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/me/tests": {
       "get": {
         "operationId": "MyTestsController_list",
@@ -64885,6 +64926,46 @@
           }
         },
         "required": [
+          "reason"
+        ]
+      },
+      "ReassignManySubmissionsDto": {
+        "type": "object",
+        "properties": {
+          "submissionIds": {
+            "description": "1–500 submissions (they may come from several tests).",
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "testId": {
+            "type": "string",
+            "description": "The correct test for all of them (the current one, to correct only the level).",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "string",
+            "description": "The correct level for all of them; omitted: each keeps its own level (it must suit the test)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "5–500 characters; recorded for each answer with the values before and after.",
+            "minLength": 5,
+            "maxLength": 500
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true: check only, nothing changes."
+          }
+        },
+        "required": [
+          "submissionIds",
+          "testId",
           "reason"
         ]
       },

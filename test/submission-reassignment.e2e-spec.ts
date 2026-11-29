@@ -21,6 +21,7 @@ describe('Reassign a submission (e2e)', () => {
   const p = () => ctx.prisma;
   const T = '/api/v1/admin/tests';
   const SUB = (testId: string, subId: string) => `${T}/${testId}/submissions/${subId}`;
+  const SEARCH = '/api/v1/admin/test-submissions';
   let admin: string, superAdmin: string, headCoach: string, coach: string, teacher: string, sj: string, sj2: string, ss: string;
   let maths: string, physics: string, computing: string;
   let mathsJunior: string, mathsSenior: string, mathsAll: string, physicsAll: string, computingAll: string, typedOnly: string;
@@ -308,5 +309,37 @@ describe('Reassign a submission (e2e)', () => {
     const other = await http().post(`/api/v1/me/tests/${mathsSenior}/submission`).set(bearer(sj2)).send({ clientKey: randomUUID(), typedAnswer: 'Not my level' });
     expect(other.status).toBe(404);
     expect(await p().testSubmission.count({ where: { testId: mathsSenior, studentId: ctx.ids.studentJunior2 } })).toBe(0);
+  });
+
+  it('bulk (owner 2026-11-28): a dry run says what would happen and changes nothing; then each moves as on its own (another subject and level); a duplicate is skipped with the reason; Administrators only', async () => {
+    const from = await newTest('RA Bulk Physics', physics, 'ALL');
+    const to = await newTest('RA Bulk Mathematics Senior', maths, 'SENIOR');
+    const a = await submit(sj, from);
+    const b = await submit(sj2, from);
+    const c = await submit(ss, from);
+    await submit(ss, to);                                  // ss already has an answer in the destination
+    const ids = [a.id, b.id, c.id];
+    const before = await Promise.all(ids.map(evidence));
+    const body = { submissionIds: ids, testId: to, level: 'SENIOR', reason: 'Submitted under the wrong subject and level' };
+    expect((await http().post(`${SEARCH}/reassign`).set(bearer(headCoach)).send(body)).status).toBe(403);
+    // Dry run: two ready, one skipped with its reason; nothing changes.
+    const dry = (await http().post(`${SEARCH}/reassign`).set(bearer(admin)).send({ ...body, dryRun: true }).expect(200)).body;
+    expect([dry.dryRun, dry.ready, dry.ok.map((x: { submissionId: string }) => x.submissionId).sort()]).toEqual([true, 2, [a.id, b.id].sort()]);
+    expect(dry.skipped).toEqual([expect.objectContaining({ submissionId: c.id, code: 'DUPLICATE_SUBMISSION' })]);
+    expect(dry.ok[0].to).toContain('RA Bulk Mathematics Senior');
+    expect(await p().testSubmission.count({ where: { id: { in: ids }, testId: from } })).toBe(3);
+    expect(await p().testSubmissionCorrection.count({ where: { submissionId: { in: ids } } })).toBe(0);
+    // For real: the two move (same rows, answers and pages kept), each with its correction row and audit entry.
+    const done = (await http().post(`${SEARCH}/reassign`).set(bearer(admin)).send(body).expect(200)).body;
+    expect([done.dryRun, done.ready, done.skipped.map((x: { code: string }) => x.code)]).toEqual([false, 2, ['DUPLICATE_SUBMISSION']]);
+    for (const [k, id] of [a.id, b.id].entries()) {
+      const row = await p().testSubmission.findUniqueOrThrow({ where: { id }, select: { testId: true, level: true } });
+      expect(row).toEqual({ testId: to, level: 'SENIOR' });
+      const now = await evidence(id);
+      expect({ ...now, s: { ...now.s, status: undefined } }).toEqual({ ...before[k], s: { ...before[k].s, status: undefined } });
+    }
+    expect((await p().testSubmission.findUniqueOrThrow({ where: { id: c.id } })).testId).toBe(from);
+    expect(await p().testSubmissionCorrection.count({ where: { submissionId: { in: [a.id, b.id] }, toTestId: to, toLevel: 'SENIOR' } })).toBe(2);
+    expect(await p().auditLog.count({ where: { action: 'TEST_SUBMISSION_REASSIGNED', entityId: { in: [a.id, b.id] } } })).toBe(2);
   });
 });
