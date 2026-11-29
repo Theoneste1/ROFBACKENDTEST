@@ -12,6 +12,8 @@
  *    assignments;
  *  - anyone else: 404 (the same answer as an unknown student).
  * Never in the overview: contact data (e-mail, phones, guardian), date of birth, home address, academic records.
+ * Another STUDENT sees the username, never the real name (owner 2026-11-29, as on the leaderboard since 2026-11-27):
+ * firstName carries the username, lastName is empty and nameHidden is true. The student themself and staff see the name.
  * The account status is shown to staff only (Administrators, Coaches, Head Coaches, Teachers), never to students.
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
@@ -66,8 +68,9 @@ export class StudentOverviewService {
     const s = await this.prisma.user.findUnique({ where: { id }, select: OVERVIEW_SELECT });
     if (!s || s.role !== 'STUDENT' || !(await this.mayView(viewer, s))) throw new NotFoundException('Student not found.');
     const staff = isAdmin(viewer) || isCourseWorker(viewer) || isTeacher(viewer);
+    const nameHidden = isStudent(viewer) && viewer.id !== s.id;
     return {
-      id: s.id, firstName: s.firstName, lastName: s.lastName, username: s.username, avatarUrl: s.avatarUrl, country: s.country,
+      id: s.id, firstName: nameHidden ? s.username : s.firstName, lastName: nameHidden ? '' : s.lastName, username: s.username, nameHidden, avatarUrl: s.avatarUrl, country: s.country,
       school: s.school, gradeLevel: s.gradeLevel, olympiadLevel: s.division,
       olympiadInterests: s.olympiadInterests, olympiadInterestOther: s.olympiadInterestOther,
       ...(staff && { accountStatus: s.accountStatus }),
