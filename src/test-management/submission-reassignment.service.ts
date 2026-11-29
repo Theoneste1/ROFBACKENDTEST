@@ -28,6 +28,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { ListReassignableSubmissionsQueryDto, ReassignSubmissionDto } from './dto/submission.dto.js';
 import { TestSubmissionsService } from './test-submissions.service.js';
 import { TestsService } from './tests.service.js';
+import { lockCoaches } from './question/question-store.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -198,6 +199,11 @@ export class SubmissionReassignmentService {
   /** One correction inside the caller's transaction: every check, then (write) the move, its correction row and audit. */
   private async correctOne(tx: Tx, testId: string, submissionId: string, dto: { testId: string; level: string; reason: string; expectedTestId?: string }, user: AuthUser, write: boolean) {
     {
+      // Question-marking lock order (hotfix 2026-11-29): L1 of every coach holding a question of this paper before the paper.
+      if (write) {
+        const holders = await tx.testQuestionTask.findMany({ where: { submissionId, holderId: { not: null } }, select: { holderId: true } });
+        await lockCoaches(tx, holders.map((h) => h.holderId));
+      }
       // The row is locked: a concurrent submit, replacement, marking assignment or second correction waits.
       const [locked] = await tx.$queryRaw<Array<{ id: string; testId: string }>>`
         SELECT "id", "testId" FROM "TestSubmission" WHERE "id" = ${submissionId} FOR UPDATE`;
@@ -244,9 +250,11 @@ export class SubmissionReassignmentService {
         await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', 'on', true)`;
         // Abandoned openings first (hotfix 2026-11-29): their paper views, empty assessments, events and ended claims.
         const taskIds = (await tx.testQuestionTask.findMany({ where: { submissionId: sub.id }, select: { id: true } })).map((t) => t.id);
+        // Holds with nothing typed end now (owner 2026-11-29: no 30-minute wait).
+        await tx.testQuestionTask.updateMany({ where: { id: { in: taskIds }, status: 'IN_PROGRESS' }, data: { status: 'NOT_STARTED', holderId: null, claimId: null, lockExpiresAt: null, updatedAt: new Date() } });
         const claimIds = (await tx.testTaskClaim.findMany({ where: { taskId: { in: taskIds } }, select: { id: true } })).map((c) => c.id);
         if (claimIds.length) await tx.testPaperAccess.deleteMany({ where: { claimId: { in: claimIds } } });
-        await tx.testQuestionAssessment.deleteMany({ where: { taskId: { in: taskIds }, status: 'ABANDONED', marks: null } });
+        await tx.testQuestionAssessment.deleteMany({ where: { taskId: { in: taskIds }, status: { in: ['ABANDONED', 'DRAFT'] }, marks: null } });
         await tx.testTaskEvent.deleteMany({ where: { taskId: { in: taskIds } } });
         await tx.testTaskClaim.deleteMany({ where: { taskId: { in: taskIds } } });
         await tx.testQuestionTask.deleteMany({ where: { submissionId: sub.id, round: 'FIRST', status: 'NOT_STARTED', claimId: null } });
@@ -330,7 +338,10 @@ export class SubmissionReassignmentService {
     let preparedOnly = false;
     if (questionTasks > 0) {
       const tasks = await db.testQuestionTask.findMany({ where: { submissionId: sub.id }, select: { id: true, round: true, status: true, claimId: true, holderId: true, reservedForId: true } });
-      preparedOnly = tasks.every((t) => t.round === 'FIRST' && t.status === 'NOT_STARTED' && !t.claimId && !t.holderId && !t.reservedForId);
+      // Hotfix 2026-11-29 (owner): a question a coach currently HOLDS with nothing typed no longer blocks the move either; the
+      // move ends that hold at once (below) instead of waiting 30 minutes for it to expire.
+      preparedOnly = tasks.every((t) => t.round === 'FIRST' && !t.reservedForId
+        && ((t.status === 'NOT_STARTED' && !t.claimId && !t.holderId) || t.status === 'IN_PROGRESS'));
       if (preparedOnly) {
         // Hotfix 2026-11-29 (owner: papers sent to the wrong test could not be moved): a question a coach OPENED and left
         // (claim ended, assessment ABANDONED with no marks, never submitted, nothing typed) carries no marking work either.
@@ -338,11 +349,10 @@ export class SubmissionReassignmentService {
         // open claim, an assessment in any other state — still means marking started.
         const ids = tasks.map((t) => t.id);
         const decisions = await db.testQuestionDecision.count({ where: { taskId: { in: ids } } });
-        const openClaims = await db.testTaskClaim.count({ where: { taskId: { in: ids }, endedAt: null } });
         const realWork = await db.testQuestionAssessment.count({
-          where: { taskId: { in: ids }, OR: [{ status: { not: 'ABANDONED' } }, { marks: { not: null } }, { versions: { some: {} } }, { draftChanges: { some: {} } }] },
+          where: { taskId: { in: ids }, OR: [{ status: { notIn: ['ABANDONED', 'DRAFT'] } }, { marks: { not: null } }, { versions: { some: {} } }, { draftChanges: { some: {} } }] },
         });
-        preparedOnly = decisions === 0 && openClaims === 0 && realWork === 0;
+        preparedOnly = decisions === 0 && realWork === 0;
       }
     }
     return { status: sub.status, assignments, markings, questionTasks, reviews, withdrawals, published: sub.publicationId !== null, preparedOnly };
