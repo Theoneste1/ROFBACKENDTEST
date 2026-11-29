@@ -447,6 +447,7 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/admin/tests/:id/corrections/preview  TestsController.previewCorrection':                         ADMINISTRATORS,
   'POST /api/v1/admin/tests/:id/corrections  TestsController.correct':                                            ADMINISTRATORS,
   // Reassign a submission (owner 2026-11-28): tests.reassignSubmission — ADMIN and SUPER_ADMIN only, never grantable.
+  'POST /api/v1/admin/test-submissions/reassign  AdminSubmissionSearchController.reassignMany':                    ADMINISTRATORS,
   'GET /api/v1/admin/test-submissions  AdminSubmissionSearchController.search':                                         ADMINISTRATORS,
   'GET /api/v1/admin/tests/:id/submissions/:submissionId/reassignment  AdminTestSubmissionsController.reassignmentOptions': ADMINISTRATORS,
   'POST /api/v1/admin/tests/:id/submissions/:submissionId/reassignment  AdminTestSubmissionsController.reassign':      ADMINISTRATORS,

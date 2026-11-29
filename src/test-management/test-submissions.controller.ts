@@ -13,7 +13,7 @@ import { uploadOptions } from '../common/storage/upload-options.js';
 import {
   AuthorizeResubmissionDto, CancelTestExtensionDto, CreateTestExtensionDto, ExtensionTargetsQueryDto, ListMyTestsQueryDto, ListTeacherTestStudentsQueryDto,
   ListTestExtensionsQueryDto, ListTestSubmissionsQueryDto, SubmitTestAnswerDto, UpdateTestExtensionDto,
-  ListReassignableSubmissionsQueryDto, ReassignSubmissionDto,
+  ListReassignableSubmissionsQueryDto, ReassignManySubmissionsDto, ReassignSubmissionDto,
 } from './dto/submission.dto.js';
 import { SubmissionReassignmentService } from './submission-reassignment.service.js';
 import { TestExtensionsService } from './test-extensions.service.js';
@@ -393,5 +393,17 @@ export class AdminSubmissionSearchController {
   @RequirePermission('tests.reassignSubmission')
   search(@Query() q: ListReassignableSubmissionsQueryDto) {
     return this.reassignment.search(q);
+  }
+
+  /**
+   * Reassign many answers at once (owner 2026-11-28): { submissionIds (1–500), testId, level?, reason, dryRun? }. Each is
+   * moved exactly as Reassign on its own (same checks, own transaction, correction row and audit); one that cannot move
+   * is skipped with the reason. dryRun: every check, nothing changes. { dryRun, ready, ok, skipped }.
+   */
+  @Post('reassign')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('tests.reassignSubmission')
+  reassignMany(@Body() dto: ReassignManySubmissionsDto, @CurrentUser() user: AuthUser) {
+    return this.reassignment.reassignMany(dto, user);
   }
 }

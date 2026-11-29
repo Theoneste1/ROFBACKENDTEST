@@ -8148,6 +8148,41 @@
           }
         },
         {
+          "name": "POST /admin/test-submissions/reassign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/test-submissions/reassign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "test-submissions",
+                "reassign"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.reassignSubmission` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"submissionIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ],\n  \"testId\": \"00000000-0000-4000-8000-000000000000\",\n  \"reason\": \"reason reason\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /admin/tests",
           "request": {
             "method": "GET",

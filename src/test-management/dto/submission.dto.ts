@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 
 import { PaginationQueryDto } from '../../common/pagination.js';
 import { MAX_ANSWER_PAGES, MAX_TYPED_ANSWER } from '../submission-rules.js';
@@ -193,4 +193,31 @@ export class ReassignSubmissionDto {
   /** The test the reviewer saw the answer under (optional): refused with SUBMISSION_CHANGED if it moved meanwhile. */
   @IsOptional() @IsUUID()
   expectedTestId?: string;
+}
+
+/**
+ * POST /admin/test-submissions/reassign (owner 2026-11-28): move many submitted answers at once to one test and/or level,
+ * each exactly as Reassign on its own. dryRun: check every one and say what would happen, change nothing.
+ */
+export class ReassignManySubmissionsDto {
+  /** 1–500 submissions (they may come from several tests). */
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @ArrayUnique() @IsUUID('all', { each: true })
+  submissionIds: string[];
+
+  /** The correct test for all of them (the current one, to correct only the level). */
+  @IsUUID()
+  testId: string;
+
+  /** The correct level for all of them; omitted: each keeps its own level (it must suit the test). */
+  @IsOptional() @Matches(DIVISION_CODE, { message: 'level must be a division code.' })
+  level?: string;
+
+  /** 5–500 characters; recorded for each answer with the values before and after. */
+  @Transform(trim)
+  @IsString() @Length(5, 500)
+  reason: string;
+
+  /** true: check only, nothing changes. */
+  @IsOptional() @IsBoolean()
+  dryRun?: boolean;
 }

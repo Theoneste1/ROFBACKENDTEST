@@ -1913,6 +1913,15 @@
     "tag": "Admin · Tests"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/test-submissions/reassign",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Tests"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/tests",
     "roles": [
