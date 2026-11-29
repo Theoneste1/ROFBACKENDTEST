@@ -420,6 +420,8 @@ const HEAD_COACH_MARKING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-head-
 const COACH_MOVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-coach-move.json';
 /** A move discards the wrong-test marks (2026-11-29): one optional request field on the three move routes. Additive only. */
 const DISCARD_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-discard-marks.json';
+/** Archive a test (2026-11-29): archive/restore for Administrators, Head Coaches and coaches; the archived filter. Additive only. */
+const TEST_ARCHIVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-test-archive.json';
 /** Programme marks reports (2026-11-29): seven routes and five DTOs. Additive only. */
 const MARKS_REPORTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-marks-reports.json';
 const CURRENT_SNAPSHOT = MARKS_REPORTS_SNAPSHOT;
@@ -2278,9 +2280,27 @@ describe('approved API contract history', () => {
     ]);
   });
 
-  test('a move discards the wrong-test marks → programme marks reports (2026-11-29): seven routes and five DTOs; nothing breaking or for review', () => {
-    for (const f of [DISCARD_MARKS_SNAPSHOT, MARKS_REPORTS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
-    const res = compare(JSON.parse(readFileSync(DISCARD_MARKS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(MARKS_REPORTS_SNAPSHOT, 'utf8')));
+  test('a move discards the wrong-test marks → archive a test (2026-11-29): five routes, two DTOs and the archived filter; nothing breaking or for review', () => {
+    for (const f of [DISCARD_MARKS_SNAPSHOT, TEST_ARCHIVE_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(DISCARD_MARKS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(TEST_ARCHIVE_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/tests: new optional query parameter "archived"',
+      'GET /api/v1/marking/tests: operation added',
+      'POST /api/v1/admin/tests/{id}/archive: operation added',
+      'POST /api/v1/admin/tests/{id}/restore: operation added',
+      'POST /api/v1/marking/tests/{id}/archive: operation added',
+      'POST /api/v1/marking/tests/{id}/restore: operation added',
+      'schema ArchiveTestDto: added',
+      'schema RestoreTestDto: added',
+    ]);
+  });
+
+  test('TEST_ARCHIVE_SNAPSHOT → programme marks reports (2026-11-29): seven routes and five DTOs; nothing breaking or for review', () => {
+    for (const f of [TEST_ARCHIVE_SNAPSHOT, MARKS_REPORTS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(TEST_ARCHIVE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(MARKS_REPORTS_SNAPSHOT, 'utf8')));
     assert.equal(res.versionMismatch, false);
     assert.deepEqual(res.breaking, []);
     assert.deepEqual(res.review, []);

@@ -126,6 +126,31 @@ export class ListTestsQueryDto extends PaginationQueryDto {
   /** Part of the title (1–100 characters, case-insensitive). */
   @IsOptional() @IsString() @Transform(trim) @Length(1, 100)
   q?: string;
+
+  /** true: only archived tests (owner 2026-11-29); otherwise archived tests are left out. */
+  @IsOptional() @Transform(({ value }) => value === true || value === 'true') @IsBoolean()
+  archived?: boolean;
+}
+
+/** POST …/archive (owner 2026-11-29): why this test is archived (kept in the audit log). */
+export class ArchiveTestDto {
+  @IsString() @Transform(trim) @Length(3, 500, { message: 'Give the reason for archiving this test (3 to 500 characters).' })
+  reason!: string;
+}
+
+/** POST …/restore: an optional note (kept in the audit log). */
+export class RestoreTestDto {
+  @IsOptional() @IsString() @Transform(trim) @Length(0, 500)
+  reason?: string;
+}
+
+/** GET /marking/tests: the tests of my subjects that I may archive or restore. */
+export class ListArchivableTestsQueryDto extends PaginationQueryDto {
+  @IsOptional() @Transform(({ value }) => value === true || value === 'true') @IsBoolean()
+  archived?: boolean;
+
+  @IsOptional() @IsString() @Transform(trim) @Length(1, 100)
+  q?: string;
 }
 
 /** PATCH /admin/tests/:id/questions/:questionId */

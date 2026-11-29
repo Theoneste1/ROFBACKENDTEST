@@ -6,11 +6,11 @@
     "openapi": "3.0.0"
   },
   "counts": {
-    "operations": 542,
-    "paths": 466,
-    "schemas": 213
+    "operations": 547,
+    "paths": 471,
+    "schemas": 215
   },
-  "fingerprint": "0bf4040936df2e4d1a39d4d4770eb7fb43ca9764548803ca0b18506f6321a2e3",
+  "fingerprint": "d40c55b92efa1d787d89890183e91bf6ae4d465987a07924ff5b4c9c2878a9fb",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -17924,6 +17924,14 @@
       "public": false,
       "parameters": [
         {
+          "name": "archived",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
           "name": "division",
           "in": "query",
           "required": false,
@@ -18117,6 +18125,45 @@
         "content": {
           "application/json": {
             "ref": "UpdateTestDto"
+          }
+        }
+      },
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/admin/tests/{id}/archive",
+      "operationId": "TestsController_archive",
+      "tags": [
+        "Admin · Tests"
+      ],
+      "roles": [
+        "ADMIN",
+        "HEAD_COACH",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "ArchiveTestDto"
           }
         }
       },
@@ -20363,6 +20410,45 @@
         "content": {
           "application/json": {
             "ref": "UpdateTestQuestionDto"
+          }
+        }
+      },
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/admin/tests/{id}/restore",
+      "operationId": "TestsController_restore",
+      "tags": [
+        "Admin · Tests"
+      ],
+      "roles": [
+        "ADMIN",
+        "HEAD_COACH",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "RestoreTestDto"
           }
         }
       },
@@ -37383,6 +37469,123 @@
       }
     },
     {
+      "key": "GET /api/v1/marking/tests",
+      "operationId": "CoachTestArchiveController_list",
+      "tags": [
+        "Marking (coach)"
+      ],
+      "roles": [
+        "HEAD_COACH",
+        "MENTOR"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "archived",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/marking/tests/{id}/archive",
+      "operationId": "CoachTestArchiveController_archive",
+      "tags": [
+        "Marking (coach)"
+      ],
+      "roles": [
+        "HEAD_COACH",
+        "MENTOR"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "ArchiveTestDto"
+          }
+        }
+      },
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/marking/tests/{id}/restore",
+      "operationId": "CoachTestArchiveController_restore",
+      "tags": [
+        "Marking (coach)"
+      ],
+      "roles": [
+        "HEAD_COACH",
+        "MENTOR"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "RestoreTestDto"
+          }
+        }
+      },
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
       "key": "GET /api/v1/me",
       "operationId": "MeController_getMe",
       "tags": [
@@ -53080,6 +53283,19 @@
         }
       }
     },
+    "ArchiveTestDto": {
+      "type": "object",
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+        }
+      }
+    },
     "AssignMarkingDto": {
       "type": "object",
       "required": [
@@ -57352,6 +57568,17 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 1000
+        }
+      }
+    },
+    "RestoreTestDto": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
         }
       }
     },
