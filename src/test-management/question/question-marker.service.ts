@@ -92,11 +92,12 @@ export class QuestionMarkerService {
     const limit = Math.min(q.limit ?? 20, 100);
     const rows = await this.prisma.$queryRaw<Array<{
       taskId: string; code: string; order: number; maxMarks: number; round: string; cycle: number; testId: string; title: string;
-      subject: string; state: string; lockExpiresAt: Date | null; updatedAt: Date;
+      subject: string; state: string; lockExpiresAt: Date | null; updatedAt: Date; candidateName: string; candidateSchool: string | null;
     }>>`
       WITH mine AS (
         SELECT t."id" AS "taskId", s."publicCode" AS "code", q."order", q."maxMarks", t."round"::text AS "round", t."cycle",
                te."id" AS "testId", te."title", d."name" AS "subject", t."lockExpiresAt", t."updatedAt",
+               trim(coalesce(u."firstName", '') || ' ' || coalesce(u."lastName", '')) AS "candidateName", sc."name" AS "candidateSchool",
                CASE
                  WHEN t."status" = 'IN_PROGRESS' AND t."holderId" = ${user.id} AND t."lockExpiresAt" >= clock_timestamp() THEN 'MINE'
                  WHEN t."reservedForId" = ${user.id} AND t."status" IN ('RETURNED', 'IN_PROGRESS') THEN 'RETURNED_TO_ME'
@@ -111,6 +112,8 @@ export class QuestionMarkerService {
           JOIN "Test" te ON te."id" = s."testId" AND te."markingMode" = 'QUESTION'
           JOIN "Discipline" d ON d."id" = te."disciplineId"
           JOIN "TestQuestion" q ON q."id" = t."questionId"
+          JOIN "User" u ON u."id" = s."studentId"
+          LEFT JOIN "School" sc ON sc."id" = u."schoolId"
          WHERE (${q.testId ?? null}::text IS NULL OR te."id" = ${q.testId ?? null})
            AND (${q.question ?? null}::int IS NULL OR q."order" = ${q.question ?? null})
            AND t."status" NOT IN ('CLOSED', 'CANCELLED')
@@ -136,6 +139,8 @@ export class QuestionMarkerService {
     const data = selected.slice((page - 1) * limit, page * limit).map((r) => ({
       ref: refOf(r.order, r.round, r.cycle), code: r.code, question: { order: r.order, maxMarks: r.maxMarks },
       round: r.round, cycle: r.cycle, test: { id: r.testId, title: r.title, subject: r.subject }, state: r.state,
+      // Owner 2026-11-29: coaches see the student's name and school (blind marking turned off on purpose).
+      candidateName: r.candidateName, candidateSchool: r.candidateSchool,
       lockExpiresAt: r.state === 'MINE' ? r.lockExpiresAt : null,
     }));
     const tests = [...new Map(rows.map((r) => [r.testId, { id: r.testId, title: r.title, subject: r.subject }])).values()];
@@ -200,7 +205,7 @@ export class QuestionMarkerService {
       select: {
         id: true, round: true, cycle: true, status: true, versionId: true,
         question: { select: { order: true, prompt: true, maxMarks: true, promptVersion: true } },
-        submission: { select: { publicCode: true, test: { select: { id: true, title: true, maxMarks: true, discipline: { select: { name: true } }, questions: { select: { order: true }, orderBy: { order: 'asc' } }, files: { select: { kind: true } } } } } },
+        submission: { select: { publicCode: true, student: { select: { firstName: true, lastName: true, school: { select: { name: true } } } }, test: { select: { id: true, title: true, maxMarks: true, discipline: { select: { name: true } }, questions: { select: { order: true }, orderBy: { order: 'asc' } }, files: { select: { kind: true } } } } } },
         version: { select: { typedAnswer: true, pages: { select: { pageNumber: true, file: { select: { mimeType: true, size: true } } }, orderBy: { pageNumber: 'asc' } } } },
       },
     });
@@ -219,6 +224,9 @@ export class QuestionMarkerService {
     const test = task.submission.test;
     const out = {
       ref, code: task.submission.publicCode, round: task.round, cycle: task.cycle, status: task.status,
+      // Owner 2026-11-29: coaches see the student's name and school (flat display strings; no other student field).
+      candidateName: `${task.submission.student.firstName ?? ''} ${task.submission.student.lastName ?? ''}`.trim(),
+      candidateSchool: task.submission.student.school?.name ?? null,
       test: { id: test.id, title: test.title, subject: test.discipline.name, questionCount: test.questions.length, hasPaper: test.files.some((f) => f.kind === 'PAPER'), hasMarkingGuide: test.files.some((f) => f.kind === 'MARKING_GUIDE') },
       question: { order: task.question.order, prompt: task.question.prompt, maxMarks: task.question.maxMarks, promptVersion: task.question.promptVersion },
       answer: { typedAnswer: task.version.typedAnswer, pages: task.version.pages.map((p) => ({ pageNumber: p.pageNumber, name: answerPageName(p.pageNumber, p.file.mimeType), mimeType: p.file.mimeType, size: p.file.size })) },

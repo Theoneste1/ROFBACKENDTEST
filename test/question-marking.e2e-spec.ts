@@ -190,12 +190,18 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     // Blind: nothing names the student (server-side assertQmBlind too), and nothing of anyone else's work.
     const d = await http().get(`${MT}/${code}/q1`).set(bearer(cx)).expect(200);
     const text = JSON.stringify(d.body);
-    for (const leak of ['student.j', 'Kaline', 'qm.y', 'qm.z', 'IMG']) expect([leak, text.includes(leak)]).toEqual([leak, false]);
+    // Owner 2026-11-29: the student's name (Kaline, student.j) is now shown; other coaches and the file name never are.
+    for (const leak of ['qm.y', 'qm.z', 'IMG', '"username"', '"studentId"']) expect([leak, text.includes(leak)]).toEqual([leak, false]);
     expect(d.body.answer.pages).toEqual([expect.objectContaining({ pageNumber: 1, name: 'page-1.png' })]);
+    // Owner 2026-11-29: coaches see the student's name and school (blind marking turned off), never contact details.
+    const stu = await p().user.findUniqueOrThrow({ where: { id: stJ }, select: { firstName: true, lastName: true, email: true, school: { select: { name: true } } } });
+    expect([d.body.candidateName, d.body.candidateSchool]).toEqual([`${stu.firstName ?? ''} ${stu.lastName ?? ''}`.trim(), stu.school?.name ?? null]);
+    if (stu.email) expect(text.includes(stu.email)).toBe(false);
     // The queue: X sees Q1 as MINE, Kaline's Q2 as TAKEN (in ALL), Q1/Q2/Q3 of the others as AVAILABLE
     const q = await http().get(MT).query({ view: 'ALL', testId: id }).set(bearer(cx)).expect(200);
     const mine = q.body.data.filter((r: any) => r.code === code).map((r: any) => [r.ref, r.state]);
     expect(mine).toEqual([['q1', 'MINE'], ['q2', 'TAKEN'], ['q3', 'TAKEN']]);
+    expect(q.body.data.find((r: any) => r.code === code)).toMatchObject({ candidateName: `${stu.firstName ?? ''} ${stu.lastName ?? ''}`.trim(), candidateSchool: stu.school?.name ?? null });
     expect(q.body.counts.TO_MARK).toBe(1 + 6);              // mine + the two other papers' three questions
     // Each submits independently; the others keep marking.
     await submitQ(cx, code, 'q1', { marks: 4, comment: 'Good' }).expect(200);

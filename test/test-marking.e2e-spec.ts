@@ -214,7 +214,7 @@ describe('Test Management Phase 3 — distribution, blind marking, review (e2e)'
       expect(o.coaches.find((c: any) => c.coach.id === c3Id)).toBeUndefined();   // not authorised, no assignment
     });
 
-    it('BLIND: the marker sees the code, the test and the answer — never a name, school, submitter, extension or time; neutral file names and headers', async () => {
+    it("the marker sees the code, the test, the answer and (owner 2026-11-29) the student's name and school — never ids, username, contact, submitter, extension or time; neutral file names and headers", async () => {
       const queue = (await http().get(`${MK}/queue`).set(bearer(c1)).expect(200)).body;
       expect(queue.counts.notStarted).toBeGreaterThanOrEqual(1);
       codeS = (await subOf(id, stS)).publicCode;
@@ -224,8 +224,12 @@ describe('Test Management Phase 3 — distribution, blind marking, review (e2e)'
       expect(detail.test.questions.map((x: any) => x.maxMarks)).toEqual([5, 15]);
       expect(detail.test.markingGuide).toMatchObject({ name: `${detail.test.title} - marking guide.pdf` });
       expect(detail.answer.pages).toEqual([{ page: 1, name: 'page-1.png', mimeType: 'image/png', size: PNG_NAMED.length }]);
+      const stu = await p().user.findUniqueOrThrow({ where: { id: stS }, select: { firstName: true, lastName: true, school: { select: { name: true } } } });
+      const shown = { candidateName: `${stu.firstName ?? ''} ${stu.lastName ?? ''}`.trim(), candidateSchool: stu.school?.name ?? null };
+      expect(detail).toMatchObject(shown);
+      expect(queue.data.find((r: any) => r.code === codeS)).toMatchObject(shown);
       const json = JSON.stringify([queue, detail]);
-      for (const leak of ['student.s', 'student.j', stS, stJ, 'Test School', school, 'Uwase', 'IMG_0042', 'underExtension', '"extended"', 'submittedBy',
+      for (const leak of ['"username"', '"studentId"', stS, stJ, school, 'Uwase', 'IMG_0042', 'underExtension', '"extended"', 'submittedBy',
         'submitterRole', 'teacher', 'Guide by', 'email', 'lastName', 'submittedAt', 'deadline']) {
         expect([leak, json.includes(leak)]).toEqual([leak, false]);
       }
