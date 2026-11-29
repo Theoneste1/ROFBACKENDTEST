@@ -12,6 +12,7 @@
  * Coach of the programme only; Coach and Teacher refused).
  */
 import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 import ExcelJS from 'exceljs';
 
@@ -227,5 +228,23 @@ describe('Programme marks report (owner 2026-11-29) — e2e', () => {
     const one = await http().post(`${R}/export`).set(bearer(admin)).send({ ...body, format: 'pdf', submissionId: (await paperOf(qTest, stJ)).id }).expect(200);
     expect(one.headers['content-disposition']).toMatch(/\.pdf"/);
     expect(await p().auditLog.count({ where: { action: 'REPORT_EXPORTED', entity: 'MarksReport' } })).toBeGreaterThanOrEqual(3);
+  });
+
+  it('evidence (only with MR_EVIDENCE_DIR): sample Excel and PDF files for the owner', async () => {
+    const dir = process.env.MR_EVIDENCE_DIR;
+    if (!dir) return;
+    mkdirSync(dir, { recursive: true });
+    const save = async (name: string, body: object) => {
+      const res = await http().post(`${R}/export`).set(bearer(admin)).send(body).buffer(true).parse((r, cb) => {
+        const c: Buffer[] = []; r.on('data', (x: Buffer) => c.push(x)); r.on('end', () => cb(null, Buffer.concat(c)));
+      }).expect(200);
+      writeFileSync(`${dir}/${name}`, res.body as Buffer);
+    };
+    const cols = ['fullName', 'schoolName', 'district', 'level', 'paperCode'];
+    await save('mathematics-question-marking.xlsx', { programmeId: maths, testIds: [qTest], columns: cols, options: { showStatus: true }, format: 'xlsx' });
+    await save('mathematics-question-marking.pdf', { programmeId: maths, testIds: [qTest], columns: cols, format: 'pdf' });
+    await save('mathematics-student-report.pdf', { programmeId: maths, testIds: [qTest], columns: cols, format: 'pdf', submissionId: (await paperOf(qTest, stJ)).id });
+    await save('physics-paper-marking.xlsx', { programmeId: physics, testIds: [pTest], columns: cols, format: 'xlsx' });
+    await save('physics-paper-marking.pdf', { programmeId: physics, testIds: [pTest], columns: cols, format: 'pdf' });
   });
 });
