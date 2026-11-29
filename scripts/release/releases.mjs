@@ -532,6 +532,13 @@ export const MIGRATION_OBJECTS = {
   // marker); the task guard re-created to allow removing untouched FIRST tasks inside the move only; rollback restores it.
   // Coaches move a wrongly sent paper (owner 2026-11-29): nothing created; the four history guards re-created to allow
   // removing the empty history of opened-but-unmarked questions inside a paper move only; rollback restores them.
+  // Moving a paper discards the marks given under the wrong test (owner 2026-11-29: "Any coach discards + moves"):
+  // nothing created; six guards re-created to allow, inside a paper move only, deleting the moved paper's question work
+  // (tasks, assessments with marks, versions, draft changes, decisions, COMPOSED markings and scores); rollback restores them.
+  '20270110000000_move_discards_marks': {
+    creates: {},
+    redefines: { functions: ['test_question_task_guard', 'test_question_assessment_guard', 'question_marking_append_only', 'test_question_decision_guard', 'test_marking_guard', 'test_marking_score_guard'] },
+  },
   '20270109000000_coach_paper_move': {
     creates: {},
     redefines: { functions: ['test_task_claim_guard', 'test_question_assessment_guard', 'question_marking_append_only', 'test_paper_access_guard'] },
@@ -865,6 +872,24 @@ export const COACHMOVE_2027_OBJECTS = {
 };
 
 /**
+ * The discardmarks-2027 release (owner, 2026-11-29: "Any coach discards + moves"): moving a paper sent to the wrong test
+ * discards the marks given there (listed first, kept in the audit). Six re-created guards; nothing is created. Production
+ * must hold coachmove-2027 first.
+ */
+export const DISCARDMARKS_2027_MIGRATIONS = [
+  '20270110000000_move_discards_marks',
+];
+
+/** What the discardmarks-2027 migration creates (checked against its SQL by the tests): nothing. */
+export const DISCARDMARKS_2027_OBJECTS = {
+  tables: [],
+  enums: [],
+  columns: [],
+  triggers: [],
+  functions: [],
+};
+
+/**
  * Backup EVIDENCE for the question-marking rollback (design 5.1 point 6: evidence, not acknowledgement). `verify-backup`
  * restores a dump into a separate scratch database and computes these checksums there and on the target; when they are
  * equal it writes a manifest. `rollback --evidence <manifest>` puts the manifest in `setting` on the rollback connection;
@@ -1179,6 +1204,29 @@ export const RELEASES = {
         || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
         || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name) || CORRECTIONS_2027_MIGRATIONS.includes(name)
         || HCMARK_2027_MIGRATIONS.includes(name) || DECIMAL_2027_MIGRATIONS.includes(name) || MOVE_2027_MIGRATIONS.includes(name),
+    },
+  },
+  'discardmarks-2027': {
+    label: `moving a paper discards its wrong-test marks (${DISCARDMARKS_2027_MIGRATIONS.length} migration after coaches moving a wrongly sent paper)`,
+    count: DISCARDMARKS_2027_MIGRATIONS.length,
+    owns: (name) => DISCARDMARKS_2027_MIGRATIONS.includes(name),
+    last: DISCARDMARKS_2027_MIGRATIONS.at(-1).slice(0, 14),
+    precheck: 'scripts/release/discardmarks-2027-precheck.sql',
+    postcheck: 'scripts/release/discardmarks-2027-postcheck.sql',
+    migrations: DISCARDMARKS_2027_MIGRATIONS,
+    objects: DISCARDMARKS_2027_OBJECTS,
+    // The target must already hold the sixteen releases before it, coachmove-2027 included.
+    requires: {
+      label: 'Phase 1, post-Phase-1, design areas, late 2026, dec 2026, levels 2026, the launch release, banking, question-level marking, session inactivity, submission reports, Administrator test corrections, Head Coach marking, decimal marks, moving prepared answers and coaches moving a wrongly sent paper',
+      count: PHASE1_COUNT + POST_PHASE1_MIGRATIONS.length + AREAS_2026_MIGRATIONS.length + LATE_2026_MIGRATIONS.length + DEC_2026_MIGRATIONS.length
+        + LEVELS_2026_MIGRATIONS.length + LAUNCH_2026_MIGRATIONS.length + BANKING_2026_MIGRATIONS.length + QUESTION_MARKING_2027_MIGRATIONS.length
+        + SESSION_2027_MIGRATIONS.length + REPORTS_2027_MIGRATIONS.length + CORRECTIONS_2027_MIGRATIONS.length + HCMARK_2027_MIGRATIONS.length
+        + DECIMAL_2027_MIGRATIONS.length + MOVE_2027_MIGRATIONS.length + COACHMOVE_2027_MIGRATIONS.length,
+      owns: (name) => PHASE1.test(name) || POST_PHASE1_MIGRATIONS.includes(name) || AREAS_2026_MIGRATIONS.includes(name)
+        || LATE_2026_MIGRATIONS.includes(name) || DEC_2026_MIGRATIONS.includes(name) || LEVELS_2026_MIGRATIONS.includes(name)
+        || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
+        || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name) || CORRECTIONS_2027_MIGRATIONS.includes(name)
+        || HCMARK_2027_MIGRATIONS.includes(name) || DECIMAL_2027_MIGRATIONS.includes(name) || MOVE_2027_MIGRATIONS.includes(name) || COACHMOVE_2027_MIGRATIONS.includes(name),
     },
   },
 };

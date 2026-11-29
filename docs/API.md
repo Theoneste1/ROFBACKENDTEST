@@ -3375,6 +3375,7 @@ Body (JSON):
 | `level` | string |  | The correct level for all of them; omitted: each keeps its own level (it must suit the test). |
 | `reason` | string | ✓ | 5–500 characters; recorded for each answer with the values before and after. |
 | `dryRun` | boolean |  | true: check only, nothing changes. |
+| `discardMarks` | boolean |  | true: marks already given under the wrong test are discarded (owner 2026-11-29); otherwise such answers are skipped. |
 
 Returns `200` with no body.
 
@@ -3822,6 +3823,7 @@ Body (JSON):
 | `level` | string | ✓ | The correct level (division code); the destination test must be for every level or for this one. |
 | `reason` | string | ✓ | 5–500 characters; recorded in the audit log with the values before and after. |
 | `expectedTestId` | string (uuid) |  | The test the reviewer saw the answer under (optional): refused with SUBMISSION_CHANGED if it moved meanwhile. |
+| `discardMarks` | boolean |  | true: marks already given on this answer under the wrong test are discarded by the move (owner 2026-11-29). |
 
 Returns `200` with no body.
 
@@ -8159,6 +8161,7 @@ Body (JSON):
 | `testId` | string (uuid) | ✓ |  |
 | `level` | string | ✓ |  |
 | `reason` | string | ✓ |  |
+| `discardMarks` | boolean |  | true: the marks already given on this paper under the wrong test are discarded (listed by GET …/move first). |
 
 Returns `200` with no body.
 

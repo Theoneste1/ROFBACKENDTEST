@@ -65029,6 +65029,10 @@
             "type": "string",
             "description": "The test the reviewer saw the answer under (optional): refused with SUBMISSION_CHANGED if it moved meanwhile.",
             "format": "uuid"
+          },
+          "discardMarks": {
+            "type": "boolean",
+            "description": "true: marks already given on this answer under the wrong test are discarded by the move (owner 2026-11-29)."
           }
         },
         "required": [
@@ -65083,6 +65087,10 @@
           "dryRun": {
             "type": "boolean",
             "description": "true: check only, nothing changes."
+          },
+          "discardMarks": {
+            "type": "boolean",
+            "description": "true: marks already given under the wrong test are discarded (owner 2026-11-29); otherwise such answers are skipped."
           }
         },
         "required": [
@@ -65527,6 +65535,10 @@
             "type": "string",
             "minLength": 5,
             "maxLength": 500
+          },
+          "discardMarks": {
+            "type": "boolean",
+            "description": "true: the marks already given on this paper under the wrong test are discarded (listed by GET …/move first)."
           }
         },
         "required": [

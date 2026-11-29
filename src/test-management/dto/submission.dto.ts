@@ -193,6 +193,9 @@ export class ReassignSubmissionDto {
   /** The test the reviewer saw the answer under (optional): refused with SUBMISSION_CHANGED if it moved meanwhile. */
   @IsOptional() @IsUUID()
   expectedTestId?: string;
+  /** true: marks already given on this answer under the wrong test are discarded by the move (owner 2026-11-29). */
+  @IsOptional() @IsBoolean()
+  discardMarks?: boolean;
 }
 
 /**
@@ -220,4 +223,7 @@ export class ReassignManySubmissionsDto {
   /** true: check only, nothing changes. */
   @IsOptional() @IsBoolean()
   dryRun?: boolean;
+  /** true: marks already given under the wrong test are discarded (owner 2026-11-29); otherwise such answers are skipped. */
+  @IsOptional() @IsBoolean()
+  discardMarks?: boolean;
 }
