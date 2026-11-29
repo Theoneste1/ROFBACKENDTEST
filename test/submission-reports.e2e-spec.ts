@@ -3,7 +3,7 @@
  * with its corrections (original test / subject / level, reason, who, when); filters and summary statistics; PDF, Excel
  * and CSV with ROF formatting; sharing with users, roles and schools, view-only or view-and-download, expiry, revocation,
  * an access log — all enforced by the API, never widening the rows (Teachers: their schools' students; Head Coaches:
- * their subjects; Coaches never — blind marking; Students never).
+ * their subjects; Coaches (since 2026-11-29) their subjects; Students never).
  * With REPORT_SAMPLES_DIR set, the PDF and Excel exports are written there (samples for the owner).
  */
 import { randomUUID } from 'crypto';
@@ -203,16 +203,25 @@ describe('Submission reports (e2e)', () => {
     expect((await http().get(R).set(bearer(teacherB)).expect(200)).body.map((x: any) => x.id)).not.toContain(report);
   });
 
-  it('blind marking and students: Coaches and Students can never be given a submission report; even a forced grant shows a Coach nothing', async () => {
-    for (const g of [{ role: 'MENTOR' }, { userId: coachId }, { role: 'STUDENT' }, { userId: ctx.ids.studentJunior }]) {
+  it('owner 2026-11-29 (blind marking off): Coaches CAN be given a submission report (role or person) and see only the answers of their subjects; Students never', async () => {
+    for (const g of [{ role: 'MENTOR' }, { userId: coachId }]) {
+      await setGrants(admin, [{ ...g, canView: true, canDownload: true, canEdit: false }]).expect(200);
+      const c = (await run(coach).expect(200)).body;
+      const all = (await run(admin).expect(200)).body;
+      expect(c.meta.total).toBeLessThanOrEqual(all.meta.total);
+      // Only answers of the subjects the coach belongs to or marks.
+      const mine = new Set([
+        ...(await p().programmeMembership.findMany({ where: { userId: coachId, isActive: true }, select: { disciplineId: true } })).map((m) => m.disciplineId),
+        ...(await p().markerAuthorization.findMany({ where: { coachId, revokedAt: null }, select: { disciplineId: true } })).map((m) => m.disciplineId),
+      ]);
+      const allowed = await p().testSubmission.count({ where: { test: { disciplineId: { in: [...mine] } } } });
+      expect(c.meta.total).toBeLessThanOrEqual(allowed);
+      await setGrants(admin, []).expect(200);
+    }
+    for (const g of [{ role: 'STUDENT' }, { userId: ctx.ids.studentJunior }]) {
       const r = await setGrants(admin, [{ ...g, canView: true, canDownload: false, canEdit: false }]);
       expect([r.status, r.body.code]).toEqual([400, 'GRANTEE_NOT_ALLOWED']);
     }
-    // Defence in depth: a grant written behind the API's back still shows a Coach no row.
-    await p().customReportGrant.create({ data: { reportId: report, grantee: `user:${coachId}`, userId: coachId, canView: true, canDownload: true, canEdit: false } });
-    const c = (await run(coach).expect(200)).body;
-    expect(c.meta.total).toBe(0);
-    await p().customReportGrant.deleteMany({ where: { reportId: report, userId: coachId } });
     // Students: no level at all.
     await run(sj).expect(404);
     await run(ss).expect(404);

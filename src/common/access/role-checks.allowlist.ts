@@ -45,6 +45,10 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     reason: "Reports with any data (owner 2026-11-25): the author's role only restricts — an Administrators' source, a Super-Admin-only source or a protected field is refused (400) for any role that is not ADMIN / SUPER_ADMIN or not SUPER_ADMIN; an unknown role is refused all three.",
   },
   {
+    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U4', code: 'isCoach(viewer)',
+    reason: 'Submission reports (owner 2026-11-29, blind marking off): a Coach sees only the answers of the subjects of their programmes or that they mark; every other role falls to the refusing default (no rows).',
+  },
+  {
     file: 'src/custom-reports/custom-reports.service.ts', rule: 'U4', code: "viewer.role === 'SUPER_ADMIN'",
     reason: "Report templates (owner 2026-11-25): only the Super Admin marks, changes or deletes a template; any other or unknown role is refused (403 REPORT_TEMPLATE_SUPER_ADMIN_ONLY) when a template is involved.",
   },

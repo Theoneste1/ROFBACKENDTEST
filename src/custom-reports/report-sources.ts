@@ -215,8 +215,8 @@ export interface SourceDef {
   rows: object;
   /**
    * "people": each viewer within their own scope of accounts; "admin": Administrators only; "submissions": test answers —
-   * Administrators all, a Head Coach the subjects of their programmes, a Teacher the students of their schools, nobody else
-   * (Coaches never: blind marking).
+   * Administrators all, a Head Coach the subjects of their programmes, a Teacher the students of their schools, a Coach
+   * (owner 2026-11-29: blind marking off) the subjects of their programmes or that they mark; a Student never.
    */
   scope: 'people' | 'admin' | 'submissions';
   /** Fields the summary counts by (keys of `fields`), in order. */
