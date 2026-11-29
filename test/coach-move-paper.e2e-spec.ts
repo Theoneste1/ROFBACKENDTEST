@@ -107,4 +107,58 @@ describe('A marking coach moves a wrongly sent paper (owner 2026-11-29) — e2e'
     expect((await paperOf(mathsTest, stJ2)).testId).toBe(mathsTest);
     expect(await p().testQuestionTask.count({ where: { submissionId: sub.id } })).toBe(2);
   });
+
+  it('owner check 2026-11-29: another coach HOLDING a question (nothing typed) never blocks — the coach move and the Administrator move both end the hold at once; typed marks still refuse', async () => {
+    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash;
+    const yId = (await p().user.create({ data: { username: 'cmp.y', firstName: 'Yvette', lastName: 'Test', email: 'cmp.y@test.local', role: 'MENTOR', passwordHash: hash, activatedAt: new Date() } })).id;
+    await http().post('/api/v1/admin/test-markers').set(bearer(admin)).send({ coachId: yId, subjectId: maths }).expect(201);
+    const cy = await login(ctx, 'cmp.y');
+    const ss = await login(ctx, 'student.s');
+    const src = await publishedTest('Mathematics (held source)', maths);
+    const dest = await publishedTest('Physics (held destination)', physics);
+    await http().patch(`${QM(src)}/mode`).set(bearer(hm)).send({ mode: 'QUESTION' }).expect(200);
+    const qs = await p().testQuestion.findMany({ where: { testId: src }, orderBy: { order: 'asc' } });
+    for (const q of qs) await http().put(`${QM(src)}/questions/${q.id}/markers`).set(bearer(hm)).send({ add: [xId, yId] }).expect(200);
+    await submit(sj, src); await submit(sj2, src); await submit(ss, src);
+    await closeNow(src);
+    await http().post(`${QM(src)}/tasks/generate`).set(bearer(hm)).send({}).expect(200);
+
+    // 1. Coach Y holds q2 of J's paper (nothing typed); coach X opens q1 of the same paper and moves it to Physics.
+    const a = await paperOf(src, stJ);
+    await http().post(`${MT}/${a.publicCode}/q2/claim`).set(bearer(cy)).expect(200);
+    await http().post(`${MT}/${a.publicCode}/q1/claim`).set(bearer(cx)).expect(200);
+    const o = (await http().get(`${MT}/${a.publicCode}/q1/move`).set(bearer(cx)).expect(200)).body;
+    expect(o.blocked).toBeNull();
+    // The coach's window lists the destination as SELECTABLE (owner screenshot 2026-11-29: every test was greyed out).
+    expect(o.destinations.find((d: { id: string }) => d.id === dest)).toMatchObject({ available: true });
+    const t0 = Date.now();
+    const mv = await http().post(`${MT}/${a.publicCode}/q1/move`).set(bearer(cx)).send({ testId: dest, level: 'JUNIOR', reason: 'Physics answers sent to Mathematics' });
+    if (mv.status !== 200 && mv.status !== 201) throw new Error(`move ${mv.status} ${JSON.stringify(mv.body).slice(0, 300)}`);
+    const moved = mv.body;
+    expect(Date.now() - t0).toBeLessThan(5000);                                  // no waiting for Y's hold to expire
+    expect(moved.moved).toBe(true);
+    expect((await paperOf(dest, stJ)).id).toBe(a.id);                     // the paper is in the correct test
+    expect(await p().testQuestionTask.count({ where: { submissionId: a.id } })).toBe(0);
+    expect((await http().get(`${MT}/${a.publicCode}/q2`).set(bearer(cy))).status).not.toBe(200);   // Y's hold ended
+
+    // 2. Administrator: coach Y holds q1 of J2's paper (nothing typed); the Administrator's Reassign moves it at once.
+    const b = await paperOf(src, stJ2);
+    await http().post(`${MT}/${b.publicCode}/q1/claim`).set(bearer(cy)).expect(200);
+    const bulk = (await http().post('/api/v1/admin/test-submissions/reassign').set(bearer(admin))
+      .send({ submissionIds: [b.id], testId: dest, reason: 'Physics answers sent to Mathematics' }).expect(200)).body;
+    expect([bulk.ready, bulk.skipped]).toEqual([1, []]);
+    expect((await p().testSubmission.findUniqueOrThrow({ where: { id: b.id } })).testId).toBe(dest);
+    expect(await p().testQuestionTask.count({ where: { submissionId: b.id } })).toBe(0);
+
+    // 3. Typed marks are protected: Y types a mark on q2 of S's paper; neither the coach move nor the Administrator moves it.
+    const c = await p().testSubmission.findFirstOrThrow({ where: { testId: src, studentId: ctx.ids.studentSenior } });
+    await http().post(`${MT}/${c.publicCode}/q2/claim`).set(bearer(cy)).expect(200);
+    await http().put(`${MT}/${c.publicCode}/q2/marks`).set(bearer(cy)).send({ marks: 4.5 }).expect(200);
+    await http().post(`${MT}/${c.publicCode}/q1/claim`).set(bearer(cx)).expect(200);
+    expect((await http().get(`${MT}/${c.publicCode}/q1/move`).set(bearer(cx)).expect(200)).body.blocked).toMatch(/Marking has started/);
+    const refused = (await http().post('/api/v1/admin/test-submissions/reassign').set(bearer(admin))
+      .send({ submissionIds: [c.id], testId: dest, reason: 'Physics answers sent to Mathematics' }).expect(200)).body;
+    expect(refused.ready).toBe(0);
+    expect((await p().testSubmission.findUniqueOrThrow({ where: { id: c.id } })).testId).toBe(src);
+  });
 });
