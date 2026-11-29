@@ -1,5 +1,6 @@
 /**
- * Who may mark a subject's tests (owner 2026-11-23): a COACH (MENTOR, ACTIVE account checked by the callers) who
+ * Who may mark a subject's tests (owner 2026-11-23): a COACH (MENTOR) — or, since 2026-11-29, a HEAD COACH (the subjects
+ * they head: their programme membership; owner 2026-11-29) — with an ACTIVE account (checked by the callers) who
  *   - holds an ACTIVE marker authorisation for the subject (MarkerAuthorization: granted by an Administrator or the
  *     subject's Head Coach), OR
  *   - is an ACTIVE member of the subject's programme — every coach of a programme marks its tests by default,
@@ -11,10 +12,14 @@ import type { Prisma } from '../generated/prisma/client.js';
 
 type Db = Pick<Prisma.TransactionClient, 'user'>;
 
+/** The roles that mark: Coaches, and Head Coaches in the subjects they head (owner 2026-11-29). Mirrors can_mark_subject. */
+export const MARKER_ROLES = ['MENTOR', 'HEAD_COACH'] as const;
+export type MarkerRole = (typeof MARKER_ROLES)[number];
+
 /** `User` filter: coaches who may mark this subject. */
 export function mayMarkWhere(disciplineId: string): Prisma.UserWhereInput {
   return {
-    role: 'MENTOR',
+    role: { in: [...MARKER_ROLES] },
     OR: [
       { markerAuthorizations: { some: { disciplineId, revokedAt: null } } },
       { programmeMemberships: { some: { disciplineId, isActive: true } } },
@@ -23,7 +28,7 @@ export function mayMarkWhere(disciplineId: string): Prisma.UserWhereInput {
   };
 }
 
-/** The subjects this coach may mark now (empty for anyone who is not a Coach). */
+/** The subjects this coach may mark now (empty for anyone who is not a Coach or a Head Coach). */
 export async function markingSubjectsOf(db: Db, coachId: string): Promise<string[]> {
   const u = await db.user.findUnique({
     where: { id: coachId },
@@ -34,7 +39,7 @@ export async function markingSubjectsOf(db: Db, coachId: string): Promise<string
       coachRestrictions: { where: { capability: 'MARKING', liftedAt: null }, select: { disciplineId: true } },
     },
   });
-  if (!u || u.role !== 'MENTOR') return [];
+  if (!u || !MARKER_ROLES.includes(u.role as MarkerRole)) return [];
   const blocked = new Set(u.coachRestrictions.map((r) => r.disciplineId));
   return [...new Set([...u.markerAuthorizations, ...u.programmeMemberships].map((x) => x.disciplineId))].filter((d) => !blocked.has(d)).sort();
 }

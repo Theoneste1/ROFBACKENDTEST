@@ -123,10 +123,15 @@ export class ProgrammesService {
         });
       }
       if (removed.length) {
+        // Head Coach marking (owner 2026-11-29): heading is their marking authorisation — L1 before the rows change.
+        await lockCoaches(tx, [...removed].sort());
         await tx.programmeMembership.updateMany({
           where: { disciplineId, userId: { in: removed }, isActive: true },
           data:  { isActive: false, endedAt: now, endedById: actor.id },
         });
+        for (const userId of removed) {
+          await endQuestionWorkForSubject(tx, userId, disciplineId, { id: actor.id, role: actor.role }, 'No longer heads the programme');
+        }
       }
       if (added.length || removed.length) {
         await this.audit.log({

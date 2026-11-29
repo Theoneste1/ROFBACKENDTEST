@@ -291,7 +291,8 @@ describe('Test Management Phase 1 (e2e)', () => {
       expect((await p().user.findUniqueOrThrow({ where: { id: coachPId } })).olympiadInterests).toEqual(['PHYSICS']);
       expect((await http().get(`${M}?subjectId=${physics}`).set(bearer(admin)).expect(200)).body.meta.total).toBe(0);
       const cands = (await http().get(`${M}/candidates?subjectId=${physics}`).set(bearer(hp)).expect(200)).body;
-      expect(cands.data.map((c: any) => [c.username, c.interestedInSubject, c.authorizationId])).toEqual([['coach.p', true, null]]);
+      // Head Coach marking (owner 2026-11-29): the subject's Head Coach is a candidate too (they head it, so they mark by default).
+      expect(cands.data.map((c: any) => [c.username, c.interestedInSubject, c.authorizationId])).toEqual([['coach.p', true, null], ['hc.phys', false, null]]);
     });
 
     it('the subject\'s Head Coach grants (own subject\'s coaches only); duplicates and non-coaches are refused', async () => {
@@ -302,7 +303,8 @@ describe('Test Management Phase 1 (e2e)', () => {
       expect(await status(http().post(M).set(bearer(hp)).send({ coachId: ctx.ids.mentorJunior, subjectId: physics }))).toEqual([403, 'SCOPE_FORBIDDEN']);
       expect(await status(http().post(M).set(bearer(hm)).send({ coachId: coachPId, subjectId: physics }))).toEqual([403, 'SCOPE_FORBIDDEN']);
       expect(await status(http().post(M).set(bearer(admin)).send({ coachId: teacherId, subjectId: physics }))).toEqual([400, 'NOT_A_COACH']);
-      expect(await status(http().post(M).set(bearer(admin)).send({ coachId: hmId, subjectId: maths }))).toEqual([400, 'NOT_A_COACH']);
+      // Head Coaches can be authorised since 2026-11-29 (Head Coach marking); a Student never.
+      expect(await status(http().post(M).set(bearer(admin)).send({ coachId: ctx.ids.studentJunior, subjectId: maths }))).toEqual([400, 'NOT_A_COACH']);
       // An Administrator may authorise any active coach in any subject.
       const other = await http().post(M).set(bearer(admin)).send({ coachId: ctx.ids.mentorJunior, subjectId: computing, reason: 'Strong programmer' }).expect(201);
       expect(other.body.grantReason).toBe('Strong programmer');

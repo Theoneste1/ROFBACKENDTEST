@@ -24,7 +24,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Response } from 'express';
 
 import { AuditService } from '../audit/audit.service.js';
-import { isCoach, unsupportedRole } from '../common/access/roles.js';
+import { isCoach, isHeadCoach, unsupportedRole } from '../common/access/roles.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { AppError } from '../common/errors/app-error.js';
 import { pageArgs, paginated } from '../common/pagination.js';
@@ -271,7 +271,8 @@ export class TestMarkerService {
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
   private coach(user: AuthUser) {
-    if (!isCoach(user)) throw unsupportedRole();
+    // Coaches, and Head Coaches in the subjects they head (owner 2026-11-29); marker-reach.ts decides each subject.
+    if (!isCoach(user) && !isHeadCoach(user)) throw unsupportedRole();
   }
 
   private code(code: string): string {

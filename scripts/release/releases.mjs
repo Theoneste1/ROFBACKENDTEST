@@ -525,6 +525,12 @@ export const MIGRATION_OBJECTS = {
     // Re-created to allow a school grant; its rollback restores the previous definition (user or role).
     redefines: { constraints: [['CustomReportGrant', 'CustomReportGrant_one_grantee']] },
   },
+  // Head Coach marking (owner 2026-11-29): can_mark_subject re-created to admit an ACTIVE Head Coach as well as a Coach
+  // (same reach: authorisation or programme membership, minus a MARKING restriction); its rollback restores it.
+  '20270106000000_head_coach_marking': {
+    creates: {},
+    redefines: { functions: ['can_mark_subject'] },
+  },
   // Administrator test corrections (owner 2026-11-28): one helper function (the marker); the two structure guards are
   // re-created to let an Administrator's correction change maxima after marking started; its rollback restores them.
   '20270104000000_admin_test_corrections': {
@@ -770,6 +776,23 @@ export const CORRECTIONS_2027_OBJECTS = {
 };
 
 /**
+ * The hcmark-2027 release (owner, 2026-11-29): Head Coaches mark the subjects they head by default. can_mark_subject is
+ * re-created; no table, column, row or new function. Production must hold corrections-2027 first.
+ */
+export const HCMARK_2027_MIGRATIONS = [
+  '20270106000000_head_coach_marking',
+];
+
+/** What the hcmark-2027 migration creates (checked against its SQL by the tests). */
+export const HCMARK_2027_OBJECTS = {
+  tables: [],
+  enums: [],
+  columns: [],
+  triggers: [],
+  functions: [],
+};
+
+/**
  * Backup EVIDENCE for the question-marking rollback (design 5.1 point 6: evidence, not acknowledgement). `verify-backup`
  * restores a dump into a separate scratch database and computes these checksums there and on the target; when they are
  * equal it writes a manifest. `rollback --evidence <manifest>` puts the manifest in `setting` on the rollback connection;
@@ -995,6 +1018,27 @@ export const RELEASES = {
         || LATE_2026_MIGRATIONS.includes(name) || DEC_2026_MIGRATIONS.includes(name) || LEVELS_2026_MIGRATIONS.includes(name)
         || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
         || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name),
+    },
+  },
+  'hcmark-2027': {
+    label: `Head Coach marking (${HCMARK_2027_MIGRATIONS.length} migration after Administrator test corrections)`,
+    count: HCMARK_2027_MIGRATIONS.length,
+    owns: (name) => HCMARK_2027_MIGRATIONS.includes(name),
+    last: HCMARK_2027_MIGRATIONS.at(-1).slice(0, 14),
+    precheck: 'scripts/release/hcmark-2027-precheck.sql',
+    postcheck: 'scripts/release/hcmark-2027-postcheck.sql',
+    migrations: HCMARK_2027_MIGRATIONS,
+    objects: HCMARK_2027_OBJECTS,
+    // The target must already hold the twelve releases before it, corrections-2027 included.
+    requires: {
+      label: 'Phase 1, post-Phase-1, design areas, late 2026, dec 2026, levels 2026, the launch release, banking, question-level marking, session inactivity, submission reports and Administrator test corrections',
+      count: PHASE1_COUNT + POST_PHASE1_MIGRATIONS.length + AREAS_2026_MIGRATIONS.length + LATE_2026_MIGRATIONS.length + DEC_2026_MIGRATIONS.length
+        + LEVELS_2026_MIGRATIONS.length + LAUNCH_2026_MIGRATIONS.length + BANKING_2026_MIGRATIONS.length + QUESTION_MARKING_2027_MIGRATIONS.length
+        + SESSION_2027_MIGRATIONS.length + REPORTS_2027_MIGRATIONS.length + CORRECTIONS_2027_MIGRATIONS.length,
+      owns: (name) => PHASE1.test(name) || POST_PHASE1_MIGRATIONS.includes(name) || AREAS_2026_MIGRATIONS.includes(name)
+        || LATE_2026_MIGRATIONS.includes(name) || DEC_2026_MIGRATIONS.includes(name) || LEVELS_2026_MIGRATIONS.includes(name)
+        || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
+        || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name) || CORRECTIONS_2027_MIGRATIONS.includes(name),
     },
   },
 };

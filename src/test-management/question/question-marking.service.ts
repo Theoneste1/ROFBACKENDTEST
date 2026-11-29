@@ -11,6 +11,7 @@ import type { Response } from 'express';
 import { AuditService } from '../../audit/audit.service.js';
 import type { AuthUser } from '../../common/auth-user.js';
 import { AppError } from '../../common/errors/app-error.js';
+import { assertNotOwnMarking } from '../own-marking.js';
 import { paginated } from '../../common/pagination.js';
 import { StorageService } from '../../common/storage/storage.service.js';
 import { DecisionEvents } from '../../decision-notifications/decision-content.js';
@@ -228,10 +229,19 @@ export class QuestionMarkingService {
     ]);
     await this.prisma.$transaction((tx) => logStaffAccess(tx, user.id, task.submission.id, 'PAPER_OPENED', 0));
     const second = allTasks.find((x) => x.round === 'SECOND' && x.cycle === task.currentCycle) ?? null;
+    // Head Coach marking (owner 2026-11-29): the reviewer's own assessment is never theirs to decide (403 OWN_MARKING).
+    const markedBy = (taskId: string | undefined) => assessments.filter((a) => a.taskId === taskId && (a.status === 'SUBMITTED' || a.status === 'APPROVED')).at(-1)?.marker.id;
+    const own = { first: markedBy(task.id) === user.id, second: !!second && markedBy(second.id) === user.id };
+    const allowed = allowedActions(task.status as TaskStatus, second?.status as TaskStatus | undefined, user.role);
     return {
       task: { ...task, decisions: undefined }, tasks: allTasks, currentSecond: second,
       decisions: task.decisions, assessments, claims, events,
-      allowed: allowedActions(task.status as TaskStatus, second?.status as TaskStatus | undefined, user.role),
+      ownMarking: own.first || own.second,
+      allowed: {
+        ...allowed,
+        approve: allowed.approve && !own.first, return: allowed.return && !own.first,
+        returnSecond: allowed.returnSecond && !own.second, decide: allowed.decide && !own.first && !own.second,
+      },
     };
   }
 
@@ -379,6 +389,7 @@ export class QuestionMarkingService {
       this.expect(first, ['SUBMITTED', 'UNDER_REVIEW'], dto, t);
       if (second && !secondFinished(second.status)) throw qmErrors.decisionRequired();
       const a = await this.latestSubmitted(tx, first.id);
+      assertNotOwnMarking(actor.id, [a.markerId]);
       await tx.testQuestionDecision.create({ data: { id: randomUUID(), taskId: first.id, cycle: null, source: 'APPROVED_AS_MARKED', marks: a.version.marks, sourceVersionId: a.version.id, decidedById: actor.id, decidedAt: t } });
       await tx.testQuestionAssessment.update({ where: { id: a.id }, data: { status: 'APPROVED', updatedAt: t } });
       await tx.testQuestionTask.update({ where: { id: first.id }, data: { status: 'APPROVED', reviewHoldById: null, reviewHoldUntil: null, updatedAt: t } });
@@ -400,6 +411,7 @@ export class QuestionMarkingService {
       else if (effectiveStatus(target, t) !== 'SUBMITTED') throw qmErrors.taskChanged({ status: target.status });
       if (target.round === 'FIRST' && second && !secondFinished(second.status)) throw qmErrors.decisionRequired();
       const a = await this.latestSubmitted(tx, target.id);
+      assertNotOwnMarking(actor.id, [a.markerId]);
       await tx.testQuestionAssessment.update({ where: { id: a.id }, data: { status: 'RETURNED', updatedAt: t } });
       await tx.testQuestionTask.update({ where: { id: target.id }, data: { status: 'RETURNED', reservedForId: a.markerId, needsReassignment: false, reviewHoldById: null, reviewHoldUntil: null, updatedAt: t } });
       await taskEvent(tx, t, actor, target.id, 'RETURNED', { from: target.status, to: 'RETURNED', cycle: target.cycle, reason, meta: { markerId: a.markerId } });
@@ -450,6 +462,7 @@ export class QuestionMarkingService {
     await this.review(testId, taskId, user, { audit: 'TEST_QUESTION_DECIDED' }, async (tx, first, second, t, actor) => {
       this.expect(first, ['AWAITING_SECOND'], dto, t);
       if (!second || second.status !== 'SUBMITTED') throw qmErrors.secondNotSubmitted();
+      assertNotOwnMarking(actor.id, [(await this.latestSubmitted(tx, first.id)).markerId, (await this.latestSubmitted(tx, second.id)).markerId]);
       const q = await tx.testQuestion.findUniqueOrThrow({ where: { id: first.questionId }, select: { maxMarks: true } });
       let marks: number;
       let sourceVersionId: string | null = null;

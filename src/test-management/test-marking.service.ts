@@ -29,6 +29,7 @@ import { randomUUID } from 'node:crypto';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { AppError } from '../common/errors/app-error.js';
+import { assertNotOwnMarking } from './own-marking.js';
 import { pageArgs, paginated } from '../common/pagination.js';
 import { DecisionEvents } from '../decision-notifications/decision-content.js';
 import { DecisionNotificationsService } from '../decision-notifications/decision-notifications.service.js';
@@ -428,6 +429,7 @@ export class TestMarkingService {
     return this.decide(testId, submissionId, dto, user, async (tx, sub, actor, now) => {
       transition('APPROVE', sub.status);
       const markings = await this.submittedMarkings(tx, submissionId);
+      assertNotOwnMarking(user.id, markings.filter((m) => m.kind !== 'ADJUSTMENT').map((m) => m.markerId));
       const finalId = sub.finalMarkingId ?? (() => {
         if (markings.some((m) => m.kind === 'SECOND')) {
           throw new AppError(HttpStatus.CONFLICT, 'MARK_CHOICE_REQUIRED', 'Two markings exist: the Head Coach chooses the first, the second or an adjusted mark first.');
@@ -449,6 +451,7 @@ export class TestMarkingService {
     const out = await this.decide(testId, submissionId, dto, user, async (tx, sub, actor, now) => {
       transition('RETURN', sub.status);
       const markings = await this.submittedMarkings(tx, submissionId);
+      assertNotOwnMarking(user.id, markings.filter((m) => m.kind !== 'ADJUSTMENT').map((m) => m.markerId));
       const markers = markings.filter((m) => m.kind !== 'ADJUSTMENT');
       const kind = dto.kind ?? (markers.length === 1 ? markers[0].kind : null);
       if (!kind) throw new AppError(HttpStatus.BAD_REQUEST, 'KIND_REQUIRED', 'Two markings exist: say which one to return (kind FIRST or SECOND).');
@@ -511,6 +514,7 @@ export class TestMarkingService {
       const from = sub.status;
       transition('CHOOSE_MARK', sub.status);   // MARKED only — checked before anything is written
       const markings = await this.submittedMarkings(tx, submissionId);
+      assertNotOwnMarking(user.id, markings.filter((m) => m.kind !== 'ADJUSTMENT').map((m) => m.markerId));
       let chosenId: string;
       if (dto.source === 'ADJUSTMENT') {
         if (!dto.marks) throw new AppError(HttpStatus.BAD_REQUEST, 'MARKS_REQUIRED', 'Give the adjusted marks.');

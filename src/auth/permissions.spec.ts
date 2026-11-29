@@ -294,6 +294,8 @@ describe('permissions', () => {
         'tests.publishResults': P, 'tests.viewResults': P, 'tests.viewRankings': P,
         // Olympiad levels (owner 2026-11-21): the students of the programmes they head
         'students.classifyLevel': P,
+        // Head Coach marking (owner 2026-11-29): the subjects they head, blind, never their own decision
+        'tests.mark': 'markerAuthorization',
       },
       ADMIN: ADMIN_TABLE,
       SUPER_ADMIN: { ...ADMIN_TABLE, 'permissions.manageOverrides': G, 'settings.manageSystem': G, 'schools.syncDirectory': G, 'registrationData.manage': G },
@@ -379,8 +381,10 @@ describe('permissions', () => {
         expect(ROLE_GRANTS.HEAD_COACH[p]).toBe('programme');
       }
       expect(APP_ROLES.filter((r) => 'tests.adjustMarks' in ROLE_GRANTS[r])).toEqual(['HEAD_COACH']);
-      expect(APP_ROLES.filter((r) => 'tests.mark' in ROLE_GRANTS[r])).toEqual(['MENTOR']);
+      // Head Coach marking (owner 2026-11-29): Coaches and Head Coaches mark; Administrators never do.
+      expect(APP_ROLES.filter((r) => 'tests.mark' in ROLE_GRANTS[r])).toEqual(['MENTOR', 'HEAD_COACH']);
       expect(ROLE_GRANTS.MENTOR['tests.mark']).toBe('markerAuthorization');
+      expect(ROLE_GRANTS.HEAD_COACH['tests.mark']).toBe('markerAuthorization');
       for (const p of ['tests.mark', 'tests.adjustMarks'] as const) expect(ADMIN_PROHIBITED).toContain(p);
       // The course-assignment grading permissions are unchanged.
       expect(ROLE_GRANTS.MENTOR['reviews.grade']).toBe('courseDivision');

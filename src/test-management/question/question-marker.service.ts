@@ -14,7 +14,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import type { Response } from 'express';
 
-import { isCoach, unsupportedRole } from '../../common/access/roles.js';
+import { isCoach, isHeadCoach, unsupportedRole } from '../../common/access/roles.js';
 import type { AuthUser } from '../../common/auth-user.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { paginated } from '../../common/pagination.js';
@@ -77,7 +77,8 @@ export class QuestionMarkerService {
 
   private coach(user: AuthUser): Actor {
     this.assertEnabled();
-    if (!isCoach(user)) throw unsupportedRole();
+    // Coaches, and Head Coaches in the subjects they head (owner 2026-11-29); can_mark_subject decides each subject.
+    if (!isCoach(user) && !isHeadCoach(user)) throw unsupportedRole();
     return { id: user.id, role: user.role };
   }
 

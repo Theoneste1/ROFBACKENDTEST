@@ -6260,7 +6260,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/marking/dashboard`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 Returns `200` with no body.
 
@@ -7931,7 +7931,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/queue`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 My marking queue: ?state=NOT_STARTED|IN_PROGRESS|MARKED, ?testId; counts and progress per test. Paginated.
 
@@ -7944,7 +7944,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/submissions/{code}`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 One assigned submission by its code: the test, questions, the answer (pages under neutral names) and my marking.
 
@@ -7956,7 +7956,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/marking/submissions/{code}/marking`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 Save my draft: { scores?: [{ questionId, marks?, comment? }], totalMarks?, comment?, expectedRevision? } — whole marks,
 never above the maxima. 400 MARKS_*, QUESTION_NOT_IN_TEST, TOTAL_NOT_ALLOWED, SCORES_NOT_ALLOWED; 409 MARKING_SUBMITTED,
@@ -7979,7 +7979,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/submissions/{code}/marking-guide`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 The marking guide (marking-guide.ext): the assigned marker may read it.
 
@@ -7992,7 +7992,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/submissions/{code}/marking/submit`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 Submit my marking for approval (every question marked, or the total). 400 MARKS_INCOMPLETE; 409 MARKING_SUBMITTED.
 
@@ -8013,7 +8013,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/submissions/{code}/pages/{page}`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 A page of the answer (page-N.ext; ?download=1 to save it).
 
@@ -8027,7 +8027,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/submissions/{code}/paper`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 The test paper (test-paper.ext).
 
@@ -8042,7 +8042,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tasks`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 My queue: ?view=TO_MARK|MINE|RETURNED|SUBMITTED|ALL, ?testId, ?question; counts per view; others' as "TAKEN".
 
@@ -8056,7 +8056,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tasks/{code}/{ref}`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 The task: question, maximum, MY assessment, return reason, the answer's pages (neutral names).
 
@@ -8069,7 +8069,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/tasks/{code}/{ref}/claim`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 Claim (atomic): 409 TASK_TAKEN, CLAIM_LIMIT, TASK_NOT_AVAILABLE, RESUBMISSION_PENDING; 403 QUESTION_NOT_ASSIGNED, MARKER_NOT_AUTHORIZED, FIRST_MARKER_EXCLUDED.
 
@@ -8082,7 +8082,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/tasks/{code}/{ref}/heartbeat`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 Keep my claim alive (every 2 minutes while the workspace is visible). 409 CLAIM_LOST.
 
@@ -8095,7 +8095,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tasks/{code}/{ref}/marking-guide`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 The marking guide this assessment is made against (logged once per claim).
 
@@ -8109,7 +8109,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/marking/tasks/{code}/{ref}/marks`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 Save my draft for this question: { marks, comment, expectedRevision }. 400 MARKS_INVALID; 409 MARKING_CHANGED, CLAIM_LOST.
 
@@ -8130,7 +8130,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tasks/{code}/{ref}/pages/{page}`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 One answer page (page-N.ext; identifying metadata removed). Logged once per claim and page.
 
@@ -8145,7 +8145,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tasks/{code}/{ref}/paper`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 The test's question paper.
 
@@ -8159,7 +8159,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/tasks/{code}/{ref}/release`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 Give the task back (the draft is kept in the history for staff; the next claim starts empty).
 
@@ -8172,7 +8172,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/tasks/{code}/{ref}/submit`
 
-**Access:** MENTOR
+**Access:** MENTOR, HEAD_COACH
 
 Submit this question only (the given marks saved first). 400 MARKS_INCOMPLETE; 409 CLAIM_LOST.
 
