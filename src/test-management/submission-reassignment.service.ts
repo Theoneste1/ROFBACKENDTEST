@@ -40,10 +40,14 @@ const MARKING_STARTED_MESSAGE =
   + 'first end the marking (return or reopen it so no marker holds it) — or keep it under this test and record the correction in a note.';
 
 /** What already exists that belongs to the original test (any of these blocks a move to another test). */
-export interface MarkingState { status: string; assignments: number; markings: number; questionTasks: number; reviews: number; withdrawals: number; published: boolean }
+export interface MarkingState {
+  status: string; assignments: number; markings: number; questionTasks: number; reviews: number; withdrawals: number; published: boolean;
+  /** Owner 2026-11-29: the question tasks were only PREPARED (FIRST, NOT_STARTED, never taken; no claim, assessment, event or decision). */
+  preparedOnly: boolean;
+}
 
 const markingStarted = (m: MarkingState) =>
-  m.status !== 'SUBMITTED' || m.assignments > 0 || m.markings > 0 || m.questionTasks > 0 || m.reviews > 0 || m.withdrawals > 0 || m.published;
+  m.status !== 'SUBMITTED' || m.assignments > 0 || m.markings > 0 || (m.questionTasks > 0 && !m.preparedOnly) || m.reviews > 0 || m.withdrawals > 0 || m.published;
 
 /** The answer's format needs: pages need uploads; a typed answer needs typing. */
 function formatAccepts(format: string, answer: { pages: number; typed: boolean }): boolean {
@@ -138,6 +142,8 @@ export class SubmissionReassignmentService {
       markingStarted: started,
       marking,
       ...(started && { markingStartedMessage: MARKING_STARTED_MESSAGE }),
+      // Owner 2026-11-29: questions only prepared for coaches (none taken) are removed when the answer moves to another test.
+      preparedQuestions: marking.preparedOnly ? marking.questionTasks : 0,
       levels: divisions,
       destinations,
     };
@@ -160,7 +166,7 @@ export class SubmissionReassignmentService {
    * move is skipped with the reason; the others move. dryRun: every check, nothing written.
    */
   async reassignMany(dto: { submissionIds: string[]; testId: string; level?: string; reason: string; dryRun?: boolean }, user: AuthUser) {
-    const ok: Array<{ submissionId: string; publicCode: string; student: string; from: string; to: string; moved: boolean }> = [];
+    const ok: Array<{ submissionId: string; publicCode: string; student: string; from: string; to: string; moved: boolean; preparedRemoved: number }> = [];
     const skipped: Array<{ submissionId: string; publicCode: string | null; student: string | null; code: string; message: string }> = [];
     const write = dto.dryRun !== true;
     for (const submissionId of [...new Set(dto.submissionIds)]) {
@@ -176,7 +182,7 @@ export class SubmissionReassignmentService {
           const out = await this.correctOne(tx, s.testId, submissionId, one, user, write);
           return out;
         });
-        ok.push({ submissionId, publicCode: s.publicCode, student: who ?? '', from: `${r.before.subjectName} · ${r.before.testTitle} · ${r.before.level ?? '—'}`, to: `${r.after.subjectName} · ${r.after.testTitle} · ${r.after.level}`, moved: r.moved });
+        ok.push({ submissionId, publicCode: s.publicCode, student: who ?? '', from: `${r.before.subjectName} · ${r.before.testTitle} · ${r.before.level ?? '—'}`, to: `${r.after.subjectName} · ${r.after.testTitle} · ${r.after.level}`, moved: r.moved, preparedRemoved: r.preparedRemoved });
       } catch (e) {
         if (!(e instanceof AppError)) throw e;
         skipped.push({ submissionId, publicCode: s.publicCode, student: who, code: e.code, message: e.message });
@@ -226,7 +232,15 @@ export class SubmissionReassignmentService {
 
       const before0 = { testId: sub.test.id, testTitle: sub.test.title, subjectCode: sub.test.discipline.code, subjectName: sub.test.discipline.name, testDivision: sub.test.division, level: sub.level };
       const after0 = { testId: dest.id, testTitle: dest.title, subjectCode: dest.discipline.code, subjectName: dest.discipline.name, testDivision: dest.division, level: dto.level };
-      if (!write) return { before: before0, after: after0, moved: moving };
+      const preparedRemoved = moving && marking.preparedOnly ? marking.questionTasks : 0;
+      if (!write) return { before: before0, after: after0, moved: moving, preparedRemoved };
+      if (preparedRemoved > 0) {
+        // Owner 2026-11-29: questions only prepared for coaches (nobody took one) carry no marking work; they are removed
+        // and the Head Coach prepares the questions again in the correct test. Recorded in the audit entry below.
+        await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', 'on', true)`;
+        await tx.testQuestionTask.deleteMany({ where: { submissionId: sub.id, round: 'FIRST', status: 'NOT_STARTED', claimId: null } });
+        await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', '', true)`;
+      }
       await tx.testSubmission.update({ where: { id: sub.id }, data: { testId: dest.id, level: dto.level } });
       const before = { testId: sub.test.id, testTitle: sub.test.title, subjectCode: sub.test.discipline.code, subjectName: sub.test.discipline.name, testDivision: sub.test.division, level: sub.level };
       const after = { testId: dest.id, testTitle: dest.title, subjectCode: dest.discipline.code, subjectName: dest.discipline.name, testDivision: dest.division, level: dto.level };
@@ -240,9 +254,9 @@ export class SubmissionReassignmentService {
       } });
       await this.audit.log({
         actorId: user.id, actorRole: user.role, action: 'TEST_SUBMISSION_REASSIGNED', entity: 'TestSubmission', entityId: sub.id,
-        metadata: { studentId: sub.studentId, publicCode: sub.publicCode, status: sub.status, before, after, reason: dto.reason, movedTest: moving, markingStarted: markingStarted(marking) },
+        metadata: { studentId: sub.studentId, publicCode: sub.publicCode, status: sub.status, before, after, reason: dto.reason, movedTest: moving, markingStarted: markingStarted(marking), ...(preparedRemoved > 0 && { preparedQuestionsRemoved: preparedRemoved }) },
       }, tx);
-      return { before, after, moved: moving };
+      return { before, after, moved: moving, preparedRemoved };
     }
   }
 
@@ -282,7 +296,20 @@ export class SubmissionReassignmentService {
     const questionTasks = await db.testQuestionTask.count({ where: { submissionId: sub.id } });
     const reviews = await db.testReview.count({ where: { submissionId: sub.id } });
     const withdrawals = await db.testResultWithdrawal.count({ where: { submissionId: sub.id } });
-    return { status: sub.status, assignments, markings, questionTasks, reviews, withdrawals, published: sub.publicationId !== null };
+    let preparedOnly = false;
+    if (questionTasks > 0) {
+      const tasks = await db.testQuestionTask.findMany({ where: { submissionId: sub.id }, select: { id: true, round: true, status: true, claimId: true, holderId: true, reservedForId: true } });
+      preparedOnly = tasks.every((t) => t.round === 'FIRST' && t.status === 'NOT_STARTED' && !t.claimId && !t.holderId && !t.reservedForId);
+      if (preparedOnly) {
+        const ids = tasks.map((t) => t.id);
+        const work = (await db.testTaskClaim.count({ where: { taskId: { in: ids } } }))
+          + (await db.testQuestionAssessment.count({ where: { taskId: { in: ids } } }))
+          + (await db.testTaskEvent.count({ where: { taskId: { in: ids } } }))
+          + (await db.testQuestionDecision.count({ where: { taskId: { in: ids } } }));
+        preparedOnly = work === 0;
+      }
+    }
+    return { status: sub.status, assignments, markings, questionTasks, reviews, withdrawals, published: sub.publicationId !== null, preparedOnly };
   }
 }
 
