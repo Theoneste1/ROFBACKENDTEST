@@ -2583,6 +2583,24 @@
     "tag": "Assignments"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/assignments/{id}/corrections",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Assignments"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/assignments/{id}/corrections/preview",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Assignments"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/assignments/{id}/file",
     "roles": [

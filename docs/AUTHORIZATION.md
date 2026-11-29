@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 531 endpoints — 31 public, 238 administrator-only (Admin and / or Super Admin).
+Totals: 532 endpoints — 31 public, 239 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -359,7 +359,6 @@ Totals: 531 endpoints — 31 public, 238 administrator-only (Admin and / or Supe
 | POST | `/api/v1/admin/test-markers/{id}/revoke` |  |  |  |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/admin/test-markers/candidates` |  |  |  |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/admin/test-submissions` |  |  |  |  |  | ✓ | ✓ |
-| POST | `/api/v1/admin/test-submissions/reassign` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/tests` |  |  |  |  | ✓ | ✓ | ✓ |
 | POST | `/api/v1/admin/tests` |  |  |  |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/admin/tests/{id}` |  |  |  |  | ✓ | ✓ | ✓ |
@@ -444,6 +443,8 @@ Totals: 531 endpoints — 31 public, 238 administrator-only (Admin and / or Supe
 | DELETE | `/api/v1/assignments/{id}/attachments/{attachmentId}` |  |  |  | ✓ | ✓ |  |  |
 | GET | `/api/v1/assignments/{id}/attachments/{attachmentId}/file` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | PATCH | `/api/v1/assignments/{id}/close` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/assignments/{id}/corrections` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/assignments/{id}/corrections/preview` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/assignments/{id}/file` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/assignments/{id}/history` |  |  |  | ✓ | ✓ | ✓ | ✓ |
 | PATCH | `/api/v1/assignments/{id}/publish` |  |  |  |  |  | ✓ | ✓ |

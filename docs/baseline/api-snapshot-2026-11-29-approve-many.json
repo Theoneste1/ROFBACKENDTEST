@@ -6,11 +6,11 @@
     "openapi": "3.0.0"
   },
   "counts": {
-    "operations": 530,
-    "paths": 457,
-    "schemas": 204
+    "operations": 532,
+    "paths": 459,
+    "schemas": 206
   },
-  "fingerprint": "f3533b649ad64dfa0bc0c0ff8af91e5122cbed413ab54254886d5680d6117d1c",
+  "fingerprint": "de7bf3a18d6105bc7e4492a057cbdc27a0dacb03416c1c82d630ef3790cbb4cc",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -28664,6 +28664,82 @@
       }
     },
     {
+      "key": "POST /api/v1/assignments/{id}/corrections",
+      "operationId": "AssignmentsController_correct",
+      "tags": [
+        "Assignments"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "AssignmentCorrectionDto"
+          }
+        }
+      },
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/assignments/{id}/corrections/preview",
+      "operationId": "AssignmentsController_previewCorrection",
+      "tags": [
+        "Assignments"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "AssignmentCorrectionChangesDto"
+          }
+        }
+      },
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
       "key": "GET /api/v1/assignments/{id}/file",
       "operationId": "AssignmentsController_download",
       "tags": [
@@ -52720,6 +52796,114 @@
         "teacherId": {
           "type": "string",
           "format": "uuid"
+        }
+      }
+    },
+    "AssignmentCorrectionChangesDto": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "allowLateSubmission": {
+          "type": "boolean"
+        },
+        "allowResubmission": {
+          "type": "boolean"
+        },
+        "courseId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "deadline": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "divisionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "maxResubmissions": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "maximumMarks": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "points": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "AssignmentCorrectionDto": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "allowLateSubmission": {
+          "type": "boolean"
+        },
+        "allowResubmission": {
+          "type": "boolean"
+        },
+        "confirm": {
+          "type": "boolean"
+        },
+        "courseId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "deadline": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "divisionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "maxResubmissions": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "maximumMarks": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "points": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
         }
       }
     },
