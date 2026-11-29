@@ -175,6 +175,13 @@ export class ListReassignableSubmissionsQueryDto extends PaginationQueryDto {
   testId?: string;
 }
 
+/** GET /admin/test-submissions/archived-marks (owner 2026-11-29): marks a paper move discarded; search and pages. */
+export class ListArchivedMarksQueryDto extends PaginationQueryDto {
+  /** Part of the paper code, the student's or a coach's name, or a test title. */
+  @IsOptional() @IsString() @Transform(trim) @Length(1, 100)
+  q?: string;
+}
+
 /** POST /admin/tests/:id/submissions/:submissionId/reassignment: the correct test and level, and why. */
 export class ReassignSubmissionDto {
   /** The correct test: the current one to correct only the level, or another published test. */

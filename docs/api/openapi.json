@@ -54933,6 +54933,50 @@
         "description": "**Access:** permission `tests.authorizeResubmission` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/test-submissions/archived-marks": {
+      "get": {
+        "operationId": "AdminSubmissionSearchController_archived",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Part of the paper code, the student's or a coach's name, or a test title.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Archived marks (owner 2026-11-29): every mark a paper move discarded because it was given under the wrong test's\nquestions — the paper, the student, from which test to which, the question, the marks, the coach, who moved it and\nwhy. Read from the moves' audit entries; Administrators every move, a Head Coach those of the subjects they head.",
+        "tags": [
+          "Admin · Tests"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.view",
+        "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/test-submissions": {
       "get": {
         "operationId": "AdminSubmissionSearchController_search",

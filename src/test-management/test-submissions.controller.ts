@@ -13,8 +13,9 @@ import { uploadOptions } from '../common/storage/upload-options.js';
 import {
   AuthorizeResubmissionDto, CancelTestExtensionDto, CreateTestExtensionDto, ExtensionTargetsQueryDto, ListMyTestsQueryDto, ListTeacherTestStudentsQueryDto,
   ListTestExtensionsQueryDto, ListTestSubmissionsQueryDto, SubmitTestAnswerDto, UpdateTestExtensionDto,
-  ListReassignableSubmissionsQueryDto, ReassignManySubmissionsDto, ReassignSubmissionDto,
+  ListArchivedMarksQueryDto, ListReassignableSubmissionsQueryDto, ReassignManySubmissionsDto, ReassignSubmissionDto,
 } from './dto/submission.dto.js';
+import { ArchivedMarksService } from './archived-marks.service.js';
 import { SubmissionReassignmentService } from './submission-reassignment.service.js';
 import { TestExtensionsService } from './test-extensions.service.js';
 import { TestSubmissionsService } from './test-submissions.service.js';
@@ -387,7 +388,18 @@ export class AdminTestExtensionsController {
 @ApiTags('Admin · Tests')
 @Controller('admin/test-submissions')
 export class AdminSubmissionSearchController {
-  constructor(private readonly reassignment: SubmissionReassignmentService) {}
+  constructor(private readonly reassignment: SubmissionReassignmentService, private readonly archivedMarks: ArchivedMarksService) {}
+
+  /**
+   * Archived marks (owner 2026-11-29): every mark a paper move discarded because it was given under the wrong test's
+   * questions — the paper, the student, from which test to which, the question, the marks, the coach, who moved it and
+   * why. Read from the moves' audit entries; Administrators every move, a Head Coach those of the subjects they head.
+   */
+  @Get('archived-marks')
+  @RequirePermission('tests.view')
+  archived(@Query() q: ListArchivedMarksQueryDto, @CurrentUser() user: AuthUser) {
+    return this.archivedMarks.list(q, user);
+  }
 
   @Get()
   @RequirePermission('tests.reassignSubmission')

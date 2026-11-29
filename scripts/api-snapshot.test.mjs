@@ -422,7 +422,9 @@ const COACH_MOVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-coach-move.js
 const DISCARD_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-discard-marks.json';
 /** Archive a test (2026-11-29): archive/restore for Administrators, Head Coaches and coaches; the archived filter. Additive only. */
 const TEST_ARCHIVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-test-archive.json';
-const CURRENT_SNAPSHOT = TEST_ARCHIVE_SNAPSHOT;
+/** Archived marks (2026-11-29): one read-only route listing the marks paper moves discarded. Additive only. */
+const ARCHIVED_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-archived-marks.json';
+const CURRENT_SNAPSHOT = ARCHIVED_MARKS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2294,6 +2296,15 @@ describe('approved API contract history', () => {
       'schema ArchiveTestDto: added',
       'schema RestoreTestDto: added',
     ]);
+  });
+
+  test('archive a test → archived marks (2026-11-29): one read-only route; nothing breaking or for review', () => {
+    for (const f of [TEST_ARCHIVE_SNAPSHOT, ARCHIVED_MARKS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(TEST_ARCHIVE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(ARCHIVED_MARKS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, ['GET /api/v1/admin/test-submissions/archived-marks: operation added']);
   });
 
   test('Head Coach marking → coach moves a wrongly sent paper (2026-11-29): two routes and their DTO; nothing breaking or for review', () => {

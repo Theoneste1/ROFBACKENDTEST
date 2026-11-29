@@ -295,6 +295,8 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/admin/tests/:id/results/report  AdminTestResultsController.report':                              ADMINISTRATORS,
   'GET /api/v1/admin/tests/:id/results/export.csv  AdminTestResultsController.exportCsv':                       ADMINISTRATORS,
   'GET /api/v1/admin/test-reports  AdminTestReportsController.reports':                                         ADMINISTRATORS,
+  // Archived marks (owner 2026-11-29): tests.view; the service limits a Head Coach to the subjects they head.
+  'GET /api/v1/admin/test-submissions/archived-marks  AdminSubmissionSearchController.archived':         ADMINISTRATORS,
   'GET /api/v1/admin/test-dashboard  AdminTestReportsController.dashboard':                                     ADMINISTRATORS,
   // Students: their own published results (tests.viewOwnResults) and their dashboard (tests.submit).
   'GET /api/v1/me/test-results  MyTestResultsController.list':                                                  STUDENTS_ONLY,
