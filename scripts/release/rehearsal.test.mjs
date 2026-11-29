@@ -1332,7 +1332,7 @@ test('move-2027: exactly the one migration after decimal-2027 in this checkout; 
 test('move-2027: rollback-history checks exactly what its migration creates (the helper); it re-creates the task guard', () => {
   assert.deepEqual(createdBy(MOVE_2027_MIGRATIONS, /CREATE TABLE "([A-Za-z]+)"/g), []);
   assert.deepEqual(MOVE_2027_OBJECTS.functions, ['admin_paper_move_active']);
-  assert.deepEqual(MIGRATION_OBJECTS['20270108000000_admin_paper_move'], { creates: { functions: ['admin_paper_move_active'] }, redefines: { functions: ['test_question_task_guard'] } });
+  assert.deepEqual(MIGRATION_OBJECTS['20270108000000_admin_paper_move'], { creates: { functions: ['admin_paper_move_active'] }, redefines: { functions: ['test_question_task_guard', 'test_task_claim_guard', 'test_question_assessment_guard', 'question_marking_append_only', 'test_paper_access_guard'] } });
   const release = releaseFrom(['--release', 'move-2027']);
   assert.deepEqual(releaseRollbackFiles(release, readdirSync('docs/migrations')), ['20270108000000_admin_paper_move.rollback.sql']);
 });

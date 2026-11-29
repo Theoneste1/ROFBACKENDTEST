@@ -532,7 +532,7 @@ export const MIGRATION_OBJECTS = {
   // marker); the task guard re-created to allow removing untouched FIRST tasks inside the move only; rollback restores it.
   '20270108000000_admin_paper_move': {
     creates: { functions: ['admin_paper_move_active'] },
-    redefines: { functions: ['test_question_task_guard'] },
+    redefines: { functions: ['test_question_task_guard', 'test_task_claim_guard', 'test_question_assessment_guard', 'question_marking_append_only', 'test_paper_access_guard'] },
   },
   '20270107000000_decimal_marks': {
     creates: {},

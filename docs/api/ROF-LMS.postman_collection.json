@@ -18900,6 +18900,88 @@
           }
         },
         {
+          "name": "GET /marking/tasks/{code}/{ref}/move",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/marking/tasks/:code/:ref/move",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "tasks",
+                ":code",
+                ":ref",
+                "move"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "ref",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+          }
+        },
+        {
+          "name": "POST /marking/tasks/{code}/{ref}/move",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/marking/tasks/:code/:ref/move",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "tasks",
+                ":code",
+                ":ref",
+                "move"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "ref",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"testId\": \"00000000-0000-4000-8000-000000000000\",\n  \"level\": \"level\",\n  \"reason\": \"reason reason\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /marking/tasks/{code}/{ref}/pages/{page}",
           "request": {
             "method": "GET",

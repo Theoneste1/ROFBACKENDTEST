@@ -109,6 +109,10 @@ export class SubmissionReassignmentService {
    */
   async options(testId: string, submissionId: string, user: AuthUser) {
     await this.tests.loadInScope(testId, user);
+    return this.optionsUnscoped(testId, submissionId);
+  }
+
+  private async optionsUnscoped(testId: string, submissionId: string) {
     const sub = await this.load(this.prisma, testId, submissionId);
     const marking = await this.markingState(this.prisma, sub);
     const started = markingStarted(marking);
@@ -258,6 +262,26 @@ export class SubmissionReassignmentService {
       }, tx);
       return { before, after, moved: moving, preparedRemoved };
     }
+  }
+
+  /**
+   * For a marking coach (owner 2026-11-29; the caller checks who may): where this paper can go — the current test and
+   * level, the levels, every published test with whether it can take this answer. Never anything about the student.
+   */
+  async destinationsForMarker(submissionId: string) {
+    const s = await this.prisma.testSubmission.findUnique({ where: { id: submissionId }, select: { testId: true } });
+    if (!s) throw submissionNotFound();
+    const o = await this.optionsUnscoped(s.testId, submissionId);
+    return {
+      current: { test: { id: o.current.test.id, title: o.current.test.title, testLevel: o.current.test.division }, subject: { name: o.current.subject.name }, level: o.current.level },
+      levels: o.levels,
+      destinations: o.destinations.filter((d) => d.problem !== 'SAME_TEST').map((d) => ({ id: d.id, title: d.title, testLevel: d.division, subject: { name: d.subject.name }, available: d.available, problem: d.problem === 'MARKING_STARTED' ? null : d.problem })),
+    };
+  }
+
+  /** The move itself inside the caller's transaction (every check of an Administrator's move; the caller authorises). */
+  moveInTx(tx: Tx, testId: string, submissionId: string, dto: { testId: string; level: string; reason: string; expectedTestId?: string }, user: AuthUser) {
+    return this.correctOne(tx, testId, submissionId, dto, user, true);
   }
 
   /** GET …/reassignment/history: the corrections of this submission, newest first (from the audit log). */
