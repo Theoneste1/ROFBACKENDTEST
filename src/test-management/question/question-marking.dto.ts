@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import {
+import { IsBoolean,
   ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 
@@ -177,4 +177,8 @@ export class CoachMovePaperDto {
 
   @IsString() @Transform(trim) @Length(5, 500)
   reason!: string;
+
+  /** true: the marks already given on this paper under the wrong test are discarded (listed by GET …/move first). */
+  @IsOptional() @IsBoolean()
+  discardMarks?: boolean;
 }

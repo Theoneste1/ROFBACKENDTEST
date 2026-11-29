@@ -606,7 +606,8 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     const bulk = (await http().post('/api/v1/admin/test-submissions/reassign').set(bearer(admin))
       .send({ submissionIds: [paperJ2.id, paperS.id], testId: dest, reason: 'Submitted under the wrong test' }).expect(200)).body;
     expect([bulk.ready, bulk.ok[0].submissionId, bulk.ok[0].preparedRemoved]).toEqual([1, paperJ2.id, 3]);
-    expect(bulk.skipped).toEqual([expect.objectContaining({ submissionId: paperS.id, code: 'MARKING_STARTED' })]);
+    // Owner 2026-11-29: typed marks are discarded only on an explicit confirmation (discardMarks); without it S is skipped.
+    expect(bulk.skipped).toEqual([expect.objectContaining({ submissionId: paperS.id, code: 'MARKS_WOULD_BE_DISCARDED' })]);
     expect(await p().testQuestionTask.count({ where: { submissionId: paperS.id } })).toBe(3);
     expect(await p().testQuestionTask.count({ where: { submissionId: paperJ2.id } })).toBe(0);   // its abandoned opening went with the move
     expect(await p().testTaskClaim.count({ where: { task: { submissionId: paperJ2.id } } })).toBe(0);
