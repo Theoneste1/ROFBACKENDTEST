@@ -266,6 +266,10 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     reason: 'Question-level marking (Rev 5.2): the role of whoever revoked a marker authorisation is only recorded in the task events of the claims it ended; it grants nothing.',
   },
   {
+    file: 'src/test-management/submission-reassignment.service.ts', rule: 'U6', code: 'role: user.role',
+    reason: 'Administrator move of a held/prepared paper (hotfix 2026-11-29): the actor role is only recorded by the paper projection after its empty question work is cleared; the route already requires tests.reassignSubmission.',
+  },
+  {
     file: 'src/test-management/question/coach-paper-move.service.ts', rule: 'U6', code: 'role: user.role',
     reason: 'Coach moves a wrongly sent paper (owner 2026-11-29): the actor role is only recorded (paper projection, audit); authorise() already refused every role but Coach and Head Coach.',
   },

@@ -28,7 +28,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { ListReassignableSubmissionsQueryDto, ReassignSubmissionDto } from './dto/submission.dto.js';
 import { TestSubmissionsService } from './test-submissions.service.js';
 import { TestsService } from './tests.service.js';
-import { lockCoaches } from './question/question-store.js';
+import { lockCoaches, projectPapers } from './question/question-store.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -47,8 +47,10 @@ export interface MarkingState {
   preparedOnly: boolean;
 }
 
+// Hotfix 2026-11-29: a paper whose only "work" is a coach HOLDING a question with nothing typed shows MARKING_IN_PROGRESS
+// (its projection); that is not marking either — the move ends the hold (owner: no 30-minute wait).
 const markingStarted = (m: MarkingState) =>
-  m.status !== 'SUBMITTED' || m.assignments > 0 || m.markings > 0 || (m.questionTasks > 0 && !m.preparedOnly) || m.reviews > 0 || m.withdrawals > 0 || m.published;
+  (m.status !== 'SUBMITTED' && !(m.status === 'MARKING_IN_PROGRESS' && m.questionTasks > 0 && m.preparedOnly)) || m.assignments > 0 || m.markings > 0 || (m.questionTasks > 0 && !m.preparedOnly) || m.reviews > 0 || m.withdrawals > 0 || m.published;
 
 /** The answer's format needs: pages need uploads; a typed answer needs typing. */
 function formatAccepts(format: string, answer: { pages: number; typed: boolean }): boolean {
@@ -259,6 +261,8 @@ export class SubmissionReassignmentService {
         await tx.testTaskClaim.deleteMany({ where: { taskId: { in: taskIds } } });
         await tx.testQuestionTask.deleteMany({ where: { submissionId: sub.id, round: 'FIRST', status: 'NOT_STARTED', claimId: null } });
         await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', '', true)`;
+        // No questions left: the paper is SUBMITTED again (its projection), as a never-marked answer (as the coach move does).
+        await projectPapers(tx, [sub.id], { id: user.id, role: user.role }, new Date());
       }
       await tx.testSubmission.update({ where: { id: sub.id }, data: { testId: dest.id, level: dto.level } });
       const before = { testId: sub.test.id, testTitle: sub.test.title, subjectCode: sub.test.discipline.code, subjectName: sub.test.discipline.name, testDivision: sub.test.division, level: sub.level };
