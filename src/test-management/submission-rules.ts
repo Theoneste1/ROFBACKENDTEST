@@ -253,9 +253,31 @@ export function lockedFieldsIn(changes: Record<string, unknown>): string[] {
   return LOCKED_AFTER_SUBMISSIONS.filter((f) => changes[f] !== undefined);
 }
 
+/** The words a person reads for each locked field (never the API's field names). */
+export const LOCKED_FIELD_WORDS: Record<string, string> = {
+  subjectId: 'subject', division: 'level', answerFormat: 'answer format', opensAt: 'opening time', closesAt: 'deadline', maxMarks: 'maximum marks',
+};
+
+/** "its subject, level and maximum marks" */
+export function lockedFieldsText(fields: readonly string[]): string {
+  const words = fields.map((f) => LOCKED_FIELD_WORDS[f] ?? f);
+  return 'its ' + (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0] ?? 'settings');
+}
+
 export function lockedBySubmissions(what: string, fields?: readonly string[]) {
   return new AppError(HttpStatus.CONFLICT, 'TEST_LOCKED_BY_SUBMISSIONS',
     `Students have already submitted to this test: ${what} can no longer change.` +
-      (fields?.includes('closesAt') ? ' Give a later deadline with an extension.' : ''),
+      (fields?.includes('closesAt') ? ' Give a later deadline with an extension.' : '') +
+      ' An Administrator can still change it until marking starts.',
     { ...(fields && { fields: [...fields] }) });
+}
+
+/**
+ * Administrators and Super Administrators correct a test after students submitted (owner 2026-11-28: "change all settings
+ * of the test"), until marking starts (any marker assignment, marking or question task). Once marking has started the
+ * database freezes the maximum and the questions (question_marking_started), so the refusal says so plainly.
+ */
+export function markingStartedForCorrection(what: string) {
+  return new AppError(HttpStatus.CONFLICT, 'MARKING_STARTED',
+    `Marking has started on this test, so ${what} can no longer change. Ask the technical team for a correction.`);
 }

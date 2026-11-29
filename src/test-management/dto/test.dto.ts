@@ -1,6 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Max, Min,
+  ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Max, Min,
   ValidateNested,
 } from 'class-validator';
 
@@ -36,6 +36,10 @@ export class SetTestQuestionsDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(MAX_QUESTIONS)
   @ValidateNested({ each: true }) @Type(() => TestQuestionInputDto)
   questions: TestQuestionInputDto[];
+
+  /** The test's new maximum, set together with the questions (a published test's questions must total it). */
+  @IsOptional() @IsInt() @Min(1) @Max(1000)
+  maxMarks?: number;
 
   /** Why the questions are set (3–500 characters; kept in the audit log). Required once students have submitted. */
   @IsOptional() @IsString() @Transform(trim) @Length(3, 500)
@@ -183,4 +187,53 @@ export class RevokeMarkerDto {
   /** Mandatory (3–500 characters). */
   @IsString() @Transform(trim) @Length(3, 500)
   reason: string;
+}
+
+/** One question of an Administrator's correction: an existing one by id, or a new one (no id). */
+export class CorrectionQuestionDto extends TestQuestionInputDto {
+  @IsOptional() @IsUUID()
+  id?: string;
+}
+
+/**
+ * POST /admin/tests/:id/corrections[/preview] (Administrators and Super Administrators, owner 2026-11-28): any setting of
+ * the test, and the whole question list in its new order. Every field is optional; only what differs is a change.
+ */
+export class TestCorrectionChangesDto {
+  @IsOptional() @IsString() @Transform(trim) @Length(3, 200)
+  title?: string;
+
+  @IsOptional() @IsUUID()
+  subjectId?: string;
+
+  @IsOptional() @Matches(DIVISION_CODE, { message: 'division must be ALL or a division code.' })
+  division?: string;
+
+  @IsOptional() @IsIn(ANSWER_FORMATS)
+  answerFormat?: (typeof ANSWER_FORMATS)[number];
+
+  @IsOptional() @IsISO8601({ strict: true })
+  opensAt?: string;
+
+  @IsOptional() @IsISO8601({ strict: true })
+  closesAt?: string;
+
+  /** With questions: their total (it follows them). Without questions: the test's maximum. */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(MAX_TEST_MARKS)
+  maxMarks?: number;
+
+  /** The whole list in its new order: existing questions by id; a question left out is removed. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_QUESTIONS)
+  @ValidateNested({ each: true }) @Type(() => CorrectionQuestionDto)
+  questions?: CorrectionQuestionDto[];
+}
+
+export class TestCorrectionDto extends TestCorrectionChangesDto {
+  /** Why (3–500 characters; kept in the audit log). Required once students have submitted. */
+  @IsOptional() @IsString() @Transform(trim) @Length(3, 500)
+  reason?: string;
+
+  /** true once the Administrator has seen the preview (required once students have submitted). */
+  @IsOptional() @IsBoolean()
+  confirm?: boolean;
 }

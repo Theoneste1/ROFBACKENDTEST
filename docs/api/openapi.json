@@ -52725,6 +52725,108 @@
         "description": "**Access:** permission `reports.export` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/tests/{id}/corrections/preview": {
+      "post": {
+        "operationId": "TestsController_previewCorrection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestCorrectionChangesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Administrators and Super Administrators (owner 2026-11-28): what a correction of the test would change and affect —\nsubmissions, marking state, papers whose final marks are rescaled, what blocks it. Nothing is written.\nAnyone else: 403 ADMIN_ONLY.",
+        "tags": [
+          "Admin · Tests"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.manage",
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/tests/{id}/corrections": {
+      "post": {
+        "operationId": "TestsController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestCorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Administrators and Super Administrators: correct any setting and the questions at any stage. After submissions: a\nreason and confirm: true (409 CONFIRMATION_REQUIRED with the preview otherwise). Marks after marking are scaled as new\nversions. 409 CORRECTION_BLOCKED (marking in progress on a changed question; questions added or removed after\nmarking started). Returns the test.",
+        "tags": [
+          "Admin · Tests"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.manage",
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/tests/subjects": {
       "get": {
         "operationId": "TestsController_subjects",
@@ -64070,6 +64172,131 @@
           "action"
         ]
       },
+      "CorrectionQuestionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "The question as shown to students and markers (1–5000 characters).",
+            "minLength": 1,
+            "maxLength": 5000
+          },
+          "maxMarks": {
+            "type": "number",
+            "description": "Whole marks (G7), at least 1.",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        },
+        "required": [
+          "prompt",
+          "maxMarks"
+        ]
+      },
+      "TestCorrectionChangesDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "division": {
+            "type": "string"
+          },
+          "answerFormat": {
+            "type": "string",
+            "enum": [
+              "UPLOAD_ONLY",
+              "TYPED_ONLY",
+              "BOTH"
+            ]
+          },
+          "opensAt": {
+            "type": "string"
+          },
+          "closesAt": {
+            "type": "string"
+          },
+          "maxMarks": {
+            "type": "number",
+            "description": "With questions: their total (it follows them). Without questions: the test's maximum.",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "questions": {
+            "description": "The whole list in its new order: existing questions by id; a question left out is removed.",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorrectionQuestionDto"
+            }
+          }
+        }
+      },
+      "TestCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "division": {
+            "type": "string"
+          },
+          "answerFormat": {
+            "enum": [
+              "UPLOAD_ONLY",
+              "TYPED_ONLY",
+              "BOTH"
+            ],
+            "type": "string"
+          },
+          "opensAt": {
+            "type": "string"
+          },
+          "closesAt": {
+            "type": "string"
+          },
+          "maxMarks": {
+            "type": "number",
+            "description": "With questions: their total (it follows them). Without questions: the test's maximum.",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "questions": {
+            "description": "The whole list in its new order: existing questions by id; a question left out is removed.",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorrectionQuestionDto"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why (3–500 characters; kept in the audit log). Required once students have submitted.",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "true once the Administrator has seen the preview (required once students have submitted)."
+          }
+        }
+      },
       "TestQuestionInputDto": {
         "type": "object",
         "properties": {
@@ -64200,6 +64427,12 @@
             "items": {
               "$ref": "#/components/schemas/TestQuestionInputDto"
             }
+          },
+          "maxMarks": {
+            "type": "number",
+            "description": "The test's new maximum, set together with the questions (a published test's questions must total it).",
+            "minimum": 1,
+            "maximum": 1000
           },
           "reason": {
             "type": "string",

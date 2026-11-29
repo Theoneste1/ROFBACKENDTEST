@@ -539,7 +539,8 @@ export class QuestionMarkingService {
   // ── Super Admin corrections (QUESTION mode; reason; audited; history kept) ─────────────────────────────────────
 
   private superAdmin(user: AuthUser) {
-    if (user.role !== 'SUPER_ADMIN') throw new AppError(HttpStatus.FORBIDDEN, 'SUPER_ADMIN_ONLY', 'Only a Super Administrator can correct a test after students have submitted.');
+    // Owner 2026-11-28: Administrators and Super Administrators correct a test after students have submitted.
+    if (user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN') throw new AppError(HttpStatus.FORBIDDEN, 'ADMIN_ONLY', 'Only an Administrator can correct a test after students have submitted.');
   }
 
   async correctWording(testId: string, questionId: string, dto: { prompt: string; reason: string }, user: AuthUser) {

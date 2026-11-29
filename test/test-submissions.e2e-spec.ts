@@ -543,28 +543,51 @@ describe('Test Management Phase 2 — deadlines, extensions, submissions (e2e)',
       expect((await http().get(`${T}/${id}`).set(bearer(admin)).expect(200)).body).toMatchObject({ status: 'PUBLISHED', submissionCount: 1 });
     });
 
-    it('format, division, window, marks, questions and paper are locked; the deadline too except for Administrators; title, wording and marking guide are not', async () => {
-      // An Administrator may move the deadline (owner 2026-11-28), but not the other locked fields asked with it.
-      const locked = await http().patch(`${T}/${id}`).set(bearer(admin)).send({ closesAt: minutes(600), answerFormat: 'TYPED_ONLY' }).expect(409);
-      expect([locked.body.code, locked.body.details.fields]).toEqual(['TEST_LOCKED_BY_SUBMISSIONS', ['answerFormat']]);
-      // A Head Coach may not move the deadline: extensions only.
+    it('locked for everyone but Administrators, who change every setting until marking starts (owner 2026-11-28); title, wording and guide stay open', async () => {
+      // A Head Coach may not move the deadline (extensions only), nor change any other locked setting.
       const hc = await http().patch(`${T}/${id}`).set(bearer(hm)).send({ closesAt: minutes(600) }).expect(409);
       expect([hc.body.code, hc.body.details.fields]).toEqual(['TEST_LOCKED_BY_SUBMISSIONS', ['closesAt']]);
       expect(hc.body.message).toMatch(/extension/);
-      for (const change of [{ division: 'ALL' }, { maxMarks: 25 }, { opensAt: minutes(-30) }]) {
-        expect(await status(http().patch(`${T}/${id}`).set(bearer(admin)).send(change))).toEqual([409, 'TEST_LOCKED_BY_SUBMISSIONS']);
-      }
-      const t = (await http().get(`${T}/${id}`).set(bearer(admin)).expect(200)).body;
+      const hcFormat = await http().patch(`${T}/${id}`).set(bearer(hm)).send({ answerFormat: 'TYPED_ONLY', maxMarks: 25 }).expect(409);
+      expect(hcFormat.body.message).toBe('Students have already submitted to this test: its answer format and maximum marks can no longer change. An Administrator can still change it until marking starts.');
+      expect(await status(http().put(`${T}/${id}/files/paper`).set(bearer(hm)).attach('file', PDF, 'p.pdf'))).toEqual([409, 'TEST_LOCKED_BY_SUBMISSIONS']);
+      const t0 = (await http().get(`${T}/${id}`).set(bearer(admin)).expect(200)).body;
+      // An Administrator changes the answer format, level and opening time; audited as a correction after submissions.
+      const t1 = (await http().patch(`${T}/${id}`).set(bearer(admin)).send({ answerFormat: 'UPLOAD_ONLY', division: 'ALL', opensAt: minutes(-30) }).expect(200)).body;
+      expect([t1.answerFormat, t1.division]).toEqual(['UPLOAD_ONLY', 'ALL']);
+      const audit = await p().auditLog.findFirstOrThrow({ where: { action: 'TEST_UPDATED', entityId: id }, orderBy: { createdAt: 'desc' } });
+      expect((audit.metadata as { correctedAfterSubmissions: string[] }).correctedAfterSubmissions).toEqual(['division', 'answerFormat', 'opensAt']);
+      // The maximum alone cannot leave the questions' total behind: the message says what to do.
+      const mismatch = await http().patch(`${T}/${id}`).set(bearer(admin)).send({ maxMarks: 25 }).expect(409);
+      expect(mismatch.body.code).toBe('QUESTION_MARKS_MISMATCH');
+      expect(mismatch.body.message).toMatch(/Questions tab/);
       // An unchanged value is not a change.
-      await http().patch(`${T}/${id}`).set(bearer(admin)).send({ title: 'Locked round (renamed)', answerFormat: t.answerFormat, closesAt: t.closesAt }).expect(200);
-      const q = t.questions[0].id;
+      await http().patch(`${T}/${id}`).set(bearer(admin)).send({ title: 'Locked round (renamed)', answerFormat: t1.answerFormat, closesAt: t1.closesAt }).expect(200);
+      const q = t0.questions[0].id;
+      // One question at a time stays locked (the total would break); the whole list changes at once (set questions).
       expect(await status(http().post(`${T}/${id}/questions`).set(bearer(admin)).send({ prompt: 'More', maxMarks: 1 }))).toEqual([409, 'TEST_LOCKED_BY_SUBMISSIONS']);
       expect(await status(http().delete(`${T}/${id}/questions/${q}`).set(bearer(admin)))).toEqual([409, 'TEST_LOCKED_BY_SUBMISSIONS']);
       expect(await status(http().put(`${T}/${id}/questions/order`).set(bearer(admin)).send({ questionIds: [q] }))).toEqual([409, 'TEST_LOCKED_BY_SUBMISSIONS']);
       expect(await status(http().patch(`${T}/${id}/questions/${q}`).set(bearer(admin)).send({ maxMarks: 19 }))).toEqual([409, 'TEST_LOCKED_BY_SUBMISSIONS']);
       await http().patch(`${T}/${id}/questions/${q}`).set(bearer(admin)).send({ prompt: 'Prove it (typo fixed)' }).expect(200);
-      expect(await status(http().put(`${T}/${id}/files/paper`).set(bearer(admin)).attach('file', PDF, 'p.pdf'))).toEqual([409, 'TEST_LOCKED_BY_SUBMISSIONS']);
+      // The paper: an Administrator replaces it before marking; the marking guide stays open.
+      await http().put(`${T}/${id}/files/paper`).set(bearer(admin)).attach('file', PDF, 'p.pdf').expect(200);
       await http().put(`${T}/${id}/files/marking-guide`).set(bearer(admin)).attach('file', PDF, 'g.pdf').expect(200);
+    });
+
+    it('an Administrator sets the questions and the maximum together after submissions (e.g. out of 40), then marking freezes them', async () => {
+      const round = await publishedTest({ title: 'Out of forty' });
+      await commit(sj, `${ME}/${round}`, { clientKey: randomUUID(), typedAnswer: 'answer' }).expect(201);
+      const before = (await http().get(`${T}/${round}`).set(bearer(admin)).expect(200)).body;
+      const n = before.questions.length as number;
+      const questions = before.questions.map((q: { prompt: string }, i: number) => ({ prompt: q.prompt, maxMarks: i === 0 ? 40 - (n - 1) : 1 }));
+      expect(await status(http().put(`${T}/${round}/questions`).set(bearer(hm)).send({ questions, maxMarks: 40, reason: 'Out of 40' }))).toEqual([403, 'ADMIN_REQUIRED']);
+      expect(await status(http().put(`${T}/${round}/questions`).set(bearer(admin)).send({ questions, maxMarks: 41, reason: 'Out of 40' }))).toEqual([409, 'QUESTION_MARKS_MISMATCH']);
+      const after = (await http().put(`${T}/${round}/questions`).set(bearer(admin)).send({ questions, maxMarks: 40, reason: 'The test is out of 40' }).expect(200)).body;
+      expect([after.maxMarks, after.questions.reduce((a: number, q: { maxMarks: number }) => a + q.maxMarks, 0)]).toEqual([40, 40]);
+      const audit = await p().auditLog.findFirstOrThrow({ where: { action: 'TEST_QUESTIONS_SET', entityId: round } });
+      expect(audit.metadata).toMatchObject({ afterSubmissions: true, reason: 'The test is out of 40', maxMarks: { before: before.maxMarks, after: 40 } });
+      // Once marking has started nothing more changes, even for an Administrator: question-marking.e2e-spec.ts.
     });
 
     it('Administrators move the deadline after students submitted (owner 2026-11-28): to now, so marking can start at once; later again; audited', async () => {

@@ -256,7 +256,7 @@ export async function projectPapers(
 }
 
 /** The COMPOSED TestMarking from the current decisions: DRAFT, one score per required question, then APPROVED. */
-async function composeFinalMarking(tx: Tx, submissionId: string, testId: string, currentVersionId: string | null, markerId: string, t: Date): Promise<string> {
+export async function composeFinalMarking(tx: Tx, submissionId: string, testId: string, currentVersionId: string | null, markerId: string, t: Date): Promise<string> {
   const questions = await tx.testQuestion.findMany({ where: { testId }, select: { id: true }, orderBy: { order: 'asc' } });
   const test = await tx.test.findUniqueOrThrow({ where: { id: testId }, select: { maxMarks: true } });
   const firsts = await tx.testQuestionTask.findMany({
