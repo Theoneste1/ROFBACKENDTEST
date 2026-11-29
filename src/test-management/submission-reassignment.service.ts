@@ -242,6 +242,13 @@ export class SubmissionReassignmentService {
         // Owner 2026-11-29: questions only prepared for coaches (nobody took one) carry no marking work; they are removed
         // and the Head Coach prepares the questions again in the correct test. Recorded in the audit entry below.
         await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', 'on', true)`;
+        // Abandoned openings first (hotfix 2026-11-29): their paper views, empty assessments, events and ended claims.
+        const taskIds = (await tx.testQuestionTask.findMany({ where: { submissionId: sub.id }, select: { id: true } })).map((t) => t.id);
+        const claimIds = (await tx.testTaskClaim.findMany({ where: { taskId: { in: taskIds } }, select: { id: true } })).map((c) => c.id);
+        if (claimIds.length) await tx.testPaperAccess.deleteMany({ where: { claimId: { in: claimIds } } });
+        await tx.testQuestionAssessment.deleteMany({ where: { taskId: { in: taskIds }, status: 'ABANDONED', marks: null } });
+        await tx.testTaskEvent.deleteMany({ where: { taskId: { in: taskIds } } });
+        await tx.testTaskClaim.deleteMany({ where: { taskId: { in: taskIds } } });
         await tx.testQuestionTask.deleteMany({ where: { submissionId: sub.id, round: 'FIRST', status: 'NOT_STARTED', claimId: null } });
         await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', '', true)`;
       }
@@ -325,12 +332,17 @@ export class SubmissionReassignmentService {
       const tasks = await db.testQuestionTask.findMany({ where: { submissionId: sub.id }, select: { id: true, round: true, status: true, claimId: true, holderId: true, reservedForId: true } });
       preparedOnly = tasks.every((t) => t.round === 'FIRST' && t.status === 'NOT_STARTED' && !t.claimId && !t.holderId && !t.reservedForId);
       if (preparedOnly) {
+        // Hotfix 2026-11-29 (owner: papers sent to the wrong test could not be moved): a question a coach OPENED and left
+        // (claim ended, assessment ABANDONED with no marks, never submitted, nothing typed) carries no marking work either.
+        // Such traces are cleared by the move (below); anything else — a decision, a version, a draft change, marks, an
+        // open claim, an assessment in any other state — still means marking started.
         const ids = tasks.map((t) => t.id);
-        const work = (await db.testTaskClaim.count({ where: { taskId: { in: ids } } }))
-          + (await db.testQuestionAssessment.count({ where: { taskId: { in: ids } } }))
-          + (await db.testTaskEvent.count({ where: { taskId: { in: ids } } }))
-          + (await db.testQuestionDecision.count({ where: { taskId: { in: ids } } }));
-        preparedOnly = work === 0;
+        const decisions = await db.testQuestionDecision.count({ where: { taskId: { in: ids } } });
+        const openClaims = await db.testTaskClaim.count({ where: { taskId: { in: ids }, endedAt: null } });
+        const realWork = await db.testQuestionAssessment.count({
+          where: { taskId: { in: ids }, OR: [{ status: { not: 'ABANDONED' } }, { marks: { not: null } }, { versions: { some: {} } }, { draftChanges: { some: {} } }] },
+        });
+        preparedOnly = decisions === 0 && openClaims === 0 && realWork === 0;
       }
     }
     return { status: sub.status, assignments, markings, questionTasks, reviews, withdrawals, published: sub.publicationId !== null, preparedOnly };
