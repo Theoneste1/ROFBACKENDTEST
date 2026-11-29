@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 531 endpoints — 31 public, 239 administrator-only (Admin and / or Super Admin).
+Totals: 532 endpoints — 31 public, 239 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -188,6 +188,7 @@ Totals: 531 endpoints — 31 public, 239 administrator-only (Admin and / or Supe
 | POST | `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/return` |  |  |  |  | ✓ | ✓ | ✓ |
 | POST | `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/review-hold` |  |  |  |  | ✓ | ✓ | ✓ |
 | POST | `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/second-assessment` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/tests/{id}/question-marking/tasks/approve-many` |  |  |  |  | ✓ | ✓ | ✓ |
 | POST | `/api/v1/admin/tests/{id}/question-marking/tasks/generate` |  |  |  |  | ✓ | ✓ | ✓ |
 
 ## Admin · Reports

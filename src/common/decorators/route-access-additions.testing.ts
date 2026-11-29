@@ -441,6 +441,8 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/admin/tests/:id/question-marking/papers/:submissionId/pages/:page  AdminQuestionMarkingController.page': ADMINISTRATORS,
   'POST /api/v1/admin/tests/:id/question-marking/questions/:questionId/wording-correction  AdminQuestionMarkingController.wording': ADMINISTRATORS,
   'POST /api/v1/admin/tests/:id/question-marking/structure-correction  AdminQuestionMarkingController.structure': ADMINISTRATORS,
+  // Approve many questions (owner 2026-11-28): tests.review, each approved as on its own.
+  'POST /api/v1/admin/tests/:id/question-marking/tasks/approve-many  AdminQuestionMarkingController.approveMany': ADMINISTRATORS,
   // Administrator assignment corrections (owner 2026-11-29): assignments.publish; the service admits ADMIN and SUPER_ADMIN only.
   'POST /api/v1/assignments/:id/corrections/preview  AssignmentsController.previewCorrection':                 ADMINISTRATORS,
   'POST /api/v1/assignments/:id/corrections  AssignmentsController.correct':                                    ADMINISTRATORS,

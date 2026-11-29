@@ -410,7 +410,9 @@ const SUBMISSION_REPORTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-28-submi
 const TEST_CORRECTIONS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-28-test-corrections.json';
 /** Administrator assignment corrections (2026-11-29): preview and apply. Additive only. */
 const ASSIGNMENT_CORRECTIONS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-assignment-corrections.json';
-const CURRENT_SNAPSHOT = ASSIGNMENT_CORRECTIONS_SNAPSHOT;
+/** Approve many questions (2026-11-29): one route and its DTO. Additive only (after assignment corrections). */
+const APPROVE_MANY_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-approve-many.json';
+const CURRENT_SNAPSHOT = APPROVE_MANY_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2226,6 +2228,18 @@ describe('approved API contract history', () => {
       'POST /api/v1/assignments/{id}/corrections: operation added',
       'schema AssignmentCorrectionChangesDto: added',
       'schema AssignmentCorrectionDto: added',
+    ]);
+  });
+
+  test('assignment corrections → approve many questions (2026-11-29): one route and its DTO; nothing breaking or for review', () => {
+    for (const f of [ASSIGNMENT_CORRECTIONS_SNAPSHOT, APPROVE_MANY_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(ASSIGNMENT_CORRECTIONS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(APPROVE_MANY_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'POST /api/v1/admin/tests/{id}/question-marking/tasks/approve-many: operation added',
+      'schema ApproveManyQuestionsDto: added',
     ]);
   });
 

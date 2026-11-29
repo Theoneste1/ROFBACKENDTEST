@@ -552,6 +552,32 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     expect(await p().testQuestion.count({ where: { testId: id } })).toBe(2);
   });
 
+  it('approve many (owner 2026-11-28): each approved as on its own; one not awaiting review is skipped with the reason; coaches refused', async () => {
+    const id = await readyTest('Approve many');
+    const code = await codeOf(id, stJ);
+    for (const [tok, ref, m] of [[cx, 'q1', 4], [cy, 'q2', 7], [cz, 'q3', 3]] as const) {
+      await claim(tok, code, ref).expect(200);
+      await submitQ(tok, code, ref, { marks: m }).expect(200);
+    }
+    const ts = [await taskId(id, stJ, 1), await taskId(id, stJ, 2), await taskId(id, stJ, 3)];
+    const notMarked = await taskId(id, stJ2, 1);
+    expect(await status(http().post(`${QM(id)}/tasks/approve-many`).set(bearer(cx)).send({ taskIds: ts }))).toEqual([403, 'PERMISSION_REQUIRED']);
+    expect(await status(http().post(`${QM(id)}/tasks/approve-many`).set(bearer(hm)).send({ taskIds: [] }))).toEqual([400, 'VALIDATION_FAILED']);
+    const r = (await http().post(`${QM(id)}/tasks/approve-many`).set(bearer(hm)).send({ taskIds: [...ts, notMarked] }).expect(200)).body;
+    expect([r.approved, r.approvedTaskIds.sort()]).toEqual([3, [...ts].sort()]);
+    expect(r.skipped).toEqual([expect.objectContaining({ taskId: notMarked, code: expect.any(String), message: expect.any(String) })]);
+    // Exactly as Approve one by one: decisions APPROVED_AS_MARKED, the paper approved with its COMPOSED total, one audit entry each.
+    const paper = await paperOf(id, stJ);
+    expect(paper.status).toBe('APPROVED');
+    expect((await p().testMarking.findUniqueOrThrow({ where: { id: paper.finalMarkingId! } })).totalMarks).toBe(4 + 7 + 3);
+    expect((await p().testQuestionDecision.findMany({ where: { taskId: { in: ts }, supersededAt: null }, select: { source: true } })).map((d) => d.source)).toEqual(['APPROVED_AS_MARKED', 'APPROVED_AS_MARKED', 'APPROVED_AS_MARKED']);
+    expect(await p().auditLog.count({ where: { action: 'TEST_QUESTION_APPROVED', entityId: { in: ts } } })).toBe(3);
+    expect((await p().testQuestionTask.findUniqueOrThrow({ where: { id: notMarked } })).status).toBe('NOT_STARTED');
+    // Again: nothing left to approve, each skipped with its reason; nothing changes.
+    const again = (await http().post(`${QM(id)}/tasks/approve-many`).set(bearer(hm)).send({ taskIds: ts }).expect(200)).body;
+    expect([again.approved, again.skipped.length]).toEqual([0, 3]);
+  });
+
   it('Administrator correction after question marking (owner 2026-11-28): decisions superseded by ADJUSTED scaled ones, a new COMPOSED final, marking in progress blocks that question only', async () => {
     const id = await readyTest('Rescale');
     const C = `${T}/${id}/corrections`;
