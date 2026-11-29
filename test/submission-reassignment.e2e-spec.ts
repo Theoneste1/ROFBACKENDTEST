@@ -205,7 +205,7 @@ describe('Reassign a submission (e2e)', () => {
     expect(opts.body.destinations.find((d: any) => d.id === typedOnly).problem).toBe('FORMAT_MISMATCH');
   });
 
-  it('marking started: another test is refused (MARKING_STARTED) and nothing changes; the level within the test is corrected and the marks stay', async () => {
+  it('marks given under the wrong test (owner 2026-11-29): another test needs discardMarks (409 MARKS_WOULD_BE_DISCARDED, nothing changes); the level within the test keeps the marks; with discardMarks the paper moves, its marks discarded and audited', async () => {
     // A question-marked test for every level: the paper is marked on question 1 by an authorised coach.
     await http().patch(`${T}/${mathsAll}/question-marking/mode`).set(bearer(headCoach)).send({ mode: 'QUESTION' }).expect(200);
     const marker = await p().user.findUniqueOrThrow({ where: { username: 'mentor.j' } });
@@ -223,11 +223,13 @@ describe('Reassign a submission (e2e)', () => {
     const rowBefore = await p().testSubmission.findUniqueOrThrow({ where: { id: sub.id } });
 
     const opts = await http().get(`${SUB(mathsAll, sub.id)}/reassignment`).set(bearer(admin)).expect(200);
-    expect(opts.body.markingStarted).toBe(true);
+    expect(opts.body.markingStarted).toBe(false);
     expect(opts.body.marking.questionTasks).toBe(2);
-    expect(opts.body.destinations.filter((d: any) => d.problem === null)).toEqual([]);
+    expect(opts.body.marksToDiscard).toEqual([expect.objectContaining({ question: 1, marks: 4, state: 'submitted', label: `Question 1: 4 marks by ${marker.username} (submitted)` })]);
+    expect(opts.body.destinations.find((d: any) => d.id === mathsSenior)).toMatchObject({ available: true, problem: null });
     const move = await reassign(admin, mathsAll, sub.id, { testId: mathsSenior, level: 'SENIOR', reason: 'Should be Senior Mathematics' });
-    expect([move.status, move.body.code]).toEqual([409, 'MARKING_STARTED']);
+    expect([move.status, move.body.code]).toEqual([409, 'MARKS_WOULD_BE_DISCARDED']);
+    expect(move.body.details.marksToDiscard).toHaveLength(1);
     expect(await p().testSubmission.findUniqueOrThrow({ where: { id: sub.id } })).toEqual(rowBefore);
 
     // The level only, within the same test: allowed; the marks, tasks and status stay exactly as they were.
@@ -238,7 +240,20 @@ describe('Reassign a submission (e2e)', () => {
     expect(rowAfter.level).toBe('SENIOR');
     expect(await p().testQuestionAssessment.findMany({ where: { task: { submissionId: sub.id } }, select: { id: true, marks: true, status: true } })).toEqual(marksBefore);
     expect(await p().testQuestionTask.findMany({ where: { submissionId: sub.id }, select: { id: true, status: true, questionId: true } })).toEqual(tasksBefore);
-    await http().post(`/api/v1/marking/tasks/${sub.publicCode}/q1/release`).set(bearer(coach)).send({});
+
+    // With discardMarks: the paper moves; its question work under the wrong test is gone; the audit keeps the mark.
+    const moved = await reassign(admin, mathsAll, sub.id, { testId: mathsSenior, level: 'SENIOR', reason: 'Should be Senior Mathematics', discardMarks: true }).expect(200);
+    expect(moved.body).toMatchObject({ moved: true, after: { testId: mathsSenior, level: 'SENIOR' } });
+    const row = await p().testSubmission.findUniqueOrThrow({ where: { id: sub.id } });
+    expect([row.testId, row.status, row.finalMarkingId]).toEqual([mathsSenior, 'SUBMITTED', null]);
+    expect(await p().testQuestionTask.count({ where: { submissionId: sub.id } })).toBe(0);
+    expect(await p().testQuestionAssessment.count({ where: { id: { in: marksBefore.map((m) => m.id) } } })).toBe(0);
+    const audit = await p().auditLog.findFirstOrThrow({ where: { action: 'TEST_SUBMISSION_REASSIGNED', entityId: sub.id }, orderBy: { createdAt: 'desc' } });
+    const meta = audit.metadata as { discardedMarks?: Array<{ marks: number; markedBy: string }>; removed?: Record<string, number> };
+    expect(meta.discardedMarks).toEqual([expect.objectContaining({ marks: 4, markedBy: marker.username })]);
+    expect(meta.removed).toMatchObject({ tasks: 2, assessments: 1, versions: 1 });
+    // Back where it was (the later cases expect this student to have no Senior answer); nothing to discard any more.
+    await reassign(admin, mathsSenior, sub.id, { testId: mathsAll, level: 'SENIOR', reason: 'Back to the test of every level' }).expect(200);
   });
 
   it('paper marking, approved and PUBLISHED: a level-only correction keeps the marker assignment, marking, marks and publication; rankings regroup with the same total; report unchanged; another test refused; the student still cannot submit elsewhere', async () => {

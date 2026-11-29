@@ -29,6 +29,7 @@ import type { ListReassignableSubmissionsQueryDto, ReassignSubmissionDto } from 
 import { TestSubmissionsService } from './test-submissions.service.js';
 import { TestsService } from './tests.service.js';
 import { lockCoaches, projectPapers } from './question/question-store.js';
+import { toMarks } from './marks.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -36,21 +37,38 @@ type Tx = Prisma.TransactionClient;
 export type DestinationProblem = 'SAME_TEST' | 'TEST_NOT_PUBLISHED' | 'DUPLICATE_SUBMISSION' | 'FORMAT_MISMATCH' | 'MARKING_STARTED';
 
 const MARKING_STARTED_MESSAGE =
-  'Marking of this answer has started under its current test. Moving it to another test would leave marks that belong to the '
-  + 'current test\'s questions and maximum, so it is refused. You can still correct the level within the same test. To move it, '
-  + 'first end the marking (return or reopen it so no marker holds it) — or keep it under this test and record the correction in a note.';
+  'This answer is marked paper by paper under its current test, or its result is already published, so it cannot move to '
+  + 'another test. You can still correct the level within the same test. Ask an Administrator to withdraw the result or end the '
+  + 'paper marking first — or keep it under this test and record the correction in a note.';
+
+/** One mark that moving the paper would discard (owner 2026-11-29): shown before confirming, kept in the audit entry. */
+export interface DiscardedMark {
+  question: number; round: string; markedBy: string; marks: number | null; state: string; comment: string | null; versions: number;
+  /** Plain words, e.g. "Question 2: 4.5 marks by guylain (submitted)". */
+  label: string;
+}
+
+const DISCARD_REQUIRED_MESSAGE =
+  'Marks were already given on this paper under the wrong test. Moving it discards them (they stay in the audit log). '
+  + 'Look at the list, tick the confirmation and move it again.';
 
 /** What already exists that belongs to the original test (any of these blocks a move to another test). */
 export interface MarkingState {
   status: string; assignments: number; markings: number; questionTasks: number; reviews: number; withdrawals: number; published: boolean;
-  /** Owner 2026-11-29: the question tasks were only PREPARED (FIRST, NOT_STARTED, never taken; no claim, assessment, event or decision). */
+  /** Owner 2026-11-29: the paper's question work can be cleared by a move (always, since 20270110000000: marks are discarded). */
   preparedOnly: boolean;
+  /** COMPOSED (question-level) final markings and their mark changes; changes still block (an adjusted result). */
+  composed: number; composedChanges: number;
+  /** The marks a move would discard (owner 2026-11-29: "Any coach discards + moves"). */
+  discards: DiscardedMark[];
 }
 
-// Hotfix 2026-11-29: a paper whose only "work" is a coach HOLDING a question with nothing typed shows MARKING_IN_PROGRESS
-// (its projection); that is not marking either — the move ends the hold (owner: no 30-minute wait).
+// Owner 2026-11-29 ("Any coach discards + moves"): question-level work never blocks a move any more — holds end, openings
+// are cleared and given marks are DISCARDED (listed first, kept in the audit). Only paper-by-paper marking, a review, a
+// withdrawal, a published result or an adjusted COMPOSED result still do.
 const markingStarted = (m: MarkingState) =>
-  (m.status !== 'SUBMITTED' && !(m.status === 'MARKING_IN_PROGRESS' && m.questionTasks > 0 && m.preparedOnly)) || m.assignments > 0 || m.markings > 0 || (m.questionTasks > 0 && !m.preparedOnly) || m.reviews > 0 || m.withdrawals > 0 || m.published;
+  m.published || m.assignments > 0 || m.markings > 0 || m.reviews > 0 || m.withdrawals > 0 || m.composedChanges > 0
+  || (m.questionTasks === 0 && m.composed === 0 && m.status !== 'SUBMITTED');
 
 /** The answer's format needs: pages need uploads; a typed answer needs typing. */
 function formatAccepts(format: string, answer: { pages: number; typed: boolean }): boolean {
@@ -149,8 +167,9 @@ export class SubmissionReassignmentService {
       markingStarted: started,
       marking,
       ...(started && { markingStartedMessage: MARKING_STARTED_MESSAGE }),
-      // Owner 2026-11-29: questions only prepared for coaches (none taken) are removed when the answer moves to another test.
+      // Owner 2026-11-29: the paper's questions are removed when the answer moves to another test; given marks are discarded.
       preparedQuestions: marking.preparedOnly ? marking.questionTasks : 0,
+      marksToDiscard: marking.discards,
       levels: divisions,
       destinations,
     };
@@ -172,8 +191,8 @@ export class SubmissionReassignmentService {
    * each exactly as reassign() — same checks, its own transaction, its correction row and audit entry. One that cannot
    * move is skipped with the reason; the others move. dryRun: every check, nothing written.
    */
-  async reassignMany(dto: { submissionIds: string[]; testId: string; level?: string; reason: string; dryRun?: boolean }, user: AuthUser) {
-    const ok: Array<{ submissionId: string; publicCode: string; student: string; from: string; to: string; moved: boolean; preparedRemoved: number }> = [];
+  async reassignMany(dto: { submissionIds: string[]; testId: string; level?: string; reason: string; dryRun?: boolean; discardMarks?: boolean }, user: AuthUser) {
+    const ok: Array<{ submissionId: string; publicCode: string; student: string; from: string; to: string; moved: boolean; preparedRemoved: number; marksToDiscard: DiscardedMark[] }> = [];
     const skipped: Array<{ submissionId: string; publicCode: string | null; student: string | null; code: string; message: string }> = [];
     const write = dto.dryRun !== true;
     for (const submissionId of [...new Set(dto.submissionIds)]) {
@@ -184,12 +203,12 @@ export class SubmissionReassignmentService {
         await this.tests.loadInScope(s.testId, user);
         const level = dto.level ?? s.level;
         if (!level) throw new AppError(HttpStatus.BAD_REQUEST, 'LEVEL_REQUIRED', 'This answer has no level yet: choose the level for the answers.');
-        const one = { testId: dto.testId, level, reason: dto.reason, expectedTestId: s.testId };
+        const one = { testId: dto.testId, level, reason: dto.reason, expectedTestId: s.testId, discardMarks: dto.discardMarks === true };
         const r = await this.prisma.$transaction(async (tx) => {
           const out = await this.correctOne(tx, s.testId, submissionId, one, user, write);
           return out;
         });
-        ok.push({ submissionId, publicCode: s.publicCode, student: who ?? '', from: `${r.before.subjectName} · ${r.before.testTitle} · ${r.before.level ?? '—'}`, to: `${r.after.subjectName} · ${r.after.testTitle} · ${r.after.level}`, moved: r.moved, preparedRemoved: r.preparedRemoved });
+        ok.push({ submissionId, publicCode: s.publicCode, student: who ?? '', from: `${r.before.subjectName} · ${r.before.testTitle} · ${r.before.level ?? '—'}`, to: `${r.after.subjectName} · ${r.after.testTitle} · ${r.after.level}`, moved: r.moved, preparedRemoved: r.preparedRemoved, marksToDiscard: r.discarded });
       } catch (e) {
         if (!(e instanceof AppError)) throw e;
         skipped.push({ submissionId, publicCode: s.publicCode, student: who, code: e.code, message: e.message });
@@ -199,12 +218,14 @@ export class SubmissionReassignmentService {
   }
 
   /** One correction inside the caller's transaction: every check, then (write) the move, its correction row and audit. */
-  private async correctOne(tx: Tx, testId: string, submissionId: string, dto: { testId: string; level: string; reason: string; expectedTestId?: string }, user: AuthUser, write: boolean) {
+  private async correctOne(tx: Tx, testId: string, submissionId: string, dto: { testId: string; level: string; reason: string; expectedTestId?: string; discardMarks?: boolean }, user: AuthUser, write: boolean) {
     {
-      // Question-marking lock order (hotfix 2026-11-29): L1 of every coach holding a question of this paper before the paper.
+      // Question-marking lock order (2026-11-29): L1 of every coach holding a question of this paper, and of every marker
+      // whose marks a move would discard, before the paper row.
       if (write) {
         const holders = await tx.testQuestionTask.findMany({ where: { submissionId, holderId: { not: null } }, select: { holderId: true } });
-        await lockCoaches(tx, holders.map((h) => h.holderId));
+        const markers = await tx.testQuestionAssessment.findMany({ where: { task: { submissionId } }, select: { markerId: true }, distinct: ['markerId'] });
+        await lockCoaches(tx, [user.id, ...holders.map((h) => h.holderId), ...markers.map((m) => m.markerId)]);
       }
       // The row is locked: a concurrent submit, replacement, marking assignment or second correction waits.
       const [locked] = await tx.$queryRaw<Array<{ id: string; testId: string }>>`
@@ -241,30 +262,20 @@ export class SubmissionReassignmentService {
         if (existing) {
           throw new AppError(HttpStatus.CONFLICT, 'DUPLICATE_SUBMISSION', `This student already has an answer for "${dest.title}" (${existing.publicCode}). Two answers for one test are not allowed: correct or remove the other one first.`, { submissionId: existing.id, publicCode: existing.publicCode });
         }
+        // Owner 2026-11-29: marks given under the wrong test are discarded only on an explicit confirmation.
+        if (write && marking.discards.length > 0 && dto.discardMarks !== true) {
+          throw new AppError(HttpStatus.CONFLICT, 'MARKS_WOULD_BE_DISCARDED', DISCARD_REQUIRED_MESSAGE, { marksToDiscard: marking.discards });
+        }
       }
 
       const before0 = { testId: sub.test.id, testTitle: sub.test.title, subjectCode: sub.test.discipline.code, subjectName: sub.test.discipline.name, testDivision: sub.test.division, level: sub.level };
       const after0 = { testId: dest.id, testTitle: dest.title, subjectCode: dest.discipline.code, subjectName: dest.discipline.name, testDivision: dest.division, level: dto.level };
       const preparedRemoved = moving && marking.preparedOnly ? marking.questionTasks : 0;
-      if (!write) return { before: before0, after: after0, moved: moving, preparedRemoved };
-      if (preparedRemoved > 0) {
-        // Owner 2026-11-29: questions only prepared for coaches (nobody took one) carry no marking work; they are removed
-        // and the Head Coach prepares the questions again in the correct test. Recorded in the audit entry below.
-        await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', 'on', true)`;
-        // Abandoned openings first (hotfix 2026-11-29): their paper views, empty assessments, events and ended claims.
-        const taskIds = (await tx.testQuestionTask.findMany({ where: { submissionId: sub.id }, select: { id: true } })).map((t) => t.id);
-        // Holds with nothing typed end now (owner 2026-11-29: no 30-minute wait).
-        await tx.testQuestionTask.updateMany({ where: { id: { in: taskIds }, status: 'IN_PROGRESS' }, data: { status: 'NOT_STARTED', holderId: null, claimId: null, lockExpiresAt: null, updatedAt: new Date() } });
-        const claimIds = (await tx.testTaskClaim.findMany({ where: { taskId: { in: taskIds } }, select: { id: true } })).map((c) => c.id);
-        if (claimIds.length) await tx.testPaperAccess.deleteMany({ where: { claimId: { in: claimIds } } });
-        await tx.testQuestionAssessment.deleteMany({ where: { taskId: { in: taskIds }, status: { in: ['ABANDONED', 'DRAFT'] }, marks: null } });
-        await tx.testTaskEvent.deleteMany({ where: { taskId: { in: taskIds } } });
-        await tx.testTaskClaim.deleteMany({ where: { taskId: { in: taskIds } } });
-        await tx.testQuestionTask.deleteMany({ where: { submissionId: sub.id, round: 'FIRST', status: 'NOT_STARTED', claimId: null } });
-        await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', '', true)`;
-        // No questions left: the paper is SUBMITTED again (its projection), as a never-marked answer (as the coach move does).
-        await projectPapers(tx, [sub.id], { id: user.id, role: user.role }, new Date());
-      }
+      const discarded = moving ? marking.discards : [];
+      if (!write) return { before: before0, after: after0, moved: moving, preparedRemoved, discarded, removed: null };
+      // Owner 2026-11-29: the paper's question work under the wrong test goes with the move — holds end, openings and given
+      // marks are removed (listed in the audit entry below), then the paper is SUBMITTED again in the correct test.
+      const removed = moving && (preparedRemoved > 0 || marking.composed > 0) ? await this.clearQuestionWork(tx, sub.id, user) : null;
       await tx.testSubmission.update({ where: { id: sub.id }, data: { testId: dest.id, level: dto.level } });
       const before = { testId: sub.test.id, testTitle: sub.test.title, subjectCode: sub.test.discipline.code, subjectName: sub.test.discipline.name, testDivision: sub.test.division, level: sub.level };
       const after = { testId: dest.id, testTitle: dest.title, subjectCode: dest.discipline.code, subjectName: dest.discipline.name, testDivision: dest.division, level: dto.level };
@@ -278,10 +289,47 @@ export class SubmissionReassignmentService {
       } });
       await this.audit.log({
         actorId: user.id, actorRole: user.role, action: 'TEST_SUBMISSION_REASSIGNED', entity: 'TestSubmission', entityId: sub.id,
-        metadata: { studentId: sub.studentId, publicCode: sub.publicCode, status: sub.status, before, after, reason: dto.reason, movedTest: moving, markingStarted: markingStarted(marking), ...(preparedRemoved > 0 && { preparedQuestionsRemoved: preparedRemoved }) },
+        metadata: {
+          studentId: sub.studentId, publicCode: sub.publicCode, status: sub.status, before, after, reason: dto.reason, movedTest: moving, markingStarted: markingStarted(marking),
+          ...(preparedRemoved > 0 && { preparedQuestionsRemoved: preparedRemoved }),
+          ...(discarded.length > 0 && { discardedMarks: discarded }),
+          ...(removed && { removed }),
+        },
       }, tx);
-      return { before, after, moved: moving, preparedRemoved };
+      return { before, after, moved: moving, preparedRemoved, discarded, removed };
     }
+  }
+
+  /**
+   * Remove the paper's question-level work inside a paper move (rof.admin_paper_move; 20270110000000 lets the guards allow
+   * it there only): holds end, then decisions, assessment versions and draft changes, paper views, assessments, events,
+   * claims, SECOND then FIRST tasks; the paper is projected (SUBMITTED, no final marking), then its COMPOSED markings and
+   * their scores go. The caller has locked every holder and marker (L1) and the paper row, and recorded what is discarded.
+   */
+  private async clearQuestionWork(tx: Tx, submissionId: string, user: AuthUser): Promise<Record<string, number>> {
+    const t = new Date();
+    await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', 'on', true)`;
+    const tasks = await tx.testQuestionTask.findMany({ where: { submissionId }, select: { id: true, round: true } });
+    const taskIds = tasks.map((k) => k.id);
+    await tx.testQuestionTask.updateMany({ where: { id: { in: taskIds }, status: 'IN_PROGRESS' }, data: { status: 'NOT_STARTED', holderId: null, claimId: null, lockExpiresAt: null, updatedAt: t } });
+    const assessmentIds = (await tx.testQuestionAssessment.findMany({ where: { taskId: { in: taskIds } }, select: { id: true } })).map((a) => a.id);
+    const claimIds = (await tx.testTaskClaim.findMany({ where: { taskId: { in: taskIds } }, select: { id: true } })).map((c) => c.id);
+    const decisions = (await tx.testQuestionDecision.deleteMany({ where: { taskId: { in: taskIds } } })).count;
+    const versions = (await tx.testAssessmentVersion.deleteMany({ where: { assessmentId: { in: assessmentIds } } })).count;
+    const draftChanges = (await tx.testMarkDraftChange.deleteMany({ where: { assessmentId: { in: assessmentIds } } })).count;
+    const paperViews = claimIds.length ? (await tx.testPaperAccess.deleteMany({ where: { claimId: { in: claimIds } } })).count : 0;
+    const assessments = (await tx.testQuestionAssessment.deleteMany({ where: { id: { in: assessmentIds } } })).count;
+    const events = (await tx.testTaskEvent.deleteMany({ where: { taskId: { in: taskIds } } })).count;
+    const claims = (await tx.testTaskClaim.deleteMany({ where: { taskId: { in: taskIds } } })).count;
+    const second = (await tx.testQuestionTask.deleteMany({ where: { id: { in: tasks.filter((k) => k.round === 'SECOND').map((k) => k.id) } } })).count;
+    const first = (await tx.testQuestionTask.deleteMany({ where: { id: { in: tasks.filter((k) => k.round !== 'SECOND').map((k) => k.id) } } })).count;
+    // No questions left: the paper is SUBMITTED again (its projection) and loses its final marking, as a never-marked answer.
+    await projectPapers(tx, [submissionId], { id: user.id, role: user.role }, t);
+    const composedIds = (await tx.testMarking.findMany({ where: { submissionId, kind: 'COMPOSED' }, select: { id: true } })).map((m) => m.id);
+    const scores = composedIds.length ? (await tx.testMarkingScore.deleteMany({ where: { markingId: { in: composedIds } } })).count : 0;
+    const composed = composedIds.length ? (await tx.testMarking.deleteMany({ where: { id: { in: composedIds } } })).count : 0;
+    await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', '', true)`;
+    return { tasks: first + second, claims, assessments, versions, draftChanges, decisions, events, paperViews, composedMarkings: composed, composedScores: scores };
   }
 
   /**
@@ -296,11 +344,14 @@ export class SubmissionReassignmentService {
       current: { test: { id: o.current.test.id, title: o.current.test.title, testLevel: o.current.test.division }, subject: { name: o.current.subject.name }, level: o.current.level },
       levels: o.levels,
       destinations: o.destinations.filter((d) => d.problem !== 'SAME_TEST').map((d) => ({ id: d.id, title: d.title, testLevel: d.division, subject: { name: d.subject.name }, available: d.available, problem: d.problem === 'MARKING_STARTED' ? null : d.problem })),
+      // Owner 2026-11-29: why it cannot move at all (paper marking, published result), and the marks a move discards.
+      blocked: o.markingStarted ? MARKING_STARTED_MESSAGE : null,
+      marksToDiscard: o.marksToDiscard,
     };
   }
 
   /** The move itself inside the caller's transaction (every check of an Administrator's move; the caller authorises). */
-  moveInTx(tx: Tx, testId: string, submissionId: string, dto: { testId: string; level: string; reason: string; expectedTestId?: string }, user: AuthUser) {
+  moveInTx(tx: Tx, testId: string, submissionId: string, dto: { testId: string; level: string; reason: string; expectedTestId?: string; discardMarks?: boolean }, user: AuthUser) {
     return this.correctOne(tx, testId, submissionId, dto, user, true);
   }
 
@@ -336,31 +387,57 @@ export class SubmissionReassignmentService {
   private async markingState(db: Tx | PrismaService, sub: { id: string; status: string; publicationId: string | null }): Promise<MarkingState> {
     // Sequential: inside a transaction every query shares one connection.
     const assignments = await db.testMarkerAssignment.count({ where: { submissionId: sub.id } });
-    const markings = await db.testMarking.count({ where: { submissionId: sub.id } });
+    // Paper-by-paper markings block a move; COMPOSED ones (question-level results) are cleared with the questions.
+    const markings = await db.testMarking.count({ where: { submissionId: sub.id, kind: { not: 'COMPOSED' } } });
+    const composed = await db.testMarking.count({ where: { submissionId: sub.id, kind: 'COMPOSED' } });
+    const composedChanges = composed ? await db.testMarkChange.count({ where: { marking: { submissionId: sub.id, kind: 'COMPOSED' } } }) : 0;
     const questionTasks = await db.testQuestionTask.count({ where: { submissionId: sub.id } });
     const reviews = await db.testReview.count({ where: { submissionId: sub.id } });
     const withdrawals = await db.testResultWithdrawal.count({ where: { submissionId: sub.id } });
-    let preparedOnly = false;
-    if (questionTasks > 0) {
-      const tasks = await db.testQuestionTask.findMany({ where: { submissionId: sub.id }, select: { id: true, round: true, status: true, claimId: true, holderId: true, reservedForId: true } });
-      // Hotfix 2026-11-29 (owner): a question a coach currently HOLDS with nothing typed no longer blocks the move either; the
-      // move ends that hold at once (below) instead of waiting 30 minutes for it to expire.
-      preparedOnly = tasks.every((t) => t.round === 'FIRST' && !t.reservedForId
-        && ((t.status === 'NOT_STARTED' && !t.claimId && !t.holderId) || t.status === 'IN_PROGRESS'));
-      if (preparedOnly) {
-        // Hotfix 2026-11-29 (owner: papers sent to the wrong test could not be moved): a question a coach OPENED and left
-        // (claim ended, assessment ABANDONED with no marks, never submitted, nothing typed) carries no marking work either.
-        // Such traces are cleared by the move (below); anything else — a decision, a version, a draft change, marks, an
-        // open claim, an assessment in any other state — still means marking started.
-        const ids = tasks.map((t) => t.id);
-        const decisions = await db.testQuestionDecision.count({ where: { taskId: { in: ids } } });
-        const realWork = await db.testQuestionAssessment.count({
-          where: { taskId: { in: ids }, OR: [{ status: { notIn: ['ABANDONED', 'DRAFT'] } }, { marks: { not: null } }, { versions: { some: {} } }, { draftChanges: { some: {} } }] },
-        });
-        preparedOnly = decisions === 0 && realWork === 0;
-      }
+    const discards = questionTasks ? await this.marksToDiscard(db, sub.id) : [];
+    return {
+      status: sub.status, assignments, markings, questionTasks, reviews, withdrawals, published: sub.publicationId !== null,
+      preparedOnly: questionTasks > 0, composed, composedChanges, discards,
+    };
+  }
+
+  /** Every mark given on the paper's questions (typed, saved, submitted, returned, approved or decided), in plain words. */
+  private async marksToDiscard(db: Tx | PrismaService, submissionId: string): Promise<DiscardedMark[]> {
+    const rows = await db.testQuestionAssessment.findMany({
+      where: { task: { submissionId } },
+      orderBy: [{ task: { question: { order: 'asc' } } }, { createdAt: 'asc' }],
+      select: {
+        status: true, marks: true, comment: true,
+        task: { select: { round: true, question: { select: { order: true } } } },
+        marker: { select: { username: true } },
+        versions: { orderBy: { version: 'desc' }, select: { marks: true } },
+      },
+    });
+    const out: DiscardedMark[] = [];
+    const STATE: Record<string, string> = { DRAFT: 'typed, not submitted', RETURNED: 'returned to the coach', SUBMITTED: 'submitted', APPROVED: 'approved', SUPERSEDED: 'replaced', ABANDONED: 'typed, then left' };
+    for (const a of rows) {
+      const marks = toMarks(a.marks) ?? (a.versions.length ? toMarks(a.versions[0].marks) : null);
+      if (marks === null && a.versions.length === 0) continue;   // only opened: nothing is lost
+      const state = STATE[a.status] ?? a.status.toLowerCase();
+      const q = a.task.question.order;
+      out.push({
+        question: q, round: a.task.round, markedBy: a.marker.username, marks, state, versions: a.versions.length,
+        comment: a.comment ? a.comment.slice(0, 120) : null,
+        label: `Question ${q}${a.task.round === 'SECOND' ? ' (second marking)' : ''}: ${marks === null ? 'no marks' : `${marks} marks`} by ${a.marker.username} (${state})`,
+      });
     }
-    return { status: sub.status, assignments, markings, questionTasks, reviews, withdrawals, published: sub.publicationId !== null, preparedOnly };
+    const decisions = await db.testQuestionDecision.findMany({
+      where: { task: { submissionId } }, orderBy: { decidedAt: 'asc' },
+      select: { marks: true, source: true, supersededAt: true, task: { select: { question: { select: { order: true } } } }, decidedBy: { select: { username: true } } },
+    });
+    for (const d of decisions) {
+      const q = d.task.question.order;
+      const by = d.decidedBy?.username ?? 'a reviewer';
+      const marks = toMarks(d.marks);
+      const state = d.supersededAt ? 'earlier decision' : d.source === 'APPROVED_AS_MARKED' ? 'approved' : 'decided';
+      out.push({ question: q, round: 'DECISION', markedBy: by, marks, state, versions: 0, comment: null, label: `Question ${q}: ${marks} marks ${state} by ${by}` });
+    }
+    return out;
   }
 }
 

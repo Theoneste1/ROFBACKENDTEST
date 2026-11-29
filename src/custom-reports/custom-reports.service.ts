@@ -121,8 +121,7 @@ export class CustomReportsService {
 
   /**
    * Which test answers the viewer may see (owner 2026-11-28): Administrators every one; a Head Coach those of the
-   * subjects of their programmes; a Teacher those of the students of their schools; nobody else — a Coach never (blind
-   * marking: a marker must not learn whose paper is whose), a Student never.
+   * subjects of their programmes; a Teacher those of the students of their schools; a Coach (since 2026-11-29) those of their subjects; a Student never.
    */
   private async submissionScope(viewer: AuthUser): Promise<Prisma.TestSubmissionWhereInput> {
     if (isAdmin(viewer)) return { student: visibleUsersWhere(viewer) };
@@ -131,6 +130,19 @@ export class CustomReportsService {
       return ids.length ? { test: { disciplineId: { in: ids } } } : { id: { in: [] } };
     }
     if (isTeacher(viewer)) return { student: schoolStudentsWhere(await activeSchoolsOf(this.prisma, viewer.id)) };
+    // Owner 2026-11-29 (blind marking turned off: coaches see names and schools): a Coach sees the answers of the subjects
+    // of their programmes (unless seeing students was taken away there) and of the subjects they are authorised to mark.
+    if (isCoach(viewer)) {
+      const [programmes, authorised] = await Promise.all([
+        this.prisma.programmeMembership.findMany({
+          where: { userId: viewer.id, isActive: true, discipline: { coachRestrictions: { none: { coachId: viewer.id, capability: 'STUDENTS', liftedAt: null } } } },
+          select: { disciplineId: true },
+        }),
+        this.prisma.markerAuthorization.findMany({ where: { coachId: viewer.id, revokedAt: null }, select: { disciplineId: true } }),
+      ]);
+      const ids = [...new Set([...programmes, ...authorised].map((m) => m.disciplineId))];
+      return ids.length ? { test: { disciplineId: { in: ids } } } : { id: { in: [] } };
+    }
     return { id: { in: [] } };
   }
 
@@ -506,13 +518,11 @@ export class CustomReportsService {
   async setGrants(id: string, wanted: ReportGrantDto[], viewer: AuthUser) {
     const { r, levels } = await this.load(id, viewer);
     if (!levels.manage) throw forbidden('manage access to');
-    // Test submissions (blind marking, owner 2026-11-28): never shared with Coaches, who mark papers without names.
-    const blind = SOURCES[r.source]?.scope === 'submissions';
+    // Test submissions: shareable with Coaches too since 2026-11-29 (owner: blind marking off; coaches see names and schools).
     const now = Date.now();
     for (const g of wanted) {
       if ((g.userId ? 1 : 0) + (g.role ? 1 : 0) + (g.schoolId ? 1 : 0) !== 1) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_GRANTEE', 'Each grant names exactly one user, one role or one school.');
       if (g.role === 'STUDENT') throw new AppError(HttpStatus.BAD_REQUEST, 'GRANTEE_NOT_ALLOWED', 'Reports are never shared with students.');
-      if (blind && g.role === 'MENTOR') throw new AppError(HttpStatus.BAD_REQUEST, 'GRANTEE_NOT_ALLOWED', 'Submission reports are never shared with Coaches: they mark papers without knowing whose they are.');
       if (g.expiresAt && new Date(g.expiresAt).getTime() <= now) throw new AppError(HttpStatus.BAD_REQUEST, 'EXPIRY_IN_PAST', 'The expiry date has already passed. Choose a later date, or no expiry.');
     }
     const schoolIds = wanted.flatMap((g) => (g.schoolId ? [g.schoolId] : []));
@@ -526,7 +536,6 @@ export class CustomReportsService {
       const u = users.find((x) => x.id === id2);
       if (!u) throw new AppError(HttpStatus.BAD_REQUEST, 'UNKNOWN_GRANTEE', 'A chosen user does not exist.', { userId: id2 });
       if (u.role === 'STUDENT') throw new AppError(HttpStatus.BAD_REQUEST, 'GRANTEE_NOT_ALLOWED', 'Reports are never shared with students.', { userId: id2 });
-      if (blind && u.role === 'MENTOR') throw new AppError(HttpStatus.BAD_REQUEST, 'GRANTEE_NOT_ALLOWED', 'Submission reports are never shared with Coaches: they mark papers without knowing whose they are.', { userId: id2 });
     }
     const keyOf = (g: { userId?: string | null; role?: string | null; schoolId?: string | null }) =>
       (g.userId ? `user:${g.userId}` : g.schoolId ? `school:${g.schoolId}` : `role:${g.role}`);

@@ -95,13 +95,15 @@ describe('A marking coach moves a wrongly sent paper (owner 2026-11-29) — e2e'
     expect(await p().testSubmissionCorrection.count({ where: { submissionId: sub.id, actorRole: 'MENTOR' } })).toBe(1);
   });
 
-  it('refused once marks were saved on a question of the paper; refused for a Head Coach who marks none of its questions and for an Administrator', async () => {
+  it('typed marks are listed and need discardMarks (409 MARKS_WOULD_BE_DISCARDED, nothing changes); refused for a Head Coach who marks none of its questions and for an Administrator', async () => {
     const sub = await paperOf(mathsTest, stJ2);
     await http().post(`${MT}/${sub.publicCode}/q1/claim`).set(bearer(cx)).expect(200);
     await http().put(`${MT}/${sub.publicCode}/q1/marks`).set(bearer(cx)).send({ marks: 2.5 }).expect(200);
     const body = { testId: physicsTest, level: sub.level, reason: 'Sent to Mathematics by mistake' };
-    expect(await status(http().post(`${MT}/${sub.publicCode}/q1/move`).set(bearer(cx)).send(body))).toEqual([409, 'PAPER_MARKING_STARTED']);
-    expect((await http().get(`${MT}/${sub.publicCode}/q1/move`).set(bearer(cx)).expect(200)).body.blocked).toMatch(/ask an Administrator/);
+    expect(await status(http().post(`${MT}/${sub.publicCode}/q1/move`).set(bearer(cx)).send(body))).toEqual([409, 'MARKS_WOULD_BE_DISCARDED']);
+    const o = (await http().get(`${MT}/${sub.publicCode}/q1/move`).set(bearer(cx)).expect(200)).body;
+    expect(o.blocked).toBeNull();
+    expect(o.marksToDiscard).toEqual([expect.objectContaining({ question: 1, marks: 2.5, label: 'Question 1: 2.5 marks by cmp.x (typed, not submitted)' })]);
     expect(await status(http().post(`${MT}/${sub.publicCode}/q2/move`).set(bearer(hm)).send(body))).toEqual([403, 'MOVE_NOT_ALLOWED']);
     expect((await status(http().post(`${MT}/${sub.publicCode}/q1/move`).set(bearer(admin)).send(body)))[0]).toBe(403);
     expect((await paperOf(mathsTest, stJ2)).testId).toBe(mathsTest);
@@ -150,15 +152,72 @@ describe('A marking coach moves a wrongly sent paper (owner 2026-11-29) — e2e'
     expect((await p().testSubmission.findUniqueOrThrow({ where: { id: b.id } })).testId).toBe(dest);
     expect(await p().testQuestionTask.count({ where: { submissionId: b.id } })).toBe(0);
 
-    // 3. Typed marks are protected: Y types a mark on q2 of S's paper; neither the coach move nor the Administrator moves it.
+    // 3. Owner 2026-11-29 ("Any coach discards + moves"): Y SUBMITTED marks on q2 of S's paper; coach X sees them listed,
+    // must confirm (discardMarks), then moves the paper; the marks are gone from the tables and kept in the audit.
     const c = await p().testSubmission.findFirstOrThrow({ where: { testId: src, studentId: ctx.ids.studentSenior } });
     await http().post(`${MT}/${c.publicCode}/q2/claim`).set(bearer(cy)).expect(200);
-    await http().put(`${MT}/${c.publicCode}/q2/marks`).set(bearer(cy)).send({ marks: 4.5 }).expect(200);
+    await http().post(`${MT}/${c.publicCode}/q2/submit`).set(bearer(cy)).send({ marks: 4.5 }).expect(200);
     await http().post(`${MT}/${c.publicCode}/q1/claim`).set(bearer(cx)).expect(200);
-    expect((await http().get(`${MT}/${c.publicCode}/q1/move`).set(bearer(cx)).expect(200)).body.blocked).toMatch(/Marking has started/);
-    const refused = (await http().post('/api/v1/admin/test-submissions/reassign').set(bearer(admin))
-      .send({ submissionIds: [c.id], testId: dest, reason: 'Physics answers sent to Mathematics' }).expect(200)).body;
-    expect(refused.ready).toBe(0);
+    const oc = (await http().get(`${MT}/${c.publicCode}/q1/move`).set(bearer(cx)).expect(200)).body;
+    expect(oc.blocked).toBeNull();
+    expect(oc.destinations.find((d: { id: string }) => d.id === dest)).toMatchObject({ available: true });
+    expect(oc.marksToDiscard).toEqual([expect.objectContaining({ question: 2, marks: 4.5, state: 'submitted', label: 'Question 2: 4.5 marks by cmp.y (submitted)' })]);
+    const cBody = { testId: dest, level: 'SENIOR', reason: 'Physics answers sent to Mathematics' };
+    expect(await status(http().post(`${MT}/${c.publicCode}/q1/move`).set(bearer(cx)).send(cBody))).toEqual([409, 'MARKS_WOULD_BE_DISCARDED']);
     expect((await p().testSubmission.findUniqueOrThrow({ where: { id: c.id } })).testId).toBe(src);
+    const assessmentIds = (await p().testQuestionAssessment.findMany({ where: { task: { submissionId: c.id } }, select: { id: true } })).map((x) => x.id);
+    const cm = await http().post(`${MT}/${c.publicCode}/q1/move`).set(bearer(cx)).send({ ...cBody, discardMarks: true });
+    expect([cm.status === 200 || cm.status === 201, cm.body.discardedMarks]).toEqual([true, 1]);
+    expect((await p().testSubmission.findUniqueOrThrow({ where: { id: c.id } })).testId).toBe(dest);
+    expect(await p().testQuestionTask.count({ where: { submissionId: c.id } })).toBe(0);
+    expect(await p().testQuestionAssessment.count({ where: { id: { in: assessmentIds } } })).toBe(0);
+    expect(await p().testAssessmentVersion.count({ where: { assessmentId: { in: assessmentIds } } })).toBe(0);
+    const audit = await p().auditLog.findFirstOrThrow({ where: { action: 'TEST_SUBMISSION_MOVED_BY_MARKER', entityId: c.id } });
+    expect((audit.metadata as { discardedMarks: Array<{ marks: number; markedBy: string }> }).discardedMarks)
+      .toEqual([expect.objectContaining({ marks: 4.5, markedBy: 'cmp.y' })]);
+  });
+
+  it('owner 2026-11-29: an APPROVED paper (decisions and its COMPOSED result) moves with discardMarks — the Administrator and a coach alike; without it nothing changes', async () => {
+    const src = await publishedTest('Mathematics (approved source)', maths);
+    const dest = await publishedTest('Physics (approved destination)', physics);
+    await http().patch(`${QM(src)}/mode`).set(bearer(hm)).send({ mode: 'QUESTION' }).expect(200);
+    const qs = await p().testQuestion.findMany({ where: { testId: src }, orderBy: { order: 'asc' } });
+    for (const q of qs) await http().put(`${QM(src)}/questions/${q.id}/markers`).set(bearer(hm)).send({ add: [xId] }).expect(200);
+    await submit(sj, src);
+    await closeNow(src);
+    await http().post(`${QM(src)}/tasks/generate`).set(bearer(hm)).send({}).expect(200);
+    const a = await paperOf(src, stJ);
+    for (const [ref, marks] of [['q1', 3], ['q2', 7.5]] as const) {
+      await http().post(`${MT}/${a.publicCode}/${ref}/claim`).set(bearer(cx)).expect(200);
+      await http().post(`${MT}/${a.publicCode}/${ref}/submit`).set(bearer(cx)).send({ marks }).expect(200);
+    }
+    for (const t of await p().testQuestionTask.findMany({ where: { submissionId: a.id, round: 'FIRST' } })) {
+      await http().post(`${QM(src)}/tasks/${t.id}/approve`).set(bearer(hm)).send({}).expect(200);
+    }
+    const approved = await p().testSubmission.findUniqueOrThrow({ where: { id: a.id } });
+    expect(approved.status).toBe('APPROVED');
+    expect(approved.finalMarkingId).not.toBeNull();
+
+    const dry = (await http().post('/api/v1/admin/test-submissions/reassign').set(bearer(admin))
+      .send({ submissionIds: [a.id], testId: dest, reason: 'Physics answers sent to Mathematics', dryRun: true }).expect(200)).body;
+    expect(dry.ok[0].marksToDiscard.map((m: { label: string }) => m.label)).toEqual(expect.arrayContaining([
+      'Question 1: 3 marks by cmp.x (approved)', 'Question 2: 7.5 marks by cmp.x (approved)', 'Question 1: 3 marks approved by cmp.head',
+    ]));
+    const without = (await http().post('/api/v1/admin/test-submissions/reassign').set(bearer(admin))
+      .send({ submissionIds: [a.id], testId: dest, reason: 'Physics answers sent to Mathematics' }).expect(200)).body;
+    expect(without.skipped).toEqual([expect.objectContaining({ code: 'MARKS_WOULD_BE_DISCARDED' })]);
+    expect(await p().testSubmission.findUniqueOrThrow({ where: { id: a.id } })).toEqual(approved);
+
+    const done = (await http().post('/api/v1/admin/test-submissions/reassign').set(bearer(admin))
+      .send({ submissionIds: [a.id], testId: dest, reason: 'Physics answers sent to Mathematics', discardMarks: true }).expect(200)).body;
+    expect(done.ready).toBe(1);
+    const after = await p().testSubmission.findUniqueOrThrow({ where: { id: a.id } });
+    expect([after.testId, after.status, after.finalMarkingId]).toEqual([dest, 'SUBMITTED', null]);
+    expect(await p().testMarking.count({ where: { submissionId: a.id } })).toBe(0);
+    expect(await p().testQuestionDecision.count({ where: { task: { submissionId: a.id } } })).toBe(0);
+    expect(await p().testQuestionTask.count({ where: { submissionId: a.id } })).toBe(0);
+    // Outside a move the database still refuses deleting marking history.
+    const anyDecision = await p().testQuestionDecision.findFirst();
+    if (anyDecision) await expect(p().testQuestionDecision.delete({ where: { id: anyDecision.id } })).rejects.toThrow(/never deleted/);
   });
 });

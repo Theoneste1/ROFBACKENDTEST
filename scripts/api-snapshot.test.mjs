@@ -418,6 +418,8 @@ const BULK_REASSIGN_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-bulk-reass
 const HEAD_COACH_MARKING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-head-coach-marking.json';
 /** A marking coach moves a wrongly sent paper (2026-11-29): two routes and their DTO. Additive only. */
 const COACH_MOVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-coach-move.json';
+/** A move discards the wrong-test marks (2026-11-29): one optional request field on the three move routes. Additive only. */
+const DISCARD_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-discard-marks.json';
 /** Archive a test (2026-11-29): archive/restore for Administrators, Head Coaches and coaches; the archived filter. Additive only. */
 const TEST_ARCHIVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-test-archive.json';
 const CURRENT_SNAPSHOT = TEST_ARCHIVE_SNAPSHOT;
@@ -2263,9 +2265,22 @@ describe('approved API contract history', () => {
     ]);
   });
 
-  test('coach moves a wrongly sent paper → archive a test (2026-11-29): five routes, two DTOs and the archived filter; nothing breaking or for review', () => {
-    for (const f of [COACH_MOVE_SNAPSHOT, TEST_ARCHIVE_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
-    const res = compare(JSON.parse(readFileSync(COACH_MOVE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(TEST_ARCHIVE_SNAPSHOT, 'utf8')));
+  test('coach moves a wrongly sent paper → a move discards the wrong-test marks (2026-11-29): discardMarks on the three move routes; nothing breaking or for review', () => {
+    for (const f of [COACH_MOVE_SNAPSHOT, DISCARD_MARKS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(COACH_MOVE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(DISCARD_MARKS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'POST /api/v1/admin/test-submissions/reassign › request application/json.discardMarks: new optional field',
+      'POST /api/v1/admin/tests/{id}/submissions/{submissionId}/reassignment › request application/json.discardMarks: new optional field',
+      'POST /api/v1/marking/tasks/{code}/{ref}/move › request application/json.discardMarks: new optional field',
+    ]);
+  });
+
+  test('a move discards the wrong-test marks → archive a test (2026-11-29): five routes, two DTOs and the archived filter; nothing breaking or for review', () => {
+    for (const f of [DISCARD_MARKS_SNAPSHOT, TEST_ARCHIVE_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(DISCARD_MARKS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(TEST_ARCHIVE_SNAPSHOT, 'utf8')));
     assert.equal(res.versionMismatch, false);
     assert.deepEqual(res.breaking, []);
     assert.deepEqual(res.review, []);

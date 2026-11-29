@@ -10,7 +10,7 @@
     "paths": 466,
     "schemas": 210
   },
-  "fingerprint": "03c380b4bf447c125f1bbb726a119ecd441432a24813b02e0db6e4cc061f4bd3",
+  "fingerprint": "9aa37c30f9f4742f11d83f6877d3295bdd9e84224c01b4ecb8aae95188db0e5b",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -54431,6 +54431,9 @@
         "testId"
       ],
       "properties": {
+        "discardMarks": {
+          "type": "boolean"
+        },
         "level": {
           "type": "string",
           "minLength": 1,
@@ -56150,6 +56153,9 @@
         "testId"
       ],
       "properties": {
+        "discardMarks": {
+          "type": "boolean"
+        },
         "dryRun": {
           "type": "boolean"
         },
@@ -56209,6 +56215,9 @@
         "testId"
       ],
       "properties": {
+        "discardMarks": {
+          "type": "boolean"
+        },
         "expectedTestId": {
           "type": "string",
           "format": "uuid"
