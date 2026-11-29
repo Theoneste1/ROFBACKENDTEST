@@ -269,7 +269,7 @@ describe('Test Management — the owner\'s scenarios beyond the phase specs (e2e
       const final = (await p().testSubmission.findUniqueOrThrow({ where: { id: sid } })).finalMarkingId!;
       await expect(p().$executeRaw`UPDATE "TestMarking" SET "totalMarks" = 1 WHERE "id" = ${final}`).rejects.toThrow(/locked/);
       await expect(p().$executeRaw`UPDATE "TestMarkingScore" SET "marks" = 1 WHERE "markingId" = ${final}`).rejects.toThrow(/locked/);
-      expect((await p().testMarking.findUniqueOrThrow({ where: { id: final } })).totalMarks).toBe(10);
+      expect((await p().testMarking.findUniqueOrThrow({ where: { id: final } })).totalMarks).toEqual(10);
       // A coach, a teacher or a student can never unlock; the subject's Head Coach can (reason).
       for (const token of [c1, ta, sj]) expect(await status(http().post(`${M(mId)}/submissions/${sid}/unlock`).set(bearer(token)).send({ reason: 'Please' }))).toEqual([403, 'PERMISSION_REQUIRED']);
       await http().post(`${M(mId)}/submissions/${sid}/unlock`).set(bearer(hm)).send({ reason: 'Recount question 2' }).expect(200);
