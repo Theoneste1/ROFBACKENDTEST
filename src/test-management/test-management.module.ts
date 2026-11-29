@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 
-import { TestFileKindPipe, TestMarkersController, TestsController } from './tests.controller.js';
+import { CoachTestArchiveController, TestFileKindPipe, TestMarkersController, TestsController } from './tests.controller.js';
 import { TestDeadlineService } from './test-deadline.service.js';
 import { TestExtensionsService } from './test-extensions.service.js';
 import { TestMarkersService } from './test-markers.service.js';
@@ -13,6 +13,7 @@ import { SubmissionReassignmentService } from './submission-reassignment.service
 import { AdminTestMarkingController, MarkingController } from './test-marking.controller.js';
 import { TestMarkerService } from './test-marker.service.js';
 import { TestMarkingService } from './test-marking.service.js';
+import { TestArchiveService } from './test-archive.service.js';
 import { TestCorrectionsService } from './test-corrections.service.js';
 import { TestsService } from './tests.service.js';
 import {
@@ -35,7 +36,7 @@ import { QuestionSweepService } from './question/question-sweep.service.js';
  */
 @Module({
   controllers: [
-    TestsController, TestMarkersController,
+    TestsController, TestMarkersController, CoachTestArchiveController,
     AdminTestExtensionsController, AdminTestSubmissionsController, AdminSubmissionSearchController, MyTestsController, TeacherTestsController,
     AdminTestMarkingController, MarkingController,
     AdminTestResultsController, AdminTestReportsController, MyTestResultsController, TeacherTestResultsController, CoachTestResultsController, MarkingDashboardController,
@@ -43,7 +44,7 @@ import { QuestionSweepService } from './question/question-sweep.service.js';
   ],
   providers: [
     ArchivedMarksService,
-    TestsService, TestCorrectionsService, TestMarkersService, TestFileKindPipe, TestDeadlineService, TestExtensionsService, TestSubmissionsService, SubmissionReassignmentService,
+    TestsService, TestCorrectionsService, TestArchiveService, TestMarkersService, TestFileKindPipe, TestDeadlineService, TestExtensionsService, TestSubmissionsService, SubmissionReassignmentService,
     TestMarkingService, TestMarkerService, TestResultsService, TestResultViewsService,
     QuestionMarkerService, QuestionMarkingService, QuestionSweepService, CoachPaperMoveService,
   ],

@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 536 endpoints — 31 public, 240 administrator-only (Admin and / or Super Admin).
+Totals: 541 endpoints — 31 public, 240 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -366,6 +366,7 @@ Totals: 536 endpoints — 31 public, 240 administrator-only (Admin and / or Supe
 | GET | `/api/v1/admin/tests/{id}` |  |  |  |  | ✓ | ✓ | ✓ |
 | PATCH | `/api/v1/admin/tests/{id}` |  |  |  |  | ✓ | ✓ | ✓ |
 | DELETE | `/api/v1/admin/tests/{id}` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/tests/{id}/archive` |  |  |  |  | ✓ | ✓ | ✓ |
 | POST | `/api/v1/admin/tests/{id}/corrections` |  |  |  |  | ✓ | ✓ | ✓ |
 | POST | `/api/v1/admin/tests/{id}/corrections/preview` |  |  |  |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/admin/tests/{id}/extension-targets` |  |  |  |  | ✓ | ✓ | ✓ |
@@ -382,6 +383,7 @@ Totals: 536 endpoints — 31 public, 240 administrator-only (Admin and / or Supe
 | PATCH | `/api/v1/admin/tests/{id}/questions/{questionId}` |  |  |  |  | ✓ | ✓ | ✓ |
 | DELETE | `/api/v1/admin/tests/{id}/questions/{questionId}` |  |  |  |  | ✓ | ✓ | ✓ |
 | PUT | `/api/v1/admin/tests/{id}/questions/order` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/tests/{id}/restore` |  |  |  |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/admin/tests/{id}/submissions` |  |  |  |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/admin/tests/{id}/submissions/{submissionId}` |  |  |  |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/admin/tests/{id}/submissions/{submissionId}/reassignment` |  |  |  |  |  | ✓ | ✓ |
@@ -611,6 +613,14 @@ Totals: 536 endpoints — 31 public, 240 administrator-only (Admin and / or Supe
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | GET | `/api/v1/marking/dashboard` |  |  |  | ✓ | ✓ |  |  |
+
+## Marking (coach)
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/marking/tests` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/tests/{id}/archive` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/tests/{id}/restore` |  |  |  | ✓ | ✓ |  |  |
 
 ## Me
 

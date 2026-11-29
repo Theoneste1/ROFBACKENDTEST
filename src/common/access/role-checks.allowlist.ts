@@ -278,6 +278,10 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     reason: 'Question-level marking (Rev 5.2): the role of whoever revoked a marker authorisation is only recorded in the task events of the claims it ended; it grants nothing.',
   },
   {
+    file: 'src/test-management/test-archive.service.ts', rule: 'U4', code: 'isAdmin(user)',
+    reason: 'Archive a test (owner 2026-11-29): Administrators every subject; anyone else only the subjects of their active programmes and marker authorisations (an empty list refuses: 403 SCOPE_FORBIDDEN).',
+  },
+  {
     file: 'src/test-management/submission-reassignment.service.ts', rule: 'U6', code: 'role: user.role',
     reason: 'Administrator move of a held/prepared paper (hotfix 2026-11-29): the actor role is only recorded by the paper projection after its empty question work is cleared; the route already requires tests.reassignSubmission.',
   },
