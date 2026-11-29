@@ -46,7 +46,7 @@ export class CoachPaperMoveService {
     const p = await this.authorise(user, code, ref);
     let blocked: string | null = null;
     try {
-      await this.check(this.prisma as unknown as Tx, p.submissionId, user.id);
+      await this.check(this.prisma as unknown as Tx, p.submissionId);
     } catch (e) {
       if (e instanceof AppError) blocked = e.message;
       else throw e;
@@ -61,11 +61,12 @@ export class CoachPaperMoveService {
     const p = await this.authorise(user, code, ref);
     const result = await this.prisma.$transaction(async (tx) => {
       // Question-marking lock order: L1 (the coach) before the paper and its tasks.
-      await lockCoaches(tx, [user.id]);
+      const holders = await tx.testQuestionTask.findMany({ where: { submissionId: p.submissionId, holderId: { not: null } }, select: { holderId: true } });
+      await lockCoaches(tx, [user.id, ...holders.map((h) => h.holderId)]);
       const [sub] = await tx.$queryRaw<Array<{ id: string; testId: string }>>`SELECT "id", "testId" FROM "TestSubmission" WHERE "id" = ${p.submissionId} FOR UPDATE`;
       if (!sub || sub.testId !== p.testId) throw new AppError(HttpStatus.CONFLICT, 'SUBMISSION_CHANGED', 'This paper was moved meanwhile. Go back to the list.');
       await tx.$queryRaw`SELECT "id" FROM "TestQuestionTask" WHERE "submissionId" = ${p.submissionId} ORDER BY "id" FOR UPDATE`;
-      const w = await this.check(tx, p.submissionId, user.id);
+      const w = await this.check(tx, p.submissionId);
       const t = new Date();
       await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', 'on', true)`;
       if (w.open.length) {
@@ -114,7 +115,7 @@ export class CoachPaperMoveService {
   }
 
   /** No marking work on the paper: only untouched questions, or questions this coach opened without any marks. */
-  private async check(tx: Tx, submissionId: string, coachId: string) {
+  private async check(tx: Tx, submissionId: string) {
     const sub = await tx.testSubmission.findUniqueOrThrow({ where: { id: submissionId }, select: { publicationId: true } });
     if (sub.publicationId) throw startedError('published');
     const paper = (await tx.testMarkerAssignment.count({ where: { submissionId } })) + (await tx.testMarking.count({ where: { submissionId } }))
@@ -125,7 +126,8 @@ export class CoachPaperMoveService {
     for (const k of tasks) {
       if (k.round !== 'FIRST') throw startedError('second-assessment');
       if (k.status === 'NOT_STARTED' && !k.holderId && !k.claimId && !k.reservedForId) continue;
-      if (k.status === 'IN_PROGRESS' && k.holderId === coachId && !k.reservedForId) { open.push(k.id); continue; }
+      // Hotfix 2026-11-29 (owner): a question ANOTHER coach holds with nothing typed no longer blocks the move; the hold ends now.
+      if (k.status === 'IN_PROGRESS' && !k.reservedForId) { open.push(k.id); continue; }
       throw startedError(k.status === 'IN_PROGRESS' ? 'another-coach' : 'question-marked');
     }
     const taskIds = tasks.map((k) => k.id);
@@ -136,8 +138,8 @@ export class CoachPaperMoveService {
       });
       const decided = await tx.testQuestionDecision.count({ where: { taskId: { in: taskIds } } });
       if (marked + decided > 0) throw startedError('marks-saved');
-      const claims = await tx.testTaskClaim.findMany({ where: { taskId: { in: taskIds } }, select: { id: true, coachId: true } });
-      if (claims.some((c) => c.coachId !== coachId)) throw startedError('opened-by-another-coach');
+      // Hotfix 2026-11-29 (owner): openings by other coaches with nothing typed no longer block the move either.
+      const claims = await tx.testTaskClaim.findMany({ where: { taskId: { in: taskIds } }, select: { id: true } });
       claimIds = claims.map((c) => c.id);
     }
     return { taskIds, open, claimIds };
