@@ -211,6 +211,9 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'DELETE /api/v1/admin/tests/:id  TestsController.remove':                                                     ADMINISTRATORS,
   'POST /api/v1/admin/tests/:id/publish  TestsController.publish':                                              ADMINISTRATORS,
   'POST /api/v1/admin/tests/:id/unpublish  TestsController.unpublish':                                          ADMINISTRATORS,
+  // Archive a test (owner 2026-11-29): tests.manage (Head Coaches: their subjects, service check); restorable.
+  'POST /api/v1/admin/tests/:id/archive  TestsController.archive':                                              ADMINISTRATORS,
+  'POST /api/v1/admin/tests/:id/restore  TestsController.restore':                                              ADMINISTRATORS,
   'POST /api/v1/admin/tests/:id/questions  TestsController.addQuestion':                                        ADMINISTRATORS,
   'PUT /api/v1/admin/tests/:id/questions/order  TestsController.reorderQuestions':                              ADMINISTRATORS,
   // Set every question at once (owner 2026-11-27; after submissions: Super Administrators only, checked in the service).
@@ -415,6 +418,10 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   // A marking coach moves a paper sent to the wrong test, before it is marked (owner 2026-11-29): tests.mark + the service checks.
   'GET /api/v1/marking/tasks/:code/:ref/move  QuestionMarkingController.moveOptions':                           COACHES_ONLY,
   'POST /api/v1/marking/tasks/:code/:ref/move  QuestionMarkingController.move':                                  COACHES_ONLY,
+  // Archive a test, for the Coaches and Head Coaches who mark (owner 2026-11-29): tests.mark + the service's subject check.
+  'GET /api/v1/marking/tests  CoachTestArchiveController.list':                                                 COACHES_ONLY,
+  'POST /api/v1/marking/tests/:id/archive  CoachTestArchiveController.archive':                                 COACHES_ONLY,
+  'POST /api/v1/marking/tests/:id/restore  CoachTestArchiveController.restore':                                 COACHES_ONLY,
   'GET /api/v1/marking/tasks/:code/:ref  QuestionMarkingController.detail':                                      COACHES_ONLY,
   'GET /api/v1/marking/tasks/:code/:ref/pages/:page  QuestionMarkingController.page':                            COACHES_ONLY,
   'GET /api/v1/marking/tasks/:code/:ref/paper  QuestionMarkingController.paper':                                 COACHES_ONLY,

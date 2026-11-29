@@ -99,6 +99,8 @@ export class TestsService {
       ...(q.division && { division: q.division }),
       ...(q.status && { status: q.status }),
       ...(q.q && { title: { contains: q.q, mode: 'insensitive' } }),
+      // Archived tests (owner 2026-11-29) only under the Archived filter.
+      archivedAt: q.archived ? { not: null } : null,
     };
     const { page, limit, skip, take } = pageArgs(q);
     const [rows, total] = await this.prisma.$transaction([
@@ -601,6 +603,7 @@ function testView(t: TestRow, questionMarksTotal: number) {
     opensAt: t.opensAt, closesAt: t.closesAt, originalClosesAt: t.originalClosesAt,
     deadlineMoved: t.closesAt.getTime() !== t.originalClosesAt.getTime(),
     maxMarks: t.maxMarks, status: t.status, publishedAt: t.publishedAt,
+    archived: t.archivedAt !== null, archivedAt: t.archivedAt, archiveReason: t.archiveReason,
     questionCount: t._count.questions, questionMarksTotal: totals.total, questionsComplete: totals.complete,
     files: { paper: fileView(t.files, 'PAPER', t.title), markingGuide: fileView(t.files, 'MARKING_GUIDE', t.title) },
     createdBy: t.createdBy, createdAt: t.createdAt, updatedAt: t.updatedAt,

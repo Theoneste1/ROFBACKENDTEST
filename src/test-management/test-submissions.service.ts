@@ -150,7 +150,7 @@ export class TestSubmissionsService {
   /** A PUBLISHED test (a draft is not revealed: 404 TEST_NOT_FOUND); a student sees only their division's tests. */
   private async answererTest(testId: string, student?: StudentRow): Promise<AnswererTest> {
     const t = await this.prisma.test.findUnique({ where: { id: testId }, include: TEST_FOR_ANSWERERS });
-    if (!t || t.status !== 'PUBLISHED') throw testNotFound();
+    if (!t || t.status !== 'PUBLISHED' || t.archivedAt) throw testNotFound();   // archived (owner 2026-11-29): as not published
     if (student && !divisionMatches(t.division, student)) throw testNotFound();
     return t;
   }
@@ -166,7 +166,7 @@ export class TestSubmissionsService {
     const now = await this.deadlines.now();
     const mine: Prisma.TestExtensionWhereInput = { cancelledAt: null, OR: [{ kind: 'TEST' }, { kind: 'STUDENT', studentId: me.id }] };
     const where: Prisma.TestWhereInput = {
-      status: 'PUBLISHED',
+      status: 'PUBLISHED', archivedAt: null,
       division: { in: division ? ['ALL', division] : ['ALL'] },
       ...windowWhere(q.window, now, mine),
     };
@@ -221,7 +221,7 @@ export class TestSubmissionsService {
     const schools = caller.role === 'TEACHER' ? caller.schools : [];
     const now = await this.deadlines.now();
     const mine: Prisma.TestExtensionWhereInput = { cancelledAt: null, OR: [{ kind: 'TEST' }, { kind: 'TEACHER', teacherId: user.id }] };
-    const where: Prisma.TestWhereInput = { status: 'PUBLISHED', ...windowWhere(q.window, now, mine) };
+    const where: Prisma.TestWhereInput = { status: 'PUBLISHED', archivedAt: null, ...windowWhere(q.window, now, mine) };
     const { page, limit, skip, take } = pageArgs(q);
     const students = teacherTestStudentsWhere(user.id, schools);
     const [rows, total, all, byDivision] = await this.prisma.$transaction([
@@ -410,7 +410,7 @@ export class TestSubmissionsService {
     const replayed = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM "Test" WHERE "id" = ${testId} FOR SHARE`;
       const test = await tx.test.findUnique({ where: { id: testId } });
-      if (!test || test.status !== 'PUBLISHED') throw testNotFound();
+      if (!test || test.status !== 'PUBLISHED' || test.archivedAt) throw testNotFound();
       const sub = await ensureSubmission(tx, testId, student.id);
       const again = await tx.testSubmissionVersion.findUnique({ where: { submissionId_clientKey: { submissionId: sub.id, clientKey: dto.clientKey } }, select: { id: true } });
       if (again) return true;

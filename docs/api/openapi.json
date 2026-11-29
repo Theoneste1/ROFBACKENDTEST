@@ -53004,6 +53004,15 @@
               "maxLength": 100,
               "type": "string"
             }
+          },
+          {
+            "name": "archived",
+            "required": false,
+            "in": "query",
+            "description": "true: only archived tests (owner 2026-11-29); otherwise archived tests are left out.",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -53232,6 +53241,108 @@
           }
         },
         "summary": "DRAFT → PUBLISHED. 409 TEST_NOT_READY { problems: NO_PAPER_OR_QUESTIONS | QUESTION_MARKS_MISMATCH | ALREADY_CLOSED }.",
+        "tags": [
+          "Admin · Tests"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.manage",
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/tests/{id}/archive": {
+      "post": {
+        "operationId": "TestsController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveTestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Archive a test (owner 2026-11-29): hidden from every list, closed to new answers, restorable. { reason } (3–500).\nOnly an empty test: 409 TEST_HAS_ANSWERS (move its answers first), TEST_ALREADY_ARCHIVED. Head Coaches: their subjects.",
+        "tags": [
+          "Admin · Tests"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.manage",
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/tests/{id}/restore": {
+      "post": {
+        "operationId": "TestsController_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreTestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Restore an archived test { reason? }. 409 TEST_NOT_ARCHIVED.",
         "tags": [
           "Admin · Tests"
         ],
@@ -53910,6 +54021,156 @@
         ],
         "x-permission": "tests.manageMarkers",
         "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/marking/tests": {
+      "get": {
+        "operationId": "CoachTestArchiveController_list",
+        "parameters": [
+          {
+            "name": "archived",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The tests of my subjects (?archived=true: the archived ones), with their submitted answers and whether they can be archived.",
+        "tags": [
+          "Marking (coach)"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
+    "/api/v1/marking/tests/{id}/archive": {
+      "post": {
+        "operationId": "CoachTestArchiveController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveTestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Archive one of my subjects' tests { reason }. 409 TEST_HAS_ANSWERS, TEST_ALREADY_ARCHIVED; 403 SCOPE_FORBIDDEN.",
+        "tags": [
+          "Marking (coach)"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
+    "/api/v1/marking/tests/{id}/restore": {
+      "post": {
+        "operationId": "CoachTestArchiveController_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreTestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Restore one of my subjects' archived tests { reason? }. 409 TEST_NOT_ARCHIVED; 403 SCOPE_FORBIDDEN.",
+        "tags": [
+          "Marking (coach)"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       }
     },
     "/api/v1/admin/tests/{id}/extensions": {
@@ -64835,6 +65096,29 @@
             "description": "Not below the questions' total (and equal to it while the test is published and has questions).",
             "minimum": 1,
             "maximum": 1000
+          }
+        }
+      },
+      "ArchiveTestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "RestoreTestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500
           }
         }
       },

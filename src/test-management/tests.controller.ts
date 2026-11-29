@@ -13,9 +13,11 @@ import { AppError } from '../common/errors/app-error.js';
 import { FILE_RULES } from '../common/storage/file-rules.js';
 import { uploadOptions } from '../common/storage/upload-options.js';
 import {
+  ArchiveTestDto, ListArchivableTestsQueryDto, RestoreTestDto,
   CreateTestDto, GrantMarkerDto, ListMarkersQueryDto, ListTestsQueryDto, MarkerCandidatesQueryDto, ReorderTestQuestionsDto,
   RevokeMarkerDto, SetTestQuestionsDto, TEST_FILE_KINDS, TestCorrectionChangesDto, TestCorrectionDto, TestQuestionInputDto, UpdateTestDto, UpdateTestQuestionDto, type TestFileKindParam,
 } from './dto/test.dto.js';
+import { TestArchiveService } from './test-archive.service.js';
 import { TestCorrectionsService } from './test-corrections.service.js';
 import { TestMarkersService } from './test-markers.service.js';
 import { TestsService } from './tests.service.js';
@@ -44,7 +46,7 @@ const TEST_FILE_UPLOAD = uploadOptions(
 @ApiTags('Admin · Tests')
 @Controller('admin/tests')
 export class TestsController {
-  constructor(private readonly tests: TestsService, private readonly corrections: TestCorrectionsService) {}
+  constructor(private readonly tests: TestsService, private readonly corrections: TestCorrectionsService, private readonly archives: TestArchiveService) {}
 
   /**
    * Administrators and Super Administrators (owner 2026-11-28): what a correction of the test would change and affect —
@@ -123,6 +125,25 @@ export class TestsController {
   @RequirePermission('tests.manage')
   publish(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
     return this.tests.publish(id, user);
+  }
+
+  /**
+   * Archive a test (owner 2026-11-29): hidden from every list, closed to new answers, restorable. { reason } (3–500).
+   * Only an empty test: 409 TEST_HAS_ANSWERS (move its answers first), TEST_ALREADY_ARCHIVED. Head Coaches: their subjects.
+   */
+  @Post(':id/archive')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('tests.manage')
+  archive(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ArchiveTestDto, @CurrentUser() user: AuthUser) {
+    return this.archives.archive(id, dto.reason, user);
+  }
+
+  /** Restore an archived test { reason? }. 409 TEST_NOT_ARCHIVED. */
+  @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('tests.manage')
+  restore(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RestoreTestDto, @CurrentUser() user: AuthUser) {
+    return this.archives.restore(id, dto.reason, user);
   }
 
   /** PUBLISHED → DRAFT. 409 TEST_NOT_PUBLISHED. */
@@ -256,5 +277,39 @@ export class TestMarkersController {
   @RequirePermission('tests.manageMarkers')
   revoke(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RevokeMarkerDto, @CurrentUser() user: AuthUser) {
     return this.markers.revoke(id, dto, user);
+  }
+}
+
+/**
+ * Archive a test, for Coaches and Head Coaches who mark (owner 2026-11-29): the tests of their own subjects — the
+ * programmes they belong to and the subjects they are authorised to mark (service check; another subject 403
+ * SCOPE_FORBIDDEN). Same rules as the Administrators' archive: only an empty test, a reason, audited, restorable.
+ */
+@ApiTags('Marking (coach)')
+@Controller('marking/tests')
+export class CoachTestArchiveController {
+  constructor(private readonly archives: TestArchiveService) {}
+
+  /** The tests of my subjects (?archived=true: the archived ones), with their submitted answers and whether they can be archived. */
+  @Get()
+  @RequirePermission('tests.mark')
+  list(@Query() q: ListArchivableTestsQueryDto, @CurrentUser() user: AuthUser) {
+    return this.archives.list(q, user);
+  }
+
+  /** Archive one of my subjects' tests { reason }. 409 TEST_HAS_ANSWERS, TEST_ALREADY_ARCHIVED; 403 SCOPE_FORBIDDEN. */
+  @Post(':id/archive')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('tests.mark')
+  archive(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ArchiveTestDto, @CurrentUser() user: AuthUser) {
+    return this.archives.archive(id, dto.reason, user);
+  }
+
+  /** Restore one of my subjects' archived tests { reason? }. 409 TEST_NOT_ARCHIVED; 403 SCOPE_FORBIDDEN. */
+  @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('tests.mark')
+  restore(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RestoreTestDto, @CurrentUser() user: AuthUser) {
+    return this.archives.restore(id, dto.reason, user);
   }
 }

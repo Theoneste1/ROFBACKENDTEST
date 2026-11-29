@@ -418,7 +418,9 @@ const BULK_REASSIGN_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-bulk-reass
 const HEAD_COACH_MARKING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-head-coach-marking.json';
 /** A marking coach moves a wrongly sent paper (2026-11-29): two routes and their DTO. Additive only. */
 const COACH_MOVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-coach-move.json';
-const CURRENT_SNAPSHOT = COACH_MOVE_SNAPSHOT;
+/** Archive a test (2026-11-29): archive/restore for Administrators, Head Coaches and coaches; the archived filter. Additive only. */
+const TEST_ARCHIVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-test-archive.json';
+const CURRENT_SNAPSHOT = TEST_ARCHIVE_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2258,6 +2260,24 @@ describe('approved API contract history', () => {
     assert.deepEqual(res.additive, [
       'POST /api/v1/admin/test-submissions/reassign: operation added',
       'schema ReassignManySubmissionsDto: added',
+    ]);
+  });
+
+  test('coach moves a wrongly sent paper → archive a test (2026-11-29): five routes, two DTOs and the archived filter; nothing breaking or for review', () => {
+    for (const f of [COACH_MOVE_SNAPSHOT, TEST_ARCHIVE_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(COACH_MOVE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(TEST_ARCHIVE_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/tests: new optional query parameter "archived"',
+      'GET /api/v1/marking/tests: operation added',
+      'POST /api/v1/admin/tests/{id}/archive: operation added',
+      'POST /api/v1/admin/tests/{id}/restore: operation added',
+      'POST /api/v1/marking/tests/{id}/archive: operation added',
+      'POST /api/v1/marking/tests/{id}/restore: operation added',
+      'schema ArchiveTestDto: added',
+      'schema RestoreTestDto: added',
     ]);
   });
 
