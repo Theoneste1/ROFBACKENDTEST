@@ -9,26 +9,26 @@ import { endpointId, segments, rollbackFiles, childEnv, checkDumpDir, conninfoFr
   PHASE1, M9_M14_TABLES, M9_M14_ENUMS } from './rehearsal.mjs';
 import { LAST_PHASE1_TIMESTAMP, laterMigrations, migrationDirs } from './phase1.mjs';
 import { REPO_ROOT } from '../db-drill-verify.mjs';
-import { AREAS_2026_MIGRATIONS, AREAS_2026_OBJECTS, BANKING_2026_MIGRATIONS, BANKING_2026_OBJECTS, QUESTION_MARKING_2027_MIGRATIONS, QUESTION_MARKING_2027_OBJECTS, QUESTION_MARKING_EVIDENCE, SESSION_2027_MIGRATIONS, SESSION_2027_OBJECTS, REPORTS_2027_MIGRATIONS, REPORTS_2027_OBJECTS, CORRECTIONS_2027_MIGRATIONS, CORRECTIONS_2027_OBJECTS, HCMARK_2027_MIGRATIONS, HCMARK_2027_OBJECTS, DECIMAL_2027_MIGRATIONS, DECIMAL_2027_OBJECTS, MOVE_2027_MIGRATIONS, MOVE_2027_OBJECTS, MIGRATION_OBJECTS, evidenceManifest, evidenceProblem, evidenceQueries, DEC_2026_MIGRATIONS, DEC_2026_OBJECTS, LEVELS_2026_MIGRATIONS, LEVELS_2026_OBJECTS, LAUNCH_2026_MIGRATIONS, LAUNCH_2026_OBJECTS, LATE_2026_MIGRATIONS, LATE_2026_OBJECTS, POST_PHASE1_MIGRATIONS, POST_PHASE1_OBJECTS, RELEASES, afterRelease, checkoutProblem, releaseFrom, releasePreSwitchFiles, releaseRollbackFiles } from './releases.mjs';
+import { AREAS_2026_MIGRATIONS, AREAS_2026_OBJECTS, BANKING_2026_MIGRATIONS, BANKING_2026_OBJECTS, QUESTION_MARKING_2027_MIGRATIONS, QUESTION_MARKING_2027_OBJECTS, QUESTION_MARKING_EVIDENCE, SESSION_2027_MIGRATIONS, SESSION_2027_OBJECTS, REPORTS_2027_MIGRATIONS, REPORTS_2027_OBJECTS, CORRECTIONS_2027_MIGRATIONS, CORRECTIONS_2027_OBJECTS, HCMARK_2027_MIGRATIONS, HCMARK_2027_OBJECTS, DECIMAL_2027_MIGRATIONS, DECIMAL_2027_OBJECTS, MOVE_2027_MIGRATIONS, MOVE_2027_OBJECTS, COACHMOVE_2027_MIGRATIONS, COACHMOVE_2027_OBJECTS, MIGRATION_OBJECTS, evidenceManifest, evidenceProblem, evidenceQueries, DEC_2026_MIGRATIONS, DEC_2026_OBJECTS, LEVELS_2026_MIGRATIONS, LEVELS_2026_OBJECTS, LAUNCH_2026_MIGRATIONS, LAUNCH_2026_OBJECTS, LATE_2026_MIGRATIONS, LATE_2026_OBJECTS, POST_PHASE1_MIGRATIONS, POST_PHASE1_OBJECTS, RELEASES, afterRelease, checkoutProblem, releaseFrom, releasePreSwitchFiles, releaseRollbackFiles } from './releases.mjs';
 
 /**
  * This checkout as it was for Phase 1: its migrations without the eleven post-Phase-1 ones and the design-area ones
  * (the Phase 1 tests' fixture). Each later release is removed the same way, as the eleven were.
  */
-const AFTER_PHASE1 = [...POST_PHASE1_MIGRATIONS, ...AREAS_2026_MIGRATIONS, ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS];
+const AFTER_PHASE1 = [...POST_PHASE1_MIGRATIONS, ...AREAS_2026_MIGRATIONS, ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS];
 const phase1Dirs = () => migrationDirs(REPO_ROOT).filter((d) => !AFTER_PHASE1.includes(d));
 /** This checkout as it was for post-Phase-1: without the design-area migrations (the post-Phase-1 tests' fixture). */
-const postPhase1Dirs = () => migrationDirs(REPO_ROOT).filter((d) => !AREAS_2026_MIGRATIONS.includes(d) && !LATE_2026_MIGRATIONS.includes(d) && !DEC_2026_MIGRATIONS.includes(d) && !LEVELS_2026_MIGRATIONS.includes(d) && !LAUNCH_2026_MIGRATIONS.includes(d) && !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+const postPhase1Dirs = () => migrationDirs(REPO_ROOT).filter((d) => !AREAS_2026_MIGRATIONS.includes(d) && !LATE_2026_MIGRATIONS.includes(d) && !DEC_2026_MIGRATIONS.includes(d) && !LEVELS_2026_MIGRATIONS.includes(d) && !LAUNCH_2026_MIGRATIONS.includes(d) && !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
 /** This checkout as it was for the design areas: without the late-2026 migrations (the design-area tests' fixture). */
-const areasDirs = () => migrationDirs(REPO_ROOT).filter((d) => !LATE_2026_MIGRATIONS.includes(d) && !DEC_2026_MIGRATIONS.includes(d) && !LEVELS_2026_MIGRATIONS.includes(d) && !LAUNCH_2026_MIGRATIONS.includes(d) && !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+const areasDirs = () => migrationDirs(REPO_ROOT).filter((d) => !LATE_2026_MIGRATIONS.includes(d) && !DEC_2026_MIGRATIONS.includes(d) && !LEVELS_2026_MIGRATIONS.includes(d) && !LAUNCH_2026_MIGRATIONS.includes(d) && !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
 /** This checkout as it was for late-2026: without the dec-2026 migration (the late-2026 tests' fixture). */
-const lateDirs = () => migrationDirs(REPO_ROOT).filter((d) => !DEC_2026_MIGRATIONS.includes(d) && !LEVELS_2026_MIGRATIONS.includes(d) && !LAUNCH_2026_MIGRATIONS.includes(d) && !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+const lateDirs = () => migrationDirs(REPO_ROOT).filter((d) => !DEC_2026_MIGRATIONS.includes(d) && !LEVELS_2026_MIGRATIONS.includes(d) && !LAUNCH_2026_MIGRATIONS.includes(d) && !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
 /** This checkout as it was for dec-2026: without the levels-2026 migration (the dec-2026 tests' fixture). */
-const decDirs = () => migrationDirs(REPO_ROOT).filter((d) => !LEVELS_2026_MIGRATIONS.includes(d) && !LAUNCH_2026_MIGRATIONS.includes(d) && !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+const decDirs = () => migrationDirs(REPO_ROOT).filter((d) => !LEVELS_2026_MIGRATIONS.includes(d) && !LAUNCH_2026_MIGRATIONS.includes(d) && !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
 /** This checkout as it was for levels-2026: without the launch-2026 migrations (the levels-2026 tests' fixture). */
-const levelsDirs = () => migrationDirs(REPO_ROOT).filter((d) => !LAUNCH_2026_MIGRATIONS.includes(d) && !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+const levelsDirs = () => migrationDirs(REPO_ROOT).filter((d) => !LAUNCH_2026_MIGRATIONS.includes(d) && !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
 /** This checkout as it was for launch-2026: without the banking-2026 and question-marking-2027 migrations (the launch-2026 tests' fixture). */
-const launchDirs = () => migrationDirs(REPO_ROOT).filter((d) => !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+const launchDirs = () => migrationDirs(REPO_ROOT).filter((d) => !BANKING_2026_MIGRATIONS.includes(d) && !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
 
 // ── Later-migration guard (owner decision 2026-11-13) ─────────────────────────────────────────────
 
@@ -273,24 +273,24 @@ test('the runner: post-phase1 passes the checkout guard on this checkout; a late
     const bad = run(root, 'precheck', '--release', 'phase2');
     assert.equal(bad.status, 2);
     assert.match(bad.stderr, /--release must be one of: phase1, post-phase1/);
-  }, { drop: [...AREAS_2026_MIGRATIONS, ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...AREAS_2026_MIGRATIONS, ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy(['20261211000000_next'], (root) => {
     const r = run(root, 'deploy', '--release', 'post-phase1', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
     assert.match(r.stderr, /1 migration\(s\) after post-Phase-1 .*20261211000000_next/);
-  }, { drop: [...AREAS_2026_MIGRATIONS, ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...AREAS_2026_MIGRATIONS, ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy([], (root) => {
     const r = run(root, 'status', '--release', 'post-phase1');
     assert.equal(r.status, 5, r.stderr);
     assert.match(r.stderr, /expected the 11 migrations of post-Phase-1 .* found 10/);
-  }, { drop: ['20261206000000_account_states', ...AREAS_2026_MIGRATIONS, ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: ['20261206000000_account_states', ...AREAS_2026_MIGRATIONS, ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   // This checkout as it is (the design-area and late-2026 migrations after the eleven): post-phase1 refuses it, as the kit's rule
   // "nothing after the release's last" requires — run post-phase1 from a checkout whose last migration is its last.
   withCheckoutCopy([], (root) => {
     const r = run(root, 'deploy', '--release', 'post-phase1', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
-    const later = [...AREAS_2026_MIGRATIONS, ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS];
-    assert.equal(later.length, 29);
+    const later = [...AREAS_2026_MIGRATIONS, ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS];
+    assert.equal(later.length, 30);
     assert.ok(r.stderr.includes(`${later.length} migration(s) after post-Phase-1 (11 migrations after M14)'s last (${later.join(', ')})`), r.stderr);
   });
 });
@@ -364,17 +364,17 @@ test('the runner: areas-2026 passes the checkout guard on this checkout; a later
     assert.notEqual(ok.status, 5, ok.stderr);
     assert.match(ok.stdout, /release: areas-2026 — design areas \(7 migrations after post-Phase-1\)/);
     assert.ok(ok.status !== 0, 'no target configured, so the target guard refuses next (fail-closed)');
-  }, { drop: [...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy(['20261221000000_next'], (root) => {
     const r = run(root, 'deploy', '--release', 'areas-2026', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
     assert.match(r.stderr, /1 migration\(s\) after design areas .*20261221000000_next/);
-  }, { drop: [...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy([], (root) => {
     const r = run(root, 'status', '--release', 'areas-2026');
     assert.equal(r.status, 5, r.stderr);
     assert.match(r.stderr, /expected the 7 migrations of design areas .* found 6/);
-  }, { drop: ['20261211000000_countries_reference', ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: ['20261211000000_countries_reference', ...LATE_2026_MIGRATIONS, ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
 });
 
 // ── late-2026 release (--release late-2026; the sign-up work, owner 2026-11-20: gender; home location) ──────────────
@@ -446,17 +446,17 @@ test('the runner: late-2026 passes the checkout guard on this checkout; a later 
     assert.notEqual(ok.status, 5, ok.stderr);
     assert.match(ok.stdout, /release: late-2026 — late 2026 \(3 migrations after the design areas\)/);
     assert.ok(ok.status !== 0, 'no target configured, so the target guard refuses next (fail-closed)');
-  }, { drop: [...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy(['20261230000000_next'], (root) => {
     const r = run(root, 'deploy', '--release', 'late-2026', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
     assert.match(r.stderr, /1 migration\(s\) after late 2026 .*20261230000000_next/);
-  }, { drop: [...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy([], (root) => {
     const r = run(root, 'status', '--release', 'late-2026');
     assert.equal(r.status, 5, r.stderr);
     assert.match(r.stderr, /expected the 3 migrations of late 2026 .* found 2/);
-  }, { drop: ['20261221000000_registration_gender', ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: ['20261221000000_registration_gender', ...DEC_2026_MIGRATIONS, ...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
 });
 
 // ── dec-2026 release (--release dec-2026; the "Other" Olympiad interest, owner 2026-11-21) ──────────────────────────
@@ -516,12 +516,12 @@ test('the runner: dec-2026 passes the checkout guard on its checkout; a later mi
     assert.notEqual(ok.status, 5, ok.stderr);
     assert.match(ok.stdout, /release: dec-2026 — dec 2026 \(2 migrations after late 2026\)/);
     assert.ok(ok.status !== 0, 'no target configured, so the target guard refuses next (fail-closed)');
-  }, { drop: [...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...LEVELS_2026_MIGRATIONS, ...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy([], (root) => {
     const r = run(root, 'deploy', '--release', 'dec-2026', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
     assert.match(r.stderr, /1 migration\(s\) after dec 2026 .*20261224000000_divisions_levels/);
-  }, { drop: [...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
 });
 
 // ── levels-2026 release (--release levels-2026; Olympiad levels, owner 2026-11-21) ────────────────────────────────
@@ -587,17 +587,17 @@ test('the runner: levels-2026 passes the checkout guard on its checkout; a later
     assert.notEqual(ok.status, 5, ok.stderr);
     assert.match(ok.stdout, /release: levels-2026 — divisions and Olympiad levels \(1 migration after dec 2026\)/);
     assert.ok(ok.status !== 0, 'no target configured, so the target guard refuses next (fail-closed)');
-  }, { drop: [...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy(['20261231000000_next'], (root) => {
     const r = run(root, 'deploy', '--release', 'levels-2026', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
     assert.match(r.stderr, /1 migration\(s\) after divisions and Olympiad levels .*20261231000000_next/);
-  }, { drop: [...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   // This checkout as it is (the launch, banking, question-marking and session migrations after it): deploy refuses, naming all eleven.
   withCheckoutCopy([], (root) => {
     const r = run(root, 'deploy', '--release', 'levels-2026', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
-    assert.ok(r.stderr.includes(`16 migration(s) after divisions and Olympiad levels (1 migration after dec 2026)'s last (${[...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS].join(', ')})`), r.stderr);
+    assert.ok(r.stderr.includes(`17 migration(s) after divisions and Olympiad levels (1 migration after dec 2026)'s last (${[...LAUNCH_2026_MIGRATIONS, ...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS].join(', ')})`), r.stderr);
   });
 });
 
@@ -678,7 +678,7 @@ test('the runner: launch-2026 passes the checkout guard on this checkout; a late
     const ack = run(root, 'rollback', '--release', 'launch-2026', '--acknowledge', 'tests', '--confirm', 'ep-anything');
     assert.equal(ack.status, 2, ack.stderr);
     assert.match(ack.stderr, /"tests" is not a guard of launch-2026's rollback files \(allowed for launch-2026: coach-restrictions, form-email-verification, saved-filters, subscribers, sync-modes, unlisted-school-details, view-as-sessions\)/);
-  }, { drop: [...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy(['20261231000000_next'], (root) => {
     const r = run(root, 'deploy', '--release', 'launch-2026', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
@@ -686,13 +686,13 @@ test('the runner: launch-2026 passes the checkout guard on this checkout; a late
     const rb = run(root, 'rollback', '--release', 'launch-2026', '--confirm', 'ep-anything');
     assert.notEqual(rb.status, 5, rb.stderr);
     assert.match(rb.stdout, /checkout: 1 later migration\(s\) present \(20261231000000_next\)/);
-  }, { drop: [...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...BANKING_2026_MIGRATIONS, ...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
 });
 // ── banking-2026 release (--release banking-2026; the banking information after launch-2026, owner 2026-11-25) ────────
 
 test('banking-2026: exactly the one migration after launch-2026 in this checkout; nothing after it; needs the 45 before it', () => {
   // This checkout as it was for banking-2026 (the question-marking-2027 migrations come after it).
-  const dirs = migrationDirs(REPO_ROOT).filter((d) => !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+  const dirs = migrationDirs(REPO_ROOT).filter((d) => !QUESTION_MARKING_2027_MIGRATIONS.includes(d) && !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
   assert.deepEqual(dirs.filter((d) => d.slice(0, 14) > RELEASES['launch-2026'].last), BANKING_2026_MIGRATIONS);
   assert.deepEqual(BANKING_2026_MIGRATIONS, ['20261231000000_user_bank_details']);
   const banking = releaseFrom(['--release', 'banking-2026']);
@@ -750,7 +750,7 @@ test('the runner: banking-2026 passes the checkout guard on this checkout; a lat
     const ack = run(root, 'rollback', '--release', 'banking-2026', '--acknowledge', 'tests', '--confirm', 'ep-anything');
     assert.equal(ack.status, 2, ack.stderr);
     assert.match(ack.stderr, /"tests" is not a guard of banking-2026's rollback files \(allowed for banking-2026: bank-details\)/);
-  }, { drop: [...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy(['20270101000000_next'], (root) => {
     const r = run(root, 'deploy', '--release', 'banking-2026', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
@@ -758,7 +758,7 @@ test('the runner: banking-2026 passes the checkout guard on this checkout; a lat
     const rb = run(root, 'rollback', '--release', 'banking-2026', '--confirm', 'ep-anything');
     assert.notEqual(rb.status, 5, rb.stderr);
     assert.match(rb.stdout, /checkout: 1 later migration\(s\) present \(20270101000000_next\)/);
-  }, { drop: [...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...QUESTION_MARKING_2027_MIGRATIONS, ...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
 });
 
 
@@ -854,7 +854,7 @@ test('a newer checkout: post-phase1 rollback, rollback-history, precheck, postch
 
 test('question-marking-2027: exactly the two migrations after banking-2026 in this checkout; nothing after them; needs the 46 before them', () => {
   // This checkout as it was for question-marking-2027 (the session-2027 migration comes after it).
-  const dirs = migrationDirs(REPO_ROOT).filter((d) => !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+  const dirs = migrationDirs(REPO_ROOT).filter((d) => !SESSION_2027_MIGRATIONS.includes(d) && !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
   assert.deepEqual(dirs.filter((d) => d.slice(0, 14) > RELEASES['banking-2026'].last), QUESTION_MARKING_2027_MIGRATIONS);
   assert.deepEqual(QUESTION_MARKING_2027_MIGRATIONS, ['20270101000000_question_marking_kind', '20270101000100_question_marking']);
   const qm = releaseFrom(['--release', 'question-marking-2027']);
@@ -972,14 +972,14 @@ test('the runner: question-marking-2027 passes the checkout guard; --evidence is
     assert.match(elsewhere.stderr, /--evidence is an option of `rollback` only/);
     const vb = run(root, 'verify-backup', '--release', 'question-marking-2027', '--confirm', 'ep-anything');
     assert.notEqual(vb.status, 5, vb.stderr);
-  }, { drop: [...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...SESSION_2027_MIGRATIONS, ...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
 });
 
 // ── session-2027 release (--release session-2027; sessions end after 60 minutes without activity, owner 2026-11-28) ──
 
 test('session-2027: exactly the one migration after question-marking-2027 in this checkout; nothing after it; needs the 48 before it', () => {
   // This checkout as it was for session-2027 (the reports-2027 migration comes after it).
-  const dirs = migrationDirs(REPO_ROOT).filter((d) => !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+  const dirs = migrationDirs(REPO_ROOT).filter((d) => !REPORTS_2027_MIGRATIONS.includes(d) && !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
   assert.deepEqual(dirs.filter((d) => d.slice(0, 14) > RELEASES['question-marking-2027'].last), SESSION_2027_MIGRATIONS);
   assert.deepEqual(SESSION_2027_MIGRATIONS, ['20270102000000_session_activity']);
   const session = releaseFrom(['--release', 'session-2027']);
@@ -1035,11 +1035,11 @@ test('the runner: session-2027 passes the checkout guard on its checkout; a late
     assert.notEqual(ok.status, 5, ok.stderr);
     assert.match(ok.stdout, /release: session-2027 — session inactivity \(1 migration after question-level marking\)/);
     assert.ok(ok.status !== 0, 'no target configured, so the target guard refuses next (fail-closed)');
-  }, { drop: [...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...REPORTS_2027_MIGRATIONS, ...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy([], (root) => {
     const r = run(root, 'deploy', '--release', 'session-2027', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
-    assert.match(r.stderr, /5 migration\(s\) after session inactivity .*20270103000000_submission_reports/);
+    assert.match(r.stderr, /6 migration\(s\) after session inactivity .*20270103000000_submission_reports/);
   });
 });
 
@@ -1047,7 +1047,7 @@ test('the runner: session-2027 passes the checkout guard on its checkout; a late
 
 test('reports-2027: exactly the one migration after session-2027 in this checkout; nothing after it; needs the 49 before it', () => {
   // This checkout as it was for reports-2027 (the corrections-2027 migration comes after it).
-  const dirs = migrationDirs(REPO_ROOT).filter((d) => !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+  const dirs = migrationDirs(REPO_ROOT).filter((d) => !CORRECTIONS_2027_MIGRATIONS.includes(d) && !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
   assert.deepEqual(dirs.filter((d) => d.slice(0, 14) > RELEASES['session-2027'].last), REPORTS_2027_MIGRATIONS);
   assert.deepEqual(REPORTS_2027_MIGRATIONS, ['20270103000000_submission_reports']);
   const reports = releaseFrom(['--release', 'reports-2027']);
@@ -1109,11 +1109,11 @@ test('the runner: reports-2027 passes the checkout guard on this checkout; a lat
     assert.notEqual(ok.status, 5, ok.stderr);
     assert.match(ok.stdout, /release: reports-2027 — submission reports \(1 migration after session inactivity\)/);
     assert.ok(ok.status !== 0, 'no target configured, so the target guard refuses next (fail-closed)');
-  }, { drop: [...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...CORRECTIONS_2027_MIGRATIONS, ...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy([], (root) => {
     const r = run(root, 'deploy', '--release', 'reports-2027', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
-    assert.match(r.stderr, /4 migration\(s\) after submission reports .*20270104000000_admin_test_corrections/);
+    assert.match(r.stderr, /5 migration\(s\) after submission reports .*20270104000000_admin_test_corrections/);
   });
 });
 
@@ -1121,7 +1121,7 @@ test('the runner: reports-2027 passes the checkout guard on this checkout; a lat
 
 test('corrections-2027: exactly the one migration after reports-2027 in this checkout; nothing after it; needs the 50 before it', () => {
   // This checkout as it was for corrections-2027 (the hcmark-2027 and decimal-2027 migrations come after it).
-  const dirs = migrationDirs(REPO_ROOT).filter((d) => !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+  const dirs = migrationDirs(REPO_ROOT).filter((d) => !HCMARK_2027_MIGRATIONS.includes(d) && !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
   assert.deepEqual(dirs.filter((d) => d.slice(0, 14) > RELEASES['reports-2027'].last), CORRECTIONS_2027_MIGRATIONS);
   assert.deepEqual(CORRECTIONS_2027_MIGRATIONS, ['20270104000000_admin_test_corrections']);
   const c = releaseFrom(['--release', 'corrections-2027']);
@@ -1176,11 +1176,11 @@ test('the runner: corrections-2027 passes the checkout guard on this checkout; a
     assert.notEqual(ok.status, 5, ok.stderr);
     assert.match(ok.stdout, /release: corrections-2027 — Administrator test corrections \(1 migration after submission reports\)/);
     assert.ok(ok.status !== 0, 'no target configured, so the target guard refuses next (fail-closed)');
-  }, { drop: [...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...HCMARK_2027_MIGRATIONS, ...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy([], (root) => {
     const r = run(root, 'deploy', '--release', 'corrections-2027', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
-    assert.match(r.stderr, /3 migration\(s\) after Administrator test corrections .*20270106000000_head_coach_marking, 20270107000000_decimal_marks, 20270108000000_admin_paper_move/);
+    assert.match(r.stderr, /4 migration\(s\) after Administrator test corrections .*20270106000000_head_coach_marking, 20270107000000_decimal_marks, 20270108000000_admin_paper_move, 20270109000000_coach_paper_move/);
   });
 });
 
@@ -1188,7 +1188,7 @@ test('the runner: corrections-2027 passes the checkout guard on this checkout; a
 
 test('hcmark-2027: exactly the one migration after corrections-2027 in this checkout; nothing after it; needs the 51 before it', () => {
   // This checkout as it was for hcmark-2027 (the decimal-2027 migration comes after it).
-  const dirs = migrationDirs(REPO_ROOT).filter((d) => !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d));
+  const dirs = migrationDirs(REPO_ROOT).filter((d) => !DECIMAL_2027_MIGRATIONS.includes(d) && !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
   assert.deepEqual(dirs.filter((d) => d.slice(0, 14) > RELEASES['corrections-2027'].last), HCMARK_2027_MIGRATIONS);
   assert.deepEqual(HCMARK_2027_MIGRATIONS, ['20270106000000_head_coach_marking']);
   const m = releaseFrom(['--release', 'hcmark-2027']);
@@ -1241,11 +1241,11 @@ test('the runner: hcmark-2027 passes the checkout guard on this checkout; a late
     assert.notEqual(ok.status, 5, ok.stderr);
     assert.match(ok.stdout, /release: hcmark-2027 — Head Coach marking \(1 migration after Administrator test corrections\)/);
     assert.ok(ok.status !== 0, 'no target configured, so the target guard refuses next (fail-closed)');
-  }, { drop: [...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS] });
+  }, { drop: [...DECIMAL_2027_MIGRATIONS, ...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy([], (root) => {
     const r = run(root, 'deploy', '--release', 'hcmark-2027', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
-    assert.match(r.stderr, /2 migration\(s\) after Head Coach marking .*20270107000000_decimal_marks, 20270108000000_admin_paper_move/);
+    assert.match(r.stderr, /3 migration\(s\) after Head Coach marking .*20270107000000_decimal_marks, 20270108000000_admin_paper_move, 20270109000000_coach_paper_move/);
   });
 });
 
@@ -1253,7 +1253,7 @@ test('the runner: hcmark-2027 passes the checkout guard on this checkout; a late
 // ── decimal-2027 release (--release decimal-2027; marks given may have two decimals, owner 2026-11-29) ──
 
 test('decimal-2027: exactly the one migration after hcmark-2027 in this checkout; nothing after it; needs the 52 before it', () => {
-  const dirs = migrationDirs(REPO_ROOT).filter((d) => !MOVE_2027_MIGRATIONS.includes(d));
+  const dirs = migrationDirs(REPO_ROOT).filter((d) => !MOVE_2027_MIGRATIONS.includes(d) && !COACHMOVE_2027_MIGRATIONS.includes(d));
   assert.deepEqual(dirs.filter((d) => d.slice(0, 14) > RELEASES['hcmark-2027'].last), DECIMAL_2027_MIGRATIONS);
   assert.deepEqual(DECIMAL_2027_MIGRATIONS, ['20270107000000_decimal_marks']);
   const m = releaseFrom(['--release', 'decimal-2027']);
@@ -1305,18 +1305,18 @@ test('the runner: decimal-2027 passes the checkout guard on this checkout', () =
     assert.notEqual(ok.status, 5, ok.stderr);
     assert.match(ok.stdout, /release: decimal-2027 — Decimal marks \(1 migration after Head Coach marking\)/);
     assert.ok(ok.status !== 0, 'no target configured, so the target guard refuses next (fail-closed)');
-  }, { drop: MOVE_2027_MIGRATIONS });
+  }, { drop: [...MOVE_2027_MIGRATIONS, ...COACHMOVE_2027_MIGRATIONS] });
   withCheckoutCopy([], (root) => {
     const r = run(root, 'deploy', '--release', 'decimal-2027', '--confirm', 'ep-anything');
     assert.equal(r.status, 5, r.stderr);
-    assert.match(r.stderr, /1 migration\(s\) after Decimal marks .*20270108000000_admin_paper_move/);
+    assert.match(r.stderr, /2 migration\(s\) after Decimal marks .*20270108000000_admin_paper_move, 20270109000000_coach_paper_move/);
   });
 });
 
 // ── move-2027 release (--release move-2027; moving answers whose questions were only prepared, owner 2026-11-29) ──
 
 test('move-2027: exactly the one migration after decimal-2027 in this checkout; nothing after it; needs the 53 before it', () => {
-  const dirs = migrationDirs(REPO_ROOT);
+  const dirs = migrationDirs(REPO_ROOT).filter((d) => !COACHMOVE_2027_MIGRATIONS.includes(d));
   assert.deepEqual(dirs.filter((d) => d.slice(0, 14) > RELEASES['decimal-2027'].last), MOVE_2027_MIGRATIONS);
   assert.deepEqual(MOVE_2027_MIGRATIONS, ['20270108000000_admin_paper_move']);
   const m = releaseFrom(['--release', 'move-2027']);
@@ -1332,7 +1332,7 @@ test('move-2027: exactly the one migration after decimal-2027 in this checkout; 
 test('move-2027: rollback-history checks exactly what its migration creates (the helper); it re-creates the task guard', () => {
   assert.deepEqual(createdBy(MOVE_2027_MIGRATIONS, /CREATE TABLE "([A-Za-z]+)"/g), []);
   assert.deepEqual(MOVE_2027_OBJECTS.functions, ['admin_paper_move_active']);
-  assert.deepEqual(MIGRATION_OBJECTS['20270108000000_admin_paper_move'], { creates: { functions: ['admin_paper_move_active'] }, redefines: { functions: ['test_question_task_guard', 'test_task_claim_guard', 'test_question_assessment_guard', 'question_marking_append_only', 'test_paper_access_guard'] } });
+  assert.deepEqual(MIGRATION_OBJECTS['20270108000000_admin_paper_move'], { creates: { functions: ['admin_paper_move_active'] }, redefines: { functions: ['test_question_task_guard'] } });
   const release = releaseFrom(['--release', 'move-2027']);
   assert.deepEqual(releaseRollbackFiles(release, readdirSync('docs/migrations')), ['20270108000000_admin_paper_move.rollback.sql']);
 });
@@ -1342,6 +1342,59 @@ test('the runner: move-2027 passes the checkout guard on this checkout', () => {
     const ok = run(root, 'deploy', '--release', 'move-2027', '--confirm', 'ep-anything');
     assert.notEqual(ok.status, 5, ok.stderr);
     assert.match(ok.stdout, /release: move-2027 — moving prepared answers \(1 migration after decimal marks\)/);
+    assert.ok(ok.status !== 0, 'no target configured, so the target guard refuses next (fail-closed)');
+  }, { drop: COACHMOVE_2027_MIGRATIONS });
+  withCheckoutCopy([], (root) => {
+    const r = run(root, 'deploy', '--release', 'move-2027', '--confirm', 'ep-anything');
+    assert.equal(r.status, 5, r.stderr);
+    assert.match(r.stderr, /1 migration\(s\) after moving prepared answers .*20270109000000_coach_paper_move/);
+  });
+});
+
+// ── coachmove-2027 release (--release coachmove-2027; a marking coach moves a wrongly sent paper, owner 2026-11-29) ──
+
+test('coachmove-2027: exactly the one migration after move-2027 in this checkout; nothing after it; needs the 54 before it', () => {
+  const dirs = migrationDirs(REPO_ROOT);
+  assert.deepEqual(dirs.filter((d) => d.slice(0, 14) > RELEASES['move-2027'].last), COACHMOVE_2027_MIGRATIONS);
+  assert.deepEqual(COACHMOVE_2027_MIGRATIONS, ['20270109000000_coach_paper_move']);
+  const m = releaseFrom(['--release', 'coachmove-2027']);
+  assert.equal(m.name, 'coachmove-2027');
+  assert.equal(m.last, '20270109000000');
+  assert.equal(checkoutProblem(m, dirs), null);
+  assert.match(checkoutProblem(m, [...dirs, '20270110000000_next']), /1 migration\(s\) after coaches moving a wrongly sent paper .* \(20270110000000_next\)/);
+  assert.equal(m.requires.count, 54);
+  assert.equal(dirs.filter((d) => m.requires.owns(d)).length, 54);
+  for (const x of COACHMOVE_2027_MIGRATIONS) assert.equal(m.requires.owns(x), false);
+});
+
+test('coachmove-2027: creates nothing; re-creates the four history guards (deletion only inside a paper move); rollback restores them', () => {
+  assert.deepEqual(createdBy(COACHMOVE_2027_MIGRATIONS, /CREATE TABLE "([A-Za-z]+)"/g), []);
+  assert.deepEqual(COACHMOVE_2027_OBJECTS, { tables: [], enums: [], columns: [], triggers: [], functions: [] });
+  assert.deepEqual(MIGRATION_OBJECTS['20270109000000_coach_paper_move'].redefines.functions, ['test_task_claim_guard', 'test_question_assessment_guard', 'question_marking_append_only', 'test_paper_access_guard']);
+  const sql = readFileSync('prisma/migrations/20270109000000_coach_paper_move/migration.sql', 'utf8');
+  assert.equal([...sql.matchAll(/admin_paper_move_active\(\)/g)].length >= 4, true);
+  assert.doesNotMatch(sql.replace(/^--.*$/gm, ''), /DROP|DELETE FROM|UPDATE "|CREATE TABLE/);
+  const release = releaseFrom(['--release', 'coachmove-2027']);
+  assert.deepEqual(releaseRollbackFiles(release, readdirSync('docs/migrations')), ['20270109000000_coach_paper_move.rollback.sql']);
+  const rollback = readFileSync('docs/migrations/20270109000000_coach_paper_move.rollback.sql', 'utf8');
+  assert.equal([...rollback.matchAll(/CREATE OR REPLACE FUNCTION/g)].length, 4);
+  assert.doesNotMatch(rollback, /admin_paper_move_active/);
+});
+
+test('coachmove-2027: the pre- and post-check SQL are read only and compare the history counts', () => {
+  for (const file of [RELEASES['coachmove-2027'].precheck, RELEASES['coachmove-2027'].postcheck]) {
+    const text = readFileSync(file, 'utf8');
+    assert.match(text, /BEGIN TRANSACTION READ ONLY;/);
+    assert.match(text, /ROLLBACK;\s*$/);
+    for (const t of ['TestTaskClaim', 'TestQuestionAssessment', 'TestTaskEvent', 'TestPaperAccess']) assert.ok(text.includes(`"${t}"`), `${file}: ${t}`);
+  }
+});
+
+test('the runner: coachmove-2027 passes the checkout guard on this checkout', () => {
+  withCheckoutCopy([], (root) => {
+    const ok = run(root, 'deploy', '--release', 'coachmove-2027', '--confirm', 'ep-anything');
+    assert.notEqual(ok.status, 5, ok.stderr);
+    assert.match(ok.stdout, /release: coachmove-2027 — coaches moving a wrongly sent paper \(1 migration after moving prepared answers\)/);
     assert.ok(ok.status !== 0, 'no target configured, so the target guard refuses next (fail-closed)');
   });
 });
