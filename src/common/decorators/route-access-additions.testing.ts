@@ -304,6 +304,8 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/admin/marks-reports/templates  MarksReportsController.createTemplate':                       ADMINISTRATORS,
   'PUT /api/v1/admin/marks-reports/templates/:id  MarksReportsController.updateTemplate':                    ADMINISTRATORS,
   'DELETE /api/v1/admin/marks-reports/templates/:id  MarksReportsController.deleteTemplate':                 ADMINISTRATORS,
+  // Archived marks (owner 2026-11-29): tests.view; the service limits a Head Coach to the subjects they head.
+  'GET /api/v1/admin/test-submissions/archived-marks  AdminSubmissionSearchController.archived':         ADMINISTRATORS,
   'GET /api/v1/admin/test-dashboard  AdminTestReportsController.dashboard':                                     ADMINISTRATORS,
   // Students: their own published results (tests.viewOwnResults) and their dashboard (tests.submit).
   'GET /api/v1/me/test-results  MyTestResultsController.list':                                                  STUDENTS_ONLY,

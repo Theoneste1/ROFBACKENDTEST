@@ -6,11 +6,11 @@
     "openapi": "3.0.0"
   },
   "counts": {
-    "operations": 547,
-    "paths": 471,
+    "operations": 548,
+    "paths": 472,
     "schemas": 215
   },
-  "fingerprint": "d40c55b92efa1d787d89890183e91bf6ae4d465987a07924ff5b4c9c2878a9fb",
+  "fingerprint": "0494938946fc6f298fdbb1b4b6b4516a55d202f6abcc4b53b569fe39763d7dae",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -17868,6 +17868,40 @@
           "schema": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/test-submissions/archived-marks",
+      "operationId": "AdminSubmissionSearchController_archived",
+      "tags": [
+        "Admin · Tests"
+      ],
+      "roles": [
+        "ADMIN",
+        "HEAD_COACH",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
           }
         }
       ],

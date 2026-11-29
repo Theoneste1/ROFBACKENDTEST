@@ -8384,6 +8384,34 @@
           }
         },
         {
+          "name": "GET /admin/test-submissions/archived-marks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/test-submissions/archived-marks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "test-submissions",
+                "archived-marks"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "q",
+                  "disabled": true,
+                  "description": "Part of the paper code, the student's or a coach's name, or a test title."
+                }
+              ]
+            },
+            "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
           "name": "POST /admin/test-submissions/reassign",
           "request": {
             "method": "POST",
