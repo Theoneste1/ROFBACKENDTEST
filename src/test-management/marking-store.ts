@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { AppError } from '../common/errors/app-error.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { markDiff, transition, type MarkingAction, type NormalisedMarks, type SubmissionStatus } from './marking-rules.js';
-import { mayMarkWhere } from './marker-reach.js';
+import { MARKER_ROLES, mayMarkWhere, type MarkerRole } from './marker-reach.js';
 
 type Tx = Prisma.TransactionClient;
 type Db = Pick<Prisma.TransactionClient, '$queryRaw'>;
@@ -108,7 +108,7 @@ export async function coachProblems(tx: Tx, coachIds: readonly string[], discipl
   const out = new Map<string, string>();
   for (const id of coachIds) {
     const c = byId.get(id);
-    if (!c || c.role !== 'MENTOR') out.set(id, 'NOT_A_COACH');
+    if (!c || !MARKER_ROLES.includes(c.role as MarkerRole)) out.set(id, 'NOT_A_COACH');
     else if (c.accountStatus !== 'ACTIVE') out.set(id, 'ACCOUNT_NOT_ACTIVE');
     else if (!allowed.has(id)) out.set(id, 'NOT_AUTHORIZED');
   }
