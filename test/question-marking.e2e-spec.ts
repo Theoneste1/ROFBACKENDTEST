@@ -588,15 +588,22 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     await closeNow(dest);
     const g = (await http().post(`${QM(dest)}/tasks/generate`).set(bearer(hm)).send({}).expect(200)).body;
     expect(g).toMatchObject({ created: 2, papers: 1 });
-    // A coach takes (then gives back) a question of paper S: real work exists, so moving S is refused; J2 still moves in bulk.
+    // Hotfix 2026-11-29: a coach who only OPENED a question of J2 and gave it back (nothing typed) leaves no marking work, so
+    // J2 still moves; a coach who TYPED marks on a question of S (then gave it back) did start marking, so moving S is refused.
+    const codeJ2 = await codeOf(id, stJ2);
+    await claim(cx, codeJ2, 'q1').expect(200);
+    await release(cx, codeJ2, 'q1').expect(200);
     const codeS = await codeOf(id, stS);
     await claim(cx, codeS, 'q1').expect(200);
+    await save(cx, codeS, 'q1', { marks: 2 }).expect(200);
     await release(cx, codeS, 'q1').expect(200);
     const bulk = (await http().post('/api/v1/admin/test-submissions/reassign').set(bearer(admin))
       .send({ submissionIds: [paperJ2.id, paperS.id], testId: dest, reason: 'Submitted under the wrong test' }).expect(200)).body;
     expect([bulk.ready, bulk.ok[0].submissionId, bulk.ok[0].preparedRemoved]).toEqual([1, paperJ2.id, 3]);
     expect(bulk.skipped).toEqual([expect.objectContaining({ submissionId: paperS.id, code: 'MARKING_STARTED' })]);
     expect(await p().testQuestionTask.count({ where: { submissionId: paperS.id } })).toBe(3);
+    expect(await p().testQuestionTask.count({ where: { submissionId: paperJ2.id } })).toBe(0);   // its abandoned opening went with the move
+    expect(await p().testTaskClaim.count({ where: { task: { submissionId: paperJ2.id } } })).toBe(0);
     expect((await p().testSubmission.findUniqueOrThrow({ where: { id: paperS.id } })).testId).toBe(id);
   });
 
