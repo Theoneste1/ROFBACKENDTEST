@@ -9,6 +9,7 @@
 import { HttpStatus } from '@nestjs/common';
 
 import { AppError } from '../../common/errors/app-error.js';
+import { isMarksNumber } from '../marks.js';
 
 export type TaskRound = 'FIRST' | 'SECOND';
 export type TaskStatus =
@@ -110,7 +111,7 @@ export const qmErrors = {
   markingChanged: (revision: number) => new AppError(HttpStatus.CONFLICT, 'MARKING_CHANGED',
     'Your marks were changed somewhere else (another tab or device) since you opened this page. Reload, then save again.', { revision }),
   marksInvalid: (max: number) => new AppError(HttpStatus.BAD_REQUEST, 'MARKS_INVALID',
-    `Give a whole number of marks from 0 to ${max}.`, { max }),
+    `Give marks from 0 to ${max}, with at most two decimals (for example 7.25).`, { max }),
   marksIncomplete: () => new AppError(HttpStatus.BAD_REQUEST, 'MARKS_INCOMPLETE', 'Give the marks for this question before submitting.'),
   decisionRequired: () => new AppError(HttpStatus.CONFLICT, 'DECISION_REQUIRED',
     'A second assessment exists for this question: the subject Head Coach decides the mark (first, second or adjusted).'),
@@ -134,7 +135,7 @@ const LOST_TEXT: Record<string, string> = {
   CANCELLED: 'This second assessment was cancelled by the Head Coach.',
 };
 
-/** Whole marks between 0 and max, or null (not marked yet). */
+/** Marks between 0 and max with at most two decimals (owner 2026-11-29), or null (not marked yet). */
 export function validMarks(marks: unknown, max: number): marks is number | null {
-  return marks === null || (typeof marks === 'number' && Number.isInteger(marks) && marks >= 0 && marks <= max);
+  return marks === null || (isMarksNumber(marks) && marks <= max);
 }

@@ -32,6 +32,7 @@ import { TestSubmissionsService } from './test-submissions.service.js';
 import { subjectFilter } from './test-rules.js';
 import { TestsService } from './tests.service.js';
 import { countsOf } from './test-results.service.js';
+import { toMarks } from './marks.js';
 
 const resultNotFound = () => new AppError(HttpStatus.NOT_FOUND, 'RESULT_NOT_FOUND', 'No published result for this test.');
 const TEST_SUMMARY = { id: true, title: true, division: true, maxMarks: true, discipline: { select: { id: true, code: true, name: true } } } as const;
@@ -64,7 +65,7 @@ export class TestResultViewsService {
     ]);
     const out = paginated(rows.map((r) => ({
       test: { id: r.test.id, title: r.test.title, division: r.test.division, subject: r.test.discipline },
-      totalMarks: r.finalMarking?.totalMarks ?? null, maxMarks: r.test.maxMarks, publishedAt: r.publishedAt,
+      totalMarks: toMarks(r.finalMarking?.totalMarks), maxMarks: r.test.maxMarks, publishedAt: r.publishedAt,
     })), total, page, limit);
     assertResultSafe(out);
     return out;
@@ -129,7 +130,7 @@ export class TestResultViewsService {
     ]);
     const out = {
       test: { id: test.id, title: test.title, division: test.division, subject: test.discipline, maxMarks: test.maxMarks },
-      ...paginated(rows.map((r) => ({ student: r.student, totalMarks: r.finalMarking?.totalMarks ?? null, maxMarks: test.maxMarks, publishedAt: r.publishedAt })), total, page, limit),
+      ...paginated(rows.map((r) => ({ student: r.student, totalMarks: toMarks(r.finalMarking?.totalMarks), maxMarks: test.maxMarks, publishedAt: r.publishedAt })), total, page, limit),
     };
     assertResultSafe(out);
     return out;
@@ -201,7 +202,7 @@ export class TestResultViewsService {
     ]);
     const out = {
       test: { id: test.id, title: test.title, division: test.division, subject: test.discipline, maxMarks: test.maxMarks },
-      ...paginated(rows.map((r) => ({ student: r.student, totalMarks: r.finalMarking?.totalMarks ?? null, maxMarks: test.maxMarks, publishedAt: r.publishedAt })), total, page, limit),
+      ...paginated(rows.map((r) => ({ student: r.student, totalMarks: toMarks(r.finalMarking?.totalMarks), maxMarks: test.maxMarks, publishedAt: r.publishedAt })), total, page, limit),
     };
     assertResultSafe(out);
     return out;

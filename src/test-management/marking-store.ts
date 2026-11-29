@@ -9,6 +9,7 @@ import { AppError } from '../common/errors/app-error.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { markDiff, transition, type MarkingAction, type NormalisedMarks, type SubmissionStatus } from './marking-rules.js';
 import { MARKER_ROLES, mayMarkWhere, type MarkerRole } from './marker-reach.js';
+import { toMarks } from './marks.js';
 
 type Tx = Prisma.TransactionClient;
 type Db = Pick<Prisma.TransactionClient, '$queryRaw'>;
@@ -63,7 +64,7 @@ export async function writeMarks(
     where: { id: markingId }, select: { totalMarks: true, scores: { select: { id: true, questionId: true, marks: true } } },
   });
   const before = new Map<string | null, number | null>(
-    hasQuestions ? current.scores.filter((s) => s.marks !== null).map((s) => [s.questionId, s.marks]) : [[null, current.totalMarks]],
+    hasQuestions ? current.scores.filter((s) => s.marks !== null).map((s) => [s.questionId, toMarks(s.marks)]) : [[null, toMarks(current.totalMarks)]],
   );
   const after = new Map<string | null, number | null>(
     hasQuestions ? marks.scores.filter((s) => s.marks !== null).map((s) => [s.questionId, s.marks]) : [[null, marks.totalMarks]],

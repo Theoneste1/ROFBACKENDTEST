@@ -3261,7 +3261,7 @@ model TestMarking {
   versionId    String
   version      TestSubmissionVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
   status       TestMarkingStatus     @default(DRAFT)
-  totalMarks   Int?
+  totalMarks   Decimal? @db.Decimal(7, 2)
   comment      String?
   revision     Int                   @default(1)
   submittedAt  DateTime?
@@ -3287,7 +3287,7 @@ model TestMarkingScore {
   questionId String
   question   TestQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
   /// NULL: not marked yet (a draft may hold a comment first); a submitted marking has marks for every question.
-  marks      Int?
+  marks      Decimal? @db.Decimal(7, 2)
   comment    String?
   updatedAt  DateTime
 
@@ -3303,8 +3303,8 @@ model TestMarkChange {
   marking       TestMarking   @relation(fields: [markingId], references: [id], onDelete: Restrict)
   questionId    String?
   question      TestQuestion? @relation(fields: [questionId], references: [id], onDelete: Restrict)
-  oldMarks      Int?
-  newMarks      Int?
+  oldMarks      Decimal? @db.Decimal(7, 2)
+  newMarks      Decimal? @db.Decimal(7, 2)
   changedById   String?
   changedBy     User?         @relation("TestMarkChangeActor", fields: [changedById], references: [id], onDelete: SetNull)
   changedByRole String
@@ -3833,7 +3833,7 @@ model TestQuestionAssessment {
   marker          User                     @relation("QmAssessmentMarker", fields: [markerId], references: [id], onDelete: Restrict)
   openedByClaimId String
   openedByClaim   TestTaskClaim            @relation(fields: [openedByClaimId], references: [id], onDelete: Restrict)
-  marks           Int?
+  marks           Decimal? @db.Decimal(7, 2)
   comment         String?
   status          QuestionAssessmentStatus @default(DRAFT)
   revision        Int                      @default(1)
@@ -3860,7 +3860,7 @@ model TestAssessmentVersion {
   assessmentId String
   assessment   TestQuestionAssessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
   version      Int
-  marks        Int
+  marks        Decimal @db.Decimal(7, 2)
   comment      String?
   submittedAt  DateTime
 
@@ -3874,8 +3874,8 @@ model TestMarkDraftChange {
   id             String                 @id @default(uuid())
   assessmentId   String
   assessment     TestQuestionAssessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
-  oldMarks       Int?
-  newMarks       Int?
+  oldMarks       Decimal? @db.Decimal(7, 2)
+  newMarks       Decimal? @db.Decimal(7, 2)
   commentChanged Boolean                @default(false)
   actorId        String?
   actor          User?                  @relation("QmDraftChangeActor", fields: [actorId], references: [id], onDelete: SetNull)
@@ -3892,7 +3892,7 @@ model TestQuestionDecision {
   task            TestQuestionTask       @relation(fields: [taskId], references: [id], onDelete: Restrict)
   cycle           Int?
   source          QuestionDecisionSource
-  marks           Int
+  marks           Decimal @db.Decimal(7, 2)
   sourceVersionId String?
   sourceVersion   TestAssessmentVersion? @relation(fields: [sourceVersionId], references: [id], onDelete: Restrict)
   reason          String?

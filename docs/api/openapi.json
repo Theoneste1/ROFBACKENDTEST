@@ -65203,7 +65203,7 @@
           "marks": {
             "type": "number",
             "nullable": true,
-            "description": "Whole marks (G7), 0 to the question's maximum; null or absent: not marked yet (drafts).",
+            "description": "Marks with at most two decimals (owner 2026-11-29), 0 to the question's maximum; null or absent: not marked yet (drafts).",
             "minimum": 0
           },
           "comment": {
@@ -65229,7 +65229,7 @@
           "totalMarks": {
             "type": "number",
             "nullable": true,
-            "description": "Tests without questions: whole marks, 0 to the test's maximum.",
+            "description": "Tests without questions: marks with at most two decimals, 0 to the test's maximum.",
             "minimum": 0
           },
           "comment": {
@@ -65336,7 +65336,7 @@
           "totalMarks": {
             "type": "number",
             "nullable": true,
-            "description": "Tests without questions: whole marks, 0 to the test's maximum.",
+            "description": "Tests without questions: marks with at most two decimals, 0 to the test's maximum.",
             "minimum": 0
           },
           "comment": {
@@ -65364,7 +65364,7 @@
           "totalMarks": {
             "type": "number",
             "nullable": true,
-            "description": "Tests without questions: whole marks, 0 to the test's maximum.",
+            "description": "Tests without questions: marks with at most two decimals, 0 to the test's maximum.",
             "minimum": 0
           },
           "comment": {
@@ -65413,7 +65413,7 @@
           "marks": {
             "type": "number",
             "nullable": true,
-            "description": "Whole marks from 0 to the question's maximum; null = not marked yet.",
+            "description": "Marks from 0 to the question's maximum, at most two decimals (owner 2026-11-29); null = not marked yet.",
             "minimum": 0
           },
           "comment": {
@@ -65639,7 +65639,7 @@
           },
           "marks": {
             "type": "number",
-            "description": "ADJUSTED only: whole marks within the question's maximum.",
+            "description": "ADJUSTED only: marks within the question's maximum, at most two decimals.",
             "minimum": 0
           },
           "reason": {
