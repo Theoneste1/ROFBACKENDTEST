@@ -77,9 +77,13 @@ describe('A marking coach moves a wrongly sent paper (owner 2026-11-29) — e2e'
     expect(opts.blocked).toBeNull();
     expect(opts.destinations.map((d: { id: string }) => d.id)).toContain(physicsTest);
     expect(JSON.stringify(opts)).not.toMatch(/studentId|firstName|lastName|username/);
+    // Owner 2026-11-29: the coach sees whose paper it is (name and school), never contact details or ids.
+    const stu = await p().user.findUniqueOrThrow({ where: { id: stJ }, select: { firstName: true, lastName: true, school: { select: { name: true } } } });
+    const shown = { candidateName: `${stu.firstName ?? ''} ${stu.lastName ?? ''}`.trim(), candidateSchool: stu.school?.name ?? null };
+    expect(opts).toMatchObject(shown);
 
     const r = (await http().post(`${MT}/${sub.publicCode}/q1/move`).set(bearer(cx)).send({ testId: physicsTest, level: sub.level, reason: 'Sent to Mathematics by mistake' }).expect(200)).body;
-    expect(r).toMatchObject({ moved: true, code: sub.publicCode, removedQuestions: 2, to: { testTitle: 'Physics (move destination)', subjectName: 'Physics' } });
+    expect(r).toMatchObject({ ...shown, moved: true, code: sub.publicCode, removedQuestions: 2, to: { testTitle: 'Physics (move destination)', subjectName: 'Physics' } });
     expect(JSON.stringify(r)).not.toMatch(/studentId|firstName|lastName|username/);
 
     const after = await p().testSubmission.findUniqueOrThrow({ where: { id: sub.id } });

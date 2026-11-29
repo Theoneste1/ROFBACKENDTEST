@@ -51,14 +51,23 @@ export class CoachPaperMoveService {
       if (e instanceof AppError) blocked = e.message;
       else throw e;
     }
-    const out = { code, ...(await this.reassignment.destinationsForMarker(p.submissionId)), blocked };
+    const out = { code, ...(await this.candidate(p.submissionId)), ...(await this.reassignment.destinationsForMarker(p.submissionId)), blocked };
     assertBlind(out);
     return out;
+  }
+
+  /** Owner 2026-11-29: coaches see the student's name and school (flat display strings only). */
+  private async candidate(submissionId: string): Promise<{ candidateName: string; candidateSchool: string | null }> {
+    const s = await this.prisma.testSubmission.findUniqueOrThrow({
+      where: { id: submissionId }, select: { student: { select: { firstName: true, lastName: true, school: { select: { name: true } } } } },
+    });
+    return { candidateName: `${s.student.firstName ?? ''} ${s.student.lastName ?? ''}`.trim(), candidateSchool: s.student.school?.name ?? null };
   }
 
   /** POST /marking/tasks/:code/:ref/move { testId, level, reason }. */
   async move(user: AuthUser, code: string, ref: string, dto: { testId: string; level: string; reason: string }) {
     const p = await this.authorise(user, code, ref);
+    const who = await this.candidate(p.submissionId);
     const result = await this.prisma.$transaction(async (tx) => {
       // Question-marking lock order: L1 (the coach) before the paper and its tasks.
       await lockCoaches(tx, [user.id]);
@@ -87,10 +96,10 @@ export class CoachPaperMoveService {
       return { r, tasks };
     });
     const out = {
-      moved: true, code,
+      moved: true, code, ...who,
       to: { testTitle: result.r.after.testTitle, subjectName: result.r.after.subjectName, level: result.r.after.level },
       removedQuestions: result.tasks,
-      message: `Paper ${code} moved to "${result.r.after.testTitle}" (${result.r.after.subjectName}, ${result.r.after.level}). It has left your list.`,
+      message: `${who.candidateName ? `${who.candidateName}'s paper` : 'Paper'} ${code} moved to "${result.r.after.testTitle}" (${result.r.after.subjectName}, ${result.r.after.level}). It has left your list.`,
     };
     assertBlind(out);
     return out;

@@ -464,7 +464,8 @@ describe('Test Management Phase 4 — publication, results, rankings, dashboards
         expect([path, await status(http().get(path).set(bearer(c1)))]).toEqual([path, [403, 'PERMISSION_REQUIRED']]);
       }
       const queue = (await http().get(`${MK}/queue`).set(bearer(c1)).expect(200)).body;
-      expect(JSON.stringify(queue)).not.toMatch(/student\.|"rank"|publishedAt|publication/);
+      // Owner 2026-11-29: the queue shows the student's name and school (candidateName / candidateSchool), never a username.
+      expect(JSON.stringify(queue)).not.toMatch(/"username"|"studentId"|"rank"|publishedAt|publication/);
       expect((await http().get('/api/v1/leaderboard').set(bearer(sj)).expect(200)).body).toEqual(leaderboardBefore);
     });
 

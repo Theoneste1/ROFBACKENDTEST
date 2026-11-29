@@ -97,18 +97,20 @@ describe('Test Management — the complete workflow from test creation to public
     await p().$executeRaw`UPDATE "TestExtension" SET "newDeadline" = (clock_timestamp() AT TIME ZONE 'UTC') - interval '1 second' WHERE "testId" = ${id}`;
   });
 
-  it('4. the Head Coach distributes; coach A marks BLIND (code only) and submits for approval', async () => {
+  it("4. the Head Coach distributes; coach A sees the code with the student's name and school (owner 2026-11-29) and submits for approval", async () => {
     expect((await http().post(`${T}/${id}/marking/distribute`).set(bearer(hm)).send({ coachIds: [cAId] }).expect(200)).body.assigned).toBe(2);
     const queue = (await http().get('/api/v1/marking/queue').set(bearer(cA)).expect(200)).body;
     expect(queue.data).toHaveLength(2);
     const text = JSON.stringify(queue);
-    for (const n of Object.values(names)) expect(text).not.toContain(n);
-    expect(text).not.toMatch(/teacher|extension|underExtension|Test School/i);
+    expect(queue.data.every((r: any) => typeof r.candidateName === 'string' && r.candidateName.length > 0)).toBe(true);
+    expect(text).not.toMatch(/teacher|extension|underExtension|"username"|"studentId"/i);
     const marksOf: Record<string, [number, number]> = { [stJ]: [6, 10], [stJ2]: [7, 9] };
     for (const item of queue.data) {
       const detail = (await http().get(`/api/v1/marking/submissions/${item.code}`).set(bearer(cA)).expect(200)).body;
-      expect(JSON.stringify(detail)).not.toMatch(/student\.j|Workflow|teacher|underExtension/);
+      expect(detail.candidateName).toBe(item.candidateName);
+      expect(JSON.stringify(detail)).not.toMatch(/teacher|underExtension|"username"|"studentId"/);
       const sub = await p().testSubmission.findUniqueOrThrow({ where: { publicCode: item.code } });
+      expect(item.candidateName).toBe(names[sub.studentId]);
       const [a, b] = marksOf[sub.studentId];
       const body = { scores: [{ questionId: q[0], marks: a, comment: 'Good method' }, { questionId: q[1], marks: b }], comment: 'Solid work' };
       await http().put(`/api/v1/marking/submissions/${item.code}/marking`).set(bearer(cA)).send(body).expect(200);
