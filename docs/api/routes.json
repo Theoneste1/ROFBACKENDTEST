@@ -799,6 +799,16 @@
   },
   {
     "method": "POST",
+    "path": "/api/v1/admin/tests/{id}/question-marking/tasks/approve-many",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Question marking"
+  },
+  {
+    "method": "POST",
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/generate",
     "roles": [
       "HEAD_COACH",

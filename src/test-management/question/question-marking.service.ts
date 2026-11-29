@@ -349,6 +349,31 @@ export class QuestionMarkingService {
   }
 
   async approve(testId: string, taskId: string, dto: { expectedStatus?: string; cycleSeen?: number }, user: AuthUser) {
+    await this.approveOne(testId, taskId, dto, user);
+    return this.taskDetail(testId, taskId, user);
+  }
+
+  /**
+   * Approve several marked questions (owner 2026-11-28): one after the other, each exactly as approve() — the same review
+   * checks (scope, state, a hold by another reviewer, a pending second assessment), its own transaction, audit entry and
+   * paper projection. An AppError skips that question with its code and message; anything else stops the run.
+   */
+  async approveMany(testId: string, dto: { taskIds: string[] }, user: AuthUser) {
+    const approvedTaskIds: string[] = [];
+    const skipped: Array<{ taskId: string; code: string; message: string }> = [];
+    for (const taskId of [...new Set(dto.taskIds)]) {
+      try {
+        await this.approveOne(testId, taskId, {}, user);
+        approvedTaskIds.push(taskId);
+      } catch (e) {
+        if (!(e instanceof AppError)) throw e;
+        skipped.push({ taskId, code: e.code, message: e.message });
+      }
+    }
+    return { approved: approvedTaskIds.length, approvedTaskIds, skipped };
+  }
+
+  private async approveOne(testId: string, taskId: string, dto: { expectedStatus?: string; cycleSeen?: number }, user: AuthUser) {
     await this.review(testId, taskId, user, { audit: 'TEST_QUESTION_APPROVED' }, async (tx, first, second, t, actor) => {
       if (first.status === 'AWAITING_SECOND') throw qmErrors.decisionRequired();
       this.expect(first, ['SUBMITTED', 'UNDER_REVIEW'], dto, t);
@@ -360,7 +385,6 @@ export class QuestionMarkingService {
       await taskEvent(tx, t, actor, first.id, 'APPROVED', { from: first.status, to: 'APPROVED', meta: { marks: a.version.marks, source: 'APPROVED_AS_MARKED' } });
       await projectPapers(tx, [first.submissionId], actor, t, { markerId: actor.id });
     });
-    return this.taskDetail(testId, taskId, user);
   }
 
   async returnTask(testId: string, taskId: string, dto: { reason: string; expectedStatus?: string; cycleSeen?: number }, user: AuthUser) {

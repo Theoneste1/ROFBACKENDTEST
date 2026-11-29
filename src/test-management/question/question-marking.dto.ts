@@ -1,6 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested,
+  ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 
 import { PaginationQueryDto } from '../../common/pagination.js';
@@ -159,4 +159,10 @@ export class StructureCorrectionDto {
 
   @IsString() @Transform(trim) @Length(3, 500)
   reason!: string;
+}
+
+/** Approve several marked questions at once (owner 2026-11-28): 1–200 task ids, each approved as on its own. */
+export class ApproveManyQuestionsDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @ArrayUnique() @IsUUID('all', { each: true })
+  taskIds!: string[];
 }

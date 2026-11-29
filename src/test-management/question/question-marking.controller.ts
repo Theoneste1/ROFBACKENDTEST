@@ -6,7 +6,7 @@ import { RequirePermission } from '../../auth/decorators/require-permission.deco
 import type { AuthUser } from '../../common/auth-user.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import {
-  AssignQuestionTaskDto, DecideQuestionDto, MarkingModeDto, QuestionHistoryQueryDto, QuestionMarkersDto, QuestionMarksDto,
+  ApproveManyQuestionsDto, AssignQuestionTaskDto, DecideQuestionDto, MarkingModeDto, QuestionHistoryQueryDto, QuestionMarkersDto, QuestionMarksDto,
   QuestionQueueQueryDto, QuestionReviewDto, QuestionTasksQueryDto, ReasonDto, ReopenQuestionDto, ReturnQuestionDto,
   SecondAssessmentDto, StructureCorrectionDto, WordingCorrectionDto,
 } from './question-marking.dto.js';
@@ -181,6 +181,18 @@ export class AdminQuestionMarkingController {
   @RequirePermission('tests.review')
   hold(@Param('id', ParseUUIDPipe) id: string, @Param('taskId', ParseUUIDPipe) taskId: string, @CurrentUser() user: AuthUser) {
     return this.marking.reviewHold(id, taskId, user);
+  }
+
+  /**
+   * Approve several marked questions at once (owner 2026-11-28): each exactly as Approve on its own (same checks, same
+   * records, its own transaction). One that cannot be approved now (no longer awaiting review, held by another reviewer,
+   * a second assessment pending, …) is skipped with the reason; the others are approved. { approved, approvedTaskIds, skipped }.
+   */
+  @Post('tasks/approve-many')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('tests.review')
+  approveMany(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ApproveManyQuestionsDto, @CurrentUser() user: AuthUser) {
+    return this.marking.approveMany(id, dto, user);
   }
 
   @Post('tasks/:taskId/approve')

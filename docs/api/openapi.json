@@ -58674,6 +58674,57 @@
         "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/tests/{id}/question-marking/tasks/approve-many": {
+      "post": {
+        "operationId": "AdminQuestionMarkingController_approveMany",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveManyQuestionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve several marked questions at once (owner 2026-11-28): each exactly as Approve on its own (same checks, same\nrecords, its own transaction). One that cannot be approved now (no longer awaiting review, held by another reviewer,\na second assessment pending, …) is skipped with the reason; the others are approved. { approved, approvedTaskIds, skipped }.",
+        "tags": [
+          "Admin · Question marking"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.review",
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/approve": {
       "post": {
         "operationId": "AdminQuestionMarkingController_approve",
@@ -65144,6 +65195,24 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "ApproveManyQuestionsDto": {
+        "type": "object",
+        "properties": {
+          "taskIds": {
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "taskIds"
         ]
       },
       "QuestionReviewDto": {
