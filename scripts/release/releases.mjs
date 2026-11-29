@@ -528,6 +528,12 @@ export const MIGRATION_OBJECTS = {
   // Decimal marks (owner 2026-11-29): nine marks columns widened from integer to numeric(7,2); nothing created or
   // re-created (constraints, triggers and functions compare the columns as numbers). Its rollback narrows them back and
   // refuses while any mark has decimals.
+  // Moving prepared answers (owner 2026-11-29; renumbered from 20270105000000 after decimal marks): one helper (the
+  // marker); the task guard re-created to allow removing untouched FIRST tasks inside the move only; rollback restores it.
+  '20270108000000_admin_paper_move': {
+    creates: { functions: ['admin_paper_move_active'] },
+    redefines: { functions: ['test_question_task_guard'] },
+  },
   '20270107000000_decimal_marks': {
     creates: {},
     redefines: {},
@@ -818,6 +824,24 @@ export const DECIMAL_2027_OBJECTS = {
 };
 
 /**
+ * The move-2027 release (owner, 2026-11-29): Administrators — and the coaches marking a test — move answers whose
+ * questions were only prepared for marking. One helper function and the re-created task guard; no table, column or row.
+ * Production must hold decimal-2027 first.
+ */
+export const MOVE_2027_MIGRATIONS = [
+  '20270108000000_admin_paper_move',
+];
+
+/** What the move-2027 migration creates (checked against its SQL by the tests). */
+export const MOVE_2027_OBJECTS = {
+  tables: [],
+  enums: [],
+  columns: [],
+  triggers: [],
+  functions: ['admin_paper_move_active'],
+};
+
+/**
  * Backup EVIDENCE for the question-marking rollback (design 5.1 point 6: evidence, not acknowledgement). `verify-backup`
  * restores a dump into a separate scratch database and computes these checksums there and on the target; when they are
  * equal it writes a manifest. `rollback --evidence <manifest>` puts the manifest in `setting` on the rollback connection;
@@ -1086,6 +1110,29 @@ export const RELEASES = {
         || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
         || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name) || CORRECTIONS_2027_MIGRATIONS.includes(name)
         || HCMARK_2027_MIGRATIONS.includes(name),
+    },
+  },
+  'move-2027': {
+    label: `moving prepared answers (${MOVE_2027_MIGRATIONS.length} migration after decimal marks)`,
+    count: MOVE_2027_MIGRATIONS.length,
+    owns: (name) => MOVE_2027_MIGRATIONS.includes(name),
+    last: MOVE_2027_MIGRATIONS.at(-1).slice(0, 14),
+    precheck: 'scripts/release/move-2027-precheck.sql',
+    postcheck: 'scripts/release/move-2027-postcheck.sql',
+    migrations: MOVE_2027_MIGRATIONS,
+    objects: MOVE_2027_OBJECTS,
+    // The target must already hold the fourteen releases before it, decimal-2027 included.
+    requires: {
+      label: 'Phase 1, post-Phase-1, design areas, late 2026, dec 2026, levels 2026, the launch release, banking, question-level marking, session inactivity, submission reports, Administrator test corrections, Head Coach marking and decimal marks',
+      count: PHASE1_COUNT + POST_PHASE1_MIGRATIONS.length + AREAS_2026_MIGRATIONS.length + LATE_2026_MIGRATIONS.length + DEC_2026_MIGRATIONS.length
+        + LEVELS_2026_MIGRATIONS.length + LAUNCH_2026_MIGRATIONS.length + BANKING_2026_MIGRATIONS.length + QUESTION_MARKING_2027_MIGRATIONS.length
+        + SESSION_2027_MIGRATIONS.length + REPORTS_2027_MIGRATIONS.length + CORRECTIONS_2027_MIGRATIONS.length + HCMARK_2027_MIGRATIONS.length
+        + DECIMAL_2027_MIGRATIONS.length,
+      owns: (name) => PHASE1.test(name) || POST_PHASE1_MIGRATIONS.includes(name) || AREAS_2026_MIGRATIONS.includes(name)
+        || LATE_2026_MIGRATIONS.includes(name) || DEC_2026_MIGRATIONS.includes(name) || LEVELS_2026_MIGRATIONS.includes(name)
+        || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
+        || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name) || CORRECTIONS_2027_MIGRATIONS.includes(name)
+        || HCMARK_2027_MIGRATIONS.includes(name) || DECIMAL_2027_MIGRATIONS.includes(name),
     },
   },
 };
