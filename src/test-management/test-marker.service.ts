@@ -51,12 +51,17 @@ const CODE_PATTERN = /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/;
 const notAssigned = () => new AppError(HttpStatus.FORBIDDEN, 'MARKING_NOT_ASSIGNED', 'This answer is not assigned to you for marking. Open your marking list to see the answers assigned to you.');
 const notAuthorised = () => new AppError(HttpStatus.FORBIDDEN, 'MARKER_NOT_AUTHORIZED', 'You are no longer allowed to mark this subject. If you think this is a mistake, ask your Head Coach.');
 
+/** The student's display name (owner 2026-11-29: coaches see it). */
+const fullName = (u: { firstName: string | null; lastName: string | null }) => `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim();
+
 interface MarkerContext {
   submissionId: string;
   code: string;
   status: string;
   currentVersionId: string | null;
   test: { id: string; title: string; maxMarks: number; disciplineId: string; subject: { code: string; name: string } };
+  candidateName: string;
+  candidateSchool: string | null;
   assignment: { id: string; kind: 'FIRST' | 'SECOND' };
   marking: { id: string; status: 'DRAFT' | 'SUBMITTED' | 'RETURNED' | 'APPROVED'; revision: number; versionId: string } | null;
 }
@@ -95,7 +100,7 @@ export class TestMarkerService {
         where, skip, take, orderBy: [{ assignedAt: 'asc' }, { id: 'asc' }],
         select: {
           assignedAt: true,
-          submission: { select: { publicCode: true, test: { select: { id: true, title: true, maxMarks: true, discipline: { select: { code: true, name: true } } } } } },
+          submission: { select: { publicCode: true, student: { select: { firstName: true, lastName: true, school: { select: { name: true } } } }, test: { select: { id: true, title: true, maxMarks: true, discipline: { select: { code: true, name: true } } } } } },
           marking: { select: { status: true, totalMarks: true, revision: true, updatedAt: true } },
         },
       }),
@@ -118,6 +123,8 @@ export class TestMarkerService {
     const out = {
       ...paginated(rows.map((r) => ({
         code: r.submission.publicCode,
+        // Owner 2026-11-29: coaches see the student's name and school (blind marking turned off on purpose).
+        candidateName: fullName(r.submission.student), candidateSchool: r.submission.student.school?.name ?? null,
         test: { id: r.submission.test.id, title: r.submission.test.title, maxMarks: r.submission.test.maxMarks, subject: r.submission.test.discipline },
         state: queueState(r.marking?.status),
         returned: r.marking?.status === 'RETURNED',
@@ -293,7 +300,7 @@ export class TestMarkerService {
     const sub = await db.testSubmission.findUnique({
       where: { publicCode: code },
       select: {
-        id: true, status: true, currentVersionId: true,
+        id: true, status: true, currentVersionId: true, student: { select: { firstName: true, lastName: true, school: { select: { name: true } } } },
         test: { select: { id: true, title: true, maxMarks: true, disciplineId: true, discipline: { select: { code: true, name: true } } } },
       },
     });
@@ -307,6 +314,7 @@ export class TestMarkerService {
     return {
       submissionId: sub.id, code, status: locked?.status ?? sub.status, currentVersionId: locked?.currentVersionId ?? sub.currentVersionId,
       test: { id: sub.test.id, title: sub.test.title, maxMarks: sub.test.maxMarks, disciplineId: sub.test.disciplineId, subject: sub.test.discipline },
+      candidateName: fullName(sub.student), candidateSchool: sub.student.school?.name ?? null,
       assignment: { id: assignment.id, kind: assignment.kind },
       marking: assignment.marking,
     };
@@ -340,6 +348,7 @@ export class TestMarkerService {
       && (ctx.status !== 'RETURNED' || marking?.status === 'RETURNED');
     const out = {
       code: ctx.code,
+      candidateName: ctx.candidateName, candidateSchool: ctx.candidateSchool,
       state,
       canEdit: editable,
       test: {
