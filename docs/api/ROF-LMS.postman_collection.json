@@ -14615,7 +14615,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         }
       ]
@@ -18439,7 +18439,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -18466,7 +18466,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -18499,7 +18499,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"scores\": [\n    {\n      \"questionId\": \"00000000-0000-4000-8000-000000000000\"\n    }\n  ],\n  \"totalMarks\": 0,\n  \"comment\": \"comment\",\n  \"expectedRevision\": 1\n}",
@@ -18543,7 +18543,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -18577,7 +18577,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"scores\": [\n    {\n      \"questionId\": \"00000000-0000-4000-8000-000000000000\"\n    }\n  ],\n  \"totalMarks\": 0,\n  \"comment\": \"comment\",\n  \"expectedRevision\": 1\n}",
@@ -18627,7 +18627,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -18662,7 +18662,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         }
       ]
@@ -18706,7 +18706,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -18739,7 +18739,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -18773,7 +18773,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -18807,7 +18807,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -18848,7 +18848,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -18887,7 +18887,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"marks\": 0,\n  \"comment\": \"comment\",\n  \"expectedRevision\": 1\n}",
@@ -18943,7 +18943,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -18984,7 +18984,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -19018,7 +19018,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {
@@ -19057,7 +19057,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"marks\": 0,\n  \"comment\": \"comment\",\n  \"expectedRevision\": 1\n}",

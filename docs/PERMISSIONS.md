@@ -106,7 +106,7 @@ permission guard.
 | `tests.distribute` | — | — | — | programme | all | all |
 | `tests.review` | — | — | — | programme | all | all |
 | `tests.adjustMarks` | — | — | — | programme | — | — |
-| `tests.mark` | — | — | authorised subjects (assigned) | — | — | — |
+| `tests.mark` | — | — | authorised subjects (assigned) | authorised subjects (assigned) | — | — |
 | `tests.publishResults` | — | — | — | programme | all | all |
 | `tests.overridePublication` | — | — | — | — | all | all |
 | `tests.viewResults` | — | — | — | programme | all | all |
@@ -154,7 +154,7 @@ change is audited in the TESTS category, in the same transaction. Appended to th
   the subjects they head. Appended to the frozen ADMIN list additively.
 - `tests.adjustMarks` (choose the first, the second or an adjusted mark, with a mandatory reason): the subject's Head
   Coaches only — owner decision G4: Administrators never edit or adjust marks. In `ADMIN_PROHIBITED`.
-- `tests.mark` (Coaches; scope **authorised subjects (assigned)**): blind marking of the submissions currently assigned
+- `tests.mark` (Coaches and, since 2026-11-29, Head Coaches — the subjects they head by default; scope **authorised subjects (assigned)**; a Head Coach never approves, returns or changes their own marking, 403 `OWN_MARKING`): blind marking of the submissions currently assigned
   to the coach, in a subject the coach holds an ACTIVE marker authorisation for — both checked on every request (403
   `MARKER_NOT_AUTHORIZED`, `MARKING_NOT_ASSIGNED`). Appended to the frozen MENTOR list additively, so the coach portal
   shows the marking queue. In `ADMIN_PROHIBITED` (Administrators never mark). An Olympiad interest never grants it.

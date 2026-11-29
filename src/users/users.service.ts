@@ -363,7 +363,8 @@ export class UsersService {
       // (lock order sessions → User row, token.service.ts), or a refresh of this user — which holds
       // the session lock and needs a KEY SHARE lock on this row — would deadlock with this edit.
       // Question-level marking lock order: L1 (coach) before the User row (a claim holds L1, then KEY SHARE on the row).
-      if (data.role && existing.role === 'MENTOR' && data.role !== 'MENTOR') await lockCoaches(tx, [id]);
+      // Coaches and (owner 2026-11-29) Head Coaches mark: question-marking L1 before the role and memberships change.
+      if (data.role && (existing.role === 'MENTOR' || existing.role === 'HEAD_COACH') && data.role !== existing.role) await lockCoaches(tx, [id]);
       if (endsSessions) await this.tokens.lockSessions(tx, id);
       await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${id} FOR UPDATE`;
       const locked = await tx.user.findUnique({ where: { id }, select: EDIT_STATE_SELECT });
@@ -417,10 +418,6 @@ export class UsersService {
       if ((existing.role === 'MENTOR' || existing.role === 'HEAD_COACH') && role !== existing.role) {
         await endCoachAssignments(tx, this.audit, id, actor, { from: existing.role, to: role });
       }
-      // A coach who is no longer a coach may not mark: their open question claims and reserved returns end now.
-      if (existing.role === 'MENTOR' && role !== 'MENTOR') {
-        await endQuestionWorkIfUnauthorised(tx, id, { id: caller.id, role: caller.role }, `Role changed to ${role}`);
-      }
 
 
       // A Teacher who changes role keeps no school scope (P1-11): their school assignments end here.
@@ -452,6 +449,11 @@ export class UsersService {
             metadata: { reason: 'ROLE_CHANGE', from: existing.role, to: role, disciplineIds: memberships.map((m) => m.disciplineId) },
           }, tx);
         }
+      }
+      // A marker (Coach or Head Coach) whose role changes may no longer mark what they marked (another role, or ended
+      // memberships): their open question claims and reserved returns end now — after the memberships changed above.
+      if ((existing.role === 'MENTOR' || existing.role === 'HEAD_COACH') && role !== existing.role) {
+        await endQuestionWorkIfUnauthorised(tx, id, { id: caller.id, role: caller.role }, `Role changed to ${role}`);
       }
 
       // The audit entries commit with the change: what changed, from what, to what.

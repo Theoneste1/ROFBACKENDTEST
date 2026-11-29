@@ -229,10 +229,19 @@ export class QuestionMarkingService {
     ]);
     await this.prisma.$transaction((tx) => logStaffAccess(tx, user.id, task.submission.id, 'PAPER_OPENED', 0));
     const second = allTasks.find((x) => x.round === 'SECOND' && x.cycle === task.currentCycle) ?? null;
+    // Head Coach marking (owner 2026-11-29): the reviewer's own assessment is never theirs to decide (403 OWN_MARKING).
+    const markedBy = (taskId: string | undefined) => assessments.filter((a) => a.taskId === taskId && (a.status === 'SUBMITTED' || a.status === 'APPROVED')).at(-1)?.marker.id;
+    const own = { first: markedBy(task.id) === user.id, second: !!second && markedBy(second.id) === user.id };
+    const allowed = allowedActions(task.status as TaskStatus, second?.status as TaskStatus | undefined, user.role);
     return {
       task: { ...task, decisions: undefined }, tasks: allTasks, currentSecond: second,
       decisions: task.decisions, assessments, claims, events,
-      allowed: allowedActions(task.status as TaskStatus, second?.status as TaskStatus | undefined, user.role),
+      ownMarking: own.first || own.second,
+      allowed: {
+        ...allowed,
+        approve: allowed.approve && !own.first, return: allowed.return && !own.first,
+        returnSecond: allowed.returnSecond && !own.second, decide: allowed.decide && !own.first && !own.second,
+      },
     };
   }
 

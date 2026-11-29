@@ -609,7 +609,7 @@ Totals: 533 endpoints — 31 public, 240 administrator-only (Admin and / or Supe
 
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| GET | `/api/v1/marking/dashboard` |  |  |  | ✓ |  |  |  |
+| GET | `/api/v1/marking/dashboard` |  |  |  | ✓ | ✓ |  |  |
 
 ## Me
 
@@ -816,28 +816,28 @@ Totals: 533 endpoints — 31 public, 240 administrator-only (Admin and / or Supe
 
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| GET | `/api/v1/marking/queue` |  |  |  | ✓ |  |  |  |
-| GET | `/api/v1/marking/submissions/{code}` |  |  |  | ✓ |  |  |  |
-| PUT | `/api/v1/marking/submissions/{code}/marking` |  |  |  | ✓ |  |  |  |
-| GET | `/api/v1/marking/submissions/{code}/marking-guide` |  |  |  | ✓ |  |  |  |
-| POST | `/api/v1/marking/submissions/{code}/marking/submit` |  |  |  | ✓ |  |  |  |
-| GET | `/api/v1/marking/submissions/{code}/pages/{page}` |  |  |  | ✓ |  |  |  |
-| GET | `/api/v1/marking/submissions/{code}/paper` |  |  |  | ✓ |  |  |  |
+| GET | `/api/v1/marking/queue` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/submissions/{code}` |  |  |  | ✓ | ✓ |  |  |
+| PUT | `/api/v1/marking/submissions/{code}/marking` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/submissions/{code}/marking-guide` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/submissions/{code}/marking/submit` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/submissions/{code}/pages/{page}` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/submissions/{code}/paper` |  |  |  | ✓ | ✓ |  |  |
 
 ## Tests · Question marking
 
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| GET | `/api/v1/marking/tasks` |  |  |  | ✓ |  |  |  |
-| GET | `/api/v1/marking/tasks/{code}/{ref}` |  |  |  | ✓ |  |  |  |
-| POST | `/api/v1/marking/tasks/{code}/{ref}/claim` |  |  |  | ✓ |  |  |  |
-| POST | `/api/v1/marking/tasks/{code}/{ref}/heartbeat` |  |  |  | ✓ |  |  |  |
-| GET | `/api/v1/marking/tasks/{code}/{ref}/marking-guide` |  |  |  | ✓ |  |  |  |
-| PUT | `/api/v1/marking/tasks/{code}/{ref}/marks` |  |  |  | ✓ |  |  |  |
-| GET | `/api/v1/marking/tasks/{code}/{ref}/pages/{page}` |  |  |  | ✓ |  |  |  |
-| GET | `/api/v1/marking/tasks/{code}/{ref}/paper` |  |  |  | ✓ |  |  |  |
-| POST | `/api/v1/marking/tasks/{code}/{ref}/release` |  |  |  | ✓ |  |  |  |
-| POST | `/api/v1/marking/tasks/{code}/{ref}/submit` |  |  |  | ✓ |  |  |  |
+| GET | `/api/v1/marking/tasks` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/tasks/{code}/{ref}` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/tasks/{code}/{ref}/claim` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/tasks/{code}/{ref}/heartbeat` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/tasks/{code}/{ref}/marking-guide` |  |  |  | ✓ | ✓ |  |  |
+| PUT | `/api/v1/marking/tasks/{code}/{ref}/marks` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/tasks/{code}/{ref}/pages/{page}` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/tasks/{code}/{ref}/paper` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/tasks/{code}/{ref}/release` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/tasks/{code}/{ref}/submit` |  |  |  | ✓ | ✓ |  |  |
 
 ## Tests · Students
 

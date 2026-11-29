@@ -289,4 +289,8 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     file: 'src/programmes/programmes.service.ts', rule: 'U6', code: "role: caller.role",
     reason: 'Question-level marking (Rev 5.2): the role of whoever ended the programme membership is only recorded in the task events of the question claims it ended; it grants nothing.',
   },
+  {
+    file: 'src/programmes/programmes.service.ts', rule: 'U6', code: "role: actor.role",
+    reason: 'Head Coach marking (owner 2026-11-29): the role of whoever replaced the programme heads is only recorded in the task events of the question claims it ended; it grants nothing.',
+  },
 ];

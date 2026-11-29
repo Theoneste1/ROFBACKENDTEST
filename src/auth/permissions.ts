@@ -285,6 +285,9 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     'tests.publishResults': 'programme', 'tests.viewResults': 'programme', 'tests.viewRankings': 'programme',
     // Olympiad levels (owner 2026-11-21): the students of the programmes they head.
     'students.classifyLevel': 'programme',
+    // Head Coach marking (owner 2026-11-29): by default they mark the subjects they head, exactly as a coach (blind, only
+    // what is assigned or claimed; removable per subject); they never decide on their own marking (403 OWN_MARKING).
+    'tests.mark': 'markerAuthorization',
   },
   ADMIN: ADMIN_GRANTS,
   SUPER_ADMIN: {

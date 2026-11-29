@@ -19,7 +19,7 @@ export type MarkerRole = (typeof MARKER_ROLES)[number];
 /** `User` filter: coaches who may mark this subject. */
 export function mayMarkWhere(disciplineId: string): Prisma.UserWhereInput {
   return {
-    role: { in: MARKER_ROLES },
+    role: { in: [...MARKER_ROLES] },
     OR: [
       { markerAuthorizations: { some: { disciplineId, revokedAt: null } } },
       { programmeMemberships: { some: { disciplineId, isActive: true } } },
