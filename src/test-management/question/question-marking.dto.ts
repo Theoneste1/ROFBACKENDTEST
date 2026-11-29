@@ -1,6 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested,
+  ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 
 import { PaginationQueryDto } from '../../common/pagination.js';
@@ -23,8 +23,8 @@ export class QuestionQueueQueryDto extends PaginationQueryDto {
 
 /** PUT …/marks and POST …/submit: this question only (no question field: the task in the URL decides it). */
 export class QuestionMarksDto {
-  /** Whole marks from 0 to the question's maximum; null = not marked yet. */
-  @IsOptional() @IsInt() @Min(0)
+  /** Marks from 0 to the question's maximum, at most two decimals (owner 2026-11-29); null = not marked yet. */
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false }, { message: 'Marks are numbers from 0, with at most two decimals (for example 7.25).' }) @Min(0)
   marks?: number | null;
 
   @IsOptional() @IsString() @MaxLength(2000)
@@ -115,8 +115,8 @@ export class DecideQuestionDto extends QuestionReviewDto {
   @IsIn(['FIRST', 'SECOND', 'ADJUSTED'])
   source!: 'FIRST' | 'SECOND' | 'ADJUSTED';
 
-  /** ADJUSTED only: whole marks within the question's maximum. */
-  @IsOptional() @IsInt() @Min(0)
+  /** ADJUSTED only: marks within the question's maximum, at most two decimals. */
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false }, { message: 'Marks are numbers from 0, with at most two decimals (for example 7.25).' }) @Min(0)
   marks?: number;
 
   @IsString() @Transform(trim) @Length(3, 500)

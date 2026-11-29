@@ -13,6 +13,7 @@ import {
 } from '../generated/prisma/enums.js';
 import { bankingSummary } from '../banking/banking-rules.js';
 import type { FieldDef, FieldType, FilterOp, SourceDef } from './report-sources.js';
+import { toMarks } from '../test-management/marks.js';
 
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === 'string' ? [v] : []);
 const asDate = (v: unknown): Date | null => {
@@ -172,7 +173,7 @@ export const ADMIN_SOURCES: Readonly<Record<string, SourceDef>> = {
       text('studentDistrict', 'School district', ['student', 'school', 'district'], true, 2),
       text('test', 'Test', ['test', 'title']), text('subject', 'Subject', ['test', 'discipline', 'name']), text('division', 'Division', ['test', 'division']),
       text('level', 'Level', ['level'], true), choice('status', 'Status', ['status'], vals(TestSubmissionStatus)),
-      num('marks', 'Marks', ['finalMarking', 'totalMarks'], true, 1), num('maxMarks', 'Out of', ['test', 'maxMarks']),
+      pathField({ key: 'marks', label: 'Marks', path: ['finalMarking', 'totalMarks'], type: 'number', nullable: true, via: 1, display: (r) => toMarks(r.finalMarking?.totalMarks) }),   // numeric(7,2): a number, not a Decimal num('maxMarks', 'Out of', ['test', 'maxMarks']),
       num('versions', 'Times submitted', ['versionCount']), date('firstSubmittedAt', 'First submitted', ['firstSubmittedAt'], true),
       date('lastSubmittedAt', 'Last submitted', ['lastSubmittedAt'], true), date('publishedAt', 'Results published', ['publishedAt'], true),
     ],

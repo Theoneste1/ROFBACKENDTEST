@@ -85,6 +85,8 @@ describe('helpers', () => {
     expect(validMarks(0, 8)).toBe(true);
     expect(validMarks(8, 8)).toBe(true);
     expect(validMarks(null, 8)).toBe(true);
-    for (const bad of [-1, 9, 2.5, '3', undefined, NaN]) expect(validMarks(bad, 8)).toBe(false);
+    expect(validMarks(2.5, 8)).toBe(true);   // two decimals (owner 2026-11-29)
+    expect(validMarks(7.25, 8)).toBe(true);
+    for (const bad of [-1, 9, 8.01, 2.125, '3', undefined, NaN, Infinity]) expect(validMarks(bad, 8)).toBe(false);
   });
 });

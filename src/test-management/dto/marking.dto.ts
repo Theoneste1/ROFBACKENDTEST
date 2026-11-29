@@ -1,6 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, MaxLength, Min,
+  ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, MaxLength, Min,
   ValidateNested,
 } from 'class-validator';
 
@@ -125,8 +125,8 @@ export class ScoreInputDto {
   @IsUUID()
   questionId: string;
 
-  /** Whole marks (G7), 0 to the question's maximum; null or absent: not marked yet (drafts). */
-  @IsOptional() @IsInt() @Min(0)
+  /** Marks with at most two decimals (owner 2026-11-29), 0 to the question's maximum; null or absent: not marked yet (drafts). */
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false }, { message: 'Marks are numbers from 0, with at most two decimals (for example 7.25).' }) @Min(0)
   marks?: number | null;
 
   @IsOptional() @IsString() @MaxLength(MAX_MARK_COMMENT)
@@ -138,8 +138,8 @@ export class MarksInputDto {
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_QUESTIONS) @ValidateNested({ each: true }) @Type(() => ScoreInputDto)
   scores?: ScoreInputDto[];
 
-  /** Tests without questions: whole marks, 0 to the test's maximum. */
-  @IsOptional() @IsInt() @Min(0)
+  /** Tests without questions: marks with at most two decimals, 0 to the test's maximum. */
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false }, { message: 'Marks are numbers from 0, with at most two decimals (for example 7.25).' }) @Min(0)
   totalMarks?: number | null;
 
   @IsOptional() @IsString() @MaxLength(MAX_MARK_COMMENT)

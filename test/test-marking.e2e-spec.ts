@@ -261,7 +261,7 @@ describe('Test Management Phase 3 — distribution, blind marking, review (e2e)'
     it('marks: whole numbers, never above the maxima; drafts; 10 parallel draft saves apply one after another; every change logged', async () => {
       const put = (body: object, token = c1) => http().put(`${MK}/submissions/${codeS}/marking`).set(bearer(token)).send(body);
       expect(await status(put(marks(q, 6, 1)))).toEqual([400, 'MARKS_EXCEED_MAXIMUM']);
-      expect(await status(put(marks(q, 2.5, 1)))).toEqual([400, 'VALIDATION_FAILED']);
+      expect(await status(put(marks(q, 2.125, 1)))).toEqual([400, 'VALIDATION_FAILED']);
       expect(await status(put(marks(q, -1, 1)))).toEqual([400, 'VALIDATION_FAILED']);
       expect(await status(put({ totalMarks: 10 }))).toEqual([400, 'TOTAL_NOT_ALLOWED']);
       expect(await status(put({ scores: [{ questionId: randomUUID(), marks: 1 }] }))).toEqual([400, 'QUESTION_NOT_IN_TEST']);

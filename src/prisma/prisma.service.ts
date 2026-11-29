@@ -3,6 +3,7 @@ import { PrismaClient } from '../generated/prisma/client.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 
 import { readOnlyWhileViewing } from './read-only-while-viewing.js';
+import './decimal-json.js';   // marks (numeric) serialise as JSON numbers
 
 /** DATABASE_TX_MAX_WAIT_MS (default 10 000, at least 2 000, at most 20 000: below the ~26 s proxy limit). */
 export function transactionMaxWaitMs(raw = process.env.DATABASE_TX_MAX_WAIT_MS): number {

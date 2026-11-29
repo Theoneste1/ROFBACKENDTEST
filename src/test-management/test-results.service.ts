@@ -315,7 +315,7 @@ export class TestResultsService {
       const results = await allResults(this.prisma, testId, publishedOnly);
       const scores = results.length
         ? await this.prisma.$queryRaw<Array<{ submissionId: string; questionId: string; marks: number | null }>>`
-            SELECT s."id" AS "submissionId", sc."questionId", sc."marks" FROM "TestSubmission" s
+            SELECT s."id" AS "submissionId", sc."questionId", sc."marks"::float8 AS "marks" FROM "TestSubmission" s
               JOIN "TestMarkingScore" sc ON sc."markingId" = s."finalMarkingId"
              WHERE s."testId" = ${testId} AND s."status"::text = ANY(${publishedOnly ? ['PUBLISHED'] : ['APPROVED', 'PUBLISHED']}::text[])`
         : [];
@@ -374,7 +374,7 @@ export class TestResultsService {
       this.prisma.testSubmission.groupBy({ by: ['testId', 'status'], where: { testId: { in: ids } }, _count: { _all: true } }),
       this.prisma.$queryRaw<Array<{ testId: string; results: number; average: number | null; min: number | null; max: number | null }>>`
         SELECT s."testId", count(*)::int AS "results", round(avg(m."totalMarks")::numeric, 2)::float8 AS "average",
-               min(m."totalMarks")::int AS "min", max(m."totalMarks")::int AS "max"
+               min(m."totalMarks")::float8 AS "min", max(m."totalMarks")::float8 AS "max"
           FROM "TestSubmission" s JOIN "TestMarking" m ON m."id" = s."finalMarkingId"
          WHERE s."testId" = ANY(${ids}::text[]) AND s."status" IN ('APPROVED', 'PUBLISHED')
          GROUP BY s."testId"`,

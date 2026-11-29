@@ -39,6 +39,7 @@ import { answerPageName } from './submission-rules.js';
 import { TestDeadlineService } from './test-deadline.service.js';
 import { neutralFileName } from './test-rules.js';
 import { markingSubjectsOf, mayMark } from './marker-reach.js';
+import { sameMarks as sameMarksValue, toMarks } from './marks.js';
 
 type Tx = Prisma.TransactionClient;
 type Db = Pick<Prisma.TransactionClient, 'testSubmission' | 'testMarkerAssignment' | 'markerAuthorization' | 'user'>;
@@ -120,7 +121,7 @@ export class TestMarkerService {
         test: { id: r.submission.test.id, title: r.submission.test.title, maxMarks: r.submission.test.maxMarks, subject: r.submission.test.discipline },
         state: queueState(r.marking?.status),
         returned: r.marking?.status === 'RETURNED',
-        myTotal: r.marking?.totalMarks ?? null,
+        myTotal: toMarks(r.marking?.totalMarks),
         assignedAt: r.assignedAt,
         savedAt: r.marking?.updatedAt ?? null,
       })), total, page, limit),
@@ -363,8 +364,8 @@ export class TestMarkerService {
 /** Whether a submitted marking already holds exactly these marks (a repeated submit). */
 async function sameMarks(tx: Tx, markingId: string, hasQuestions: boolean, marks: NormalisedMarks): Promise<boolean> {
   const m = await tx.testMarking.findUniqueOrThrow({ where: { id: markingId }, select: { totalMarks: true, scores: { select: { questionId: true, marks: true } } } });
-  if (m.totalMarks !== marks.totalMarks) return false;
+  if (!sameMarksValue(m.totalMarks, marks.totalMarks)) return false;
   if (!hasQuestions) return true;
   const have = new Map(m.scores.map((s) => [s.questionId, s.marks]));
-  return marks.scores.every((s) => have.get(s.questionId) === s.marks) && m.scores.length === marks.scores.length;
+  return marks.scores.every((s) => sameMarksValue(have.get(s.questionId), s.marks)) && m.scores.length === marks.scores.length;
 }

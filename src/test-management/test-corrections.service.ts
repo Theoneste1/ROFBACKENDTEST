@@ -40,6 +40,7 @@ import { composeFinalMarking, lockedNow } from './question/question-store.js';
 import { LOCKED_FIELD_WORDS } from './submission-rules.js';
 import { MAX_QUESTIONS, assertQuestionMarks, assertWindow, nextOriginalClosesAt } from './test-rules.js';
 import { TestsService, lockTest } from './tests.service.js';
+import { hundredths, sameMarks, sumMarks, toMarks, toMarks0, type MarksValue } from './marks.js';
 
 type Tx = Prisma.TransactionClient;
 const TX = { maxWait: 15_000, timeout: 60_000 } as const;
@@ -62,10 +63,15 @@ const PAPER_IN_PROGRESS = ['MARKING_IN_PROGRESS', 'MARKED', 'RETURNED', 'AWAITIN
 /** Question-task states in which marks exist that are not yet a decision. */
 const TASK_IN_PROGRESS = ['IN_PROGRESS', 'SUBMITTED', 'UNDER_REVIEW', 'RETURNED', 'AWAITING_SECOND'];
 
-/** Proportional scaling (owner 2026-11-28): whole marks, rounded half up, never above the new maximum. */
-export function scaleMarks(marks: number, from: number, to: number): number {
+/**
+ * Proportional scaling (owner 2026-11-28), to two decimals (owner 2026-11-29: marks may have two decimals): rounded half
+ * up, never above the new maximum. Computed in whole hundredths with integer arithmetic, so it is exact.
+ */
+export function scaleMarks(marks: MarksValue, from: number, to: number): number {
   if (from <= 0) return 0;
-  return Math.min(to, Math.max(0, Math.floor((marks * to) / from + 0.5)));
+  const h = hundredths(toMarks0(marks));
+  const scaled = Math.floor((2 * h * to + from) / (2 * from));   // round half up of h * to / from
+  return Math.min(to * 100, Math.max(0, scaled)) / 100;
 }
 
 const adminOnly = () => new AppError(HttpStatus.FORBIDDEN, 'ADMIN_ONLY', 'Only an Administrator can make this change to a test.');
@@ -219,10 +225,10 @@ export class TestCorrectionsService {
         const m = f.finalMarking!;
         let after: number | null;
         if (testRescale) after = m.totalMarks === null ? null : scaleMarks(m.totalMarks, test.maxMarks, newMax);
-        else after = m.scores.reduce((a, s) => a + (s.marks === null ? 0 : (ratio.has(s.questionId) ? scaleMarks(s.marks, ratio.get(s.questionId)!.from, ratio.get(s.questionId)!.to) : s.marks)), 0);
+        else after = sumMarks(m.scores.map((s) => (s.marks === null ? 0 : (ratio.has(s.questionId) ? scaleMarks(s.marks, ratio.get(s.questionId)!.from, ratio.get(s.questionId)!.to) : toMarks0(s.marks)))));
         if (testRescale || m.scores.some((s) => ratio.has(s.questionId))) {
           for (const s of m.scores) if (test.markingMode !== 'QUESTION' && ratio.has(s.questionId) && s.marks !== null) ratio.get(s.questionId)!.marked += 1;
-          papers.push({ submissionId: f.id, publicCode: f.publicCode, status: f.status, before: m.totalMarks, after });
+          papers.push({ submissionId: f.id, publicCode: f.publicCode, status: f.status, before: toMarks(m.totalMarks), after });
         }
       }
     }
@@ -344,7 +350,7 @@ export class TestCorrectionsService {
         const finalId = await composeFinalMarking(tx, paper.submissionId, testId, sub.currentVersionId, user.id, t);
         await tx.testSubmission.update({ where: { id: paper.submissionId }, data: { finalMarkingId: finalId, updatedAt: t } });
         const m = await tx.testMarking.findUniqueOrThrow({ where: { id: finalId }, select: { totalMarks: true } });
-        out.push({ submissionId: paper.submissionId, before: paper.before, after: m.totalMarks });
+        out.push({ submissionId: paper.submissionId, before: paper.before, after: toMarks(m.totalMarks) });
       }
       return out;
     }
@@ -357,23 +363,23 @@ export class TestCorrectionsService {
       const base = sub.finalMarking!;
       const scores = base.scores.map((s) => {
         const r = ratio.get(s.questionId);
-        return { ...s, marks: s.marks === null || !r ? s.marks : scaleMarks(s.marks, r.from, r.to) };
+        return { ...s, marks: s.marks === null ? null : !r ? toMarks0(s.marks) : scaleMarks(s.marks, r.from, r.to) };
       });
       const total = p.testRescale
         ? (base.totalMarks === null ? null : scaleMarks(base.totalMarks, p.test.maxMarks, p.newMax))
-        : scores.reduce((a, s) => a + (s.marks ?? 0), 0);
+        : sumMarks(scores.map((s) => s.marks));
       const id = randomUUID();
       await tx.testMarking.create({ data: { id, submissionId: paper.submissionId, kind: 'ADJUSTMENT', markerId: user.id, versionId: base.versionId, status: 'DRAFT', comment: base.comment, createdAt: t, updatedAt: t } });
       if (scores.length) await tx.testMarkingScore.createMany({ data: scores.map((s) => ({ id: randomUUID(), markingId: id, questionId: s.questionId, marks: s.marks, comment: s.comment, updatedAt: t })) });
       const changed = p.testRescale
-        ? [{ questionId: null as string | null, oldMarks: base.totalMarks, newMarks: total }]
-        : base.scores.map((s, i) => ({ questionId: s.questionId as string | null, oldMarks: s.marks, newMarks: scores[i].marks })).filter((c) => c.oldMarks !== c.newMarks);
+        ? [{ questionId: null as string | null, oldMarks: toMarks(base.totalMarks), newMarks: total }]
+        : base.scores.map((s, i) => ({ questionId: s.questionId as string | null, oldMarks: toMarks(s.marks), newMarks: scores[i].marks })).filter((c) => !sameMarks(c.oldMarks, c.newMarks));
       if (changed.length) {
         await tx.testMarkChange.createMany({ data: changed.map((c) => ({ id: randomUUID(), markingId: id, questionId: c.questionId, oldMarks: c.oldMarks, newMarks: c.newMarks, changedById: user.id, changedByRole: user.role, reason: `Maximum changed: ${reason}`, createdAt: t })) });
       }
       await tx.testMarking.update({ where: { id }, data: { totalMarks: total, status: 'APPROVED', submittedAt: t, approvedAt: t, updatedAt: t } });
       await tx.testSubmission.update({ where: { id: paper.submissionId }, data: { finalMarkingId: id, updatedAt: t } });
-      out.push({ submissionId: paper.submissionId, before: base.totalMarks, after: total });
+      out.push({ submissionId: paper.submissionId, before: toMarks(base.totalMarks), after: total });
     }
     return out;
   }

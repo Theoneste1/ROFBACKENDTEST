@@ -31,6 +31,7 @@ import {
   taskEvent, type Actor, type TaskRow, type Tx,
 } from './question-store.js';
 import { endQuestionWorkIfUnauthorised } from './question-withdraw.js';
+import { sameMarks, toMarks } from '../marks.js';
 
 const WRITE_TX = { maxWait: 15_000, timeout: 30_000 } as const;
 const QM_FORBIDDEN = ['assessments', 'holder', 'holderId', 'reservedFor', 'reservedForId', 'claims', 'events', 'decisions', 'versions', 'history', 'coachId'];
@@ -221,7 +222,7 @@ export class QuestionMarkerService {
       test: { id: test.id, title: test.title, subject: test.discipline.name, questionCount: test.questions.length, hasPaper: test.files.some((f) => f.kind === 'PAPER'), hasMarkingGuide: test.files.some((f) => f.kind === 'MARKING_GUIDE') },
       question: { order: task.question.order, prompt: task.question.prompt, maxMarks: task.question.maxMarks, promptVersion: task.question.promptVersion },
       answer: { typedAnswer: task.version.typedAnswer, pages: task.version.pages.map((p) => ({ pageNumber: p.pageNumber, name: answerPageName(p.pageNumber, p.file.mimeType), mimeType: p.file.mimeType, size: p.file.size })) },
-      myAssessment: mine ? { status: mine.status, marks: mine.marks, comment: mine.comment, revision: mine.revision, version: mine.lastVersion, savedAt: mine.updatedAt, promptVersion: mine.promptVersion } : null,
+      myAssessment: mine ? { status: mine.status, marks: toMarks(mine.marks), comment: mine.comment, revision: mine.revision, version: mine.lastVersion, savedAt: mine.updatedAt, promptVersion: mine.promptVersion } : null,
       returnReason: mine?.status === 'RETURNED' ? returned?.reason ?? null : null,
       canEdit: acc.live && !!mine && (mine.status === 'DRAFT' || mine.status === 'RETURNED'),
       lockExpiresAt: acc.lockExpiresAt, heartbeatSeconds: HEARTBEAT_SECONDS,
@@ -334,10 +335,10 @@ export class QuestionMarkerService {
     const a = await tx.testQuestionAssessment.findFirst({ where: { taskId: task.id, markerId: actor.id, status: { in: ['DRAFT', 'RETURNED'] } }, select: { id: true, marks: true, comment: true, revision: true } });
     if (!a) throw qmErrors.claimLost('RELEASED');
     if (dto.expectedRevision !== undefined && dto.expectedRevision !== a.revision) throw qmErrors.markingChanged(a.revision);
-    const marks = dto.marks === undefined ? a.marks : dto.marks;
+    const marks = dto.marks === undefined ? toMarks(a.marks) : dto.marks;
     if (!validMarks(marks, q.maxMarks)) throw qmErrors.marksInvalid(q.maxMarks);
     const comment = dto.comment === undefined ? a.comment : (dto.comment?.trim() || null);
-    if (marks !== a.marks || comment !== a.comment) {
+    if (!sameMarks(marks, a.marks) || comment !== a.comment) {
       await tx.testQuestionAssessment.update({ where: { id: a.id }, data: { marks, comment, revision: { increment: 1 }, updatedAt: t } });
       await tx.testMarkDraftChange.create({ data: { id: randomUUID(), assessmentId: a.id, oldMarks: a.marks, newMarks: marks, commentChanged: comment !== a.comment, actorId: actor.id, createdAt: t } });
     }
@@ -365,7 +366,7 @@ export class QuestionMarkerService {
       await tx.testQuestionAssessment.update({ where: { id: assessmentId }, data: { status: 'SUBMITTED', lastVersion: version, updatedAt: t } });
       await tx.testTaskClaim.update({ where: { id: claimId }, data: { endedAt: t, endReason: 'SUBMITTED', lastActiveAt: t } });
       await tx.testQuestionTask.update({ where: { id: task.id }, data: { status: 'SUBMITTED', holderId: null, claimId: null, lockExpiresAt: null, reservedForId: null, needsReassignment: false, updatedAt: t } });
-      await taskEvent(tx, t, actor, task.id, 'SUBMITTED', { from: 'IN_PROGRESS', to: 'SUBMITTED', cycle: task.cycle, meta: { version, marks: a.marks, assessmentId } });
+      await taskEvent(tx, t, actor, task.id, 'SUBMITTED', { from: 'IN_PROGRESS', to: 'SUBMITTED', cycle: task.cycle, meta: { version, marks: toMarks(a.marks), assessmentId } });
       await projectPapers(tx, [task.submissionId], actor, t);
     }, WRITE_TX));
     return this.detail(user, code, ref);
