@@ -450,6 +450,76 @@
     "tag": "Admin · Leaderboard"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/marks-reports/export",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/marks-reports/options",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/marks-reports/report",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/marks-reports/templates",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/marks-reports/templates",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/marks-reports/templates/{id}",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/marks-reports/templates/{id}",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/mentor-assignments",
     "roles": [
