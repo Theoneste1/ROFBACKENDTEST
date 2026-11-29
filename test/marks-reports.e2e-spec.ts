@@ -1,0 +1,250 @@
+/**
+ * Programme marks report (owner 2026-11-29) on PostgreSQL, through the real marking routes of BOTH modes:
+ *   Mathematics (question marking, questions 10 / 5 / 10):
+ *     student.j  — every question approved: 4, a genuine 0, 10 → total 14 = the COMPOSED final marking's total;
+ *     student.j2 — Q1 submitted (awaiting the Head Coach), Q2 returned for correction, Q3 not started → total "—";
+ *     student.s  — nothing marked yet → still listed, every question "—".
+ *   Physics (paper marking, questions 10 / 15): one paper — before approval "—", after approval 16 = the final marking.
+ *   Computing: a programme of its own (isolation).
+ * Plus: question analysis from approved marks only, summaries, the marking details (proposed vs final), column choice
+ * and order, saved layouts (save, change, reuse on another test, author-only edit, never listed as custom reports),
+ * incompatible tests, paging, Excel (4 sheets) and PDF (whole test and one student), and access (Administrator, Head
+ * Coach of the programme only; Coach and Teacher refused).
+ */
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+import ExcelJS from 'exceljs';
+
+import { bearer, createTestApp, login, PDF, type TestContext } from './helpers.js';
+
+const minutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
+
+describe('Programme marks report (owner 2026-11-29) — e2e', () => {
+  let ctx: TestContext;
+  let admin: string, hm: string, cx: string, teacher: string, sj: string, sj2: string, ss: string;
+  let maths: string, physics: string, computing: string, xId: string, stJ: string, stJ2: string, stS: string;
+  let qTest: string, pTest: string;
+  const http = () => ctx.http();
+  const p = () => ctx.prisma;
+  const status = async (req: any) => { const r = await req; return [r.status, r.body?.code ?? null]; };
+  const T = '/api/v1/admin/tests';
+  const ME = '/api/v1/me/tests';
+  const MT = '/api/v1/marking/tasks';
+  const MK = '/api/v1/marking';
+  const R = '/api/v1/admin/marks-reports';
+  const QM = (id: string) => `${T}/${id}/question-marking`;
+  const M = (id: string) => `${T}/${id}/marking`;
+  const closeNow = (id: string) => p().$executeRaw`UPDATE "Test" SET "closesAt" = (clock_timestamp() AT TIME ZONE 'UTC') - interval '1 second', "opensAt" = (clock_timestamp() AT TIME ZONE 'UTC') - interval '2 hours' WHERE "id" = ${id}`;
+  const submit = (token: string, id: string) =>
+    http().post(`${ME}/${id}/submission`).set(bearer(token)).send({ clientKey: randomUUID(), typedAnswer: 'My answers' }).expect(201);
+  const paperOf = (testId: string, studentId: string) => p().testSubmission.findUniqueOrThrow({ where: { testId_studentId: { testId, studentId } } });
+  const firstTask = async (testId: string, studentId: string, order: number) =>
+    (await p().testQuestionTask.findFirstOrThrow({ where: { submission: { testId, studentId }, question: { order }, round: 'FIRST' } })).id;
+  const newTest = async (title: string, subjectId: string, questions: number[]) => {
+    const res = await http().post(T).set(bearer(admin)).send({
+      title, subjectId, division: 'ALL', answerFormat: 'BOTH', opensAt: minutes(-60), closesAt: minutes(120), maxMarks: questions.reduce((a, b) => a + b, 0),
+      questions: questions.map((m, i) => ({ prompt: `Question ${i + 1} of ${title}`, maxMarks: m })),
+    }).expect(201);
+    const id = res.body.id as string;
+    await http().put(`${T}/${id}/files/marking-guide`).set(bearer(admin)).attach('file', PDF, 'guide.pdf').expect(200);
+    await http().post(`${T}/${id}/publish`).set(bearer(admin)).expect(200);
+    return id;
+  };
+  /** Coach X marks one question of a paper (claim, submit). */
+  const markQ = async (testId: string, studentId: string, order: number, marks: number) => {
+    const code = (await paperOf(testId, studentId)).publicCode;
+    await http().post(`${MT}/${code}/q${order}/claim`).set(bearer(cx)).send({}).expect(200);
+    await http().post(`${MT}/${code}/q${order}/submit`).set(bearer(cx)).send({ marks }).expect(200);
+  };
+  const report = (token: string, body: object) => http().post(`${R}/report`).set(bearer(token)).send(body);
+
+  beforeAll(async () => {
+    process.env.HEAD_COACHES_ENABLED = 'true';
+    process.env.TEACHERS_ENABLED = 'true';
+    process.env.QUESTION_MARKING_ENABLED = 'true';
+    ctx = await createTestApp();
+    maths = (await p().discipline.findUniqueOrThrow({ where: { code: 'MATHEMATICS' } })).id;
+    physics = (await p().discipline.create({ data: { code: 'PHYSICS_REP', name: 'Physics', sortOrder: 2 } })).id;
+    computing = (await p().discipline.create({ data: { code: 'COMPUTING_REP', name: 'Computing', sortOrder: 3 } })).id;
+    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash;
+    const mk = async (username: string, role: 'HEAD_COACH' | 'MENTOR' | 'TEACHER') =>
+      (await p().user.create({ data: { username, firstName: username, lastName: 'Test', email: `${username}@test.local`, role, passwordHash: hash, activatedAt: new Date() } })).id;
+    const hmId = await mk('mr.head', 'HEAD_COACH');
+    await p().programmeMembership.create({ data: { userId: hmId, disciplineId: maths, source: 'MANUAL' } });
+    xId = await mk('mr.x', 'MENTOR');
+    await mk('mr.teacher', 'TEACHER');
+    stJ = ctx.ids.studentJunior; stJ2 = ctx.ids.studentJunior2; stS = ctx.ids.studentSenior;
+    admin = await login(ctx, 'admin');
+    hm = await login(ctx, 'mr.head');
+    cx = await login(ctx, 'mr.x');
+    teacher = await login(ctx, 'mr.teacher');
+    sj = await login(ctx, 'student.j'); sj2 = await login(ctx, 'student.j2'); ss = await login(ctx, 'student.s');
+    for (const subjectId of [maths, physics, computing]) await http().post('/api/v1/admin/test-markers').set(bearer(admin)).send({ coachId: xId, subjectId }).expect(201);
+
+    // Mathematics, question marking.
+    qTest = await newTest('Maths Round 2', maths, [10, 5, 10]);
+    await http().patch(`${QM(qTest)}/mode`).set(bearer(hm)).send({ mode: 'QUESTION' }).expect(200);
+    for (const q of await p().testQuestion.findMany({ where: { testId: qTest } })) {
+      await http().put(`${QM(qTest)}/questions/${q.id}/markers`).set(bearer(hm)).send({ add: [xId] }).expect(200);
+    }
+    await submit(sj, qTest); await submit(sj2, qTest); await submit(ss, qTest);
+    await closeNow(qTest);
+    await http().post(`${QM(qTest)}/tasks/generate`).set(bearer(hm)).send({}).expect(200);
+    // student.j: 4, 0, 10 — all approved.
+    for (const [order, marks] of [[1, 4], [2, 0], [3, 10]] as const) {
+      await markQ(qTest, stJ, order, marks);
+      await http().post(`${QM(qTest)}/tasks/${await firstTask(qTest, stJ, order)}/approve`).set(bearer(hm)).send({}).expect(200);
+    }
+    // student.j2: Q1 submitted (awaiting the Head Coach); Q2 returned; Q3 untouched.
+    await markQ(qTest, stJ2, 1, 6);
+    await markQ(qTest, stJ2, 2, 3);
+    await http().post(`${QM(qTest)}/tasks/${await firstTask(qTest, stJ2, 2)}/return`).set(bearer(hm)).send({ reason: 'Recheck part (b).' }).expect(200);
+
+    // Physics, paper marking: one paper, marked 7 + 9 by X, not yet approved.
+    pTest = await newTest('Physics Round 1', physics, [10, 15]);
+    await submit(sj, pTest);
+    await closeNow(pTest);
+    await http().post(`${M(pTest)}/distribute`).set(bearer(admin)).send({ coachIds: [xId] }).expect(200);
+    const pq = (await p().testQuestion.findMany({ where: { testId: pTest }, orderBy: { order: 'asc' } })).map((q) => q.id);
+    const code = (await paperOf(pTest, stJ)).publicCode;
+    await http().post(`${MK}/submissions/${code}/marking/submit`).set(bearer(cx)).send({ scores: [{ questionId: pq[0], marks: 7 }, { questionId: pq[1], marks: 9 }] }).expect(200);
+  }, 180_000);
+  afterAll(async () => {
+    delete process.env.HEAD_COACHES_ENABLED; delete process.env.TEACHERS_ENABLED; delete process.env.QUESTION_MARKING_ENABLED;
+    await ctx?.app.close();
+  });
+
+  it('question marking: "—" for unmarked or unapproved, 0 for a genuine zero, the total only when every question is approved — and equal to the results total', async () => {
+    const r = (await report(admin, { programmeId: maths, testIds: [qTest], columns: ['fullName', 'paperCode', 'level'], options: { showDetails: true } }).expect(200)).body;
+    expect(r.header.programme.name).toBe('Mathematics');
+    expect(r.questions.map((q: any) => q.label)).toEqual(['Q1 (10)', 'Q2 (5)', 'Q3 (10)']);
+    expect(r.rows).toHaveLength(3);                                         // every student who submitted, marked or not
+    const row = (studentId: string) => r.rows.find((x: any) => x.studentId === studentId);
+    const j = row(stJ), j2 = row(stJ2), s = row(stS);
+    expect(j.cells.map((c: any) => c.text)).toEqual(['4', '0', '10']);      // a genuine zero is 0
+    expect(j.total).toBe(14);
+    const composed = await p().testSubmission.findUniqueOrThrow({ where: { id: j.submissionId }, select: { finalMarking: { select: { totalMarks: true } } } });
+    expect(Number(composed.finalMarking!.totalMarks)).toBe(j.total);       // the results system's total
+    expect(j2.cells.map((c: any) => [c.text, c.state])).toEqual([['—', 'SUBMITTED_FOR_REVIEW'], ['—', 'RETURNED'], ['—', 'AWAITING_MARKING']]);
+    expect([j2.total, j2.totalText]).toEqual([null, '—']);                  // incomplete: no total
+    expect(s.cells.every((c: any) => c.text === '—')).toBe(true);
+    expect([s.totalText, s.progress]).toEqual(['—', 'NOT_STARTED']);
+    // The proposed mark is shown as proposed, never as final.
+    expect(j2.details[0]).toMatchObject({ first: { marks: 6, status: 'SUBMITTED' }, final: null });
+    expect(j.details[1]).toMatchObject({ headCoach: { marks: 0, how: 'Approved as marked' }, final: 0 });
+    // Columns in the chosen order.
+    expect(Object.keys(j.info)).toEqual(['fullName', 'paperCode', 'level']);
+  });
+
+  it('question analysis and summaries use approved marks only, with the population stated', async () => {
+    const r = (await report(admin, { programmeId: maths, testIds: [qTest] }).expect(200)).body;
+    const [a1, a2] = r.analysis;
+    expect(a1).toMatchObject({ order: 1, submitted: 3, approved: 1, awaiting: 2, average: 4, highest: 4, lowest: 4, zeroCount: 0 });
+    expect(a2).toMatchObject({ order: 2, approved: 1, zeroCount: 1, zeroPercent: 100, fullCount: 0 });
+    expect(r.summary).toMatchObject({ submitted: 3, fullyMarked: 1, awaiting: 2, maxTotal: 25 });
+    expect(r.summary.population).toMatch(/FINAL APPROVED/);
+    expect(r.summary.distribution.find((d: any) => d.band === '50–74%').students).toBe(1);  // 14 of 25
+  });
+
+  it('paper marking: "—" until the Head Coach approves; then the marks and the final marking\'s total', async () => {
+    const before = (await report(admin, { programmeId: physics, testIds: [pTest] }).expect(200)).body;
+    expect(before.rows[0].cells.map((c: any) => [c.text, c.state])).toEqual([['—', 'SUBMITTED_FOR_REVIEW'], ['—', 'SUBMITTED_FOR_REVIEW']]);
+    expect(before.rows[0].totalText).toBe('—');
+    const sub = await paperOf(pTest, stJ);
+    await http().post(`${M(pTest)}/submissions/${sub.id}/approve`).set(bearer(admin)).send({}).expect(200);
+    const after = (await report(admin, { programmeId: physics, testIds: [pTest], options: { showDetails: true } }).expect(200)).body;
+    expect(after.rows[0].cells.map((c: any) => c.text)).toEqual(['7', '9']);
+    const fin = await p().testSubmission.findUniqueOrThrow({ where: { id: sub.id }, select: { finalMarking: { select: { totalMarks: true } } } });
+    expect(after.rows[0].total).toBe(Number(fin.finalMarking!.totalMarks));
+    expect(after.rows[0].total).toBe(16);
+    expect(after.rows[0].details[0]).toMatchObject({ first: { marks: 7 }, final: 7 });
+  });
+
+  it('programmes stay apart: a test of another programme is refused; each programme lists only its own tests', async () => {
+    expect(await status(report(admin, { programmeId: maths, testIds: [pTest] }))).toEqual([400, 'TEST_NOT_IN_PROGRAMME']);
+    const o = (await http().get(`${R}/options`).query({ programmeId: physics }).set(bearer(admin)).expect(200)).body;
+    expect(o.tests.map((t: any) => t.id)).toEqual([pTest]);
+    const c = (await http().get(`${R}/options`).query({ programmeId: computing }).set(bearer(admin)).expect(200)).body;
+    expect(c.tests).toEqual([]);
+  });
+
+  it('only compatible tests share a report; paging keeps the analysis over every row', async () => {
+    const other = await newTest('Maths other shape', maths, [10, 10]);
+    expect(await status(report(admin, { programmeId: maths, testIds: [qTest, other] }))).toEqual([400, 'INCOMPATIBLE_TESTS']);
+    const page = (await report(admin, { programmeId: maths, testIds: [qTest], limit: 2, page: 1 }).expect(200)).body;
+    expect([page.rows.length, page.meta.total, page.summary.submitted]).toEqual([2, 3, 3]);
+  });
+
+  it('access: Administrator every programme; the Head Coach only the programmes they head; Coach and Teacher refused', async () => {
+    await report(hm, { programmeId: maths, testIds: [qTest] }).expect(200);
+    expect(await status(report(hm, { programmeId: physics, testIds: [pTest] }))).toEqual([403, 'SCOPE_FORBIDDEN']);
+    const o = (await http().get(`${R}/options`).set(bearer(hm)).expect(200)).body;
+    expect(o.programmes.map((x: any) => x.id)).toEqual([maths]);
+    for (const token of [cx, teacher]) {
+      expect((await report(token, { programmeId: maths, testIds: [qTest] })).status).toBe(403);
+      expect((await http().get(`${R}/options`).set(bearer(token))).status).toBe(403);
+    }
+  });
+
+  it('saved layouts: save, change the order, reuse on another test of the programme; only the author or an Administrator edits; never a custom report', async () => {
+    const t = (await http().post(`${R}/templates`).set(bearer(hm)).send({ name: 'Mathematics — Detailed Student Report', programmeId: maths, columns: ['schoolName', 'fullName', 'level'], options: { showStatus: true } }).expect(201)).body;
+    expect(t).toMatchObject({ programmeId: maths, columns: ['schoolName', 'fullName', 'level'], options: { showStatus: true }, canEdit: true });
+    const u = (await http().put(`${R}/templates/${t.id}`).set(bearer(hm)).send({ name: t.name, programmeId: maths, columns: ['level', 'fullName'] }).expect(200)).body;
+    expect(u.columns).toEqual(['level', 'fullName']);
+    const list = (await http().get(`${R}/templates`).query({ programmeId: maths }).set(bearer(admin)).expect(200)).body;
+    expect(list.map((x: any) => x.id)).toContain(t.id);
+    // Reuse on another test of the same programme: the columns come out in the saved order.
+    const another = await newTest('Maths Round 3', maths, [10, 5, 10]);
+    const r = (await report(admin, { programmeId: maths, testIds: [another], columns: u.columns }).expect(200)).body;
+    expect(r.columns.map((c: any) => c.key)).toEqual(['level', 'fullName']);
+    // An Administrator's layout: the Head Coach cannot change it (duplicate instead).
+    const a = (await http().post(`${R}/templates`).set(bearer(admin)).send({ name: 'Mathematics — School Performance', programmeId: maths, columns: ['schoolName'] }).expect(201)).body;
+    expect(await status(http().put(`${R}/templates/${a.id}`).set(bearer(hm)).send({ name: 'x x x', programmeId: maths, columns: ['fullName'] }))).toEqual([403, 'TEMPLATE_NOT_YOURS']);
+    expect(await status(http().post(`${R}/templates`).set(bearer(hm)).send({ name: 'Physics layout', programmeId: physics, columns: ['fullName'] }))).toEqual([403, 'SCOPE_FORBIDDEN']);
+    // Never listed among custom reports.
+    const custom = (await http().get('/api/v1/reports').set(bearer(admin)).expect(200)).body;
+    expect(custom.map((x: any) => x.id)).not.toContain(t.id);
+    await http().delete(`${R}/templates/${t.id}`).set(bearer(hm)).expect(200);
+    expect((await http().get(`${R}/templates`).query({ programmeId: maths }).set(bearer(admin)).expect(200)).body.map((x: any) => x.id)).not.toContain(t.id);
+  });
+
+  it('exports: Excel with the four sheets (same rows and marks), PDF for the test and for one student; audited', async () => {
+    const body = { programmeId: maths, testIds: [qTest], columns: ['fullName', 'schoolName'], options: { showStatus: true } };
+    const x = await http().post(`${R}/export`).set(bearer(admin)).send({ ...body, format: 'xlsx' }).buffer(true).parse((res, cb) => {
+      const chunks: Buffer[] = []; res.on('data', (c: Buffer) => chunks.push(c)); res.on('end', () => cb(null, Buffer.concat(chunks)));
+    }).expect(200);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(x.body);
+    expect(wb.worksheets.map((w) => w.name)).toEqual(['Student Performance', 'Question Analysis', 'Marking Details', 'Summary']);
+    const s1 = wb.getWorksheet('Student Performance')!;
+    const head = (s1.getRow(6).values as unknown[]).slice(1);
+    expect(head.slice(0, 6)).toEqual(['Student', 'School', 'Q1 (10)', 'Q2 (5)', 'Q3 (10)', 'Total (25)']);
+    const values = [7, 8, 9].map((r) => (s1.getRow(r).values as unknown[]).slice(3, 7));
+    expect(values).toContainEqual([4, 0, 10, 14]);                         // numbers stay numbers; the zero is 0
+    expect(values).toContainEqual(['—', '—', '—', '—']);
+    const pdf = await http().post(`${R}/export`).set(bearer(admin)).send({ ...body, format: 'pdf' }).expect(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    const one = await http().post(`${R}/export`).set(bearer(admin)).send({ ...body, format: 'pdf', submissionId: (await paperOf(qTest, stJ)).id }).expect(200);
+    expect(one.headers['content-disposition']).toMatch(/\.pdf"/);
+    expect(await p().auditLog.count({ where: { action: 'REPORT_EXPORTED', entity: 'MarksReport' } })).toBeGreaterThanOrEqual(3);
+  });
+
+  it('evidence (only with MR_EVIDENCE_DIR): sample Excel and PDF files for the owner', async () => {
+    const dir = process.env.MR_EVIDENCE_DIR;
+    if (!dir) return;
+    mkdirSync(dir, { recursive: true });
+    const save = async (name: string, body: object) => {
+      const res = await http().post(`${R}/export`).set(bearer(admin)).send(body).buffer(true).parse((r, cb) => {
+        const c: Buffer[] = []; r.on('data', (x: Buffer) => c.push(x)); r.on('end', () => cb(null, Buffer.concat(c)));
+      }).expect(200);
+      writeFileSync(`${dir}/${name}`, res.body as Buffer);
+    };
+    const cols = ['fullName', 'schoolName', 'district', 'level', 'paperCode'];
+    await save('mathematics-question-marking.xlsx', { programmeId: maths, testIds: [qTest], columns: cols, options: { showStatus: true }, format: 'xlsx' });
+    await save('mathematics-question-marking.pdf', { programmeId: maths, testIds: [qTest], columns: cols, format: 'pdf' });
+    await save('mathematics-student-report.pdf', { programmeId: maths, testIds: [qTest], columns: cols, format: 'pdf', submissionId: (await paperOf(qTest, stJ)).id });
+    await save('physics-paper-marking.xlsx', { programmeId: physics, testIds: [pTest], columns: cols, format: 'xlsx' });
+    await save('physics-paper-marking.pdf', { programmeId: physics, testIds: [pTest], columns: cols, format: 'pdf' });
+  });
+});

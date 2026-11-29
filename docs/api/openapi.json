@@ -10571,6 +10571,312 @@
         "description": "**Access:** Any signed-in user"
       }
     },
+    "/api/v1/admin/marks-reports/options": {
+      "get": {
+        "operationId": "MarksReportsController_options",
+        "parameters": [
+          {
+            "name": "programmeId",
+            "required": false,
+            "in": "query",
+            "description": "The programme (subject) whose tests, schools and templates are listed; omitted: only the programmes.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The programmes; with ?programmeId, its tests, levels, schools, districts, students, columns and saved layouts.",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/marks-reports/report": {
+      "post": {
+        "operationId": "MarksReportsController_report",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarksReportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The report preview (one page of rows; analysis and summaries over every row).",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/marks-reports/export": {
+      "post": {
+        "operationId": "MarksReportsController_export",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarksReportExportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Excel (Student Performance, Question Analysis, Marking Details, Summary) or PDF; one student with submissionId.",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/marks-reports/templates": {
+      "get": {
+        "operationId": "MarksReportsController_templates",
+        "parameters": [
+          {
+            "name": "programmeId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The saved layouts of one programme.",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      },
+      "post": {
+        "operationId": "MarksReportsController_createTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarksReportTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save a layout (columns in order, options) for one programme.",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/marks-reports/templates/{id}": {
+      "put": {
+        "operationId": "MarksReportsController_updateTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarksReportTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change a saved layout (its author or an Administrator).",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      },
+      "delete": {
+        "operationId": "MarksReportsController_deleteTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete a saved layout (its author or an Administrator).",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/public/subscribe": {
       "post": {
         "operationId": "PublicSubscribersController_subscribe",
@@ -61537,6 +61843,262 @@
         },
         "required": [
           "grants"
+        ]
+      },
+      "MarksReportFiltersDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "schoolId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "district": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "studentId": {
+            "type": "string",
+            "description": "One student (their user id).",
+            "format": "uuid"
+          },
+          "submissionStatus": {
+            "type": "string",
+            "enum": [
+              "SUBMITTED",
+              "ASSIGNED",
+              "MARKING_IN_PROGRESS",
+              "MARKED",
+              "APPROVED",
+              "PUBLISHED",
+              "RETURNED",
+              "AWAITING_SECOND_MARKING"
+            ]
+          },
+          "markingProgress": {
+            "type": "string",
+            "description": "COMPLETE: every question approved; IN_PROGRESS: some marking done; NOT_STARTED: none yet.",
+            "enum": [
+              "COMPLETE",
+              "IN_PROGRESS",
+              "NOT_STARTED"
+            ]
+          }
+        }
+      },
+      "MarksReportOptionsDto": {
+        "type": "object",
+        "properties": {
+          "showStatus": {
+            "type": "boolean",
+            "description": "Show each question's marking state (on screen and as extra columns in the documents)."
+          },
+          "showDetails": {
+            "type": "boolean",
+            "description": "Include the marking details (first / second proposals, Head Coach decision, final)."
+          }
+        }
+      },
+      "MarksReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "programmeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "testIds": {
+            "description": "One test, or several compatible tests (same questions and maxima) of the programme.",
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "filters": {
+            "$ref": "#/components/schemas/MarksReportFiltersDto"
+          },
+          "columns": {
+            "type": "array",
+            "description": "Student information columns, in order.",
+            "maxItems": 17,
+            "items": {
+              "type": "string",
+              "enum": [
+                "fullName",
+                "firstName",
+                "lastName",
+                "username",
+                "paperCode",
+                "schoolName",
+                "schoolCode",
+                "district",
+                "province",
+                "sector",
+                "schoolLocation",
+                "programme",
+                "level",
+                "grade",
+                "test",
+                "submittedAt",
+                "markingProgress"
+              ]
+            }
+          },
+          "options": {
+            "$ref": "#/components/schemas/MarksReportOptionsDto"
+          },
+          "page": {
+            "type": "number",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "programmeId",
+          "testIds"
+        ]
+      },
+      "MarksReportExportDto": {
+        "type": "object",
+        "properties": {
+          "programmeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "testIds": {
+            "description": "One test, or several compatible tests (same questions and maxima) of the programme.",
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "filters": {
+            "$ref": "#/components/schemas/MarksReportFiltersDto"
+          },
+          "columns": {
+            "type": "array",
+            "description": "Student information columns, in order.",
+            "maxItems": 17,
+            "items": {
+              "type": "string",
+              "enum": [
+                "fullName",
+                "firstName",
+                "lastName",
+                "username",
+                "paperCode",
+                "schoolName",
+                "schoolCode",
+                "district",
+                "province",
+                "sector",
+                "schoolLocation",
+                "programme",
+                "level",
+                "grade",
+                "test",
+                "submittedAt",
+                "markingProgress"
+              ]
+            }
+          },
+          "options": {
+            "$ref": "#/components/schemas/MarksReportOptionsDto"
+          },
+          "page": {
+            "type": "number",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "xlsx",
+              "pdf"
+            ]
+          },
+          "submissionId": {
+            "type": "string",
+            "description": "One student's own report (their paper in the chosen test).",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "programmeId",
+          "testIds",
+          "format"
+        ]
+      },
+      "MarksReportTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500
+          },
+          "programmeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "columns": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 17,
+            "items": {
+              "type": "string",
+              "enum": [
+                "fullName",
+                "firstName",
+                "lastName",
+                "username",
+                "paperCode",
+                "schoolName",
+                "schoolCode",
+                "district",
+                "province",
+                "sector",
+                "schoolLocation",
+                "programme",
+                "level",
+                "grade",
+                "test",
+                "submittedAt",
+                "markingProgress"
+              ]
+            }
+          },
+          "options": {
+            "$ref": "#/components/schemas/MarksReportOptionsDto"
+          }
+        },
+        "required": [
+          "name",
+          "programmeId",
+          "columns"
         ]
       },
       "SubscribeDto": {

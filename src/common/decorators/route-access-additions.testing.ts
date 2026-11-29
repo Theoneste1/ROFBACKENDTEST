@@ -295,6 +295,15 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/admin/tests/:id/results/report  AdminTestResultsController.report':                              ADMINISTRATORS,
   'GET /api/v1/admin/tests/:id/results/export.csv  AdminTestResultsController.exportCsv':                       ADMINISTRATORS,
   'GET /api/v1/admin/test-reports  AdminTestReportsController.reports':                                         ADMINISTRATORS,
+  // Programme marks reports (owner 2026-11-29): tests.viewResults — Administrators every programme, Head Coaches the
+  // programmes they head (checked by the service); Coaches and Teachers have no access.
+  'GET /api/v1/admin/marks-reports/options  MarksReportsController.options':                                 ADMINISTRATORS,
+  'POST /api/v1/admin/marks-reports/report  MarksReportsController.report':                                  ADMINISTRATORS,
+  'POST /api/v1/admin/marks-reports/export  MarksReportsController.export':                                  ADMINISTRATORS,
+  'GET /api/v1/admin/marks-reports/templates  MarksReportsController.templates':                             ADMINISTRATORS,
+  'POST /api/v1/admin/marks-reports/templates  MarksReportsController.createTemplate':                       ADMINISTRATORS,
+  'PUT /api/v1/admin/marks-reports/templates/:id  MarksReportsController.updateTemplate':                    ADMINISTRATORS,
+  'DELETE /api/v1/admin/marks-reports/templates/:id  MarksReportsController.deleteTemplate':                 ADMINISTRATORS,
   // Archived marks (owner 2026-11-29): tests.view; the service limits a Head Coach to the subjects they head.
   'GET /api/v1/admin/test-submissions/archived-marks  AdminSubmissionSearchController.archived':         ADMINISTRATORS,
   'GET /api/v1/admin/test-dashboard  AdminTestReportsController.dashboard':                                     ADMINISTRATORS,

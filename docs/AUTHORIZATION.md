@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 541 endpoints — 31 public, 240 administrator-only (Admin and / or Super Admin).
+Totals: 548 endpoints — 31 public, 240 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -132,6 +132,18 @@ Totals: 541 endpoints — 31 public, 240 administrator-only (Admin and / or Supe
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | POST | `/api/v1/admin/leaderboard/recompute` |  |  |  |  |  | ✓ | ✓ |
+
+## Admin · Marks reports
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| POST | `/api/v1/admin/marks-reports/export` |  |  |  |  | ✓ | ✓ | ✓ |
+| GET | `/api/v1/admin/marks-reports/options` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/marks-reports/report` |  |  |  |  | ✓ | ✓ | ✓ |
+| GET | `/api/v1/admin/marks-reports/templates` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/marks-reports/templates` |  |  |  |  | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/admin/marks-reports/templates/{id}` |  |  |  |  | ✓ | ✓ | ✓ |
+| DELETE | `/api/v1/admin/marks-reports/templates/{id}` |  |  |  |  | ✓ | ✓ | ✓ |
 
 ## Admin · Mentor assignments
 

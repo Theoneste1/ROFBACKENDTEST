@@ -424,7 +424,9 @@ const DISCARD_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-discard-ma
 const TEST_ARCHIVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-test-archive.json';
 /** Archived marks (2026-11-29): one read-only route listing the marks paper moves discarded. Additive only. */
 const ARCHIVED_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-archived-marks.json';
-const CURRENT_SNAPSHOT = ARCHIVED_MARKS_SNAPSHOT;
+/** Programme marks reports (2026-11-29): seven routes and five DTOs. Additive only. */
+const MARKS_REPORTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-marks-reports.json';
+const CURRENT_SNAPSHOT = MARKS_REPORTS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2305,6 +2307,28 @@ describe('approved API contract history', () => {
     assert.deepEqual(res.breaking, []);
     assert.deepEqual(res.review, []);
     assert.deepEqual(res.additive, ['GET /api/v1/admin/test-submissions/archived-marks: operation added']);
+  });
+
+  test('ARCHIVED_MARKS_SNAPSHOT → programme marks reports (2026-11-29): seven routes and five DTOs; nothing breaking or for review', () => {
+    for (const f of [ARCHIVED_MARKS_SNAPSHOT, MARKS_REPORTS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(ARCHIVED_MARKS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(MARKS_REPORTS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'DELETE /api/v1/admin/marks-reports/templates/{id}: operation added',
+      'GET /api/v1/admin/marks-reports/options: operation added',
+      'GET /api/v1/admin/marks-reports/templates: operation added',
+      'POST /api/v1/admin/marks-reports/export: operation added',
+      'POST /api/v1/admin/marks-reports/report: operation added',
+      'POST /api/v1/admin/marks-reports/templates: operation added',
+      'PUT /api/v1/admin/marks-reports/templates/{id}: operation added',
+      'schema MarksReportExportDto: added',
+      'schema MarksReportFiltersDto: added',
+      'schema MarksReportOptionsDto: added',
+      'schema MarksReportRequestDto: added',
+      'schema MarksReportTemplateDto: added',
+    ]);
   });
 
   test('Head Coach marking → coach moves a wrongly sent paper (2026-11-29): two routes and their DTO; nothing breaking or for review', () => {

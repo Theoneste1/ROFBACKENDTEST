@@ -20,6 +20,14 @@ export interface AllowlistEntry {
 
 export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
   {
+    file: 'src/marks-reports/marks-reports.service.ts', rule: 'U4', code: 'isAdmin(user)',
+    reason: 'Programme marks reports (owner 2026-11-29): Administrators report on every programme; anyone else (the route admits Head Coaches) only on the programmes they head - a narrower scope, never a wider one.',
+  },
+  {
+    file: 'src/marks-reports/marks-reports.service.ts', rule: 'U6', code: 'canEdit: isAdmin(user) || t.createdById === user.id',
+    reason: 'Programme marks report layouts (owner 2026-11-29): canEdit only tells the screen whether to offer Edit; the service refuses any change by someone other than the author or an Administrator (TEMPLATE_NOT_YOURS).',
+  },
+  {
     file: 'src/test-management/archived-marks.service.ts', rule: 'U1', code: '!isAdmin(user)',
     reason: 'Archived marks (owner 2026-11-29): an Administrator sees every move; anyone else (the route admits Head Coaches) only the moves of the subjects they head — a narrower list, never a wider one.',
   },

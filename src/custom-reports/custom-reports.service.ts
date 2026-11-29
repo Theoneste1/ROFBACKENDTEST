@@ -175,7 +175,7 @@ export class CustomReportsService {
 
   private async load(id: string, viewer: AuthUser) {
     const r = await this.prisma.customReport.findFirst({
-      where: { id, deletedAt: null },
+      where: { id, deletedAt: null, source: { not: 'MARKS_TEMPLATE' } },
       include: { grants: true, createdBy: PERSON },
     });
     if (!r) throw notFound();
@@ -253,7 +253,8 @@ export class CustomReportsService {
     const schools = await this.schoolsOf(viewer);
     const rows = await this.prisma.customReport.findMany({
       where: {
-        deletedAt: null,
+        // Programme marks-report layouts (owner 2026-11-29) share the table but are never custom reports.
+        deletedAt: null, source: { not: 'MARKS_TEMPLATE' },
         ...(!builder && { OR: [{ createdById: viewer.id }, { grants: { some: { OR: [
           { userId: viewer.id },
           // A role grant only for a known role (an unsupported role matches none).
