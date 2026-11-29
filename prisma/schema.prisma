@@ -2899,6 +2899,11 @@ model Test {
   /// Question-level marking (2027-01): PAPER (one coach marks the whole paper, as before) or QUESTION (shared pool of
   /// question tasks). Frozen by trigger once any marking record exists.
   markingMode            TestMarkingMode  @default(PAPER)
+  /// Archive (owner 2026-11-29): hidden from every list and closed to new answers; restorable. Only an empty test (no
+  /// submitted answer) is archived. archivedById: who did it (no relation: the audit log keeps the full record).
+  archivedAt             DateTime?
+  archivedById           String?
+  archiveReason          String?
   createdById            String?
   createdBy              User?            @relation("TestCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt              DateTime         @default(now())
@@ -2914,6 +2919,7 @@ model Test {
   @@index([disciplineId, status])
   @@index([createdById])
   @@index([opensAt])
+  @@index([archivedAt])
 }
 
 /// An optional question of a test. When a test has questions, their maxMarks add up exactly to Test.maxMarks before it can

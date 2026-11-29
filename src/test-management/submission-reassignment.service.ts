@@ -141,7 +141,7 @@ export class SubmissionReassignmentService {
       this.prisma.division.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }], select: { code: true, name: true } }),
       this.prisma.test.findMany({
         // Every published test, and always the current one (a level-only correction needs it).
-        where: { OR: [{ status: 'PUBLISHED' }, { id: sub.testId }] }, orderBy: [{ discipline: { name: 'asc' } }, { title: 'asc' }],
+        where: { OR: [{ status: 'PUBLISHED', archivedAt: null }, { id: sub.testId }] }, orderBy: [{ discipline: { name: 'asc' } }, { title: 'asc' }],
         select: { id: true, title: true, division: true, answerFormat: true, status: true, closesAt: true, discipline: { select: { id: true, code: true, name: true } } },
       }),
       this.prisma.testSubmission.findMany({ where: { studentId: sub.studentId }, select: { testId: true } }),
@@ -242,7 +242,7 @@ export class SubmissionReassignmentService {
 
       const moving = dto.testId !== sub.testId;
       const dest = moving
-        ? await tx.test.findUnique({ where: { id: dto.testId }, select: { id: true, title: true, status: true, division: true, answerFormat: true, discipline: { select: { id: true, code: true, name: true } } } })
+        ? await tx.test.findUnique({ where: { id: dto.testId }, select: { id: true, title: true, status: true, archivedAt: true, division: true, answerFormat: true, discipline: { select: { id: true, code: true, name: true } } } })
         : { id: sub.test.id, title: sub.test.title, status: 'PUBLISHED', division: sub.test.division, answerFormat: sub.test.answerFormat, discipline: sub.test.discipline };
       if (!dest) throw new AppError(HttpStatus.NOT_FOUND, 'TEST_NOT_FOUND', 'The destination test was not found. Choose one of the tests listed.', { testId: dto.testId });
       if (!moving && dto.level === sub.level) throw new AppError(HttpStatus.BAD_REQUEST, 'NO_CHANGE', 'Nothing changes: choose another test or another level.');
@@ -252,6 +252,7 @@ export class SubmissionReassignmentService {
       const marking = await this.markingState(tx, sub);
       if (moving) {
         if (dest.status !== 'PUBLISHED') throw new AppError(HttpStatus.CONFLICT, 'TEST_NOT_PUBLISHED', 'The destination test is not published. Choose a published test.', { testId: dest.id });
+        if ('archivedAt' in dest && dest.archivedAt) throw new AppError(HttpStatus.CONFLICT, 'TEST_NOT_PUBLISHED', 'The destination test is archived. Choose another test, or restore it first.', { testId: dest.id });
         if (markingStarted(marking)) throw new AppError(HttpStatus.CONFLICT, 'MARKING_STARTED', MARKING_STARTED_MESSAGE, { ...marking });
         const answer = { pages: sub.currentVersion?.pageCount ?? 0, typed: !!sub.currentVersion?.typedAnswer };
         if (!formatAccepts(dest.answerFormat, answer)) {

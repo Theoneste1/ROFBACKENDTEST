@@ -1973,6 +1973,16 @@
   },
   {
     "method": "POST",
+    "path": "/api/v1/admin/tests/{id}/archive",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Tests"
+  },
+  {
+    "method": "POST",
     "path": "/api/v1/admin/tests/{id}/corrections",
     "roles": [
       "HEAD_COACH",
@@ -2124,6 +2134,16 @@
   {
     "method": "PUT",
     "path": "/api/v1/admin/tests/{id}/questions/order",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Tests"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/tests/{id}/restore",
     "roles": [
       "HEAD_COACH",
       "ADMIN",
@@ -3680,6 +3700,33 @@
       "HEAD_COACH"
     ],
     "tag": "Marking"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/marking/tests",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Marking (coach)"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/marking/tests/{id}/archive",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Marking (coach)"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/marking/tests/{id}/restore",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Marking (coach)"
   },
   {
     "method": "GET",
