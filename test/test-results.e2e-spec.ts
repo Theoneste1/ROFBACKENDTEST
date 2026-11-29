@@ -129,7 +129,7 @@ describe('Test Management Phase 4 — publication, results, rankings, dashboards
     await check([sj, ta, c1, hm, hp], override);   // a Head Coach can never override (owner spec 10.1)
     await check([ta, c1, admin, hm], student);
     await check([sj, c1, admin, hm], teacher);
-    await check([sj, ta, admin, hm], coach);       // Administrators never mark
+    await check([sj, ta, admin], coach);           // Administrators never mark (Head Coaches do, owner 2026-11-29)
     for (const [method, path] of [...staff, ...override, ...student, ...teacher, ...coach]) expect((await (http() as any)[method](path)).status).toBe(401);
     // A Head Coach of another subject: the test is not theirs, on every staff route.
     const t = await publishedTest('Scope check');
@@ -484,7 +484,8 @@ describe('Test Management Phase 4 — publication, results, rankings, dashboards
       const hd = (await http().get('/api/v1/admin/test-dashboard').set(bearer(hm)).expect(200)).body;
       expect(hd.subjects.map((s: any) => s.subject.code)).toEqual(['MATHEMATICS']);
       // The two authorised coaches (the seeded coaches' programme-wide marking is taken away in the fixture, test/helpers.ts).
-      expect(hd.subjects[0]).toMatchObject({ authorisedMarkers: 2, headCoaches: 1, submissions: { published: 3 } });
+      // Two authorised coaches and (Head Coach marking, owner 2026-11-29) the subject's Head Coach.
+      expect(hd.subjects[0]).toMatchObject({ authorisedMarkers: 3, headCoaches: 1, submissions: { published: 3 } });
       expect(hd.tests.find((t: any) => t.id === id)).toMatchObject({ publications: 3, counts: { published: 3 } });
       expect(hd.coaches.map((c: any) => [c.coach.id, c.marked])).toEqual([[c1Id, 3]]);
       expect(hd.rankings.test.id).toBe(id);
