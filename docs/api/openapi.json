@@ -39026,6 +39026,105 @@
         "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
       }
     },
+    "/api/v1/assignments/{id}/corrections/preview": {
+      "post": {
+        "operationId": "AssignmentsController_previewCorrection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentCorrectionChangesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Assignments"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "assignments.publish",
+        "description": "**Access:** permission `assignments.publish` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/assignments/{id}/corrections": {
+      "post": {
+        "operationId": "AssignmentsController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentCorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Administrators and Super Administrators: correct any setting at any stage. After submissions: a reason and\nconfirm: true (409 CONFIRMATION_REQUIRED with the preview otherwise). Marks already given are scaled proportionally\nwhen the maximum changes, each change in the audit log.",
+        "tags": [
+          "Assignments"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "assignments.publish",
+        "description": "**Access:** permission `assignments.publish` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/assignments/{id}/publish": {
       "patch": {
         "operationId": "AssignmentsController_publish",
@@ -63438,6 +63537,114 @@
           },
           "allowLateSubmission": {
             "type": "boolean"
+          }
+        }
+      },
+      "AssignmentCorrectionChangesDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "points": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "maximumMarks": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "allowResubmission": {
+            "type": "boolean"
+          },
+          "maxResubmissions": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "allowLateSubmission": {
+            "type": "boolean"
+          },
+          "courseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "divisionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AssignmentCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "points": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "maximumMarks": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "allowResubmission": {
+            "type": "boolean"
+          },
+          "maxResubmissions": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "allowLateSubmission": {
+            "type": "boolean"
+          },
+          "courseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "divisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why (3–500 characters; kept in the audit log). Required once students have submitted.",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "true once the Administrator has seen the preview (required once students have submitted)."
           }
         }
       },

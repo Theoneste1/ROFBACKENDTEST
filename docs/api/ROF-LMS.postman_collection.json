@@ -10824,6 +10824,89 @@
           }
         },
         {
+          "name": "POST /assignments/{id}/corrections",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assignments/:id/corrections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assignments",
+                ":id",
+                "corrections"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `assignments.publish` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"title\",\n  \"description\": \"description\",\n  \"instructions\": \"instructions\",\n  \"deadline\": \"deadline\",\n  \"points\": 0,\n  \"maximumMarks\": 1,\n  \"allowResubmission\": true,\n  \"maxResubmissions\": 0,\n  \"allowLateSubmission\": true,\n  \"courseId\": \"00000000-0000-4000-8000-000000000000\",\n  \"divisionId\": \"00000000-0000-4000-8000-000000000000\",\n  \"reason\": \"reason\",\n  \"confirm\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /assignments/{id}/corrections/preview",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assignments/:id/corrections/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assignments",
+                ":id",
+                "corrections",
+                "preview"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `assignments.publish` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"title\",\n  \"description\": \"description\",\n  \"instructions\": \"instructions\",\n  \"deadline\": \"deadline\",\n  \"points\": 0,\n  \"maximumMarks\": 1,\n  \"allowResubmission\": true,\n  \"maxResubmissions\": 0,\n  \"allowLateSubmission\": true,\n  \"courseId\": \"00000000-0000-4000-8000-000000000000\",\n  \"divisionId\": \"00000000-0000-4000-8000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /assignments/{id}/file",
           "request": {
             "method": "GET",
