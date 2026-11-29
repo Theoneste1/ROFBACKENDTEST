@@ -558,6 +558,48 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     expect(await p().testQuestion.count({ where: { testId: id } })).toBe(2);
   });
 
+  it('moving answers whose questions were only prepared (owner 2026-11-29): the untouched tasks are removed, audited; a question a coach took blocks the move; the database allows it only inside the move', async () => {
+    const id = await readyTest('Prepared only');            // 3 papers × 3 questions prepared, nobody took one
+    const dest = await questionTest('Correct test', [10, 10]);
+    const paperJ = await paperOf(id, stJ);
+    const paperJ2 = await paperOf(id, stJ2);
+    const paperS = await paperOf(id, stS);
+    expect(await p().testQuestionTask.count({ where: { submissionId: paperJ.id } })).toBe(3);
+    // Outside an Administrator's move, the database still refuses to remove a task.
+    const t0 = await p().testQuestionTask.findFirstOrThrow({ where: { submissionId: paperJ.id } });
+    await expect(p().testQuestionTask.delete({ where: { id: t0.id } })).rejects.toThrow(/never deleted/);
+    // The options say the move is possible and how many prepared questions go.
+    const opts = (await http().get(`${T}/${id}/submissions/${paperJ.id}/reassignment`).set(bearer(admin)).expect(200)).body;
+    expect([opts.markingStarted, opts.preparedQuestions]).toEqual([false, 3]);
+    // One answer: moved; its 3 prepared tasks removed; the others' tasks stay; audited with the count.
+    const r = (await http().post(`${T}/${id}/submissions/${paperJ.id}/reassignment`).set(bearer(admin))
+      .send({ testId: dest, level: paperJ.level, reason: 'Submitted under the wrong test' }).expect(200)).body;
+    expect([r.moved, r.preparedRemoved]).toEqual([true, 3]);
+    expect(await p().testQuestionTask.count({ where: { submissionId: paperJ.id } })).toBe(0);
+    expect(await p().testQuestionTask.count({ where: { submissionId: { in: [paperJ2.id, paperS.id] } } })).toBe(6);
+    const moved = await p().testSubmission.findUniqueOrThrow({ where: { id: paperJ.id }, select: { testId: true, status: true } });
+    expect(moved).toEqual({ testId: dest, status: 'SUBMITTED' });
+    const audit = await p().auditLog.findFirstOrThrow({ where: { action: 'TEST_SUBMISSION_REASSIGNED', entityId: paperJ.id } });
+    expect(audit.metadata).toMatchObject({ movedTest: true, preparedQuestionsRemoved: 3 });
+    // In the correct test, the Head Coach prepares the questions again: the moved paper gets the new test's questions.
+    const [d1, d2] = await qids(dest);
+    await setMarkers(dest, d1, [xId]).expect(200);
+    await setMarkers(dest, d2, [yId]).expect(200);
+    await closeNow(dest);
+    const g = (await http().post(`${QM(dest)}/tasks/generate`).set(bearer(hm)).send({}).expect(200)).body;
+    expect(g).toMatchObject({ created: 2, papers: 1 });
+    // A coach takes (then gives back) a question of paper S: real work exists, so moving S is refused; J2 still moves in bulk.
+    const codeS = await codeOf(id, stS);
+    await claim(cx, codeS, 'q1').expect(200);
+    await release(cx, codeS, 'q1').expect(200);
+    const bulk = (await http().post('/api/v1/admin/test-submissions/reassign').set(bearer(admin))
+      .send({ submissionIds: [paperJ2.id, paperS.id], testId: dest, reason: 'Submitted under the wrong test' }).expect(200)).body;
+    expect([bulk.ready, bulk.ok[0].submissionId, bulk.ok[0].preparedRemoved]).toEqual([1, paperJ2.id, 3]);
+    expect(bulk.skipped).toEqual([expect.objectContaining({ submissionId: paperS.id, code: 'MARKING_STARTED' })]);
+    expect(await p().testQuestionTask.count({ where: { submissionId: paperS.id } })).toBe(3);
+    expect((await p().testSubmission.findUniqueOrThrow({ where: { id: paperS.id } })).testId).toBe(id);
+  });
+
   it('approve many (owner 2026-11-28): each approved as on its own; one not awaiting review is skipped with the reason; coaches refused', async () => {
     const id = await readyTest('Approve many');
     const code = await codeOf(id, stJ);
