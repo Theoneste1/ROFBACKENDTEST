@@ -222,4 +222,40 @@ describe('Assignments (e2e)', () => {
       await ctx.http().get(`/api/v1/assignments/${id}/history`).set(bearer(mentorS)).expect(403);
     });
   });
+
+  describe('Administrator corrections (owner 2026-11-29)', () => {
+    it('after submissions and marking: preview, reason, confirmation; marks scaled proportionally; the work untouched; audited and in the history', async () => {
+      const created = (await draft(mentorJ, { title: 'Corrections round' }).expect(201)).body;
+      const aid = created.id as string;
+      await ctx.http().patch(`/api/v1/assignments/${aid}/submit`).set(bearer(mentorJ)).expect(200);
+      await ctx.http().patch(`/api/v1/assignments/${aid}/publish`).set(bearer(admin)).expect(200);
+      const sub = await ctx.prisma.submission.create({ data: { assignmentId: aid, studentId: ctx.ids.studentJunior } });
+      const review = await ctx.prisma.mentorReview.create({ data: { submissionId: sub.id, cycle: 1, mentorId: ctx.ids.mentorJunior, status: 'MARKED', score: 8, percentage: 80 } });
+      const C = `/api/v1/assignments/${aid}/corrections`;
+      // Coaches keep their rights: no corrections.
+      expect((await ctx.http().post(`${C}/preview`).set(bearer(mentorJ)).send({ maximumMarks: 20 })).status).toBe(403);
+      // Preview: what changes, submissions, marks rescaled; nothing written.
+      const v = (await ctx.http().post(`${C}/preview`).set(bearer(admin)).send({ maximumMarks: 20, title: 'Corrections round (fixed)' }).expect(200)).body;
+      expect(v).toMatchObject({ submissions: 1, marked: 1, significant: true, reasonRequired: true, rescale: { from: 10, to: 20, marks: 1, sample: [{ before: 8, after: 16 }] } });
+      expect(v.changes.map((c: { field: string }) => c.field).sort()).toEqual(['maximumMarks', 'title']);
+      expect((await ctx.prisma.mentorReview.findUniqueOrThrow({ where: { id: review.id } })).score).toBe(8);
+      // Reason, then confirmation, are required after submissions.
+      expect((await ctx.http().post(C).set(bearer(admin)).send({ maximumMarks: 20, confirm: true })).body.code).toBe('REASON_REQUIRED');
+      expect((await ctx.http().post(C).set(bearer(admin)).send({ maximumMarks: 20, reason: 'Out of 20' })).body.code).toBe('CONFIRMATION_REQUIRED');
+      const before = await ctx.prisma.submission.findUniqueOrThrow({ where: { id: sub.id } });
+      const done = (await ctx.http().post(C).set(bearer(admin)).send({ maximumMarks: 20, title: 'Corrections round (fixed)', deadline: inDays(10), reason: 'The assignment is out of 20', confirm: true }).expect(200)).body;
+      expect([done.maximumMarks, done.title, done.status]).toEqual([20, 'Corrections round (fixed)', 'PUBLISHED']);
+      const r = await ctx.prisma.mentorReview.findUniqueOrThrow({ where: { id: review.id } });
+      expect([r.score, r.percentage]).toEqual([16, 80]);
+      expect(await ctx.prisma.submission.findUniqueOrThrow({ where: { id: sub.id } })).toEqual(before);
+      const audit = await ctx.prisma.auditLog.findFirstOrThrow({ where: { action: 'ASSIGNMENT_CORRECTED', entityId: aid } });
+      expect(audit.metadata).toMatchObject({ reason: 'The assignment is out of 20', submissions: 1, rescaled: [{ reviewId: review.id, before: 8, after: 16 }] });
+      const ev = await ctx.prisma.assignmentEvent.findFirstOrThrow({ where: { assignmentId: aid, type: 'UPDATED' }, orderBy: { createdAt: 'desc' } });
+      expect(ev.note).toBe('Administrator correction: The assignment is out of 20');
+      // Before any submission: an ordinary edit, no reason needed.
+      const other = (await draft(mentorJ, { title: 'Untouched round' }).expect(201)).body;
+      await ctx.http().post(`/api/v1/assignments/${other.id}/corrections`).set(bearer(admin)).send({ instructions: 'Solve every problem.' }).expect(200);
+      expect((await ctx.http().post(`/api/v1/assignments/${other.id}/corrections`).set(bearer(admin)).send({})).body.code).toBe('NO_CHANGES');
+    });
+  });
 });

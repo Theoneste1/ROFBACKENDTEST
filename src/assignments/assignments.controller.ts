@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -17,6 +19,8 @@ import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 
 import { AssignmentsService } from './assignments.service.js';
+import { AssignmentCorrectionsService } from './assignment-corrections.service.js';
+import { AssignmentCorrectionChangesDto, AssignmentCorrectionDto } from './dto/assignment-correction.dto.js';
 import { CreateAssignmentDto, ListAssignmentsDto, MyAssignmentsQueryDto } from './dto/create-assignment.dto.js';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto.js';
 import { CloseAssignmentDto, RejectAssignmentDto, ReopenAssignmentDto } from './dto/reject-assignment.dto.js';
@@ -31,7 +35,7 @@ import { Authenticated } from '../common/decorators/authenticated.decorator.js';
 @ApiTags('Assignments')
 @Controller('assignments')
 export class AssignmentsController {
-  constructor(private readonly assignmentsService: AssignmentsService) {}
+  constructor(private readonly assignmentsService: AssignmentsService, private readonly corrections: AssignmentCorrectionsService) {}
 
   // ─── MENTOR: prepare ──────────────────────────────────────────────────────
 
@@ -103,6 +107,29 @@ export class AssignmentsController {
   }
 
   // ─── ADMIN: official publication ──────────────────────────────────────────
+
+  /**
+   * Administrators and Super Administrators (owner 2026-11-29): what a correction of the assignment would change and
+   * affect (submissions, marks rescaled). Nothing is written. Anyone else: 403 ADMIN_ONLY.
+   */
+  @Post(':id/corrections/preview')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('assignments.publish')
+  previewCorrection(@Param('id', ParseUUIDPipe) id: string, @Body() dto: AssignmentCorrectionChangesDto, @CurrentUser() user: AuthUser) {
+    return this.corrections.preview(id, dto, user);
+  }
+
+  /**
+   * Administrators and Super Administrators: correct any setting at any stage. After submissions: a reason and
+   * confirm: true (409 CONFIRMATION_REQUIRED with the preview otherwise). Marks already given are scaled proportionally
+   * when the maximum changes, each change in the audit log.
+   */
+  @Post(':id/corrections')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('assignments.publish')
+  correct(@Param('id', ParseUUIDPipe) id: string, @Body() dto: AssignmentCorrectionDto, @CurrentUser() user: AuthUser) {
+    return this.corrections.apply(id, dto, user);
+  }
 
   @Patch(':id/publish')
   @RequirePermission('assignments.publish')
