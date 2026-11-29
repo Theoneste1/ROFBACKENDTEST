@@ -14,6 +14,7 @@ import { HttpStatus } from '@nestjs/common';
 
 import { AppError } from '../common/errors/app-error.js';
 import type { ExtensionLike } from './submission-rules.js';
+import { isMarksNumber, MARKS_RULE, sameMarks, sumMarks } from './marks.js';
 
 export type SubmissionStatus =
   'SUBMITTED' | 'ASSIGNED' | 'MARKING_IN_PROGRESS' | 'MARKED' | 'APPROVED' | 'PUBLISHED' | 'RETURNED' | 'AWAITING_SECOND_MARKING';
@@ -132,7 +133,7 @@ export function distributeEvenly(
   return out;
 }
 
-// ── Marks (G7: whole numbers, never above the maxima) ─────────────────────────
+// ── Marks (G7; owner 2026-11-29: up to two decimals, never above the maxima) ─────────────────────────
 
 export interface QuestionMax { id: string; order: number; maxMarks: number }
 export interface ScoreInput { questionId: string; marks?: number | null; comment?: string | null }
@@ -148,7 +149,7 @@ export interface NormalisedMarks {
 }
 
 const bad = (code: string, message: string, details?: Record<string, unknown>) => new AppError(HttpStatus.BAD_REQUEST, code, message, details);
-const isWhole = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n);
+
 const clean = (t: string | null | undefined) => (t === undefined || t === null || t.trim() === '' ? null : t.trim());
 
 /**
@@ -165,7 +166,7 @@ export function normaliseMarks(questions: readonly QuestionMax[], testMax: numbe
     }
     const total = input.totalMarks ?? null;
     if (total !== null) {
-      if (!isWhole(total) || total < 0) throw bad('MARKS_NOT_WHOLE', 'Marks are whole numbers, 0 or more.', { totalMarks: total });
+      if (!isMarksNumber(total)) throw bad('MARKS_NOT_WHOLE', MARKS_RULE, { totalMarks: total });
       if (total > testMax) throw bad('MARKS_EXCEED_MAXIMUM', `At most ${testMax} marks.`, { max: testMax, totalMarks: total });
     }
     if (forSubmit && total === null) throw bad('MARKS_INCOMPLETE', 'Give the total marks.', { missing: ['total'] });
@@ -184,7 +185,7 @@ export function normaliseMarks(questions: readonly QuestionMax[], testMax: numbe
     seen.add(s.questionId);
     const marks = s.marks ?? null;
     if (marks !== null) {
-      if (!isWhole(marks) || marks < 0) throw bad('MARKS_NOT_WHOLE', 'Marks are whole numbers, 0 or more.', { question: q.order, marks });
+      if (!isMarksNumber(marks)) throw bad('MARKS_NOT_WHOLE', `Question ${q.order}: ${MARKS_RULE}`, { question: q.order, marks });
       if (marks > q.maxMarks) throw bad('MARKS_EXCEED_MAXIMUM', `Question ${q.order}: at most ${q.maxMarks} marks.`, { question: q.order, max: q.maxMarks, marks });
     }
     const c = clean(s.comment);
@@ -195,7 +196,7 @@ export function normaliseMarks(questions: readonly QuestionMax[], testMax: numbe
   if (forSubmit && missing.length) throw bad('MARKS_INCOMPLETE', 'Give marks for every question.', { missing });
   const scores = ordered.filter((q) => given.has(q.id)).map((q) => ({ questionId: q.id, ...given.get(q.id)! }));
   const marked = scores.filter((s) => s.marks !== null);
-  const totalMarks = marked.length ? marked.reduce((a, s) => a + s.marks!, 0) : null;
+  const totalMarks = marked.length ? sumMarks(marked.map((s) => s.marks)) : null;
   return { scores, totalMarks, comment, complete: missing.length === 0 };
 }
 
@@ -209,7 +210,7 @@ export function markDiff(
   const keys = [...new Set([...before.keys(), ...after.keys()])];
   return keys
     .map((k) => ({ questionId: k, oldMarks: before.get(k) ?? null, newMarks: after.get(k) ?? null }))
-    .filter((c) => c.oldMarks !== c.newMarks);
+    .filter((c) => !sameMarks(c.oldMarks, c.newMarks));
 }
 
 // ── Marker queue ───────────────────────────────────────────────────────────────

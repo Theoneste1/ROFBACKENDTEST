@@ -165,7 +165,7 @@ describe('Test Management Phase 3 — marking rules', () => {
     });
 
     it('refuses fractions, negatives, marks above a question\'s maximum, unknown and repeated questions, a separate total', () => {
-      expect(codeOf(() => normaliseMarks(qs, 20, { scores: [{ questionId: 'q1', marks: 2.5 }] }, false))).toBe('MARKS_NOT_WHOLE');
+      expect(codeOf(() => normaliseMarks(qs, 20, { scores: [{ questionId: 'q1', marks: 2.125 }] }, false))).toBe('MARKS_NOT_WHOLE');   // at most two decimals
       expect(codeOf(() => normaliseMarks(qs, 20, { scores: [{ questionId: 'q1', marks: -1 }] }, false))).toBe('MARKS_NOT_WHOLE');
       expect(codeOf(() => normaliseMarks(qs, 20, { scores: [{ questionId: 'q1', marks: 6 }] }, false))).toBe('MARKS_EXCEED_MAXIMUM');
       expect(codeOf(() => normaliseMarks(qs, 20, { scores: [{ questionId: 'qX', marks: 1 }] }, false))).toBe('QUESTION_NOT_IN_TEST');
@@ -177,9 +177,16 @@ describe('Test Management Phase 3 — marking rules', () => {
       expect(normaliseMarks([], 20, { totalMarks: 20 }, true)).toMatchObject({ totalMarks: 20, complete: true });
       expect(normaliseMarks([], 20, { totalMarks: 0 }, true)).toMatchObject({ totalMarks: 0, complete: true });
       expect(codeOf(() => normaliseMarks([], 20, { totalMarks: 21 }, false))).toBe('MARKS_EXCEED_MAXIMUM');
-      expect(codeOf(() => normaliseMarks([], 20, { totalMarks: 19.5 }, false))).toBe('MARKS_NOT_WHOLE');
+      expect(codeOf(() => normaliseMarks([], 20, { totalMarks: 19.555 }, false))).toBe('MARKS_NOT_WHOLE');
+      expect(normaliseMarks([], 20, { totalMarks: 19.5 }, true)).toMatchObject({ totalMarks: 19.5, complete: true });
       expect(codeOf(() => normaliseMarks([], 20, {}, true))).toBe('MARKS_INCOMPLETE');
       expect(codeOf(() => normaliseMarks([], 20, { scores: [{ questionId: 'q1', marks: 1 }] }, false))).toBe('SCORES_NOT_ALLOWED');
+    });
+
+    it('two decimals (owner 2026-11-29): 2.25 + 3.1 + 0.05 is exactly 5.4; 0.1 + 0.2 is 0.3', () => {
+      const three = [{ id: 'a', order: 1, maxMarks: 5 }, { id: 'b', order: 2, maxMarks: 5 }, { id: 'c', order: 3, maxMarks: 5 }];
+      expect(normaliseMarks(three, 15, { scores: [{ questionId: 'a', marks: 2.25 }, { questionId: 'b', marks: 3.1 }, { questionId: 'c', marks: 0.05 }] }, true).totalMarks).toBe(5.4);
+      expect(normaliseMarks(three, 15, { scores: [{ questionId: 'a', marks: 0.1 }, { questionId: 'b', marks: 0.2 }] }, false).totalMarks).toBe(0.3);
     });
 
     it('markDiff lists exactly the marks that changed (old → new, null = not given)', () => {

@@ -30,6 +30,7 @@ import {
   taskEvent, type Actor, type TaskRow, type Tx,
 } from './question-store.js';
 import { withdrawQuestionWork } from './question-withdraw.js';
+import { toMarks, toMarks0 } from '../marks.js';
 
 const REVIEW_TX = { maxWait: 15_000, timeout: 30_000 } as const;
 /** The paper-level TestReview row of a withdrawal (as UNLOCK records today); not an audit action. */
@@ -203,7 +204,7 @@ export class QuestionMarkingService {
       }),
       this.prisma.testQuestionTask.count({ where }),
     ]);
-    return paginated(rows.map((r) => ({ ...r, finalMarks: r.decisions[0]?.marks ?? null, decisionSource: r.decisions[0]?.source ?? null, submitted: r.assessments[0] ?? null, decisions: undefined, assessments: undefined })), total, page, limit);
+    return paginated(rows.map((r) => ({ ...r, finalMarks: toMarks(r.decisions[0]?.marks), decisionSource: r.decisions[0]?.source ?? null, submitted: r.assessments[0] ?? null, decisions: undefined, assessments: undefined })), total, page, limit);
   }
 
   async taskDetail(testId: string, taskId: string, user: AuthUser) {
@@ -393,7 +394,7 @@ export class QuestionMarkingService {
       await tx.testQuestionDecision.create({ data: { id: randomUUID(), taskId: first.id, cycle: null, source: 'APPROVED_AS_MARKED', marks: a.version.marks, sourceVersionId: a.version.id, decidedById: actor.id, decidedAt: t } });
       await tx.testQuestionAssessment.update({ where: { id: a.id }, data: { status: 'APPROVED', updatedAt: t } });
       await tx.testQuestionTask.update({ where: { id: first.id }, data: { status: 'APPROVED', reviewHoldById: null, reviewHoldUntil: null, updatedAt: t } });
-      await taskEvent(tx, t, actor, first.id, 'APPROVED', { from: first.status, to: 'APPROVED', meta: { marks: a.version.marks, source: 'APPROVED_AS_MARKED' } });
+      await taskEvent(tx, t, actor, first.id, 'APPROVED', { from: first.status, to: 'APPROVED', meta: { marks: toMarks(a.version.marks), source: 'APPROVED_AS_MARKED' } });
       await projectPapers(tx, [first.submissionId], actor, t, { markerId: actor.id });
     });
   }
@@ -472,7 +473,7 @@ export class QuestionMarkingService {
         marks = dto.marks;
       } else {
         const a = await this.latestSubmitted(tx, dto.source === 'FIRST' ? first.id : second.id);
-        marks = a.version.marks; sourceVersionId = a.version.id; chosenAssessment = a.id;
+        marks = toMarks0(a.version.marks); sourceVersionId = a.version.id; chosenAssessment = a.id;
       }
       await tx.testQuestionDecision.create({ data: { id: randomUUID(), taskId: first.id, cycle: second.cycle, source: dto.source, marks, sourceVersionId, reason: dto.reason.trim(), decidedById: actor.id, decidedAt: t } });
       if (chosenAssessment) await tx.testQuestionAssessment.update({ where: { id: chosenAssessment }, data: { status: 'APPROVED', updatedAt: t } });

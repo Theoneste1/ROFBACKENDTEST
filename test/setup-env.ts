@@ -34,3 +34,17 @@ process.env.APP_URL         = 'http://localhost:5173';
 // variables that are MISSING from process.env with the values in .env (which
 // may hold a real Resend key); an empty value counts as "not set".
 for (const key of ['RESEND_API_KEY', 'RESEND_BASE_URL', 'EMAIL_REDIRECT_TO', 'EMAIL_FROM', 'EMAIL_REPLY_TO']) process.env[key] = '';
+
+// Decimal marks (owner 2026-11-29): marks columns are numeric(7,2), read by Prisma as Decimal objects. In deep equality
+// (toEqual, toMatchObject) a Decimal equals the number with the same value, so a test compares database marks with
+// plain numbers (7.25, 16) exactly as the API returns them. Object.is checks (toBe) still need Number(...).
+expect.addEqualityTesters([
+  function decimalEqualsNumber(a: unknown, b: unknown) {
+    const isDec = (x: unknown) => !!x && typeof x === 'object' && typeof (x as { toNumber?: unknown }).toNumber === 'function'
+      && typeof (x as { toFixed?: unknown }).toFixed === 'function' && 'd' in x && 'e' in x && 's' in x;
+    if (isDec(a) && typeof b === 'number') return (a as { toNumber(): number }).toNumber() === b;
+    if (isDec(b) && typeof a === 'number') return (b as { toNumber(): number }).toNumber() === a;
+    if (isDec(a) && isDec(b)) return (a as { equals(x: unknown): boolean }).equals(b);
+    return undefined;
+  },
+]);

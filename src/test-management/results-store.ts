@@ -126,7 +126,7 @@ export interface ResultRow {
 export function resultsBase(testId: string, publishedOnly: boolean): Prisma.Sql {
   const statuses = publishedOnly ? ['PUBLISHED'] : ['APPROVED', 'PUBLISHED'];
   return Prisma.sql`
-    SELECT s."id", s."publicCode", s."status"::text AS "status", s."publishedAt", m."totalMarks",
+    SELECT s."id", s."publicCode", s."status"::text AS "status", s."publishedAt", m."totalMarks"::float8 AS "totalMarks",
            u."id" AS "studentId", u."firstName", u."lastName", u."username", u."gradeLevel"::text AS "gradeLevel",
            u."schoolId", sc."name" AS "schoolName", ${Prisma.raw(DIVISION_SQL)} AS "division"
       FROM "TestSubmission" s
@@ -175,7 +175,7 @@ export async function questionAverages(db: Db, testId: string, publishedOnly: bo
   const statuses = publishedOnly ? ['PUBLISHED'] : ['APPROVED', 'PUBLISHED'];
   return db.$queryRaw<Array<{ id: string; order: number; prompt: string; maxMarks: number; results: number; average: number | null; min: number | null; max: number | null }>>`
     SELECT q."id", q."order", q."prompt", q."maxMarks", count(sc."marks")::int AS "results",
-           round(avg(sc."marks")::numeric, 2)::float8 AS "average", min(sc."marks")::int AS "min", max(sc."marks")::int AS "max"
+           round(avg(sc."marks")::numeric, 2)::float8 AS "average", min(sc."marks")::float8 AS "min", max(sc."marks")::float8 AS "max"
       FROM "TestQuestion" q
       LEFT JOIN ("TestMarkingScore" sc JOIN "TestSubmission" s ON s."finalMarkingId" = sc."markingId" AND s."status"::text = ANY(${statuses}::text[]))
         ON sc."questionId" = q."id"

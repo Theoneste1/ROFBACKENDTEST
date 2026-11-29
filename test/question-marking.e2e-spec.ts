@@ -575,7 +575,7 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     // Exactly as Approve one by one: decisions APPROVED_AS_MARKED, the paper approved with its COMPOSED total, one audit entry each.
     const paper = await paperOf(id, stJ);
     expect(paper.status).toBe('APPROVED');
-    expect((await p().testMarking.findUniqueOrThrow({ where: { id: paper.finalMarkingId! } })).totalMarks).toBe(4 + 7 + 3);
+    expect((await p().testMarking.findUniqueOrThrow({ where: { id: paper.finalMarkingId! } })).totalMarks).toEqual(4 + 7 + 3);
     expect((await p().testQuestionDecision.findMany({ where: { taskId: { in: ts }, supersededAt: null }, select: { source: true } })).map((d) => d.source)).toEqual(['APPROVED_AS_MARKED', 'APPROVED_AS_MARKED', 'APPROVED_AS_MARKED']);
     expect(await p().auditLog.count({ where: { action: 'TEST_QUESTION_APPROVED', entityId: { in: ts } } })).toBe(3);
     expect((await p().testQuestionTask.findUniqueOrThrow({ where: { id: notMarked } })).status).toBe('NOT_STARTED');
@@ -623,7 +623,7 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     expect(after.status).toBe('APPROVED');
     expect(after.finalMarkingId).not.toBe(oldFinal);
     expect(await p().testMarking.findUniqueOrThrow({ where: { id: after.finalMarkingId! }, select: { kind: true, status: true, totalMarks: true } })).toEqual({ kind: 'COMPOSED', status: 'APPROVED', totalMarks: 8 + 8 + 3 });
-    expect((await p().testMarking.findUniqueOrThrow({ where: { id: oldFinal }, select: { totalMarks: true } })).totalMarks).toBe(15);   // history kept
+    expect((await p().testMarking.findUniqueOrThrow({ where: { id: oldFinal }, select: { totalMarks: true } })).totalMarks).toEqual(15);   // history kept
     // The coach's own assessment versions are untouched (what they gave, out of what they saw).
     expect((await p().testAssessmentVersion.findMany({ where: { assessment: { taskId: t1 } }, select: { marks: true } })).map((x) => x.marks)).toEqual([4]);
 
@@ -631,7 +631,7 @@ describe('Question-level marking (Rev 5.2) — e2e', () => {
     await release(cy, code2, 'q2').expect(200);
     await http().post(C).set(bearer(admin)).send({ questions: list([10, 20, 5]), reason: 'Question 2 is out of 20', confirm: true }).expect(200);
     const final = await paperOf(id, stJ);
-    expect((await p().testMarking.findUniqueOrThrow({ where: { id: final.finalMarkingId! }, select: { totalMarks: true } })).totalMarks).toBe(8 + 16 + 3);
+    expect((await p().testMarking.findUniqueOrThrow({ where: { id: final.finalMarkingId! }, select: { totalMarks: true } })).totalMarks).toEqual(8 + 16 + 3);
     expect((await p().test.findUniqueOrThrow({ where: { id } })).maxMarks).toBe(35);
     // Questions cannot be added once marking has started; a Head Coach cannot correct at all.
     expect(await status(http().post(C).set(bearer(admin)).send({ questions: [...list([10, 20, 5]), { prompt: 'Q4', maxMarks: 5 }], reason: 'More', confirm: true }))).toEqual([409, 'CORRECTION_BLOCKED']);

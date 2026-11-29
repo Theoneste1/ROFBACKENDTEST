@@ -19,6 +19,7 @@ import { HttpStatus } from '@nestjs/common';
 
 import { AppError } from '../common/errors/app-error.js';
 import type { SubmissionStatus } from './marking-rules.js';
+import { roundMarks, toMarks, type MarksValue } from './marks.js';
 
 /**
  * DESIGN ONLY (owner spec 10.3): the future configurable option to show rankings to students. Off in this release: no
@@ -112,12 +113,12 @@ export function average(values: readonly number[]): number | null {
   return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 100) / 100;
 }
 
-/** Median (null without values). */
+/** Median, to two decimals (marks may have two decimals: the middle of 7.25 and 7.5 is 7.38). Null without values. */
 export function median(values: readonly number[]): number | null {
   if (values.length === 0) return null;
   const s = [...values].sort((a, b) => a - b);
   const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  return s.length % 2 ? s[m] : roundMarks((s[m - 1] + s[m]) / 2);
 }
 
 export interface RankInput { id: string; total: number; lastName: string; firstName: string; group?: string | null }
@@ -175,7 +176,7 @@ export function assertResultSafe(value: unknown, path = '$'): void {
 }
 
 export interface QuestionOfTest { id: string; order: number; prompt: string; maxMarks: number }
-export interface FinalScore { questionId: string; marks: number | null; comment: string | null }
+export interface FinalScore { questionId: string; marks: MarksValue; comment: string | null }
 
 /**
  * One published result as its student (or a teacher of their school) sees it: per question (where the test has
@@ -183,16 +184,16 @@ export interface FinalScore { questionId: string; marks: number | null; comment:
  * a rank, never another marking.
  */
 export function resultView(
-  questions: readonly QuestionOfTest[], maxMarks: number, final: { totalMarks: number | null; comment: string | null; scores: readonly FinalScore[] },
+  questions: readonly QuestionOfTest[], maxMarks: number, final: { totalMarks: MarksValue; comment: string | null; scores: readonly FinalScore[] },
 ) {
   const byQ = new Map(final.scores.map((s) => [s.questionId, s]));
   return {
-    totalMarks: final.totalMarks,
+    totalMarks: toMarks(final.totalMarks),
     maxMarks,
     comment: final.comment,
     questions: [...questions].sort((a, b) => a.order - b.order).map((q) => ({
       order: q.order, prompt: q.prompt, maxMarks: q.maxMarks,
-      marks: byQ.get(q.id)?.marks ?? null, comment: byQ.get(q.id)?.comment ?? null,
+      marks: toMarks(byQ.get(q.id)?.marks), comment: byQ.get(q.id)?.comment ?? null,
     })),
   };
 }

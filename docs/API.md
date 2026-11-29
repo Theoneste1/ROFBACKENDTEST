@@ -1346,7 +1346,7 @@ Body (JSON):
 | `expectedStatus` | NOT_STARTED \| IN_PROGRESS \| SUBMITTED \| UNDER_REVIEW \| RETURNED \| AWAITING_SECOND \| APPROVED \| CLOSED \| CANCELLED |  |  |
 | `cycleSeen` | number |  |  |
 | `source` | FIRST \| SECOND \| ADJUSTED | ✓ |  |
-| `marks` | number |  | ADJUSTED only: whole marks within the question's maximum. |
+| `marks` | number |  | ADJUSTED only: marks within the question's maximum, at most two decimals. |
 | `reason` | string | ✓ |  |
 
 Returns `200` with no body.
@@ -7971,7 +7971,7 @@ Body (JSON):
 | Field | Type | Required | Notes |
 |---|---|:-:|---|
 | `scores` | object[] |  |  |
-| `totalMarks` | number |  | Tests without questions: whole marks, 0 to the test's maximum. |
+| `totalMarks` | number |  | Tests without questions: marks with at most two decimals, 0 to the test's maximum. |
 | `comment` | string |  |  |
 | `expectedRevision` | number |  | Optional: the revision the marker started from; another one now → 409 MARKING_CHANGED. |
 
@@ -8005,7 +8005,7 @@ Body (JSON):
 | Field | Type | Required | Notes |
 |---|---|:-:|---|
 | `scores` | object[] |  |  |
-| `totalMarks` | number |  | Tests without questions: whole marks, 0 to the test's maximum. |
+| `totalMarks` | number |  | Tests without questions: marks with at most two decimals, 0 to the test's maximum. |
 | `comment` | string |  |  |
 | `expectedRevision` | number |  | Optional: the revision the marker started from; another one now → 409 MARKING_CHANGED. |
 
@@ -8122,7 +8122,7 @@ Body (JSON):
 
 | Field | Type | Required | Notes |
 |---|---|:-:|---|
-| `marks` | number |  | Whole marks from 0 to the question's maximum; null = not marked yet. |
+| `marks` | number |  | Marks from 0 to the question's maximum, at most two decimals (owner 2026-11-29); null = not marked yet. |
 | `comment` | string |  |  |
 | `expectedRevision` | number |  | The revision the page last saw; another one now → 409 MARKING_CHANGED (another tab or device). |
 
@@ -8185,7 +8185,7 @@ Body (JSON):
 
 | Field | Type | Required | Notes |
 |---|---|:-:|---|
-| `marks` | number |  | Whole marks from 0 to the question's maximum; null = not marked yet. |
+| `marks` | number |  | Marks from 0 to the question's maximum, at most two decimals (owner 2026-11-29); null = not marked yet. |
 | `comment` | string |  |  |
 | `expectedRevision` | number |  | The revision the page last saw; another one now → 409 MARKING_CHANGED (another tab or device). |
 

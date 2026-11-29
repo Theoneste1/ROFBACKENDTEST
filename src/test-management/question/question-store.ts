@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto';
 
 import { AppError } from '../../common/errors/app-error.js';
 import type { Prisma } from '../../generated/prisma/client.js';
+import { sumMarks, toMarks0 } from '../marks.js';
 import {
   DEFAULT_LOCK_MINUTES, DEFAULT_MAX_ACTIVE_CLAIMS, SETTING_LOCK_MINUTES, SETTING_MAX_ACTIVE_CLAIMS, projectPaper, qmErrors,
   type PaperStatus, type TaskRound, type TaskStatus,
@@ -271,9 +272,9 @@ export async function composeFinalMarking(tx: Tx, submissionId: string, testId: 
     if (!f || f.status !== 'APPROVED' || f.decisions.length !== 1 || f.versionId !== currentVersionId) {
       throw new AppError(HttpStatus.CONFLICT, 'COMPOSITION_INCOMPLETE', 'Every question needs one approved final mark on the current answer before the paper is approved.');
     }
-    scores.push({ questionId: q.id, marks: f.decisions[0].marks });
+    scores.push({ questionId: q.id, marks: toMarks0(f.decisions[0].marks) });
   }
-  const total = scores.reduce((a, s) => a + s.marks, 0);
+  const total = sumMarks(scores.map((s) => s.marks));
   if (total > test.maxMarks) throw new AppError(HttpStatus.CONFLICT, 'COMPOSITION_OVER_MAXIMUM', 'The question marks add up to more than the test maximum.');
   const markingId = randomUUID();
   await tx.testMarking.create({ data: { id: markingId, submissionId, kind: 'COMPOSED', markerId, versionId: currentVersionId, status: 'DRAFT', createdAt: t, updatedAt: t } });
