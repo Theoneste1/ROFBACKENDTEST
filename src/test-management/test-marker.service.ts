@@ -40,6 +40,10 @@ import { TestDeadlineService } from './test-deadline.service.js';
 import { neutralFileName } from './test-rules.js';
 import { markingSubjectsOf, mayMark } from './marker-reach.js';
 import { sameMarks as sameMarksValue, toMarks } from './marks.js';
+import { marksAutoApproved } from './auto-approve.js';
+
+/** The review row of an automatic approval (a TestReview action, not an audit action). */
+const AUTO_REVIEW = 'APPROVED' as const;
 
 type Tx = Prisma.TransactionClient;
 type Db = Pick<Prisma.TransactionClient, 'testSubmission' | 'testMarkerAssignment' | 'markerAuthorization' | 'user'>;
@@ -263,6 +267,21 @@ export class TestMarkerService {
       if (forSubmit) {
         await tx.testMarking.update({ where: { id: marking.id }, data: { status: 'SUBMITTED', submittedAt: now } });
         await changeStatus(tx, sub, 'SUBMIT_MARKING', actor, now);
+        // No approval step (owner 2026-11-30, auto-approve.ts): a first marking is the final one at once, unless a second
+        // marking exists (the Head Coach chooses).
+        if (marksAutoApproved() && ctx.assignment.kind === 'FIRST' && sub.status === 'MARKED'
+          && (await tx.testMarking.count({ where: { submissionId: sub.id, kind: 'SECOND' } })) === 0) {
+          const from = sub.status;
+          await changeStatus(tx, sub, 'APPROVE', actor, now, null, { finalMarkingId: marking.id });
+          await tx.testMarking.update({ where: { id: marking.id }, data: { status: 'APPROVED', approvedAt: now } });
+          await tx.testReview.create({
+            data: { submissionId: sub.id, action: AUTO_REVIEW, markingId: marking.id, chosenKind: null, comment: null, fromStatus: from, toStatus: sub.status, actorId: user.id, actorRole: user.role, clientKey: null, createdAt: now },
+          });
+          await this.audit.log({
+            actorId: user.id, actorRole: user.role, action: 'TEST_MARKING_APPROVED', entity: 'TestSubmission', entityId: sub.id,
+            metadata: { testId: ctx.test.id, subjectId: ctx.test.disciplineId, from, to: sub.status, markingId: marking.id, automatic: true },
+          }, tx);
+        }
       }
       await this.audit.log({
         actorId: user.id, actorRole: user.role, action: forSubmit ? 'TEST_MARKING_SUBMITTED' : 'TEST_MARKING_DRAFT_SAVED',
