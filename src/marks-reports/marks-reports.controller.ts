@@ -6,7 +6,7 @@ import { RequirePermission } from '../auth/decorators/require-permission.decorat
 import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import {
-  DecideMarkChangeDto, MarkChangesQueryDto, MarksReportAccessDto, MarksReportExportDto, MarksReportOptionsQueryDto, MarksReportRequestDto,
+  MarkChangesQueryDto, MarksReportAccessDto, MarksReportExportDto, MarksReportOptionsQueryDto, MarksReportRequestDto,
   MarksReportTemplateDto, MarksReportTemplatesQueryDto, ProposeMarkChangeDto, SubmissionFlagsDto,
 } from './marks-reports.dto.js';
 import { MarksReportAccessService } from './marks-report-access.service.js';
@@ -104,34 +104,18 @@ export class MarksReportsController {
     return this.coaches.setAccess(dto.programmeId, dto.coachId, dto.granted, user);
   }
 
-  /** Mark changes Coaches proposed (Administrators every one, a Head Coach the subjects they head). */
+  /** Mark changes Coaches made from the report (Administrators every one, a Head Coach the subjects they head). */
   @Get('mark-changes')
   @RequirePermission('tests.viewResults')
   markChanges(@Query() q: MarkChangesQueryDto, @CurrentUser() user: AuthUser) {
     return this.coaches.list(q, user);
-  }
-
-  /** The subject's Head Coach approves: the mark changes (history kept), the total and results follow. */
-  @Post('mark-changes/:id/approve')
-  @HttpCode(HttpStatus.OK)
-  @RequirePermission('tests.adjustMarks')
-  approve(@Param('id', ParseUUIDPipe) id: string, @Body() dto: DecideMarkChangeDto, @CurrentUser() user: AuthUser) {
-    return this.coaches.decide(id, true, dto.note, user);
-  }
-
-  /** The subject's Head Coach rejects (nothing changes). */
-  @Post('mark-changes/:id/reject')
-  @HttpCode(HttpStatus.OK)
-  @RequirePermission('tests.adjustMarks')
-  reject(@Param('id', ParseUUIDPipe) id: string, @Body() dto: DecideMarkChangeDto, @CurrentUser() user: AuthUser) {
-    return this.coaches.decide(id, false, dto.note, user);
   }
 }
 
 /**
  * The marks report for Coaches whose Head Coach (or an Administrator) gave them access to a subject (owner 2026-11-30):
  * the same report, filters, exports and layouts as /admin/marks-reports, limited to those subjects (checked by the
- * service), plus proposing mark changes for the Head Coach to approve. tests.mark: Coaches and Head Coaches.
+ * service), plus changing approved marks (applied at once, history kept). tests.mark: Coaches and Head Coaches.
  */
 @ApiTags('Tests · Marking')
 @Controller('marking/marks-reports')
@@ -194,26 +178,18 @@ export class CoachMarksReportsController {
     return this.flags.update({ id: submissionId }, dto, user);
   }
 
-  /** My proposed mark changes (?programmeId, ?status, ?submissionId). */
+  /** My mark changes (?programmeId, ?submissionId). */
   @Get('mark-changes')
   @RequirePermission('tests.mark')
   markChanges(@Query() q: MarkChangesQueryDto, @CurrentUser() user: AuthUser) {
     return this.coaches.list(q, user);
   }
 
-  /** Propose a new mark for one approved question mark (with a reason); the Head Coach decides. */
+  /** Change one approved question mark (with a reason): applied at once, the old mark kept as history; audited. */
   @Post('mark-changes')
   @RequirePermission('tests.mark')
-  propose(@Body() dto: ProposeMarkChangeDto, @CurrentUser() user: AuthUser) {
-    return this.coaches.propose(dto, user);
-  }
-
-  /** Withdraw my pending proposal. */
-  @Post('mark-changes/:id/withdraw')
-  @HttpCode(HttpStatus.OK)
-  @RequirePermission('tests.mark')
-  withdraw(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
-    return this.coaches.withdraw(id, user);
+  change(@Body() dto: ProposeMarkChangeDto, @CurrentUser() user: AuthUser) {
+    return this.coaches.change(dto, user);
   }
 }
 

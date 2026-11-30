@@ -360,7 +360,6 @@ describe('Programme marks report (owner 2026-11-29) — e2e', () => {
   // ── Coaches given the report by the Head Coach; proposed mark changes (owner 2026-11-30) ─────────────────────────────
   const CR = '/api/v1/marking/marks-reports';
   let otherToken = '';
-  const other0 = () => otherToken;
 
   it('access: off by default; the Head Coach (own subjects) or an Administrator switches it on per Coach and subject', async () => {
     const before = (await http().get(`${R}/access`).query({ programmeId: maths }).set(bearer(hm)).expect(200)).body;
@@ -391,27 +390,13 @@ describe('Programme marks report (owner 2026-11-29) — e2e', () => {
     expect((await http().get(`${R}/access`).query({ programmeId: maths }).set(bearer(cx))).status).toBe(403);
   });
 
-  it('mark changes, question marking: a Coach proposes, nothing changes until the Head Coach approves; then the decision is ADJUSTED and the total follows', async () => {
+  it('mark changes, question marking: a Coach with access changes an approved mark; it applies at once (ADJUSTED decision), the total follows, history kept', async () => {
     const sub = await paperOf(qTest, stJ);
-    const propose = (body: object) => http().post(`${CR}/mark-changes`).set(bearer(cx)).send({ submissionId: sub.id, reason: 'Part (b) was correct.', ...body });
-    const c = (await propose({ questionOrder: 1, newMarks: 5.5 }).expect(201)).body;
-    expect(c).toMatchObject({ status: 'PENDING', question: 1, oldMarks: 4, newMarks: 5.5, requestedBy: 'mr.x Test', student: 'student.j Test' });
-    expect(await status(propose({ questionOrder: 1, newMarks: 6 }))).toEqual([409, 'CHANGE_ALREADY_PENDING']);
-    expect(await status(propose({ questionOrder: 1, newMarks: 11 }))).toEqual([400, 'MARKS_OUT_OF_RANGE']);
-    expect(await status(propose({ questionOrder: 3, newMarks: 10 }))).toEqual([400, 'MARK_UNCHANGED']);
-    const j2 = await paperOf(qTest, stJ2);
-    expect(await status(http().post(`${CR}/mark-changes`).set(bearer(cx)).send({ submissionId: j2.id, questionOrder: 1, newMarks: 2, reason: 'xyz' }))).toEqual([409, 'MARK_NOT_APPROVED']);
-    // Pending: the report is unchanged.
+    const change = (body: object, token = cx) => http().post(`${CR}/mark-changes`).set(bearer(token)).send({ submissionId: sub.id, reason: 'Part (b) was correct.', ...body });
     const row = async () => (await report(hm, { programmeId: maths, testIds: [qTest] }).expect(200)).body.rows.find((x: any) => x.studentId === stJ);
-    expect((await row()).cells[0].text).toBe('4');
-    // The Head Coach sees it; an Administrator sees it but cannot decide.
-    expect((await http().get(`${R}/mark-changes`).query({ programmeId: maths, status: 'PENDING' }).set(bearer(hm)).expect(200)).body.map((x: any) => x.id)).toEqual([c.id]);
-    expect((await http().get(`${R}/mark-changes`).set(bearer(admin)).expect(200)).body.map((x: any) => x.id)).toContain(c.id);
-    expect((await http().post(`${R}/mark-changes/${c.id}/approve`).set(bearer(admin)).send({})).status).toBe(403);
-    expect((await http().post(`${R}/mark-changes/${c.id}/approve`).set(bearer(cx)).send({})).status).toBe(403);
     const before = (await p().testSubmission.findUniqueOrThrow({ where: { id: sub.id }, select: { finalMarkingId: true } })).finalMarkingId;
-    const done = (await http().post(`${R}/mark-changes/${c.id}/approve`).set(bearer(hm)).send({ note: 'Agreed.' }).expect(200)).body;
-    expect(done).toMatchObject({ status: 'APPROVED', decidedBy: 'mr.head Test', decisionNote: 'Agreed.' });
+    const c = (await change({ questionOrder: 1, newMarks: 5.5 }).expect(201)).body;
+    expect(c).toMatchObject({ status: 'APPROVED', question: 1, oldMarks: 4, newMarks: 5.5, requestedBy: 'mr.x Test', decidedBy: 'mr.x Test', student: 'student.j Test' });
     const after = await row();
     expect([after.cells[0].text, after.total]).toEqual(['5.5', 15.5]);
     const fin = await p().testSubmission.findUniqueOrThrow({ where: { id: sub.id }, select: { finalMarkingId: true, finalMarking: { select: { totalMarks: true, kind: true } } } });
@@ -419,43 +404,39 @@ describe('Programme marks report (owner 2026-11-29) — e2e', () => {
     expect([Number(fin.finalMarking!.totalMarks), fin.finalMarking!.kind]).toEqual([15.5, 'COMPOSED']);
     const decisions = await p().testQuestionDecision.findMany({ where: { task: { submissionId: sub.id, question: { order: 1 }, round: 'FIRST' } }, orderBy: { decidedAt: 'asc' } });
     expect(decisions.map((d) => [d.source, Number(d.marks), d.supersededAt === null])).toEqual([['APPROVED_AS_MARKED', 4, false], ['ADJUSTED', 5.5, true]]);
-    expect(await p().auditLog.count({ where: { action: 'MARK_CHANGE_APPROVED', entityId: c.id } })).toBe(1);
-    expect(await status(http().post(`${R}/mark-changes/${c.id}/reject`).set(bearer(hm)).send({}))).toEqual([409, 'CHANGE_ALREADY_DECIDED']);
-    // Reject and withdraw change nothing.
-    const r2 = (await propose({ questionOrder: 2, newMarks: 1 }).expect(201)).body;
-    await http().post(`${R}/mark-changes/${r2.id}/reject`).set(bearer(hm)).send({ note: 'Zero is right.' }).expect(200);
-    const w = (await propose({ questionOrder: 2, newMarks: 2 }).expect(201)).body;
-    expect(await status(http().post(`${CR}/mark-changes/${w.id}/withdraw`).set(bearer(other0())))).toEqual([403, 'NOT_YOUR_PROPOSAL']);
-    expect((await http().post(`${CR}/mark-changes/${w.id}/withdraw`).set(bearer(cx)).expect(200)).body.status).toBe('WITHDRAWN');
-    expect((await row()).cells[1].text).toBe('0');
-    const mine = (await http().get(`${CR}/mark-changes`).set(bearer(cx)).expect(200)).body;
-    expect(mine.map((x: any) => x.status).sort()).toEqual(['APPROVED', 'REJECTED', 'WITHDRAWN']);
+    expect(await p().auditLog.count({ where: { action: 'MARK_CHANGED_FROM_REPORT', entityId: c.id } })).toBe(1);
+    // A second change of the same question builds on the first.
+    await change({ questionOrder: 1, newMarks: 6 }).expect(201);
+    expect((await row()).cells[0].text).toBe('6');
+    // Refused: out of range, unchanged, not yet approved, no reason, and anyone without access (Head Coach and Administrator included: they adjust through marking).
+    expect(await status(change({ questionOrder: 1, newMarks: 11 }))).toEqual([400, 'MARKS_OUT_OF_RANGE']);
+    expect(await status(change({ questionOrder: 3, newMarks: 10 }))).toEqual([400, 'MARK_UNCHANGED']);
+    const j2 = await paperOf(qTest, stJ2);
+    expect(await status(http().post(`${CR}/mark-changes`).set(bearer(cx)).send({ submissionId: j2.id, questionOrder: 1, newMarks: 2, reason: 'xyz' }))).toEqual([409, 'MARK_NOT_APPROVED']);
+    expect((await change({ questionOrder: 2, newMarks: 1, reason: '' })).status).toBe(400);
+    expect(await status(change({ questionOrder: 2, newMarks: 1 }, otherToken))).toEqual([403, 'REPORT_ACCESS_REQUIRED']);
+    expect(await status(change({ questionOrder: 2, newMarks: 1 }, hm))).toEqual([403, 'REPORT_ACCESS_REQUIRED']);
+    expect((await change({ questionOrder: 2, newMarks: 1 }, admin)).status).toBe(403);
+    // Everyone concerned sees the changes: the Head Coach (subject), the Administrator, the Coach their own.
+    const seen = (await http().get(`${R}/mark-changes`).query({ programmeId: maths }).set(bearer(hm)).expect(200)).body;
+    expect(seen.map((x: any) => [x.oldMarks, x.newMarks])).toEqual([[5.5, 6], [4, 5.5]]);
+    expect((await http().get(`${R}/mark-changes`).set(bearer(admin)).expect(200)).body.length).toBeGreaterThanOrEqual(2);
+    expect((await http().get(`${CR}/mark-changes`).set(bearer(cx)).expect(200)).body.length).toBe(2);
   });
 
-  it('mark changes, paper marking: only the subject\'s Head Coach approves; a new ADJUSTMENT marking with the change logged; a stale proposal is refused', async () => {
+  it('mark changes, paper marking: a new ADJUSTMENT final marking with the change logged; the total follows', async () => {
     const sub = await paperOf(pTest, stJ);
     const c = (await http().post(`${CR}/mark-changes`).set(bearer(cx)).send({ submissionId: sub.id, questionOrder: 2, newMarks: 8, reason: 'Unit error was penalised twice.' }).expect(201)).body;
-    expect(c).toMatchObject({ oldMarks: 9, newMarks: 8 });
-    expect(await status(http().post(`${R}/mark-changes/${c.id}/approve`).set(bearer(hm)).send({}))).toEqual([403, 'HEAD_COACH_ONLY']);
-    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash;
-    const ph = (await p().user.create({ data: { username: 'mr.phead', firstName: 'mr.phead', lastName: 'Test', email: 'mr.phead@test.local', role: 'HEAD_COACH', passwordHash: hash, activatedAt: new Date() } })).id;
-    await p().programmeMembership.create({ data: { userId: ph, disciplineId: physics, source: 'MANUAL' } });
-    const phead = await login(ctx, 'mr.phead');
-    await http().post(`${R}/mark-changes/${c.id}/approve`).set(bearer(phead)).send({}).expect(200);
+    expect(c).toMatchObject({ status: 'APPROVED', oldMarks: 9, newMarks: 8 });
     const fin = await p().testSubmission.findUniqueOrThrow({ where: { id: sub.id }, select: { finalMarking: { select: { kind: true, totalMarks: true, id: true } } } });
     expect([fin.finalMarking!.kind, Number(fin.finalMarking!.totalMarks)]).toEqual(['ADJUSTMENT', 15]);
     const log = await p().testMarkChange.findMany({ where: { markingId: fin.finalMarking!.id } });
     expect(log.map((l) => [Number(l.oldMarks), Number(l.newMarks)])).toEqual([[9, 8]]);
     const r = (await report(admin, { programmeId: physics, testIds: [pTest] }).expect(200)).body;
     expect([r.rows[0].cells.map((x: any) => x.text), r.rows[0].total]).toEqual([['7', '8'], 15]);
-    // A proposal made against 8, then the mark moves to 7 through another approved change: the older one is refused.
-    const a = (await http().post(`${CR}/mark-changes`).set(bearer(cx)).send({ submissionId: sub.id, questionOrder: 2, newMarks: 7, reason: 'Recount.' }).expect(201)).body;
-    await p().markChangeRequest.update({ where: { id: a.id }, data: { oldMarks: 9 } });                 // as if proposed before the last change
-    expect((await status(http().post(`${R}/mark-changes/${a.id}/approve`).set(bearer(phead)).send({})))[1]).toBe('MARK_CHANGED_SINCE');
-    await http().post(`${R}/mark-changes/${a.id}/reject`).set(bearer(phead)).send({}).expect(200);
   });
 
-  it('access switched off: the Coach loses the report, the papers and new proposals at once', async () => {
+  it('access switched off: the Coach loses the report, the papers and mark changes at once', async () => {
     await http().put(`${R}/access`).set(bearer(hm)).send({ programmeId: maths, coachId: xId, granted: false }).expect(200);
     expect(await status(http().post(`${CR}/report`).set(bearer(cx)).send({ programmeId: maths, testIds: [qTest] }))).toEqual([403, 'SCOPE_FORBIDDEN']);
     const sub = await paperOf(qTest, stJ);

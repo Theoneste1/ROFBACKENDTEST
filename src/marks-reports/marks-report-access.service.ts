@@ -5,13 +5,10 @@
  *   - Access: the subject's Head Coach, or an Administrator, switches a Coach's marks report access on or off for one
  *     subject (MarksReportAccess; off by default; audited). With it the Coach opens that subject's report, filters and
  *     exports it, records Suspected to Cheat / Coming to Camp, and proposes mark changes.
- *   - Proposed mark change: only for a question whose mark is APPROVED (others go through marking as before); a reason is
- *     required; one pending per paper and question. A pending proposal changes nothing.
- *   - Decision: the subject's Head Coach approves or rejects (Administrators see proposals but never decide: G4, the same
- *     rule as for marking). On approval the mark changes the way an Administrator correction does — question marking: the
- *     current decision is superseded by an ADJUSTED one and an approved paper gets a new COMPOSED final marking; paper
- *     marking: a new ADJUSTMENT final marking with the change logged (TestMarkChange). Every earlier mark stays as
- *     history; results and rankings follow the final marking. If the mark changed since the proposal, approval is refused.
+ *   - Mark change: only for a question whose mark is APPROVED (others go through marking as before); a reason is
+ *     required. Owner 2026-11-30: "Head Coaches do not have to approve … changed automatically" — the change applies at
+ *     once, the way an Administrator correction does, every earlier mark kept as history; Head Coaches and
+ *     Administrators see every change (list).
  */
 import { randomUUID } from 'node:crypto';
 
@@ -36,17 +33,10 @@ const person = (u: { firstName: string; lastName: string; username: string } | n
 const err = {
   notHead: () => new AppError(HttpStatus.FORBIDDEN, 'SCOPE_FORBIDDEN', 'Only the Head Coach of this subject or an Administrator can change who uses its marks report.'),
   notCoach: () => new AppError(HttpStatus.BAD_REQUEST, 'NOT_A_COACH', 'Marks report access is given to Coaches only. Choose a Coach of this subject.'),
-  noAccess: () => new AppError(HttpStatus.FORBIDDEN, 'REPORT_ACCESS_REQUIRED', 'You need marks report access for this subject to propose a mark change. Ask the subject\'s Head Coach.'),
+  noAccess: () => new AppError(HttpStatus.FORBIDDEN, 'REPORT_ACCESS_REQUIRED', 'You need marks report access for this subject to change its marks. Ask the subject\'s Head Coach.'),
   notApproved: () => new AppError(HttpStatus.CONFLICT, 'MARK_NOT_APPROVED', 'This question has no approved mark yet. Change it through marking instead (it is still being marked or reviewed).'),
   same: () => new AppError(HttpStatus.BAD_REQUEST, 'MARK_UNCHANGED', 'The new mark is the same as the approved mark. Enter a different mark.'),
   range: (max: number) => new AppError(HttpStatus.BAD_REQUEST, 'MARKS_OUT_OF_RANGE', `Enter a mark from 0 to ${max}, with at most two decimals.`),
-  pending: () => new AppError(HttpStatus.CONFLICT, 'CHANGE_ALREADY_PENDING', 'A change of this question is already waiting for the Head Coach. Withdraw it first, or wait for the decision.'),
-  notFound: () => new AppError(HttpStatus.NOT_FOUND, 'CHANGE_NOT_FOUND', 'This proposed change does not exist. Reload the page.'),
-  decided: () => new AppError(HttpStatus.CONFLICT, 'CHANGE_ALREADY_DECIDED', 'This proposed change was already decided or withdrawn. Reload the page.'),
-  notDecider: () => new AppError(HttpStatus.FORBIDDEN, 'HEAD_COACH_ONLY', 'Only the Head Coach of this subject approves or rejects mark changes.'),
-  ownProposal: () => new AppError(HttpStatus.FORBIDDEN, 'OWN_PROPOSAL', 'You cannot decide a change you proposed yourself. Another Head Coach of the subject must decide it.'),
-  stale: (now: number | null) => new AppError(HttpStatus.CONFLICT, 'MARK_CHANGED_SINCE', `The approved mark has changed since this proposal (it is now ${now ?? 'not approved'}). Reject it, and ask for a new proposal if still needed.`),
-  notYours: () => new AppError(HttpStatus.FORBIDDEN, 'NOT_YOUR_PROPOSAL', 'Only the Coach who proposed this change can withdraw it.'),
   submission: () => new AppError(HttpStatus.NOT_FOUND, 'SUBMISSION_NOT_FOUND', 'This paper does not exist (it may have been moved). Reload the page.'),
   question: () => new AppError(HttpStatus.BAD_REQUEST, 'QUESTION_NOT_FOUND', 'This test has no such question. Reload the page.'),
 };
@@ -134,32 +124,72 @@ export class MarksReportAccessService {
     return s;
   }
 
-  /** A Coach with access proposes a new mark for one approved question mark. */
-  async propose(dto: { submissionId: string; questionOrder: number; newMarks: number; reason: string }, user: AuthUser) {
-    const s = await this.paper(dto.submissionId);
-    if (!(await this.hasGrant(user, s.test.disciplineId))) throw err.noAccess();
-    const q = await this.prisma.testQuestion.findFirst({ where: { testId: s.test.id, order: dto.questionOrder }, select: { id: true, maxMarks: true } });
+  /**
+   * A Coach with access changes one APPROVED question mark (owner 2026-11-30: "they should be changed automatically" — no
+   * approval step). In one transaction, under the paper's lock: the current approved mark is read again, then
+   *   - question marking: the current decision is superseded by an ADJUSTED one; an approved paper gets a new COMPOSED
+   *     final marking;
+   *   - paper marking: a new ADJUSTMENT final marking with the change logged (TestMarkChange).
+   * Every earlier mark stays as history; the change itself is recorded (MarkChangeRequest, status APPROVED, by the Coach)
+   * and audited (MARK_CHANGED_FROM_REPORT). Results and rankings follow the final marking.
+   */
+  async change(dto: { submissionId: string; questionOrder: number; newMarks: number; reason: string }, user: AuthUser) {
+    const s0 = await this.paper(dto.submissionId);
+    if (!(await this.hasGrant(user, s0.test.disciplineId))) throw err.noAccess();
+    const q = await this.prisma.testQuestion.findFirst({ where: { testId: s0.test.id, order: dto.questionOrder }, select: { id: true, order: true, maxMarks: true } });
     if (!q) throw err.question();
     if (!Number.isFinite(dto.newMarks) || dto.newMarks < 0 || dto.newMarks > q.maxMarks || hundredths(dto.newMarks) !== Math.round(dto.newMarks * 100)) throw err.range(q.maxMarks);
-    const old = await approvedMark(this.prisma, s, s.test.markingMode, q.id);
-    if (old === null) throw err.notApproved();
-    if (sameMarks(old, dto.newMarks)) throw err.same();
-    try {
-      const r = await this.prisma.markChangeRequest.create({
-        data: { submissionId: s.id, questionId: q.id, oldMarks: old, newMarks: dto.newMarks, reason: dto.reason, requestedById: user.id },
-        select: { id: true },
+    const newMarks = dto.newMarks;
+    const changeId = randomUUID();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "TestSubmission" WHERE "id" = ${s0.id} FOR UPDATE`;
+      const t = await lockedNow(tx);
+      const s = await tx.testSubmission.findUniqueOrThrow({ where: { id: s0.id }, select: { id: true, status: true, finalMarkingId: true, currentVersionId: true, test: { select: { id: true, markingMode: true } } } });
+      const oldMarks = await approvedMark(tx, s, s.test.markingMode, q.id);
+      if (oldMarks === null) throw err.notApproved();
+      if (sameMarks(oldMarks, newMarks)) throw err.same();
+      const why = `Changed from the marks report: ${dto.reason}`;
+      const before = s.finalMarkingId ? toMarks((await tx.testMarking.findUnique({ where: { id: s.finalMarkingId }, select: { totalMarks: true } }))?.totalMarks ?? null) : null;
+      let after: number | null = before;
+      if (s.test.markingMode === 'QUESTION') {
+        const task = await tx.testQuestionTask.findFirstOrThrow({
+          where: { submissionId: s.id, questionId: q.id, round: 'FIRST' }, orderBy: { createdAt: 'desc' },
+          select: { id: true, currentCycle: true, decisions: { where: { supersededAt: null }, select: { id: true, cycle: true } } },
+        });
+        const d = task.decisions[0];
+        await tx.testQuestionDecision.update({ where: { id: d.id }, data: { supersededAt: t, supersededById: user.id, supersedeReason: why } });
+        await tx.testQuestionDecision.create({ data: { id: randomUUID(), taskId: task.id, cycle: d.cycle ?? Math.max(1, task.currentCycle), source: 'ADJUSTED', marks: newMarks, sourceVersionId: null, reason: why, decidedById: user.id, decidedAt: t } });
+        if (['APPROVED', 'PUBLISHED'].includes(s.status)) {
+          const finalId = await composeFinalMarking(tx, s.id, s.test.id, s.currentVersionId, user.id, t);
+          await tx.testSubmission.update({ where: { id: s.id }, data: { finalMarkingId: finalId, updatedAt: t } });
+          after = toMarks((await tx.testMarking.findUniqueOrThrow({ where: { id: finalId }, select: { totalMarks: true } })).totalMarks);
+        }
+      } else {
+        const base = await tx.testMarking.findUniqueOrThrow({ where: { id: s.finalMarkingId! }, select: { versionId: true, comment: true, scores: { select: { questionId: true, marks: true, comment: true } } } });
+        const scores = base.scores.map((x) => ({ ...x, marks: x.questionId === q.id ? newMarks : toMarks(x.marks) }));
+        const total = sumMarks(scores.map((x) => x.marks));
+        const mid = randomUUID();
+        await tx.testMarking.create({ data: { id: mid, submissionId: s.id, kind: 'ADJUSTMENT', markerId: user.id, versionId: base.versionId, status: 'DRAFT', comment: base.comment, createdAt: t, updatedAt: t } });
+        await tx.testMarkingScore.createMany({ data: scores.map((x) => ({ id: randomUUID(), markingId: mid, questionId: x.questionId, marks: x.marks, comment: x.comment, updatedAt: t })) });
+        await tx.testMarkChange.create({ data: { id: randomUUID(), markingId: mid, questionId: q.id, oldMarks, newMarks, changedById: user.id, changedByRole: user.role, reason: why, createdAt: t } });
+        await tx.testMarking.update({ where: { id: mid }, data: { totalMarks: total, status: 'APPROVED', submittedAt: t, approvedAt: t, updatedAt: t } });
+        await tx.testSubmission.update({ where: { id: s.id }, data: { finalMarkingId: mid, updatedAt: t } });
+        after = total;
+      }
+      await tx.markChangeRequest.create({
+        data: { id: changeId, submissionId: s.id, questionId: q.id, oldMarks, newMarks, reason: dto.reason, status: 'APPROVED', requestedById: user.id, decidedById: user.id, decidedAt: t },
       });
-      await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'MARK_CHANGE_PROPOSED', entity: 'MarkChangeRequest', entityId: r.id, metadata: { submissionId: s.id, question: dto.questionOrder, from: old, to: dto.newMarks, reason: dto.reason } });
-      return (await this.list({ id: r.id }, user))[0];
-    } catch (e) {
-      if ((e as { code?: string }).code === 'P2002') throw err.pending();
-      throw e;
-    }
+      await this.audit.log({
+        actorId: user.id, actorRole: user.role, action: 'MARK_CHANGED_FROM_REPORT', entity: 'MarkChangeRequest', entityId: changeId,
+        metadata: { submissionId: s.id, question: q.order, from: oldMarks, to: newMarks, totalBefore: before, totalAfter: after, reason: dto.reason },
+      }, tx);
+    }, TX);
+    return (await this.list({ id: changeId }, user))[0];
   }
 
   /**
-   * Proposals: Administrators every one; a Head Coach those of the subjects they head; a Coach their own (in the
-   * subjects they still have access to). Optional programme / status / paper filters.
+   * Mark changes made from the report: Administrators every one; a Head Coach those of the subjects they head; a Coach
+   * their own. Optional programme / status / paper filters.
    */
   async list(f: { id?: string; programmeId?: string; status?: string; submissionId?: string }, user: AuthUser) {
     let where: Prisma.MarkChangeRequestWhereInput = {
@@ -186,73 +216,5 @@ export class MarksReportAccessService {
       requestedBy: person(r.requestedBy), requestedAt: r.createdAt.toISOString(),
       decidedBy: person(r.decidedBy), decidedAt: r.decidedAt?.toISOString() ?? null, decisionNote: r.decisionNote,
     }));
-  }
-
-  async withdraw(id: string, user: AuthUser) {
-    const r = await this.prisma.markChangeRequest.findUnique({ where: { id }, select: { status: true, requestedById: true } });
-    if (!r) throw err.notFound();
-    if (r.requestedById !== user.id) throw err.notYours();
-    const n = await this.prisma.markChangeRequest.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'WITHDRAWN', decidedAt: new Date() } });
-    if (n.count === 0) throw err.decided();
-    await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'MARK_CHANGE_WITHDRAWN', entity: 'MarkChangeRequest', entityId: id });
-    return (await this.list({ id }, user))[0];
-  }
-
-  /** The subject's Head Coach approves (the mark changes; history kept) or rejects a pending proposal. */
-  async decide(id: string, approve: boolean, note: string | undefined, user: AuthUser) {
-    const r0 = await this.prisma.markChangeRequest.findUnique({ where: { id }, select: { submissionId: true, requestedById: true, submission: { select: { test: { select: { disciplineId: true } } } } } });
-    if (!r0) throw err.notFound();
-    if (!isHeadCoach(user) || !(await this.access.headedProgrammes(user)).includes(r0.submission.test.disciplineId)) throw err.notDecider();
-    if (r0.requestedById === user.id) throw err.ownProposal();
-    await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 FROM "TestSubmission" WHERE "id" = ${r0.submissionId} FOR UPDATE`;
-      const r = await tx.markChangeRequest.findUniqueOrThrow({ where: { id }, include: { question: { select: { id: true, order: true, maxMarks: true } } } });
-      if (r.status !== 'PENDING') throw err.decided();
-      const t = await lockedNow(tx);
-      if (!approve) {
-        await tx.markChangeRequest.update({ where: { id }, data: { status: 'REJECTED', decidedById: user.id, decidedAt: t, decisionNote: note || null } });
-        await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'MARK_CHANGE_REJECTED', entity: 'MarkChangeRequest', entityId: id, metadata: { note: note || null } }, tx);
-        return;
-      }
-      const s = await tx.testSubmission.findUniqueOrThrow({ where: { id: r.submissionId }, select: { id: true, status: true, finalMarkingId: true, currentVersionId: true, test: { select: { id: true, markingMode: true } } } });
-      const oldMarks = toMarks0(r.oldMarks), newMarks = toMarks0(r.newMarks);
-      const now = await approvedMark(tx, s, s.test.markingMode, r.question.id);
-      if (now === null || !sameMarks(now, oldMarks)) throw err.stale(now);
-      if (newMarks > r.question.maxMarks) throw err.range(r.question.maxMarks);
-      const why = `Mark change approved (proposed: ${r.reason})`;
-      const before = s.finalMarkingId ? toMarks((await tx.testMarking.findUnique({ where: { id: s.finalMarkingId }, select: { totalMarks: true } }))?.totalMarks ?? null) : null;
-      let after: number | null = before;
-      if (s.test.markingMode === 'QUESTION') {
-        const task = await tx.testQuestionTask.findFirstOrThrow({
-          where: { submissionId: s.id, questionId: r.question.id, round: 'FIRST' }, orderBy: { createdAt: 'desc' },
-          select: { id: true, currentCycle: true, decisions: { where: { supersededAt: null }, select: { id: true, cycle: true } } },
-        });
-        const d = task.decisions[0];
-        await tx.testQuestionDecision.update({ where: { id: d.id }, data: { supersededAt: t, supersededById: user.id, supersedeReason: why } });
-        await tx.testQuestionDecision.create({ data: { id: randomUUID(), taskId: task.id, cycle: d.cycle ?? Math.max(1, task.currentCycle), source: 'ADJUSTED', marks: newMarks, sourceVersionId: null, reason: why, decidedById: user.id, decidedAt: t } });
-        if (['APPROVED', 'PUBLISHED'].includes(s.status)) {
-          const finalId = await composeFinalMarking(tx, s.id, s.test.id, s.currentVersionId, user.id, t);
-          await tx.testSubmission.update({ where: { id: s.id }, data: { finalMarkingId: finalId, updatedAt: t } });
-          after = toMarks((await tx.testMarking.findUniqueOrThrow({ where: { id: finalId }, select: { totalMarks: true } })).totalMarks);
-        }
-      } else {
-        const base = await tx.testMarking.findUniqueOrThrow({ where: { id: s.finalMarkingId! }, select: { versionId: true, comment: true, scores: { select: { questionId: true, marks: true, comment: true } } } });
-        const scores = base.scores.map((x) => ({ ...x, marks: x.questionId === r.question.id ? newMarks : toMarks(x.marks) }));
-        const total = sumMarks(scores.map((x) => x.marks));
-        const mid = randomUUID();
-        await tx.testMarking.create({ data: { id: mid, submissionId: s.id, kind: 'ADJUSTMENT', markerId: user.id, versionId: base.versionId, status: 'DRAFT', comment: base.comment, createdAt: t, updatedAt: t } });
-        await tx.testMarkingScore.createMany({ data: scores.map((x) => ({ id: randomUUID(), markingId: mid, questionId: x.questionId, marks: x.marks, comment: x.comment, updatedAt: t })) });
-        await tx.testMarkChange.create({ data: { id: randomUUID(), markingId: mid, questionId: r.question.id, oldMarks, newMarks, changedById: user.id, changedByRole: user.role, reason: why, createdAt: t } });
-        await tx.testMarking.update({ where: { id: mid }, data: { totalMarks: total, status: 'APPROVED', submittedAt: t, approvedAt: t, updatedAt: t } });
-        await tx.testSubmission.update({ where: { id: s.id }, data: { finalMarkingId: mid, updatedAt: t } });
-        after = total;
-      }
-      await tx.markChangeRequest.update({ where: { id }, data: { status: 'APPROVED', decidedById: user.id, decidedAt: t, decisionNote: note || null } });
-      await this.audit.log({
-        actorId: user.id, actorRole: user.role, action: 'MARK_CHANGE_APPROVED', entity: 'MarkChangeRequest', entityId: id,
-        metadata: { submissionId: s.id, question: r.question.order, from: oldMarks, to: newMarks, totalBefore: before, totalAfter: after, proposedBy: r.requestedById, reason: r.reason, note: note || null },
-      }, tx);
-    }, TX);
-    return (await this.list({ id }, user))[0];
   }
 }

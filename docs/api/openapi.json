@@ -11748,7 +11748,7 @@
             }
           }
         },
-        "summary": "Mark changes Coaches proposed (Administrators every one, a Head Coach the subjects they head).",
+        "summary": "Mark changes Coaches made from the report (Administrators every one, a Head Coach the subjects they head).",
         "tags": [
           "Admin · Marks reports"
         ],
@@ -11759,104 +11759,6 @@
         ],
         "x-permission": "tests.viewResults",
         "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
-      }
-    },
-    "/api/v1/admin/marks-reports/mark-changes/{id}/approve": {
-      "post": {
-        "operationId": "MarksReportsController_approve",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DecideMarkChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "The subject's Head Coach approves: the mark changes (history kept), the total and results follow.",
-        "tags": [
-          "Admin · Marks reports"
-        ],
-        "x-roles": [
-          "HEAD_COACH"
-        ],
-        "x-permission": "tests.adjustMarks",
-        "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH)"
-      }
-    },
-    "/api/v1/admin/marks-reports/mark-changes/{id}/reject": {
-      "post": {
-        "operationId": "MarksReportsController_reject",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DecideMarkChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "The subject's Head Coach rejects (nothing changes).",
-        "tags": [
-          "Admin · Marks reports"
-        ],
-        "x-roles": [
-          "HEAD_COACH"
-        ],
-        "x-permission": "tests.adjustMarks",
-        "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH)"
       }
     },
     "/api/v1/marking/papers/{code}/flags": {
@@ -12377,7 +12279,7 @@
             }
           }
         },
-        "summary": "My proposed mark changes (?programmeId, ?status, ?submissionId).",
+        "summary": "My mark changes (?programmeId, ?submissionId).",
         "tags": [
           "Tests · Marking"
         ],
@@ -12389,7 +12291,7 @@
         "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
       },
       "post": {
-        "operationId": "CoachMarksReportsController_propose",
+        "operationId": "CoachMarksReportsController_change",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -12416,47 +12318,7 @@
             }
           }
         },
-        "summary": "Propose a new mark for one approved question mark (with a reason); the Head Coach decides.",
-        "tags": [
-          "Tests · Marking"
-        ],
-        "x-roles": [
-          "MENTOR",
-          "HEAD_COACH"
-        ],
-        "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
-      }
-    },
-    "/api/v1/marking/marks-reports/mark-changes/{id}/withdraw": {
-      "post": {
-        "operationId": "CoachMarksReportsController_withdraw",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Withdraw my pending proposal.",
+        "summary": "Change one approved question mark (with a reason): applied at once, the old mark kept as history; audited.",
         "tags": [
           "Tests · Marking"
         ],
@@ -64162,16 +64024,6 @@
           "coachId",
           "granted"
         ]
-      },
-      "DecideMarkChangeDto": {
-        "type": "object",
-        "properties": {
-          "note": {
-            "type": "string",
-            "minLength": 0,
-            "maxLength": 500
-          }
-        }
       },
       "ProposeMarkChangeDto": {
         "type": "object",

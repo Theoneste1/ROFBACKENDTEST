@@ -2335,7 +2335,7 @@ describe('approved API contract history', () => {
     ]);
   });
 
-  test('student public profiles → suspected cheating / camp (2026-11-30): twenty-three routes (flags, coach marks report, mark changes), five DTOs, optional report fields only; nothing breaking or for review', () => {
+  test('student public profiles → suspected cheating / camp (2026-11-30): twenty routes (flags, coach marks report, mark changes), four DTOs, optional report fields only; nothing breaking or for review', () => {
     for (const f of [STUDENT_PROFILES_SNAPSHOT, SUBMISSION_FLAGS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
     const res = compare(JSON.parse(readFileSync(STUDENT_PROFILES_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(SUBMISSION_FLAGS_SNAPSHOT, 'utf8')));
     assert.equal(res.versionMismatch, false);
@@ -2354,10 +2354,7 @@ describe('approved API contract history', () => {
       'GET /api/v1/marking/marks-reports/papers/{testId}/{submissionId}: operation added',
       'GET /api/v1/marking/marks-reports/templates: operation added',
       'GET /api/v1/marking/papers/{code}/flags: operation added',
-      'POST /api/v1/admin/marks-reports/mark-changes/{id}/approve: operation added',
-      'POST /api/v1/admin/marks-reports/mark-changes/{id}/reject: operation added',
       'POST /api/v1/marking/marks-reports/export: operation added',
-      'POST /api/v1/marking/marks-reports/mark-changes/{id}/withdraw: operation added',
       'POST /api/v1/marking/marks-reports/mark-changes: operation added',
       'POST /api/v1/marking/marks-reports/report: operation added',
       'POST /api/v1/marking/marks-reports/templates: operation added',
@@ -2366,7 +2363,6 @@ describe('approved API contract history', () => {
       'PUT /api/v1/marking/marks-reports/flags/{submissionId}: operation added',
       'PUT /api/v1/marking/marks-reports/templates/{id}: operation added',
       'PUT /api/v1/marking/papers/{code}/flags: operation added',
-      'schema DecideMarkChangeDto: added',
       'schema MarksReportAccessDto: added',
       'schema MarksReportConditionDto: added',
       'schema ProposeMarkChangeDto: added',

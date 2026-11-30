@@ -1910,92 +1910,6 @@
           }
         },
         {
-          "name": "POST /admin/marks-reports/mark-changes/{id}/approve",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/admin/marks-reports/mark-changes/:id/approve",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "admin",
-                "marks-reports",
-                "mark-changes",
-                ":id",
-                "approve"
-              ],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "",
-                  "description": ""
-                }
-              ],
-              "query": []
-            },
-            "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH)",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"note\": \"note\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /admin/marks-reports/mark-changes/{id}/reject",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/admin/marks-reports/mark-changes/:id/reject",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "admin",
-                "marks-reports",
-                "mark-changes",
-                ":id",
-                "reject"
-              ],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "",
-                  "description": ""
-                }
-              ],
-              "query": []
-            },
-            "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH)",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"note\": \"note\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
           "name": "GET /admin/marks-reports/options",
           "request": {
             "method": "GET",
@@ -19811,35 +19725,6 @@
                 }
               }
             }
-          }
-        },
-        {
-          "name": "POST /marking/marks-reports/mark-changes/{id}/withdraw",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/marking/marks-reports/mark-changes/:id/withdraw",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "marking",
-                "marks-reports",
-                "mark-changes",
-                ":id",
-                "withdraw"
-              ],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "",
-                  "description": ""
-                }
-              ],
-              "query": []
-            },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
           }
         },
         {

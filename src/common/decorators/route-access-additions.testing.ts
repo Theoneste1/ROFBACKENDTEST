@@ -324,13 +324,10 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   // Suspected to Cheat / Coming to Camp of a paper (owner 2026-11-30): tests.viewResults + the service's subject check.
   'GET /api/v1/admin/marks-reports/flags/:submissionId  MarksReportsController.getFlags':                    ADMINISTRATORS,
   'PUT /api/v1/admin/marks-reports/flags/:submissionId  MarksReportsController.setFlags':                    ADMINISTRATORS,
-  // A Coach's marks report access and the mark changes Coaches propose (owner 2026-11-30): tests.viewResults; the decision
-  // tests.adjustMarks (the subject's Head Coach only; the service checks the subject).
+  // A Coach's marks report access and the mark changes Coaches made (owner 2026-11-30): tests.viewResults + the service's subject check.
   'GET /api/v1/admin/marks-reports/access  MarksReportsController.listAccess':                               ADMINISTRATORS,
   'PUT /api/v1/admin/marks-reports/access  MarksReportsController.setAccess':                                ADMINISTRATORS,
   'GET /api/v1/admin/marks-reports/mark-changes  MarksReportsController.markChanges':                        ADMINISTRATORS,
-  'POST /api/v1/admin/marks-reports/mark-changes/:id/approve  MarksReportsController.approve':               NOBODY_BY_DEFAULT,
-  'POST /api/v1/admin/marks-reports/mark-changes/:id/reject  MarksReportsController.reject':                 NOBODY_BY_DEFAULT,
   // Archived marks (owner 2026-11-29): tests.view; the service limits a Head Coach to the subjects they head.
   'GET /api/v1/admin/test-submissions/archived-marks  AdminSubmissionSearchController.archived':         ADMINISTRATORS,
   'GET /api/v1/admin/test-dashboard  AdminTestReportsController.dashboard':                                     ADMINISTRATORS,
@@ -474,8 +471,7 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/marking/marks-reports/flags/:submissionId  CoachMarksReportsController.getFlags': COACHES_ONLY,
   'PUT /api/v1/marking/marks-reports/flags/:submissionId  CoachMarksReportsController.setFlags': COACHES_ONLY,
   'GET /api/v1/marking/marks-reports/mark-changes  CoachMarksReportsController.markChanges': COACHES_ONLY,
-  'POST /api/v1/marking/marks-reports/mark-changes  CoachMarksReportsController.propose': COACHES_ONLY,
-  'POST /api/v1/marking/marks-reports/mark-changes/:id/withdraw  CoachMarksReportsController.withdraw': COACHES_ONLY,
+  'POST /api/v1/marking/marks-reports/mark-changes  CoachMarksReportsController.change': COACHES_ONLY,
   'GET /api/v1/marking/marks-reports/papers/:testId/:submissionId  CoachReportPaperController.get': COACHES_ONLY,
   'GET /api/v1/marking/marks-reports/papers/:testId/:submissionId/versions/:versionId/pages/:page  CoachReportPaperController.page': COACHES_ONLY,
   'GET /api/v1/marking/tasks/:code/:ref  QuestionMarkingController.detail':                                      COACHES_ONLY,

@@ -6,11 +6,11 @@
     "openapi": "3.0.0"
   },
   "counts": {
-    "operations": 586,
-    "paths": 501,
-    "schemas": 227
+    "operations": 583,
+    "paths": 498,
+    "schemas": 226
   },
-  "fingerprint": "d9189646afc7ecbd4e4123f1bbedfd0be906d4068ae38b38eaeea5ef8d3463cb",
+  "fingerprint": "4d22267a3ed2bb55644c4cca06cb4b5df91296f0d6afd2b195d8c264a196425e",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -5192,80 +5192,6 @@
         }
       ],
       "requestBody": null,
-      "responses": {
-        "200": null,
-        "default": {
-          "application/json": {
-            "ref": "Error"
-          }
-        }
-      }
-    },
-    {
-      "key": "POST /api/v1/admin/marks-reports/mark-changes/{id}/approve",
-      "operationId": "MarksReportsController_approve",
-      "tags": [
-        "Admin · Marks reports"
-      ],
-      "roles": [
-        "HEAD_COACH"
-      ],
-      "public": false,
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "requestBody": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "ref": "DecideMarkChangeDto"
-          }
-        }
-      },
-      "responses": {
-        "200": null,
-        "default": {
-          "application/json": {
-            "ref": "Error"
-          }
-        }
-      }
-    },
-    {
-      "key": "POST /api/v1/admin/marks-reports/mark-changes/{id}/reject",
-      "operationId": "MarksReportsController_reject",
-      "tags": [
-        "Admin · Marks reports"
-      ],
-      "roles": [
-        "HEAD_COACH"
-      ],
-      "public": false,
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "requestBody": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "ref": "DecideMarkChangeDto"
-          }
-        }
-      },
       "responses": {
         "200": null,
         "default": {
@@ -37398,7 +37324,7 @@
     },
     {
       "key": "POST /api/v1/marking/marks-reports/mark-changes",
-      "operationId": "CoachMarksReportsController_propose",
+      "operationId": "CoachMarksReportsController_change",
       "tags": [
         "Tests · Marking"
       ],
@@ -37418,37 +37344,6 @@
       },
       "responses": {
         "201": null,
-        "default": {
-          "application/json": {
-            "ref": "Error"
-          }
-        }
-      }
-    },
-    {
-      "key": "POST /api/v1/marking/marks-reports/mark-changes/{id}/withdraw",
-      "operationId": "CoachMarksReportsController_withdraw",
-      "tags": [
-        "Tests · Marking"
-      ],
-      "roles": [
-        "HEAD_COACH",
-        "MENTOR"
-      ],
-      "public": false,
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "requestBody": null,
-      "responses": {
-        "200": null,
         "default": {
           "application/json": {
             "ref": "Error"
@@ -57038,17 +56933,6 @@
           "minLength": 3,
           "maxLength": 30,
           "pattern": "^[a-z0-9._-]+$"
-        }
-      }
-    },
-    "DecideMarkChangeDto": {
-      "type": "object",
-      "required": [],
-      "properties": {
-        "note": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 500
         }
       }
     },

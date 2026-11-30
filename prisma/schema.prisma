@@ -4156,10 +4156,9 @@ enum MarkChangeStatus {
   WITHDRAWN
 }
 
-/// Owner 2026-11-30: a Coach with marks report access proposes a new mark for one APPROVED question mark of a paper; the
-/// subject's Head Coach approves (the mark then changes as an Administrator correction does: a new ADJUSTED decision or
-/// ADJUSTMENT marking, the old one kept) or rejects it. A pending proposal changes nothing. At most one pending per
-/// paper and question (partial unique index in the migration).
+/// Owner 2026-11-30: a Coach with marks report access changes one APPROVED question mark of a paper from the report; it
+/// applies at once (no approval: "avoid bureaucracy") as an Administrator correction does — a new ADJUSTED decision or
+/// ADJUSTMENT marking, the old one kept. This row records the change (status APPROVED; by = the Coach).
 model MarkChangeRequest {
   id            String           @id @default(uuid())
   submissionId  String

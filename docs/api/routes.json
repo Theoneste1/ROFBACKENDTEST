@@ -510,22 +510,6 @@
     "tag": "Admin · Marks reports"
   },
   {
-    "method": "POST",
-    "path": "/api/v1/admin/marks-reports/mark-changes/{id}/approve",
-    "roles": [
-      "HEAD_COACH"
-    ],
-    "tag": "Admin · Marks reports"
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/admin/marks-reports/mark-changes/{id}/reject",
-    "roles": [
-      "HEAD_COACH"
-    ],
-    "tag": "Admin · Marks reports"
-  },
-  {
     "method": "GET",
     "path": "/api/v1/admin/marks-reports/options",
     "roles": [
@@ -5157,15 +5141,6 @@
   {
     "method": "POST",
     "path": "/api/v1/marking/marks-reports/mark-changes",
-    "roles": [
-      "MENTOR",
-      "HEAD_COACH"
-    ],
-    "tag": "Tests · Marking"
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/marking/marks-reports/mark-changes/{id}/withdraw",
     "roles": [
       "MENTOR",
       "HEAD_COACH"

@@ -2,8 +2,8 @@
 -- only when staff record either field (no row = Not assessed / Not decided). Who decided and when, per field; the full
 -- change history is the audit log (SUBMISSION_FLAG_CHANGED). Never changes marks or results.
 -- Also (owner 2026-11-30): MarksReportAccess — a Coach may use one subject's marks report, switched on by its Head Coach or
--- an Administrator; MarkChangeRequest — a mark change a Coach proposes there, approved or rejected by the Head Coach
--- (a pending one changes nothing; at most one pending per paper and question).
+-- an Administrator; MarkChangeRequest — the record of each mark a Coach changes there (applied at once; the old mark is
+-- kept by the marking tables themselves).
 -- Additive only: three new tables and three enums; no existing table or row changes.
 -- Rollback: docs/migrations/20270113000000_submission_flags.rollback.sql (refuses while any row exists).
 
@@ -105,9 +105,6 @@ ALTER TABLE "MarkChangeRequest" ADD CONSTRAINT "MarkChangeRequest_requestedById_
 
 -- AddForeignKey
 ALTER TABLE "MarkChangeRequest" ADD CONSTRAINT "MarkChangeRequest_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- At most one PENDING proposal per paper and question.
-CREATE UNIQUE INDEX "MarkChangeRequest_one_pending" ON "MarkChangeRequest"("submissionId", "questionId") WHERE "status" = 'PENDING';
 
 -- Marks within range (the approval checks the question's maximum again).
 ALTER TABLE "MarkChangeRequest" ADD CONSTRAINT "MarkChangeRequest_marks_range" CHECK ("newMarks" >= 0 AND "oldMarks" >= 0);

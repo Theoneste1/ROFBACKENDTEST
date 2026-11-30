@@ -539,7 +539,7 @@ export const MIGRATION_OBJECTS = {
       tables: ['MarkChangeRequest', 'MarksReportAccess', 'SubmissionFlag'],
       enums: ['CampDecision', 'CheatingSuspicion', 'MarkChangeStatus'],
       indexes: [
-        ['MarkChangeRequest', 'MarkChangeRequest_one_pending'], ['MarkChangeRequest', 'MarkChangeRequest_status_createdAt_idx'], ['MarkChangeRequest', 'MarkChangeRequest_submissionId_idx'],
+        ['MarkChangeRequest', 'MarkChangeRequest_status_createdAt_idx'], ['MarkChangeRequest', 'MarkChangeRequest_submissionId_idx'],
         ['MarksReportAccess', 'MarksReportAccess_disciplineId_idx'],
         ['SubmissionFlag', 'SubmissionFlag_comingToCamp_idx'], ['SubmissionFlag', 'SubmissionFlag_suspectedCheating_idx'],
       ],

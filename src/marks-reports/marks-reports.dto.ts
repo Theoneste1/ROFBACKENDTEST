@@ -187,7 +187,7 @@ export class MarkChangesQueryDto {
   submissionId?: string;
 }
 
-/** POST /marking/marks-reports/mark-changes: a Coach with access proposes a new mark for one approved question mark. */
+/** POST /marking/marks-reports/mark-changes: a Coach with access changes one approved question mark (applied at once). */
 export class ProposeMarkChangeDto {
   @IsUUID()
   submissionId!: string;
@@ -200,12 +200,6 @@ export class ProposeMarkChangeDto {
 
   @IsString() @Transform(trim) @Length(3, 500)
   reason!: string;
-}
-
-/** POST …/mark-changes/:id/approve | reject: the Head Coach's note (optional). */
-export class DecideMarkChangeDto {
-  @IsOptional() @IsString() @Transform(trim) @Length(0, 500)
-  note?: string;
 }
 
 /** PUT …/flags: record or change Suspected to Cheat (with its note when Yes) and/or Coming to Camp. */

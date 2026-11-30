@@ -311,19 +311,19 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
   },
   {
     file: 'src/marks-reports/marks-report-access.service.ts', rule: 'U1', code: '!isAdmin(user)',
-    reason: 'Proposed mark changes (owner 2026-11-30): Administrators list every proposal; anyone else is narrowed (Head Coaches their headed subjects, Coaches their own, others none).',
+    reason: 'Mark changes from the report (owner 2026-11-30): Administrators list every change; anyone else is narrowed (Head Coaches their headed subjects, Coaches their own, others none).',
   },
   {
     file: 'src/marks-reports/marks-report-access.service.ts', rule: 'U3', code: '!isAdmin(user)',
-    reason: 'Proposed mark changes (owner 2026-11-30): Administrators list every proposal; anyone else is narrowed (Head Coaches their headed subjects, Coaches their own, others none).',
+    reason: 'Mark changes from the report (owner 2026-11-30): Administrators list every change; anyone else is narrowed (Head Coaches their headed subjects, Coaches their own, others none).',
   },
   {
     file: 'src/marks-reports/marks-report-access.service.ts', rule: 'U3', code: 'isCoach(user)',
-    reason: 'Proposed mark changes (owner 2026-11-30): a Coach sees only their own proposals; any other non-admin, non-Head-Coach caller gets an empty list.',
+    reason: 'Mark changes from the report (owner 2026-11-30): a Coach sees only their own changes; any other non-admin, non-Head-Coach caller gets an empty list.',
   },
   {
     file: 'src/marks-reports/marks-report-access.service.ts', rule: 'U6', code: 'changedByRole: user.role',
-    reason: 'Approved mark change (owner 2026-11-30): the role of the deciding Head Coach is only recorded in the mark-change log; the decision is refused unless the caller heads the subject (HEAD_COACH_ONLY).',
+    reason: 'Mark change from the report (owner 2026-11-30): the role of the Coach who changed it is only recorded in the mark-change log; the change is refused without the subject’s report access (REPORT_ACCESS_REQUIRED).',
   },
   {
     file: 'src/test-management/test-archive.service.ts', rule: 'U4', code: 'isAdmin(user)',
