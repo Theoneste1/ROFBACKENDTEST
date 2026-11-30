@@ -638,6 +638,12 @@ model User {
   @@index([gradeLevel])
   profileSettings      StudentProfileSettings?    @relation("StudentProfileSettingsUser")
   achievements         StudentAchievement[]       @relation("StudentAchievementStudent")
+  cheatingFlagsSet     SubmissionFlag[]           @relation("SubmissionFlagCheatingBy")
+  campFlagsSet         SubmissionFlag[]           @relation("SubmissionFlagCampBy")
+  marksReportAccess    MarksReportAccess[]        @relation("MarksReportAccessCoach")
+  marksReportGrants    MarksReportAccess[]        @relation("MarksReportAccessGrantedBy")
+  markChangesRequested MarkChangeRequest[]        @relation("MarkChangeRequestedBy")
+  markChangesDecided   MarkChangeRequest[]        @relation("MarkChangeDecidedBy")
   profileCorrections   ProfileCorrectionRequest[] @relation("ProfileCorrectionStudent")
 }
 
@@ -1372,6 +1378,7 @@ model Division {
 /// only; further disciplines are new rows — no schema change needed.
 model Discipline {
   id          String   @id @default(uuid())
+  marksReportAccess MarksReportAccess[]
   /// Stable identifier, e.g. "MATHEMATICS".
   code        String   @unique
   name        String
@@ -2930,6 +2937,7 @@ model Test {
 /// be published (enforced by the service; a draft may be incomplete but never exceed). CHECK: maxMarks > 0, order >= 1.
 model TestQuestion {
   id        String   @id @default(uuid())
+  markChangeRequests MarkChangeRequest[]
   testId    String
   test      Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
   order     Int
@@ -3102,6 +3110,11 @@ model TestSubmission {
   qmStaffAccess              TestStaffPaperAccess[]
   /// Reassign a submission (owner 2026-11-28): every correction of its test and/or level, append-only.
   corrections                TestSubmissionCorrection[]
+  /// Owner 2026-11-30: "Suspected to Cheat" and "Coming to Camp" as staff record them (one row per paper, created on
+  /// first change; no row = Not assessed / Not decided). Every change is in the audit log (SUBMISSION_FLAG_CHANGED).
+  flags                      SubmissionFlag?
+  /// Owner 2026-11-30: mark changes a Coach proposed from the marks report (the Head Coach approves or rejects).
+  markChangeRequests         MarkChangeRequest[]
 
   @@unique([testId, studentId])
   @@index([studentId])
@@ -4081,4 +4094,91 @@ model ProfileCorrectionRequest {
 
   @@index([status, createdAt])
   @@index([studentId])
+}
+
+/// Owner 2026-11-30 (report §13): whether staff suspect the student of cheating on this paper.
+enum CheatingSuspicion {
+  NOT_ASSESSED
+  YES
+  NO
+}
+
+/// Owner 2026-11-30 (report §13): whether the student is coming to camp.
+enum CampDecision {
+  NOT_DECIDED
+  YES
+  NO
+}
+
+/// Owner 2026-11-30: "Suspected to Cheat" (with a short note when Yes) and "Coming to Camp" for one submitted paper, as
+/// authorised staff record them — who decided and when, per field. Never changes marks or results, never inferred from
+/// marks, never shown on public profiles. The full change history is the audit log (SUBMISSION_FLAG_CHANGED).
+model SubmissionFlag {
+  submissionId      String            @id
+  submission        TestSubmission    @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  suspectedCheating CheatingSuspicion @default(NOT_ASSESSED)
+  cheatingNote      String?
+  cheatingById      String?
+  cheatingBy        User?             @relation("SubmissionFlagCheatingBy", fields: [cheatingById], references: [id], onDelete: SetNull)
+  cheatingAt        DateTime?
+  comingToCamp      CampDecision      @default(NOT_DECIDED)
+  campById          String?
+  campBy            User?             @relation("SubmissionFlagCampBy", fields: [campById], references: [id], onDelete: SetNull)
+  campAt            DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([suspectedCheating])
+  @@index([comingToCamp])
+}
+
+/// Owner 2026-11-30: a Coach may use the marks report of one subject (view, filter, export, record Suspected to Cheat /
+/// Coming to Camp, propose mark changes) — switched on by the subject's Head Coach or an Administrator; off by default.
+/// Switching off deletes the row; both are audited (MARKS_REPORT_ACCESS_GRANTED / _REVOKED).
+model MarksReportAccess {
+  coachId      String
+  coach        User       @relation("MarksReportAccessCoach", fields: [coachId], references: [id], onDelete: Cascade)
+  disciplineId String
+  discipline   Discipline @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
+  grantedById  String?
+  grantedBy    User?      @relation("MarksReportAccessGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  grantedAt    DateTime   @default(now())
+
+  @@id([coachId, disciplineId])
+  @@index([disciplineId])
+}
+
+/// Owner 2026-11-30: whether a proposed mark change was decided.
+enum MarkChangeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+/// Owner 2026-11-30: a Coach with marks report access proposes a new mark for one APPROVED question mark of a paper; the
+/// subject's Head Coach approves (the mark then changes as an Administrator correction does: a new ADJUSTED decision or
+/// ADJUSTMENT marking, the old one kept) or rejects it. A pending proposal changes nothing. At most one pending per
+/// paper and question (partial unique index in the migration).
+model MarkChangeRequest {
+  id            String           @id @default(uuid())
+  submissionId  String
+  submission    TestSubmission   @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  questionId    String
+  question      TestQuestion     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  oldMarks      Decimal          @db.Decimal(7, 2)
+  newMarks      Decimal          @db.Decimal(7, 2)
+  reason        String
+  status        MarkChangeStatus @default(PENDING)
+  requestedById String?
+  requestedBy   User?            @relation("MarkChangeRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  decidedById   String?
+  decidedBy     User?            @relation("MarkChangeDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt     DateTime?
+  decisionNote  String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([status, createdAt])
+  @@index([submissionId])
 }

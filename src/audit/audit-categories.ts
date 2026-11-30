@@ -78,6 +78,10 @@ export const AUDIT_CATEGORIES = {
     'TEST_QUESTION_ADDED', 'TEST_QUESTION_UPDATED', 'TEST_QUESTION_REMOVED', 'TEST_QUESTIONS_REORDERED', 'TEST_QUESTIONS_SET',
     'TEST_FILE_UPLOADED', 'TEST_FILE_REPLACED', 'TEST_FILE_REMOVED',
     'MARKER_AUTHORIZED', 'MARKER_AUTHORIZATION_REVOKED',
+    // Owner 2026-11-30: Suspected to Cheat / Coming to Camp recorded or changed on a paper (from, to, note).
+    'SUBMISSION_FLAG_CHANGED',
+    // Owner 2026-11-30: a Coach's marks report access (Head Coach / Administrator), and mark changes Coaches propose there.
+    'MARKS_REPORT_ACCESS_GRANTED', 'MARKS_REPORT_ACCESS_REVOKED', 'MARK_CHANGE_PROPOSED', 'MARK_CHANGE_APPROVED', 'MARK_CHANGE_REJECTED', 'MARK_CHANGE_WITHDRAWN',
     // Phase 2: extensions, answer pages and submissions (the actor: Administrator, Head Coach, student or teacher)
     'TEST_EXTENSION_GRANTED', 'TEST_EXTENSION_UPDATED', 'TEST_EXTENSION_CANCELLED',
     'TEST_ANSWER_PAGE_UPLOADED', 'TEST_ANSWER_PAGE_REMOVED', 'TEST_SUBMITTED', 'TEST_SUBMISSION_REPLACED',

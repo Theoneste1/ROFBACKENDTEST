@@ -1702,6 +1702,69 @@
       "name": "Admin · Marks reports",
       "item": [
         {
+          "name": "GET /admin/marks-reports/access",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/marks-reports/access",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "marks-reports",
+                "access"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "programmeId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": false,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/marks-reports/access",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/marks-reports/access",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "marks-reports",
+                "access"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"coachId\": \"00000000-0000-4000-8000-000000000000\",\n  \"granted\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /admin/marks-reports/export",
           "request": {
             "method": "POST",
@@ -1728,6 +1791,202 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"testIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ],\n  \"format\": \"xlsx\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /admin/marks-reports/flags/{submissionId}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/marks-reports/flags/:submissionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "marks-reports",
+                "flags",
+                ":submissionId"
+              ],
+              "variable": [
+                {
+                  "key": "submissionId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/marks-reports/flags/{submissionId}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/marks-reports/flags/:submissionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "marks-reports",
+                "flags",
+                ":submissionId"
+              ],
+              "variable": [
+                {
+                  "key": "submissionId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"suspectedCheating\": \"NOT_ASSESSED\",\n  \"cheatingNote\": \"cheatingNote\",\n  \"comingToCamp\": \"NOT_DECIDED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /admin/marks-reports/mark-changes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/marks-reports/mark-changes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "marks-reports",
+                "mark-changes"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "programmeId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "submissionId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/marks-reports/mark-changes/{id}/approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/marks-reports/mark-changes/:id/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "marks-reports",
+                "mark-changes",
+                ":id",
+                "approve"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"note\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /admin/marks-reports/mark-changes/{id}/reject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/marks-reports/mark-changes/:id/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "marks-reports",
+                "mark-changes",
+                ":id",
+                "reject"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"note\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -19374,6 +19633,570 @@
     {
       "name": "Tests · Marking",
       "item": [
+        {
+          "name": "POST /marking/marks-reports/export",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "export"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"testIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ],\n  \"format\": \"xlsx\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /marking/marks-reports/flags/{submissionId}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/flags/:submissionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "flags",
+                ":submissionId"
+              ],
+              "variable": [
+                {
+                  "key": "submissionId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+          }
+        },
+        {
+          "name": "PUT /marking/marks-reports/flags/{submissionId}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/flags/:submissionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "flags",
+                ":submissionId"
+              ],
+              "variable": [
+                {
+                  "key": "submissionId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"suspectedCheating\": \"NOT_ASSESSED\",\n  \"cheatingNote\": \"cheatingNote\",\n  \"comingToCamp\": \"NOT_DECIDED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /marking/marks-reports/mark-changes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/mark-changes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "mark-changes"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "programmeId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "submissionId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+          }
+        },
+        {
+          "name": "POST /marking/marks-reports/mark-changes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/mark-changes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "mark-changes"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"submissionId\": \"00000000-0000-4000-8000-000000000000\",\n  \"questionOrder\": 1,\n  \"newMarks\": 0,\n  \"reason\": \"reason\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /marking/marks-reports/mark-changes/{id}/withdraw",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/mark-changes/:id/withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "mark-changes",
+                ":id",
+                "withdraw"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+          }
+        },
+        {
+          "name": "GET /marking/marks-reports/options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/options",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "options"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "programmeId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": "The programme (subject) whose tests, schools and templates are listed; omitted: only the programmes."
+                }
+              ]
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+          }
+        },
+        {
+          "name": "GET /marking/marks-reports/papers/{testId}/{submissionId}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/papers/:testId/:submissionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "papers",
+                ":testId",
+                ":submissionId"
+              ],
+              "variable": [
+                {
+                  "key": "testId",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "submissionId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+          }
+        },
+        {
+          "name": "GET /marking/marks-reports/papers/{testId}/{submissionId}/versions/{versionId}/pages/{page}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/papers/:testId/:submissionId/versions/:versionId/pages/:page",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "papers",
+                ":testId",
+                ":submissionId",
+                "versions",
+                ":versionId",
+                "pages",
+                ":page"
+              ],
+              "variable": [
+                {
+                  "key": "testId",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "submissionId",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "versionId",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": [
+                {
+                  "key": "download",
+                  "value": "[object Object]",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+          }
+        },
+        {
+          "name": "POST /marking/marks-reports/report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/report",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "report"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"testIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /marking/marks-reports/templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "templates"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "programmeId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": false,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+          }
+        },
+        {
+          "name": "POST /marking/marks-reports/templates",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "templates"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"name\",\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"columns\": [\n    \"fullName\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PUT /marking/marks-reports/templates/{id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/templates/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "templates",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"name\",\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"columns\": [\n    \"fullName\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /marking/marks-reports/templates/{id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/marking/marks-reports/templates/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "marks-reports",
+                "templates",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+          }
+        },
+        {
+          "name": "GET /marking/papers/{code}/flags",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/marking/papers/:code/flags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "papers",
+                ":code",
+                "flags"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+          }
+        },
+        {
+          "name": "PUT /marking/papers/{code}/flags",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/marking/papers/:code/flags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "marking",
+                "papers",
+                ":code",
+                "flags"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"suspectedCheating\": \"NOT_ASSESSED\",\n  \"cheatingNote\": \"cheatingNote\",\n  \"comingToCamp\": \"NOT_DECIDED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
         {
           "name": "GET /marking/queue",
           "request": {

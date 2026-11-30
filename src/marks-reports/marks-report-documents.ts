@@ -29,7 +29,7 @@ export function reportLines(b: Built): string[] {
   return [
     `Programme: ${b.header.programme.name}`,
     `Test(s): ${b.header.tests.map((t) => t.title).join('; ')}`,
-    `Level: ${levels}`,
+    `Olympiad level: ${levels}`,
     `Examination period: ${kigali(new Date(b.header.period.from), false)} – ${kigali(new Date(b.header.period.to), false)}`,
   ];
 }
@@ -83,6 +83,20 @@ function table(ws: ExcelJS.Worksheet, startRow: number, headers: string[], rows:
 /** Number cells stay numbers in Excel (filterable, summable); "—" stays text. */
 const num = (n: number | null): Cell => (n === null ? DASH : n);
 
+type Row = Built['rows'][number];
+export const OPEN_PAPER = 'Open paper';
+/** The columns after the total (owner §13 order), as text; the Submitted Paper cell reads "Open paper" and links to it. */
+function tailCells(b: Built, r: Row): Cell[] {
+  return b.tail.map((t) => {
+    switch (t.key) {
+      case 'suspectedCheating': return r.flags.cheatingLabel;
+      case 'cheatingNote': return v(r.flags.cheatingNote ?? null);
+      case 'comingToCamp': return r.flags.campLabel;
+      case 'submittedPaper': return OPEN_PAPER;
+    }
+  });
+}
+
 export async function renderMarksXlsx(b: Built, generatedBy: string, at: Date, opts: { showStatus?: boolean }): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'ROF LMS'; wb.company = 'Rwanda Olympiad Foundation'; wb.created = at;
@@ -93,14 +107,27 @@ export async function renderMarksXlsx(b: Built, generatedBy: string, at: Date, o
 
   // Sheet 1 — Student Performance
   const s1 = wb.addWorksheet('Student Performance');
-  const h1 = [...b.columns.map((c) => c.label), ...b.questions.map((q) => q.label), `Total (${b.summary.maxTotal})`, 'Marking progress',
-    ...(opts.showStatus ? b.questions.map((q) => `Q${q.order} status`) : [])];
+  // Owner §13 order: student information, question marks and marking details, total, Suspected to Cheat, Coming to Camp,
+  // Submitted Paper (last, "Open paper" linking to the paper in the LMS).
+  const h1 = [...b.columns.map((c) => c.label), ...b.questions.map((q) => q.label),
+    ...(opts.showStatus ? b.questions.map((q) => `Q${q.order} status`) : []), 'Marking progress', `Total (${b.summary.maxTotal})`,
+    ...b.tail.map((t) => t.label)];
   const r1: Cell[][] = b.rows.map((r) => [
-    ...b.columns.map((c) => v(r.info[c.key])), ...r.cells.map((c) => num(c.approved)), num(r.total), r.progressLabel,
-    ...(opts.showStatus ? r.cells.map((c) => c.stateLabel) : []),
+    ...b.columns.map((c) => v(r.info[c.key])), ...r.cells.map((c) => num(c.approved)),
+    ...(opts.showStatus ? r.cells.map((c) => c.stateLabel) : []), r.progressLabel, num(r.total),
+    ...tailCells(b, r),
   ]);
   headerRows(s1, logo, title, lines, `${generated} · ${b.rows.length} students`, h1.length);
   table(s1, 6, h1, r1);
+  const paperCol = b.tail.findIndex((t) => t.key === 'submittedPaper');
+  if (paperCol >= 0) {
+    const col = h1.length - b.tail.length + paperCol + 1;
+    b.rows.forEach((r, i) => {
+      const c = s1.getRow(7 + i).getCell(col);
+      c.value = { text: OPEN_PAPER, hyperlink: r.paperUrl, tooltip: `Open paper ${r.paperCode} in the ROF LMS (sign-in required)` };
+      c.font = { color: { argb: BRAND_ARGB }, underline: true };
+    });
+  }
 
   // Sheet 2 — Question Analysis
   const s2 = wb.addWorksheet('Question Analysis');
@@ -134,6 +161,8 @@ export async function renderMarksXlsx(b: Built, generatedBy: string, at: Date, o
   const sum: Cell[][] = [
     ['Students who submitted', b.summary.submitted], ['Schools represented', b.summary.schools],
     ['Fully marked (official total available)', b.summary.fullyMarked], ['Awaiting completion of marking', b.summary.awaiting],
+    ...b.summary.suspectedCheating.map((x): Cell[] => [`Suspected to Cheat: ${x.label}`, x.students]),
+    ...b.summary.comingToCamp.map((x): Cell[] => [`Coming to Camp: ${x.label}`, x.students]),
   ];
   table(s4, 6, ['Figure', 'Value'], sum);
   let row = 8 + sum.length;
@@ -147,7 +176,7 @@ export async function renderMarksXlsx(b: Built, generatedBy: string, at: Date, o
   };
   block('Official totals of fully marked students (share of the maximum)', ['Band', 'Students'], b.summary.distribution.map((d) => [d.band, d.students]));
   block('By school', ['School', 'Students', 'Fully marked', 'Average total'], b.summary.bySchool.map((g) => [g.group, g.students, g.fullyMarked, num(g.averageTotal)]));
-  block('By Olympiad level', ['Level', 'Students', 'Fully marked', 'Average total'], b.summary.byLevel.map((g) => [g.group, g.students, g.fullyMarked, num(g.averageTotal)]));
+  block('By level (class)', ['Level', 'Students', 'Fully marked', 'Average total'], b.summary.byLevel.map((g) => [g.group, g.students, g.fullyMarked, num(g.averageTotal)]));
   s4.getColumn(1).width = 44; s4.getColumn(2).width = 14; s4.getColumn(3).width = 14; s4.getColumn(4).width = 14;
 
   return Buffer.from(await wb.xlsx.writeBuffer());
@@ -161,12 +190,15 @@ export function renderMarksPdf(b: Built, generatedBy: string, at: Date): Promise
     source: 'Programme marks report (final approved marks; "—" = not marked or not yet approved)',
     filters: filterLines(b),
     generatedBy, generatedAt: at,
-    headers: [...b.columns.map((c) => c.label), ...b.questions.map((q) => q.label), `Total (${b.summary.maxTotal})`, 'Progress'],
-    rows: b.rows.map((r) => [...b.columns.map((c) => v(c.key === 'submittedAt' && r.info[c.key] ? kigali(new Date(r.info[c.key]!)) : r.info[c.key])), ...r.cells.map((c) => c.text), r.totalText, r.progressLabel]),
+    headers: [...b.columns.map((c) => c.label), ...b.questions.map((q) => q.label), 'Progress', `Total (${b.summary.maxTotal})`, ...b.tail.map((t) => t.label)],
+    rows: b.rows.map((r) => [...b.columns.map((c) => v(c.key === 'submittedAt' && r.info[c.key] ? kigali(new Date(r.info[c.key]!)) : r.info[c.key])), ...r.cells.map((c) => c.text), r.progressLabel, r.totalText, ...tailCells(b, r)]),
+    links: b.rows.map((r) => [...b.columns.map(() => null), ...r.cells.map(() => null), null, null, ...b.tail.map((t) => (t.key === 'submittedPaper' ? r.paperUrl : null))]),
     summary: [
       { label: 'Marking', counts: [{ value: 'Students who submitted', count: b.summary.submitted }, { value: 'Fully marked', count: b.summary.fullyMarked }, { value: 'Awaiting completion', count: b.summary.awaiting }, { value: 'Schools represented', count: b.summary.schools }] },
       { label: 'Official totals (fully marked)', counts: b.summary.distribution.map((d) => ({ value: d.band, count: d.students })) },
       { label: 'By level', counts: b.summary.byLevel.map((g) => ({ value: g.group, count: g.students })) },
+      { label: 'Suspected to Cheat', counts: b.summary.suspectedCheating.map((x) => ({ value: x.label, count: x.students })) },
+      { label: 'Coming to Camp', counts: b.summary.comingToCamp.map((x) => ({ value: x.label, count: x.students })) },
     ],
   };
   return renderPdf(doc);

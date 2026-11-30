@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 563 endpoints — 31 public, 248 administrator-only (Admin and / or Super Admin).
+Totals: 586 endpoints — 31 public, 248 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -137,7 +137,14 @@ Totals: 563 endpoints — 31 public, 248 administrator-only (Admin and / or Supe
 
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/marks-reports/access` |  |  |  |  | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/admin/marks-reports/access` |  |  |  |  | ✓ | ✓ | ✓ |
 | POST | `/api/v1/admin/marks-reports/export` |  |  |  |  | ✓ | ✓ | ✓ |
+| GET | `/api/v1/admin/marks-reports/flags/{submissionId}` |  |  |  |  | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/admin/marks-reports/flags/{submissionId}` |  |  |  |  | ✓ | ✓ | ✓ |
+| GET | `/api/v1/admin/marks-reports/mark-changes` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/marks-reports/mark-changes/{id}/approve` |  |  |  |  | ✓ |  |  |
+| POST | `/api/v1/admin/marks-reports/mark-changes/{id}/reject` |  |  |  |  | ✓ |  |  |
 | GET | `/api/v1/admin/marks-reports/options` |  |  |  |  | ✓ | ✓ | ✓ |
 | POST | `/api/v1/admin/marks-reports/report` |  |  |  |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/admin/marks-reports/templates` |  |  |  |  | ✓ | ✓ | ✓ |
@@ -859,6 +866,22 @@ Totals: 563 endpoints — 31 public, 248 administrator-only (Admin and / or Supe
 
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| POST | `/api/v1/marking/marks-reports/export` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/marks-reports/flags/{submissionId}` |  |  |  | ✓ | ✓ |  |  |
+| PUT | `/api/v1/marking/marks-reports/flags/{submissionId}` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/marks-reports/mark-changes` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/marks-reports/mark-changes` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/marks-reports/mark-changes/{id}/withdraw` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/marks-reports/options` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/marks-reports/papers/{testId}/{submissionId}` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/marks-reports/papers/{testId}/{submissionId}/versions/{versionId}/pages/{page}` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/marks-reports/report` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/marks-reports/templates` |  |  |  | ✓ | ✓ |  |  |
+| POST | `/api/v1/marking/marks-reports/templates` |  |  |  | ✓ | ✓ |  |  |
+| PUT | `/api/v1/marking/marks-reports/templates/{id}` |  |  |  | ✓ | ✓ |  |  |
+| DELETE | `/api/v1/marking/marks-reports/templates/{id}` |  |  |  | ✓ | ✓ |  |  |
+| GET | `/api/v1/marking/papers/{code}/flags` |  |  |  | ✓ | ✓ |  |  |
+| PUT | `/api/v1/marking/papers/{code}/flags` |  |  |  | ✓ | ✓ |  |  |
 | GET | `/api/v1/marking/queue` |  |  |  | ✓ | ✓ |  |  |
 | GET | `/api/v1/marking/submissions/{code}` |  |  |  | ✓ | ✓ |  |  |
 | PUT | `/api/v1/marking/submissions/{code}/marking` |  |  |  | ✓ | ✓ |  |  |

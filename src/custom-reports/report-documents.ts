@@ -20,6 +20,8 @@ export interface ReportDocument {
   generatedAt: Date;
   headers: string[];
   rows: Cell[][];
+  /** Optional links, cell by cell (same shape as rows): a cell with a link is drawn as clickable brand-coloured text. */
+  links?: Array<Array<string | null>>;
   summary: SummaryGroup[];
 }
 export interface SummaryGroup { label: string; counts: Array<{ value: string; count: number }> }
@@ -157,7 +159,12 @@ export function renderPdf(doc: ReportDocument): Promise<Buffer> {
       if (ri % 2) pdf.rect(left, y, width, rh).fill(ZEBRA);
       let x = left;
       pdf.font('Helvetica').fontSize(8).fillColor(INK);
-      texts.forEach((t, i) => { pdf.text(t, x + 4, y + 4, { width: widths[i] - 8, height: 3 * LINE_H, ellipsis: true }); x += widths[i]; });
+      texts.forEach((t, i) => {
+        const link = doc.links?.[ri]?.[i];
+        if (link) pdf.fillColor(BRAND).text(t, x + 4, y + 4, { width: widths[i] - 8, height: 3 * LINE_H, ellipsis: true, link, underline: true }).fillColor(INK);
+        else pdf.text(t, x + 4, y + 4, { width: widths[i] - 8, height: 3 * LINE_H, ellipsis: true });
+        x += widths[i];
+      });
       pdf.moveTo(left, y + rh).lineTo(left + width, y + rh).lineWidth(0.3).strokeColor(LINE).stroke();
       y += rh;
     });

@@ -11,11 +11,12 @@
  * (no new table): name, description, programme, the columns in order and the presentation options.
  */
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { AccessService } from '../common/access/access.service.js';
-import { isAdmin } from '../common/access/roles.js';
+import { isAdmin, isCoach } from '../common/access/roles.js';
 import { AppError } from '../common/errors/app-error.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -25,16 +26,19 @@ import {
   questionTaskState, summariseBy, totalBand, type PaperProgress, type QuestionAnalysis, type QuestionCell, type QuestionState,
 } from './marks-report.js';
 import {
-  DEFAULT_COLUMNS, STUDENT_COLUMNS, type MarksReportExportDto, type MarksReportRequestDto, type MarksReportTemplateDto, type StudentColumn,
+  DEFAULT_COLUMNS, GRADES, HIDDEN_COLUMNS, OFFERED_COLUMNS, STUDENT_COLUMNS, type MarksReportConditionDto, type MarksReportExportDto, type MarksReportRequestDto, type MarksReportTemplateDto, type StudentColumn,
 } from './marks-reports.dto.js';
 import { renderMarksPdf, renderMarksXlsx, renderStudentPdf } from './marks-report-documents.js';
+import { MarksReportAccessService } from './marks-report-access.service.js';
+import { CAMP_LABEL, CHEATING_LABEL, NO_FLAGS, SubmissionFlagsService, type CampValue, type CheatingValue } from './submission-flags.service.js';
+import { OFFICIAL_SITE_URL, emailSiteUrl } from '../email/email-brand.js';
 
 export const MARKS_TEMPLATE_SOURCE = 'MARKS_TEMPLATE';
 
 export const COLUMN_LABEL: Record<StudentColumn, string> = {
   fullName: 'Student', firstName: 'First name', lastName: 'Last name', username: 'Username', paperCode: 'Paper code',
   schoolName: 'School', schoolCode: 'School code', district: 'District', province: 'Province', sector: 'Sector',
-  schoolLocation: 'School location', programme: 'Programme', level: 'Level', grade: 'Class / grade', test: 'Test',
+  schoolLocation: 'School location', programme: 'Programme', level: 'Olympiad level', grade: 'Level', test: 'Test',
   submittedAt: 'Submitted', markingProgress: 'Marking progress',
 };
 
@@ -62,6 +66,39 @@ export interface ReportRow {
   progress: PaperProgress;
   progressLabel: string;
   details?: QuestionDetail[];
+  /** Owner 2026-11-30: the two staff decisions (the note only when the report asks for it). */
+  flags: {
+    suspectedCheating: CheatingValue; cheatingLabel: string; cheatingNote?: string | null; cheatingBy: string | null; cheatingAt: string | null;
+    comingToCamp: CampValue; campLabel: string; campBy: string | null; campAt: string | null;
+  };
+  /** The page that opens this paper in the LMS (signed-in staff only; the link itself grants nothing). */
+  paperUrl: string;
+  /** Internal: every student value, for the conditions (removed before the report is returned). */
+  _all?: Record<string, string | null>;
+}
+
+/** The columns after the total, in the owner's order (§13): Suspected to Cheat, [its note], Coming to Camp, Submitted Paper. */
+export const TAIL_LABEL = { suspectedCheating: 'Suspected to Cheat', cheatingNote: 'Suspected cheating note', comingToCamp: 'Coming to Camp', submittedPaper: 'Submitted Paper' } as const;
+export type TailColumn = keyof typeof TAIL_LABEL;
+
+/** Does a report row meet one condition (owner 2026-11-30)? Text compares ignore case; numbers need a mark. */
+export function meets(r: Pick<ReportRow, 'cells' | 'total' | 'flags'> & { _all?: Record<string, string | null> }, c: MarksReportConditionDto): boolean {
+  const q = /^q(\d+)$/i.exec(c.field);
+  let num: number | null | undefined;
+  let text: string | null;
+  if (c.field === 'total') { num = r.total; text = r.total === null ? DASH : String(r.total); }
+  else if (q) { const cell = r.cells[Number(q[1]) - 1]; num = cell ? cell.approved : null; text = cell ? cell.text : null; }
+  else if (c.field === 'suspectedCheating') text = r.flags.cheatingLabel;
+  else if (c.field === 'comingToCamp') text = r.flags.campLabel;
+  else text = r._all?.[c.field] ?? null;
+  if (c.op === 'atLeast' || c.op === 'atMost') {
+    const want = Number(c.value);
+    const have = num ?? (text !== null && text !== DASH && text !== '' ? Number(text) : NaN);
+    if (!Number.isFinite(want) || have === null || !Number.isFinite(have)) return false;
+    return c.op === 'atLeast' ? have >= want : have <= want;
+  }
+  const t = (text ?? '').toLowerCase(), v = c.value.toLowerCase();
+  return c.op === 'is' ? t === v : t.includes(v);
 }
 
 const scopeError = () => new AppError(HttpStatus.FORBIDDEN, 'SCOPE_FORBIDDEN', 'You can only report on the programmes you head. Choose one of your programmes.');
@@ -70,11 +107,24 @@ const person = (u: { firstName: string; lastName: string; username: string } | n
 
 @Injectable()
 export class MarksReportsService {
-  constructor(private readonly prisma: PrismaService, private readonly access: AccessService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly prisma: PrismaService, private readonly access: AccessService, private readonly audit: AuditService,
+    private readonly flags: SubmissionFlagsService, private readonly config: ConfigService,
+    private readonly coachAccess: MarksReportAccessService,
+  ) {}
+
+  /** Where a paper opens: the reporter's own portal's marks report, which shows the paper (Administrators /admin, Head Coaches /mentor). */
+  private paperUrl(user: AuthUser, programmeId: string, testId: string, submissionId: string): string {
+    const site = (emailSiteUrl(this.config.get<string>('APP_URL')) ?? OFFICIAL_SITE_URL).replace(/\/+$/, '');
+    const q = new URLSearchParams({ programme: programmeId, test: testId, paper: submissionId });
+    return `${site}/${isAdmin(user) ? 'admin' : 'mentor'}/marks-reports?${q.toString()}`;
+  }
 
   /** The programmes this person may report on: every one (Administrators) or those they head. */
   private async programmeScope(user: AuthUser): Promise<'all' | string[]> {
     if (isAdmin(user)) return 'all';
+    // A Coach: only the subjects whose report their Head Coach (or an Administrator) gave them (owner 2026-11-30).
+    if (isCoach(user)) return this.coachAccess.grantedProgrammes(user);
     return this.access.headedProgrammes(user);
   }
 
@@ -93,7 +143,7 @@ export class MarksReportsService {
       where: { ...(scope !== 'all' && { id: { in: scope } }), tests: { some: {} } },
       select: { id: true, code: true, name: true }, orderBy: { name: 'asc' },
     });
-    const columns = STUDENT_COLUMNS.map((key) => ({ key, label: COLUMN_LABEL[key] }));
+    const columns = OFFERED_COLUMNS.map((key) => ({ key, label: COLUMN_LABEL[key] }));
     if (!programmeId) return { programmes, columns, defaultColumns: DEFAULT_COLUMNS };
     const programme = await this.assertProgramme(programmeId, user);
     const tests = await this.prisma.test.findMany({
@@ -125,6 +175,7 @@ export class MarksReportsService {
         questions: t.questions.map((q) => ({ order: q.order, maxMarks: q.maxMarks })),
       })),
       levels: [...levels].sort().map((v) => ({ value: v, label: levelText(v) })),
+      grades: GRADES.map((g) => ({ value: g, label: g })),
       schools: [...schools.values()].sort((a, b) => a.name.localeCompare(b.name)),
       districts: [...new Set([...schools.values()].map((s) => s.district).filter((x): x is string => !!x))].sort(),
       students: [...students.values()].sort((a, b) => a.name.localeCompare(b.name)),
@@ -160,7 +211,12 @@ export class MarksReportsService {
         ...(f.level && { level: f.level }),
         ...(f.studentId && { studentId: f.studentId }),
         ...(f.submissionStatus && { status: f.submissionStatus }),
-        ...((f.schoolId || f.district) && { student: { school: { ...(f.schoolId && { id: f.schoolId }), ...(f.district && { district: f.district }) } } }),
+        ...((f.schoolId || f.district || f.grade) && {
+          student: {
+            ...(f.grade && { gradeLevel: f.grade }),
+            ...((f.schoolId || f.district) && { school: { ...(f.schoolId && { id: f.schoolId }), ...(f.district && { district: f.district }) } }),
+          },
+        }),
       },
       select: {
         id: true, publicCode: true, testId: true, status: true, level: true, lastSubmittedAt: true, finalMarkingId: true,
@@ -190,6 +246,8 @@ export class MarksReportsService {
       orderBy: { createdAt: 'asc' },
       select: { submissionId: true, kind: true, status: true, marker: { select: { firstName: true, lastName: true, username: true } }, scores: { select: { questionId: true, marks: true } } },
     }) : [];
+    const flagsOf = await this.flags.flagsFor(ids);
+    const o = dto.options ?? {};
     const firstOf = new Map<string, (typeof tasks)[number]>();
     for (const t of tasks) if (t.round === 'FIRST') {
       const k = `${t.submissionId}:${t.questionId}`;
@@ -211,7 +269,7 @@ export class MarksReportsService {
     };
     const howOf: Record<string, string> = { APPROVED_AS_MARKED: 'Approved as marked', FIRST: 'Chose the first marking', SECOND: 'Chose the second marking', ADJUSTED: 'Adjusted' };
 
-    const columns = (dto.columns?.length ? dto.columns : DEFAULT_COLUMNS).filter((c, i, a) => STUDENT_COLUMNS.includes(c) && a.indexOf(c) === i);
+    const columns = (dto.columns?.length ? dto.columns : DEFAULT_COLUMNS).filter((c, i, a) => STUDENT_COLUMNS.includes(c) && !HIDDEN_COLUMNS.includes(c) && a.indexOf(c) === i);
     const rows: ReportRow[] = [];
     for (const s of subs) {
       const test = testById.get(s.testId)!;
@@ -264,16 +322,29 @@ export class MarksReportsService {
       rows.push({
         submissionId: s.id, paperCode: s.publicCode, testId: s.testId, studentId: s.student.id,
         info: Object.fromEntries(columns.map((c) => [c, info[c]])),
+        _all: info,
         cells: cells.map((c) => ({ state: c.state, stateLabel: STATE_LABEL[c.state], approved: c.approved, text: markText(c.approved) })),
         total, totalText: markText(total), progress, progressLabel: PROGRESS_LABEL[progress],
         ...(dto.options?.showDetails && { details }),
+        flags: (() => {
+          const fl = flagsOf.get(s.id) ?? NO_FLAGS;
+          return {
+            suspectedCheating: fl.suspectedCheating, cheatingLabel: CHEATING_LABEL[fl.suspectedCheating], cheatingBy: fl.cheatingBy, cheatingAt: fl.cheatingAt,
+            ...(o.showCheatingNote && { cheatingNote: fl.cheatingNote }),
+            comingToCamp: fl.comingToCamp, campLabel: CAMP_LABEL[fl.comingToCamp], campBy: fl.campBy, campAt: fl.campAt,
+          };
+        })(),
+        paperUrl: this.paperUrl(user, programme.id, s.testId, s.id),
       });
       (rows.at(-1) as ReportRow & { _sort: string; _school: string; _level: string })._sort = `${s.student.lastName} ${s.student.firstName} ${s.publicCode}`.toLowerCase();
       (rows.at(-1) as ReportRow & { _school: string })._school = school?.name ?? DASH;
-      (rows.at(-1) as ReportRow & { _level: string })._level = levelText(s.level) ?? DASH;
+      (rows.at(-1) as ReportRow & { _level: string })._level = gradeText(s.student.gradeLevel) ?? DASH;
     }
     const filtered = rows
       .filter((r) => !f.markingProgress || r.progress === f.markingProgress)
+      .filter((r) => !f.suspectedCheating || r.flags.suspectedCheating === f.suspectedCheating)
+      .filter((r) => !f.comingToCamp || r.flags.comingToCamp === f.comingToCamp)
+      .filter((r) => (f.conditions ?? []).every((c) => meets(r, c)))
       .sort((a, b) => (a as ReportRow & { _sort: string })._sort.localeCompare((b as ReportRow & { _sort: string })._sort));
 
     const cellsOf = (i: number): QuestionCell[] => filtered.map((r) => ({ state: r.cells[i].state, approved: r.cells[i].approved }));
@@ -286,12 +357,15 @@ export class MarksReportsService {
       schools: new Set(filtered.map((r) => (r as ReportRow & { _school: string })._school)).size,
       fullyMarked: complete.length,
       awaiting: filtered.length - complete.length,
+      suspectedCheating: (['YES', 'NO', 'NOT_ASSESSED'] as const).map((v) => ({ value: v, label: CHEATING_LABEL[v], students: filtered.filter((r) => r.flags.suspectedCheating === v).length })),
+      comingToCamp: (['YES', 'NO', 'NOT_DECIDED'] as const).map((v) => ({ value: v, label: CAMP_LABEL[v], students: filtered.filter((r) => r.flags.comingToCamp === v).length })),
       maxTotal,
       distribution,
       bySchool: summariseBy(filtered, (r) => (r as ReportRow & { _school: string })._school, (r) => r.total),
       byLevel: summariseBy(filtered, (r) => (r as ReportRow & { _level: string })._level, (r) => r.total),
       population: ANALYSIS_POPULATION,
     };
+    for (const r of rows) delete (r as Partial<ReportRow>)._all;
     for (const r of filtered) { delete (r as Partial<ReportRow & { _sort: string; _school: string; _level: string }>)._sort; delete (r as Partial<{ _school: string }>)._school; delete (r as Partial<{ _level: string }>)._level; }
     const periodFrom = new Date(Math.min(...tests.map((t) => t.opensAt.getTime())));
     const periodTo = new Date(Math.max(...tests.map((t) => t.closesAt.getTime())));
@@ -303,6 +377,11 @@ export class MarksReportsService {
         filters: f,
       },
       columns: columns.map((key) => ({ key, label: COLUMN_LABEL[key] })),
+      // After the total, in this order; each can be switched off (the note is off unless asked for).
+      tail: ([
+        ...(o.showCheating !== false ? ['suspectedCheating'] : []), ...(o.showCheatingNote ? ['cheatingNote'] : []),
+        ...(o.showCamp !== false ? ['comingToCamp'] : []), ...(o.showPaper !== false ? ['submittedPaper'] : []),
+      ] as TailColumn[]).map((key) => ({ key, label: TAIL_LABEL[key] })),
       questions: questions.map((q) => ({ order: q.order, maxMarks: q.maxMarks, label: `Q${q.order} (${q.maxMarks})` })),
       rows: filtered,
       analysis,
@@ -322,12 +401,13 @@ export class MarksReportsService {
   /** POST /admin/marks-reports/export: Excel (3 sheets + summary) or PDF; one student's report with submissionId. Audited. */
   async export(dto: MarksReportExportDto, user: AuthUser, res: Response) {
     const b = await this.build({ ...dto, options: { ...dto.options, showDetails: true } }, user, { submissionId: dto.submissionId });
+    const shown = b.tail.map((t) => t.key);
     const me = await this.prisma.user.findUnique({ where: { id: user.id }, select: { firstName: true, lastName: true, username: true } });
     const by = person(me) ?? user.username;
     const at = new Date();
     await this.audit.log({
       actorId: user.id, actorRole: user.role, action: 'REPORT_EXPORTED', entity: 'MarksReport', entityId: dto.programmeId,
-      metadata: { kind: dto.submissionId ? 'student' : 'test', format: dto.format, programme: b.header.programme.name, tests: dto.testIds, rows: b.rows.length },
+      metadata: { kind: dto.submissionId ? 'student' : 'test', format: dto.format, programme: b.header.programme.name, tests: dto.testIds, rows: b.rows.length, columnsAfterTotal: shown },
     });
     const name = dto.submissionId ? b.rows[0]?.paperCode ?? 'student' : 'marks-report';
     const base = `${b.header.programme.name}-${name}-${at.toISOString().slice(0, 10)}`.replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase();

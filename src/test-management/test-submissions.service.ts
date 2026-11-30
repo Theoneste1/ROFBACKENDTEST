@@ -583,8 +583,9 @@ export class TestSubmissionsService {
   }
 
   /** One submission with EVERY version (submitter, teacher, time, deadline, under extension, pages) and its status history. */
-  async staffDetail(testId: string, submissionId: string, user: AuthUser) {
-    await this.tests.loadInScope(testId, user);
+  /** `scopeChecked`: the caller already checked who may see this test (a Coach's marks report access, owner 2026-11-30). */
+  async staffDetail(testId: string, submissionId: string, user: AuthUser, scopeChecked = false) {
+    if (!scopeChecked) await this.tests.loadInScope(testId, user);
     const sub = await this.prisma.testSubmission.findFirst({
       where: { id: submissionId, testId },
       select: {
@@ -664,8 +665,8 @@ export class TestSubmissionsService {
     return this.staffDetail(testId, submissionId, user);
   }
 
-  async sendStaffPage(testId: string, submissionId: string, versionId: string, pageNumber: number, user: AuthUser, res: Response, download: boolean) {
-    await this.tests.loadInScope(testId, user);
+  async sendStaffPage(testId: string, submissionId: string, versionId: string, pageNumber: number, user: AuthUser, res: Response, download: boolean, scopeChecked = false) {
+    if (!scopeChecked) await this.tests.loadInScope(testId, user);
     const page = await this.prisma.testAnswerPage.findFirst({
       where: { versionId, pageNumber, version: { submissionId, submission: { testId } } },
       select: {

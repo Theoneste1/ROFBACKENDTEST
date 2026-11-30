@@ -450,12 +450,78 @@
     "tag": "Admin · Leaderboard"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/admin/marks-reports/access",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/marks-reports/access",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
     "method": "POST",
     "path": "/api/v1/admin/marks-reports/export",
     "roles": [
       "HEAD_COACH",
       "ADMIN",
       "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/marks-reports/flags/{submissionId}",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/marks-reports/flags/{submissionId}",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/marks-reports/mark-changes",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/marks-reports/mark-changes/{id}/approve",
+    "roles": [
+      "HEAD_COACH"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/marks-reports/mark-changes/{id}/reject",
+    "roles": [
+      "HEAD_COACH"
     ],
     "tag": "Admin · Marks reports"
   },
@@ -5051,6 +5117,150 @@
       "TEACHER"
     ],
     "tag": "Teacher tests"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/marking/marks-reports/export",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/marking/marks-reports/flags/{submissionId}",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/marking/marks-reports/flags/{submissionId}",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/marking/marks-reports/mark-changes",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/marking/marks-reports/mark-changes",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/marking/marks-reports/mark-changes/{id}/withdraw",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/marking/marks-reports/options",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/marking/marks-reports/papers/{testId}/{submissionId}",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/marking/marks-reports/papers/{testId}/{submissionId}/versions/{versionId}/pages/{page}",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/marking/marks-reports/report",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/marking/marks-reports/templates",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/marking/marks-reports/templates",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/marking/marks-reports/templates/{id}",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/marking/marks-reports/templates/{id}",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/marking/papers/{code}/flags",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/marking/papers/{code}/flags",
+    "roles": [
+      "MENTOR",
+      "HEAD_COACH"
+    ],
+    "tag": "Tests · Marking"
   },
   {
     "method": "GET",
