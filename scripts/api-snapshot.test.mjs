@@ -430,7 +430,9 @@ const MARKS_REPORTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-marks-repo
 const STUDENT_PROFILES_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-student-profiles.json';
 /** Suspected to Cheat / Coming to Camp (2026-11-30): four routes, one DTO, new optional report filters and options. Additive only. */
 const SUBMISSION_FLAGS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-submission-flags.json';
-const CURRENT_SNAPSHOT = SUBMISSION_FLAGS_SNAPSHOT;
+/** Reports with all data (2026-11-30): a report may have up to 100 columns (was 40). Additive only. */
+const REPORT_COLUMNS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-report-columns.json';
+const CURRENT_SNAPSHOT = REPORT_COLUMNS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2332,6 +2334,20 @@ describe('approved API contract history', () => {
       'schema MarksReportOptionsDto: added',
       'schema MarksReportRequestDto: added',
       'schema MarksReportTemplateDto: added',
+    ]);
+  });
+
+  test('suspected cheating / camp → reports with all data (2026-11-30): up to 100 report columns; nothing breaking or for review', () => {
+    for (const f of [SUBMISSION_FLAGS_SNAPSHOT, REPORT_COLUMNS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(SUBMISSION_FLAGS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(REPORT_COLUMNS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'POST /api/v1/reports › request application/json.columns: maxItems 40 → 100',
+      'POST /api/v1/reports/preview › request application/json.columns: maxItems 40 → 100',
+      'POST /api/v1/reports/{id}/preview › request application/json.columns: maxItems 40 → 100',
+      'PUT /api/v1/reports/{id} › request application/json.columns: maxItems 40 → 100',
     ]);
   });
 

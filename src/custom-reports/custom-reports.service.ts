@@ -328,11 +328,21 @@ export class CustomReportsService {
   /** Column headers; a protected column that this viewer may not see says so. */
   private headers(d: ReportDefinition, viewer: AuthUser) {
     const src = SOURCES[d.source];
+    const staff = this.seesFlags(viewer);
     return d.columns.map((c) => {
       const f = src.fields.find((x) => x.key === c)!;
       // type: so a screen can show values for people (dates in Kigali time, codes as words) as the documents do.
-      return { key: c, type: f.type, label: f.protected && viewer.role !== 'SUPER_ADMIN' ? `${f.label} (hidden: personal data)` : f.label };
+      const label = f.staffOnly && !staff ? `${f.label} (hidden: staff only)` : f.label;
+      return { key: c, type: f.type, label: f.protected && viewer.role !== 'SUPER_ADMIN' ? `${label} (hidden: personal data)` : label };
     });
+  }
+
+  /**
+   * Suspected to Cheat / Coming to Camp (owner 2026-11-30): staff decisions, seen only by the staff who may record them —
+   * Administrators, Head Coaches and Coaches (each within the source's scope); never a Teacher or anyone else.
+   */
+  private seesFlags(viewer: AuthUser): boolean {
+    return isAdmin(viewer) || isHeadCoach(viewer) || isCoach(viewer);
   }
 
   /** Personal data shown (the Super Admin): recorded in the audit log, which report and which fields — never values. */
@@ -366,7 +376,7 @@ export class CustomReportsService {
     await this.auditPersonal(d, viewer, reportId, 'view');
     return {
       columns: this.headers(d, viewer),
-      rows: rows.map((r) => cells(d, r, viewer.role === 'SUPER_ADMIN')),
+      rows: rows.map((r) => cells(d, r, viewer.role === 'SUPER_ADMIN', this.seesFlags(viewer))),
       meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     };
   }
@@ -442,7 +452,7 @@ export class CustomReportsService {
   async export(id: string, format: 'csv' | 'xlsx' | 'pdf', viewer: AuthUser, res: Response) {
     const { r, d, src, raw } = await this.allRows(id, viewer, 'download');
     const headers = this.headers(d, viewer).map((h) => h.label);
-    const data = raw.map((x) => cells(d, x, viewer.role === 'SUPER_ADMIN'));
+    const data = raw.map((x) => cells(d, x, viewer.role === 'SUPER_ADMIN', this.seesFlags(viewer)));
     await this.auditPersonal(d, viewer, id, `export ${format}`);
     const base = `${r.name.replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'report'}-${new Date().toISOString().slice(0, 10)}`;
     await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_EXPORTED', entity: 'CustomReport', entityId: id, metadata: { name: r.name, format, rows: data.length } });

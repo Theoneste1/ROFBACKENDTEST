@@ -89,7 +89,7 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     reason: "Report catalogue (owner 2026-11-25): an Administrators' source is listed only for ADMIN / SUPER_ADMIN (isAdmin); the people sources are listed for every report builder (reports.build, enforced by the route), each viewer within their own scope of accounts.",
   },
   {
-    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U2', code: "f.protected && viewer.role !== 'SUPER_ADMIN' ? `${f.label} (hidden: personal data)` : f.label",
+    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U2', code: "f.protected && viewer.role !== 'SUPER_ADMIN' ? `${label} (hidden: personal data)` : label",
     reason: "Report headers (owner 2026-11-25): a protected column is marked hidden for anyone but SUPER_ADMIN (its cells are blank for them too: cells(..., false)); an unknown role gets the hidden marking.",
   },
   {
@@ -97,12 +97,16 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     reason: "Audit of personal data in reports (owner 2026-11-25): only a SUPER_ADMIN run can show protected fields, so only those runs are recorded; for any other role the protected cells are blank, nothing personal is shown.",
   },
   {
-    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: "cells(d, r, viewer.role === 'SUPER_ADMIN')",
-    reason: "Report cells (owner 2026-11-25): protected (personal) values only for SUPER_ADMIN; any other or unknown role gets them blank — the least-privileged result.",
+    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: "cells(d, r, viewer.role === 'SUPER_ADMIN', this.seesFlags(viewer))",
+    reason: "Report cells (owner 2026-11-25): protected (personal) values only for SUPER_ADMIN; any other or unknown role gets them blank — the least-privileged result. Staff-only values (Suspected to Cheat / Coming to Camp, owner 2026-11-30) only where seesFlags is true.",
   },
   {
-    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: "cells(d, x, viewer.role === 'SUPER_ADMIN')",
-    reason: "Report download (owner 2026-11-25): protected (personal) values only for SUPER_ADMIN; any other or unknown role gets them blank — the least-privileged result.",
+    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: "cells(d, x, viewer.role === 'SUPER_ADMIN', this.seesFlags(viewer))",
+    reason: "Report download (owner 2026-11-25): protected (personal) values only for SUPER_ADMIN; any other or unknown role gets them blank — the least-privileged result. Staff-only values (Suspected to Cheat / Coming to Camp, owner 2026-11-30) only where seesFlags is true.",
+  },
+  {
+    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: 'return isAdmin(viewer) || isHeadCoach(viewer) || isCoach(viewer);',
+    reason: 'Report staff-only fields (owner 2026-11-30: Suspected to Cheat / Coming to Camp): shown only to ADMIN / SUPER_ADMIN, HEAD_COACH and MENTOR — the staff who may record them; a Teacher or any other or unknown role gets them blank (the least-privileged result).',
   },
   // ── Banking information (src/banking) ───────────────────────────────────────
   {

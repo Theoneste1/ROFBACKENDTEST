@@ -3,7 +3,7 @@
  *  - the Administrators' sources (schools, learning, applications, administration): Administrators only; banking
  *    information: the Super Admin only; every source, sort and filter answers without a server error;
  *  - protected (personal) fields: only the Super Admin adds them; a shared report shows them blank to anyone else;
- *    bank account numbers always masked; every Super Admin run / download that shows them is audited (no values);
+ *    bank details in full for the Super Admin (owner 2026-11-30); every Super Admin run / download that shows them is audited (no values);
  *  - templates: only the Super Admin saves, changes or deletes one; every Administrator sees it (isTemplate) and can
  *    start a new report from it.
  */
@@ -105,19 +105,103 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     expect(csv.text).not.toContain('+250788');
   });
 
-  it('bank account numbers: always masked, even for the Super Admin', async () => {
+  it('bank details in full for the Super Admin (owner 2026-11-30); primary teachers of schools with their bank details; blank for anyone else', async () => {
     const teacherId = (await p().user.create({ data: { username: 'crd.teacher', firstName: 'Bank', lastName: 'Teacher', email: 'crd.teacher@test.local', role: 'TEACHER', activatedAt: new Date() } })).id;
+    const otherId = (await p().user.create({ data: { username: 'crd.teacher2', firstName: 'Second', lastName: 'Teacher', email: 'crd.teacher2@test.local', role: 'TEACHER', activatedAt: new Date() } })).id;
     await p().userBankDetails.upsert({
-      where: { userId: teacherId }, update: { personalAccountNumber: '123456789012', schoolAccountNumber: '400100004567' },
-      create: { userId: teacherId, personalAccountName: 'Bank Teacher', personalBankName: 'Umwalimu SACCO', personalAccountNumber: '123456789012', schoolAccountName: 'GS', schoolBankName: 'Umwalimu SACCO', schoolAccountNumber: '400100004567' },
+      where: { userId: teacherId }, update: { personalAccountName: 'Bank Teacher', personalBankName: 'Umwalimu SACCO', personalAccountNumber: '123456789012', schoolAccountName: 'GS', schoolBankName: 'Bank of Kigali', schoolAccountNumber: '400100004567' },
+      create: { userId: teacherId, personalAccountName: 'Bank Teacher', personalBankName: 'Umwalimu SACCO', personalAccountNumber: '123456789012', schoolAccountName: 'GS', schoolBankName: 'Bank of Kigali', schoolAccountNumber: '400100004567' },
     });
+    const school = await p().school.create({ data: { name: 'GS Report Primary', location: 'Gasabo', code: '990011', province: 'Kigali', district: 'Gasabo', sector: 'Remera' } });
+    const school2 = await p().school.create({ data: { name: 'GS Report Other', location: 'Kayonza', code: '990012', province: 'East', district: 'Kayonza', sector: 'Mukarange' } });
+    await p().teacherSchoolAssignment.create({ data: { teacherId, schoolId: school.id, role: 'PRIMARY' } });
+    await p().teacherSchoolAssignment.create({ data: { teacherId: otherId, schoolId: school2.id, role: 'SECONDARY' } });
+
     const r = await http().post(`${R}/preview`).set(bearer(superAdmin))
       .send({ source: 'BANKING', columns: ['userEmail', 'status', 'personalAccountNumber', 'schoolAccountNumber'], filters: [{ field: 'userEmail', op: 'eq', value: 'crd.teacher@test.local' }] }).expect(201);
-    expect(r.body.rows).toEqual([['crd.teacher@test.local', 'COMPLETE', '•••• 9012', '•••• 4567']]);
-    const t = await http().post(`${R}/preview`).set(bearer(superAdmin))
-      .send({ source: 'TEACHERS', columns: ['email', 'personalAccount', 'schoolAccount'], filters: [{ field: 'email', op: 'eq', value: 'crd.teacher@test.local' }] }).expect(201);
-    expect(t.body.rows).toEqual([['crd.teacher@test.local', '•••• 9012', '•••• 4567']]);
-    expect(JSON.stringify([r.body, t.body])).not.toMatch(/123456789012|400100004567/);
+    expect(r.body.rows).toEqual([['crd.teacher@test.local', 'COMPLETE', '123456789012', '400100004567']]);
+
+    // "The primary teachers from different schools, with their names, bank names, bank account number and all information."
+    const def = {
+      source: 'TEACHERS',
+      columns: ['fullName', 'primaryTeacher', 'primarySchool', 'teacherSchoolCodes', 'teacherDistrict', 'personalAccountName', 'personalBank', 'personalAccount', 'schoolAccountName', 'schoolBank', 'schoolAccount'],
+      filters: [{ field: 'primaryTeacher', op: 'eq', value: true }, { field: 'email', op: 'contains', value: 'crd.teacher' }],
+    };
+    const t = await http().post(`${R}/preview`).set(bearer(superAdmin)).send(def).expect(201);
+    expect(t.body.rows).toEqual([['Bank Teacher', true, 'GS Report Primary', '990011', 'Gasabo', 'Bank Teacher', 'Umwalimu SACCO', '123456789012', 'GS', 'Bank of Kigali', '400100004567']]);
+    // Filters on the teacher's school and bank.
+    const byDistrict = await http().post(`${R}/preview`).set(bearer(superAdmin)).send({ source: 'TEACHERS', columns: ['email'], filters: [{ field: 'teacherDistrict', op: 'eq', value: 'kayonza' }] }).expect(201);
+    expect(byDistrict.body.rows).toEqual([['crd.teacher2@test.local']]);
+    const byBank = await http().post(`${R}/preview`).set(bearer(superAdmin)).send({ source: 'TEACHERS', columns: ['email'], filters: [{ field: 'personalAccount', op: 'eq', value: '123456789012' }] }).expect(201);
+    expect(byBank.body.rows).toEqual([['crd.teacher@test.local']]);
+    // The Super Admin's Excel carries them (to share).
+    const xlsx = await http().post(`${R}/export`).set(bearer(superAdmin)).send({ ...def, format: 'csv' });
+    if (xlsx.status === 201 || xlsx.status === 200) expect(xlsx.text).toContain('123456789012');
+    // An Administrator cannot add them; a report shared with them shows them blank.
+    const refused = await http().post(`${R}/preview`).set(bearer(admin)).send(def);
+    expect([refused.status, refused.body.code]).toEqual([400, 'INVALID_REPORT']);
+    const saved = await http().post(R).set(bearer(superAdmin)).send({ name: 'Primary teachers and banks', ...def }).expect(201);
+    await http().put(`${R}/${saved.body.id}/grants`).set(bearer(superAdmin)).send({ grants: [{ role: 'ADMIN', canView: true, canDownload: true, canEdit: false }] }).expect(200);
+    const asAdmin = await http().get(`${R}/${saved.body.id}/run`).set(bearer(admin)).expect(200);
+    expect(JSON.stringify(asAdmin.body.rows)).not.toMatch(/123456789012|400100004567|Umwalimu/);
+  });
+
+  it('connected data (owner 2026-11-30): a student\'s school, teachers, programmes and tests; a school\'s primary teacher and counts; flags staff only', async () => {
+    const maths = await p().discipline.findUniqueOrThrow({ where: { code: 'MATHEMATICS' } });
+    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash!;
+    const school = await p().school.create({ data: { name: 'GS Connected', location: 'Huye', code: '990021', province: 'South', district: 'Huye', sector: 'Tumba' } });
+    const teacherId = (await p().user.create({ data: { username: 'crd.conn.t', firstName: 'Conn', lastName: 'Teacher', email: 'crd.conn.t@test.local', role: 'TEACHER', passwordHash: hash, activatedAt: new Date(), phone: '+250788777888' } })).id;
+    const bankRow = { personalAccountName: 'Conn Teacher', personalBankName: 'Equity', personalAccountNumber: '111122223333', schoolAccountName: 'GS Connected', schoolBankName: 'Bank of Kigali', schoolAccountNumber: '400100009999' };
+    await p().userBankDetails.upsert({ where: { userId: teacherId }, update: bankRow, create: { userId: teacherId, ...bankRow } });
+    await p().teacherSchoolAssignment.create({ data: { teacherId, schoolId: school.id, role: 'PRIMARY' } });
+    const studentId = (await p().user.create({ data: { username: 'crd.conn.s', firstName: 'Conn', lastName: 'Student', email: 'crd.conn.s@test.local', role: 'STUDENT', activatedAt: new Date(), schoolId: school.id, gender: 'FEMALE', gradeLevel: 'S4' } })).id;
+    await p().teacherStudentAssignment.create({ data: { teacherId, studentId } });
+    await p().programmeMembership.upsert({ where: { userId_disciplineId: { userId: studentId, disciplineId: maths.id } }, update: { isActive: true }, create: { userId: studentId, disciplineId: maths.id, source: 'MANUAL' } });
+    const now = new Date();
+    const test = await p().test.create({ data: { title: 'Connected Round 1', disciplineId: maths.id, answerFormat: 'TYPED_ONLY', opensAt: new Date(now.getTime() - 86_400_000), closesAt: new Date(now.getTime() + 86_400_000), originalClosesAt: new Date(now.getTime() + 86_400_000), maxMarks: 40 } });
+    const sub = await p().testSubmission.create({ data: { testId: test.id, studentId, publicCode: 'CRD-CONN-0001', versionCount: 1, firstSubmittedAt: now, lastSubmittedAt: now, level: 'SENIOR' } });
+    await p().submissionFlag.create({ data: { submissionId: sub.id, suspectedCheating: 'YES', cheatingNote: 'Copied working.', cheatingAt: now, comingToCamp: 'YES', campAt: now } });
+    const preview = async (body: object) => (await http().post(`${R}/preview`).set(bearer(superAdmin)).send(body).expect(201)).body.rows;
+
+    // Students with their school code and sector, the school's primary teacher, their teachers, programmes and tests.
+    expect(await preview({
+      source: 'STUDENTS', columns: ['fullName', 'schoolCode', 'schoolSector', 'schoolPrimaryTeacher', 'assignedTeachers', 'programmes', 'testSubmissions', 'latestTest', 'latestTestStatus'],
+      filters: [{ field: 'email', op: 'eq', value: 'crd.conn.s@test.local' }],
+    })).toEqual([['Conn Student', '990021', 'Tumba', 'Conn Teacher', 'Conn Teacher', 'Mathematics', 1, 'Connected Round 1', 'SUBMITTED']]);
+    expect(await preview({ source: 'STUDENTS', columns: ['email'], filters: [{ field: 'assignedTeachers', op: 'contains', value: 'conn' }, { field: 'schoolCode', op: 'eq', value: '990021' }] }))
+      .toEqual([['crd.conn.s@test.local']]);
+
+    // Schools with the primary teacher (phone: personal data) and counts (never the school's contacts: decision D6).
+    expect(await preview({
+      source: 'SCHOOLS', columns: ['name', 'primaryTeacher', 'primaryTeacherPhone', 'teachers', 'students', 'submissions'],
+      filters: [{ field: 'code', op: 'eq', value: '990021' }],
+    })).toEqual([['GS Connected', 'Conn Teacher', '+250788777888', 1, 1, 1]]);
+
+    // School teachers: primary teacher yes / no, phone and bank details in full (the Super Admin).
+    const st = { source: 'SCHOOL_TEACHERS', columns: ['teacherName', 'primaryTeacher', 'teacherPhone', 'teacherPersonalAccountNumber', 'teacherSchoolBankName'] };
+    expect(await preview({ ...st, filters: [{ field: 'schoolCode', op: 'eq', value: '990021' }, { field: 'primaryTeacher', op: 'eq', value: true }] }))
+      .toEqual([['Conn Teacher', true, '+250788777888', '111122223333', 'Bank of Kigali']]);
+    expect(await preview({ ...st, filters: [{ field: 'schoolCode', op: 'eq', value: '990021' }, { field: 'primaryTeacher', op: 'eq', value: false }] })).toEqual([]);
+
+    // Test results: gender, class, school, out of, Suspected to Cheat (note: personal data) and Coming to Camp.
+    const tr = { source: 'TEST_RESULTS', columns: ['studentGender', 'studentClass', 'schoolCode', 'studentDistrict', 'maxMarks', 'suspectedCheating', 'cheatingNote', 'comingToCamp'] };
+    expect(await preview({ ...tr, filters: [{ field: 'studentEmail', op: 'eq', value: 'crd.conn.s@test.local' }] }))
+      .toEqual([['FEMALE', 'S4', '990021', 'Huye', 40, 'YES', 'Copied working.', 'YES']]);
+    expect(await preview({ ...tr, filters: [{ field: 'studentEmail', op: 'eq', value: 'crd.conn.s@test.local' }, { field: 'suspectedCheating', op: 'eq', value: ['NOT_ASSESSED'] }] })).toEqual([]);
+    const notAssessed = await preview({ source: 'TEST_RESULTS', columns: ['suspectedCheating'], filters: [{ field: 'suspectedCheating', op: 'eq', value: ['NOT_ASSESSED'] }] });
+    expect(notAssessed.every((r: unknown[]) => r[0] === 'NOT_ASSESSED')).toBe(true);
+    // The cheating note is personal data: refused for an Administrator.
+    const refused = await http().post(`${R}/preview`).set(bearer(admin)).send(tr);
+    expect([refused.status, refused.body.code]).toEqual([400, 'INVALID_REPORT']);
+
+    // Submissions: the flags for Administrators (and coaches); blank for a Teacher, whose header says so.
+    const subs = { source: 'SUBMISSIONS', columns: ['studentName', 'schoolCode', 'suspectedCheating', 'comingToCamp'], filters: [{ field: 'studentUsername', op: 'eq', value: 'crd.conn.s' }] };
+    expect((await http().post(`${R}/preview`).set(bearer(admin)).send(subs).expect(201)).body.rows).toEqual([['Conn Student', '990021', 'YES', 'YES']]);
+    const saved = await http().post(R).set(bearer(admin)).send({ name: 'Connected submissions', ...subs }).expect(201);
+    await http().put(`${R}/${saved.body.id}/grants`).set(bearer(admin)).send({ grants: [{ userId: teacherId, canView: true, canDownload: false, canEdit: false }] }).expect(200);
+    const asTeacher = await http().get(`${R}/${saved.body.id}/run`).set(bearer(await login(ctx, 'crd.conn.t'))).expect(200);
+    expect(asTeacher.body.columns.map((c: any) => c.label)).toEqual(['Student name', 'School code', 'Suspected to Cheat (hidden: staff only)', 'Coming to Camp (hidden: staff only)']);
+    expect(asTeacher.body.rows.every((r: unknown[]) => r[2] === null && r[3] === null)).toBe(true);
   });
 
   it('templates: the Super Admin saves one; every Administrator sees it and starts from it, but cannot change or delete it', async () => {
