@@ -32,6 +32,7 @@ import {
 } from './question-store.js';
 import { endQuestionWorkIfUnauthorised } from './question-withdraw.js';
 import { sameMarks, toMarks } from '../marks.js';
+import { marksAutoApproved } from '../auto-approve.js';
 
 const WRITE_TX = { maxWait: 15_000, timeout: 30_000 } as const;
 const QM_FORBIDDEN = ['assessments', 'holder', 'holderId', 'reservedFor', 'reservedForId', 'claims', 'events', 'decisions', 'versions', 'history', 'coachId'];
@@ -370,12 +371,23 @@ export class QuestionMarkerService {
       const a = await tx.testQuestionAssessment.findUniqueOrThrow({ where: { id: assessmentId }, select: { marks: true, comment: true, lastVersion: true } });
       if (a.marks === null) throw qmErrors.marksIncomplete();
       const version = a.lastVersion + 1;
-      await tx.testAssessmentVersion.create({ data: { id: randomUUID(), assessmentId, version, marks: a.marks, comment: a.comment, submittedAt: t } });
+      const versionId = randomUUID();
+      await tx.testAssessmentVersion.create({ data: { id: versionId, assessmentId, version, marks: a.marks, comment: a.comment, submittedAt: t } });
       await tx.testQuestionAssessment.update({ where: { id: assessmentId }, data: { status: 'SUBMITTED', lastVersion: version, updatedAt: t } });
       await tx.testTaskClaim.update({ where: { id: claimId }, data: { endedAt: t, endReason: 'SUBMITTED', lastActiveAt: t } });
       await tx.testQuestionTask.update({ where: { id: task.id }, data: { status: 'SUBMITTED', holderId: null, claimId: null, lockExpiresAt: null, reservedForId: null, needsReassignment: false, updatedAt: t } });
       await taskEvent(tx, t, actor, task.id, 'SUBMITTED', { from: 'IN_PROGRESS', to: 'SUBMITTED', cycle: task.cycle, meta: { version, marks: toMarks(a.marks), assessmentId } });
-      await projectPapers(tx, [task.submissionId], actor, t);
+      // No approval step (owner 2026-11-30, auto-approve.ts): a first marking is approved as marked at once, unless a
+      // second assessment is in play (the Head Coach's choice).
+      if (marksAutoApproved() && task.round === 'FIRST' && task.currentCycle === 0) {
+        await tx.testQuestionDecision.create({ data: { id: randomUUID(), taskId: task.id, cycle: null, source: 'APPROVED_AS_MARKED', marks: a.marks, sourceVersionId: versionId, decidedById: actor.id, decidedAt: t } });
+        await tx.testQuestionAssessment.update({ where: { id: assessmentId }, data: { status: 'APPROVED', updatedAt: t } });
+        await tx.testQuestionTask.update({ where: { id: task.id }, data: { status: 'APPROVED', reviewHoldById: null, reviewHoldUntil: null, updatedAt: t } });
+        await taskEvent(tx, t, actor, task.id, 'APPROVED', { from: 'SUBMITTED', to: 'APPROVED', meta: { marks: toMarks(a.marks), source: 'APPROVED_AS_MARKED', automatic: true } });
+        await projectPapers(tx, [task.submissionId], actor, t, { markerId: actor.id });
+      } else {
+        await projectPapers(tx, [task.submissionId], actor, t);
+      }
     }, WRITE_TX));
     return this.detail(user, code, ref);
   }

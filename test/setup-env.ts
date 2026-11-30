@@ -25,6 +25,9 @@ process.env.JWT_SECRET      = 'e2e-test-secret-that-is-long-enough-123456';
 process.env.STORAGE_DRIVER  = 'local';
 process.env.UPLOAD_DIR      = join(tmpdir(), `rof-e2e-${process.pid}`);
 process.env.WORKERS_ENABLED = 'false';   // tests drive workers explicitly
+// Marks without approval (owner 2026-11-30) is on in production; the older suites test the approval step itself, so it is
+// off here and test/auto-approve-marks.e2e-spec.ts switches it on.
+process.env.MARKS_AUTO_APPROVE = 'false';
 process.env.THROTTLE_DISABLED = 'true';
 // CSV exports read 2 rows per batch, so every CSV test crosses batch borders (keyset / offset paging).
 process.env.REPORT_CSV_BATCH_SIZE = '2';

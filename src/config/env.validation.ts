@@ -186,6 +186,11 @@ export class EnvironmentVariables {
   @Matches(/^(true|false)$/, { message: 'QUESTION_MARKING_ENABLED must be "true" or "false".' })
   QUESTION_MARKING_ENABLED?: string;
 
+  /** "false" brings back the approval step for marks; on when unset (owner 2026-11-30: no approval, auto-approve.ts). */
+  @IsOptional()
+  @Matches(/^(true|false)$/, { message: 'MARKS_AUTO_APPROVE must be "true" or "false".' })
+  MARKS_AUTO_APPROVE?: string;
+
   /** "true" lets administrators assign the HEAD_COACH role. */
   @IsOptional()
   @Matches(/^(true|false)$/, { message: 'HEAD_COACHES_ENABLED must be "true" or "false".' })
