@@ -8,10 +8,12 @@
  * the subjects of their programmes; a Teacher the answers of the students of their schools; nobody else — a Coach never
  * (blind marking: markers must not see whose paper is whose), a Student never. Sharing a report never widens that.
  * No paper code, typed answer, page or mark is offered here: identities and codes stay apart (blind marking).
+ * Suspected to Cheat / Coming to Camp (owner 2026-11-30) are staff-only fields: blank for a Teacher (the cheating note is
+ * also personal data: the Super Admin only).
  */
 import { TestSubmissionStatus } from '../generated/prisma/enums.js';
 import type { FieldDef, FilterOp, SourceDef } from './report-sources.js';
-import { choiceField, dateField, pathField, personFields, textField, vals } from './report-sources-admin.js';
+import { choiceField, dateField, FLAGS_SELECT, flagFields, numField, pathField, personFields, studentDetails, textField, vals } from './report-sources-admin.js';
 
 /** The corrections of a row, oldest first (as selected below). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a row of the submissions table
@@ -44,9 +46,14 @@ export const SUBMISSION_SOURCES: Readonly<Record<string, SourceDef>> = {
     // Only answers that were submitted (a row with no version is an upload in progress).
     rows: { versionCount: { gt: 0 } },
     select: {
-      id: true, status: true, level: true, firstSubmittedAt: true, lastSubmittedAt: true,
+      id: true, status: true, level: true, firstSubmittedAt: true, lastSubmittedAt: true, publishedAt: true, versionCount: true, flags: FLAGS_SELECT,
       test: { select: { title: true, division: true, discipline: { select: { name: true } } } },
-      student: { select: { firstName: true, lastName: true, username: true, school: { select: { name: true, district: true } } } },
+      student: {
+        select: {
+          firstName: true, lastName: true, username: true, gender: true, gradeLevel: true, division: { select: { name: true } },
+          school: { select: { name: true, code: true, province: true, district: true, sector: true } },
+        },
+      },
       corrections: {
         orderBy: { createdAt: 'asc' },
         select: {
@@ -63,6 +70,7 @@ export const SUBMISSION_SOURCES: Readonly<Record<string, SourceDef>> = {
       textField('studentUsername', 'Student username', ['student', 'username']),
       textField('school', 'School', ['student', 'school', 'name'], false, 2),
       textField('schoolDistrict', 'School district', ['student', 'school', 'district'], true, 2),
+      ...studentDetails().filter((f) => f.key !== 'studentUsername'),
       textField('subject', 'Subject', ['test', 'discipline', 'name']),
       pathField({ key: 'level', label: 'Level', path: ['level'], type: 'text', nullable: true, display: (r) => levelLabel(r.level) }),
       // Round: the test's title (owner 2026-11-28: no separate round field).
@@ -71,6 +79,8 @@ export const SUBMISSION_SOURCES: Readonly<Record<string, SourceDef>> = {
       dateField('submittedAt', 'Submitted', ['firstSubmittedAt'], true),
       dateField('lastSubmittedAt', 'Last version', ['lastSubmittedAt'], true),
       choiceField('status', 'Status', ['status'], vals(TestSubmissionStatus)),
+      numField('versions', 'Times submitted', ['versionCount']),
+      dateField('publishedAt', 'Results published', ['publishedAt'], true),
       corrected,
       // How many corrections: sortable (by the relation count), not filterable (use "Corrected").
       { key: 'corrections', label: 'Corrections', type: 'number', value: (r) => r._count?.corrections ?? 0, orderBy: (dir: 'asc' | 'desc') => [{ corrections: { _count: dir } }] },
@@ -80,6 +90,7 @@ export const SUBMISSION_SOURCES: Readonly<Record<string, SourceDef>> = {
       fromCorrection('correctionReason', 'Correction reason', (r) => last(r)?.reason ?? null),
       fromCorrection('correctedBy', 'Corrected by', (r) => name(last(r)?.actor)),
       fromCorrection('correctedAt', 'Corrected on', (r) => last(r)?.createdAt ?? null, 'date'),
+      ...flagFields(),
     ],
   },
 };

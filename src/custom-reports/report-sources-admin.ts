@@ -8,7 +8,8 @@
  * not / any of; date and number: from / to; yes-no: is) and sorting.
  */
 import {
-  ActivityType, CourseEnrollmentStatus, MembershipSource, MentorRequestStatus, Role, SchoolAccommodation, SchoolSource,
+  AccountStatus, ActivityType, CoachEducationLevel, CourseEnrollmentStatus, CourseStatus, Gender, GradeLevel, MembershipSource, MentorRequestStatus, Role,
+  SchoolAccommodation, SchoolSource,
   SubmissionStatus, SubscriberKind, SubscriberSource, SubscriberStatus, TeacherApplicationStatus, TestSubmissionStatus,
 } from '../generated/prisma/enums.js';
 import { bankingSummary } from '../banking/banking-rules.js';
@@ -126,35 +127,193 @@ const personFields = (rel: string, who: string) => [
 const PERSON = { select: { firstName: true, lastName: true, email: true, role: true, school: { select: { name: true, district: true } } } };
 const admin = (d: Omit<SourceDef, 'scope'>): SourceDef => ({ ...d, scope: 'admin' });
 
+// ─── Connected records (owner 2026-11-30: "all the data they have + the ones connected to them") ──────────────────────
+
+const joined = (xs: ReadonlyArray<string | null | undefined>) => [...new Set(xs.filter((x): x is string => !!x))].join(', ') || null;
+const fullName = (p: { firstName: string; lastName: string } | null | undefined) => (p ? `${p.firstName} ${p.lastName}`.trim() || null : null);
+/** "is" / "contains" on a text column; null when the operator does not apply. */
+const textCond = (op: FilterOp, v: unknown): object | null => {
+  const s = String(v ?? '');
+  return op === 'eq' ? { equals: s, ...ins } : op === 'contains' ? { contains: s, ...ins } : null;
+};
+/** "contains" on a person's first or last name ("is" works as "contains": a full name never matches one column). */
+const nameCond = (op: FilterOp, v: unknown): object | null => {
+  const c = textCond(op === 'eq' ? 'contains' : op, v);
+  return c ? { OR: [{ firstName: c }, { lastName: c }] } : null;
+};
+
+/**
+ * Records connected through a to-many relation `rel` (path to it: `at`), shown as one joined list (`display`):
+ * "contains" / "is" on one of them (`match`), none / some for "is empty" / "is not empty". `active`: which records count.
+ */
+function related(o: {
+  key: string; label: string; at?: readonly string[]; rel: string; active?: object; protected?: boolean; staffOnly?: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a row of any source's table
+  display: (r: any) => string | null; match?: (op: FilterOp, v: unknown) => object | null;
+}): FieldDef {
+  const at = o.at ?? [];
+  const active = o.active ?? {};
+  const wrap = (cond: object) => (at.length ? nest(at, cond) : cond);
+  return {
+    key: o.key, label: o.label, type: 'text', value: o.display, protected: o.protected, staffOnly: o.staffOnly,
+    where: (op, v) => {
+      if (op === 'isEmpty') return wrap({ [o.rel]: { none: active } });
+      if (op === 'isNotEmpty') return wrap({ [o.rel]: { some: active } });
+      const m = o.match?.(op, v);
+      return m ? wrap({ [o.rel]: { some: { ...active, ...m } } }) : null;
+    },
+  };
+}
+/** A number counted from connected records (display only). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a row of any source's table
+const counted = (key: string, label: string, value: (r: any) => number | null): FieldDef => ({ key, label, type: 'number', value });
+
+/** The student of a row (test results, assignment grades, enrolments): who they are and their school. */
+const STUDENT = {
+  select: {
+    firstName: true, lastName: true, email: true, username: true, role: true, gender: true, gradeLevel: true, division: { select: { name: true } },
+    school: { select: { name: true, code: true, province: true, district: true, sector: true } },
+  },
+};
+/** The student's details beyond name, e-mail, school and district (each source adds those it lacks). */
+const studentDetails = () => [
+  text('studentUsername', 'Student username', ['student', 'username']),
+  choice('studentGender', 'Student gender', ['student', 'gender'], vals(Gender), true),
+  choice('studentClass', 'Class', ['student', 'gradeLevel'], vals(GradeLevel), true),
+  text('studentLevel', 'Olympiad level', ['student', 'division', 'name'], false, 2),
+  text('schoolCode', 'School code', ['student', 'school', 'code'], true, 2),
+  text('schoolProvince', 'School province', ['student', 'school', 'province'], true, 2),
+  text('schoolSector', 'School sector', ['student', 'school', 'sector'], true, 2),
+];
+
+/** Suspected to Cheat / Coming to Camp of a submitted paper (SubmissionFlag; no row = Not assessed / Not decided). */
+const CHEATING = ['NOT_ASSESSED', 'YES', 'NO'] as const;
+const CAMP = ['NOT_DECIDED', 'YES', 'NO'] as const;
+export const FLAGS_SELECT = { select: { suspectedCheating: true, cheatingNote: true, cheatingAt: true, comingToCamp: true, campAt: true } };
+function flagChoice(key: string, label: string, column: 'suspectedCheating' | 'comingToCamp', values: readonly string[]): FieldDef {
+  const unset = values[0];
+  const match = (list: string[]) => {
+    const is = { flags: { is: { [column]: { in: list } } } };
+    return list.includes(unset) ? { OR: [{ flags: { is: null } }, is] } : is;
+  };
+  return {
+    key, label, type: 'enum', values, staffOnly: true,
+    value: (r) => r.flags?.[column] ?? unset,
+    where: (op, v) => {
+      const list = asList(v).filter((x) => values.includes(x));
+      if (op === 'eq') return list[0] ? match([list[0]]) : null;
+      if (op === 'neq') return list[0] ? { NOT: match([list[0]]) } : null;
+      if (op === 'in') return list.length ? match(list) : null;
+      if (op === 'isEmpty') return NONE;   // never empty: no record = the default
+      if (op === 'isNotEmpty') return ALL;
+      return null;
+    },
+    orderBy: (dir) => [{ flags: { [column]: dir } }],
+  };
+}
+/** The flags of a submitted paper (staff only; the cheating note is also personal data: the Super Admin only). */
+export const flagFields = (): FieldDef[] => [
+  flagChoice('suspectedCheating', 'Suspected to Cheat', 'suspectedCheating', CHEATING),
+  { ...pathField({ key: 'cheatingNote', label: 'Suspected to Cheat note', path: ['flags', 'cheatingNote'], type: 'text', nullable: true, via: 1, protected: true }), staffOnly: true },
+  { ...pathField({ key: 'cheatingDecidedAt', label: 'Suspected to Cheat decided on', path: ['flags', 'cheatingAt'], type: 'date', nullable: true, via: 1 }), staffOnly: true },
+  flagChoice('comingToCamp', 'Coming to Camp', 'comingToCamp', CAMP),
+  { ...pathField({ key: 'campDecidedAt', label: 'Coming to Camp decided on', path: ['flags', 'campAt'], type: 'date', nullable: true, via: 1 }), staffOnly: true },
+];
+
+/** A bank detail of the person along `rel` (protected: the Super Admin only; in full, owner 2026-11-30). */
+const bankOf = (rel: string, who: string) => ([
+  ['personalAccountName', 'personal account name'], ['personalBankName', 'personal bank'], ['personalAccountNumber', 'personal bank account number'],
+  ['schoolAccountName', 'school account name'], ['schoolBankName', 'school bank'], ['schoolAccountNumber', 'school bank account number'],
+] as const).map(([column, label]) => pathField({ key: `${rel}${column[0].toUpperCase()}${column.slice(1)}`, label: `${who} ${label}`, path: [rel, 'bankDetails', column], type: 'text', nullable: true, via: 2, protected: true }));
+
+const SUBJECT_LIST = (r: { olympiadInterests?: string[]; olympiadInterestOther?: string | null } | null | undefined) =>
+  (r ? joined([...(r.olympiadInterests ?? []), r.olympiadInterestOther]) : null);
+const subjectsField = (key: string, label: string, at: readonly string[]): FieldDef => pathField({
+  key, label, path: [...at, 'olympiadInterests'], type: 'text', filterable: false, sortable: false,
+  display: (r) => SUBJECT_LIST(at.length ? read(r, at) as never : r),
+});
+
 export const ADMIN_SOURCES: Readonly<Record<string, SourceDef>> = {
   // ─── Schools ───────────────────────────────────────────────────────────────
   SCHOOLS: admin({
     key: 'SCHOOLS', label: 'Schools', group: 'Schools', model: 'school', rows: {},
     select: {
-      id: true, name: true, code: true, countryCode: true, province: true, district: true, sector: true, cell: true, village: true,
-      ownership: true, accommodation: true, isActive: true, source: true, createdAt: true, lastVerifiedAt: true,
-      _count: { select: { students: { where: { role: 'STUDENT' } }, teachers: { where: { isActive: true } } } },
+      id: true, name: true, code: true, location: true, countryCode: true, country: { select: { name: true } }, province: true, district: true, sector: true, cell: true, village: true,
+      ownership: true, accommodation: true, isActive: true, source: true, createdAt: true, lastVerifiedAt: true, lastSourceSyncAt: true,
+      teachers: { where: { isActive: true }, orderBy: { role: 'asc' }, select: { role: true, teacher: { select: { firstName: true, lastName: true, email: true, phone: true } } } },
+      levels: { orderBy: { level: { sortOrder: 'asc' } }, select: { level: { select: { name: true } } } },
+      programmes: { select: { programme: { select: { name: true } } } },
+      students: { where: { role: 'STUDENT' }, select: { _count: { select: { testSubmissions: { where: { versionCount: { gt: 0 } } } } } } },
+      _count: {
+        select: {
+          students: { where: { role: 'STUDENT' } }, teachers: { where: { isActive: true } },
+          affiliations: { where: { supersededAt: null, status: 'VERIFIED' } },
+        },
+      },
     },
     defaultOrder: [{ name: 'asc' }],
     fields: [
-      text('name', 'School name', ['name']), text('code', 'School code', ['code'], true), text('country', 'Country', ['countryCode']),
+      text('name', 'School name', ['name']), text('code', 'School code', ['code'], true), text('location', 'Location (as entered)', ['location']),
+      text('country', 'Country', ['countryCode']), text('countryName', 'Country name', ['country', 'name']),
       text('province', 'Province', ['province'], true), text('district', 'District', ['district'], true), text('sector', 'Sector', ['sector'], true),
       text('cell', 'Cell', ['cell'], true), text('village', 'Village', ['village'], true), text('ownership', 'Ownership', ['ownership'], true),
       choice('accommodation', 'Day / boarding', ['accommodation'], vals(SchoolAccommodation), true),
       yesNo('active', 'Active', ['isActive']), choice('source', 'Source', ['source'], vals(SchoolSource)),
       date('createdAt', 'Added on', ['createdAt']), date('lastVerifiedAt', 'Last verified', ['lastVerifiedAt'], true),
+      date('lastSourceSyncAt', 'Last compared with the directory', ['lastSourceSyncAt'], true),
       pathField({ key: 'students', label: 'Number of students', path: ['_count', 'students'], type: 'number', filterable: false, sortable: false }),
       pathField({ key: 'teachers', label: 'Number of teachers', path: ['_count', 'teachers'], type: 'number', filterable: false, sortable: false }),
+      counted('verifiedStudents', 'Number of verified students', (r) => r._count.affiliations),
+      counted('submissions', 'Number of test submissions', (r) => r.students.reduce((n: number, s: { _count: { testSubmissions: number } }) => n + s._count.testSubmissions, 0)),
+      related({ key: 'primaryTeacher', label: 'Primary teacher', rel: 'teachers', active: { isActive: true, role: 'PRIMARY' },
+        display: (r) => joined(r.teachers.filter((t: { role: string }) => t.role === 'PRIMARY').map((t: { teacher: { firstName: string; lastName: string } }) => fullName(t.teacher))),
+        match: (op, v) => { const m = nameCond(op, v); return m ? { teacher: m } : null; } }),
+      related({ key: 'primaryTeacherEmail', label: 'Primary teacher e-mail', rel: 'teachers', active: { isActive: true, role: 'PRIMARY' },
+        display: (r) => joined(r.teachers.filter((t: { role: string }) => t.role === 'PRIMARY').map((t: { teacher: { email: string } }) => t.teacher.email)),
+        match: (op, v) => { const c = textCond(op, v); return c ? { teacher: { email: c } } : null; } }),
+      related({ key: 'primaryTeacherPhone', label: 'Primary teacher phone', rel: 'teachers', active: { isActive: true, role: 'PRIMARY' }, protected: true,
+        display: (r) => joined(r.teachers.filter((t: { role: string }) => t.role === 'PRIMARY').map((t: { teacher: { phone: string | null } }) => t.teacher.phone)),
+        match: (op, v) => { const c = textCond(op, v); return c ? { teacher: { phone: c } } : null; } }),
+      related({ key: 'teacherNames', label: 'Teachers', rel: 'teachers', active: { isActive: true },
+        display: (r) => joined(r.teachers.map((t: { teacher: { firstName: string; lastName: string } }) => fullName(t.teacher))),
+        match: (op, v) => { const m = nameCond(op, v); return m ? { teacher: m } : null; } }),
+      related({ key: 'educationLevels', label: 'Education levels', rel: 'levels',
+        display: (r) => joined(r.levels.map((l: { level: { name: string } }) => l.level.name)),
+        match: (op, v) => { const c = textCond(op, v); return c ? { level: { name: c } } : null; } }),
+      related({ key: 'schoolProgrammes', label: 'Combinations and trades', rel: 'programmes',
+        display: (r) => joined(r.programmes.map((p: { programme: { name: string } }) => p.programme.name)),
+        match: (op, v) => { const c = textCond(op, v); return c ? { programme: { name: c } } : null; } }),
     ],
   }),
   SCHOOL_TEACHERS: admin({
     key: 'SCHOOL_TEACHERS', label: 'School teachers', group: 'Schools', model: 'teacherSchoolAssignment', rows: {},
-    select: { id: true, isActive: true, createdAt: true, school: { select: { name: true, code: true, district: true } }, teacher: PERSON },
+    select: {
+      id: true, isActive: true, role: true, createdAt: true, endedAt: true,
+      school: { select: { name: true, code: true, province: true, district: true, sector: true, cell: true, village: true } },
+      teacher: {
+        select: {
+          firstName: true, lastName: true, email: true, username: true, gender: true, accountStatus: true, phone: true, olympiadInterests: true, olympiadInterestOther: true,
+          bankDetails: { select: { personalAccountName: true, personalBankName: true, personalAccountNumber: true, schoolAccountName: true, schoolBankName: true, schoolAccountNumber: true } },
+        },
+      },
+    },
     defaultOrder: [{ school: { name: 'asc' } }],
     fields: [
       text('schoolName', 'School name', ['school', 'name']), text('schoolCode', 'School code', ['school', 'code'], true),
-      text('schoolDistrict', 'School district', ['school', 'district'], true), ...personFields('teacher', 'Teacher'),
-      yesNo('active', 'Active', ['isActive']), date('createdAt', 'Since', ['createdAt']),
+      text('schoolProvince', 'School province', ['school', 'province'], true), text('schoolDistrict', 'School district', ['school', 'district'], true),
+      text('schoolSector', 'School sector', ['school', 'sector'], true), text('schoolCell', 'School cell', ['school', 'cell'], true),
+      text('schoolVillage', 'School village', ['school', 'village'], true),
+      ...personFields('teacher', 'Teacher'), text('teacherUsername', 'Teacher username', ['teacher', 'username']),
+      choice('teacherGender', 'Teacher gender', ['teacher', 'gender'], vals(Gender), true),
+      choice('teacherAccountStatus', 'Teacher account status', ['teacher', 'accountStatus'], vals(AccountStatus)),
+      subjectsField('teacherSubjects', 'Teacher Olympiad subjects', ['teacher']),
+      // Owner 2026-11-30: the school's primary teacher (TeacherSchoolRole PRIMARY) — yes / no.
+      { key: 'primaryTeacher', label: 'Primary teacher', type: 'boolean', value: (r) => r.role === 'PRIMARY',
+        where: (op: FilterOp, v: unknown) => (op === 'eq' && (v === true || v === false || v === 'true' || v === 'false') ? { role: v === true || v === 'true' ? 'PRIMARY' : 'SECONDARY' } : null),
+        orderBy: (dir: 'asc' | 'desc') => [{ role: dir }] },
+      yesNo('active', 'Active', ['isActive']), date('createdAt', 'Since', ['createdAt']), date('endedAt', 'Until', ['endedAt'], true),
+      pathField({ key: 'teacherPhone', label: 'Teacher phone', path: ['teacher', 'phone'], type: 'text', nullable: true, protected: true }),
+      ...bankOf('teacher', 'Teacher'),
     ],
   }),
 
@@ -163,44 +322,63 @@ export const ADMIN_SOURCES: Readonly<Record<string, SourceDef>> = {
     key: 'TEST_RESULTS', label: 'Test results', group: 'Learning', model: 'testSubmission', rows: {},
     select: {
       id: true, status: true, level: true, firstSubmittedAt: true, lastSubmittedAt: true, publishedAt: true, versionCount: true,
-      test: { select: { title: true, division: true, maxMarks: true, discipline: { select: { name: true } } } },
-      student: PERSON, finalMarking: { select: { totalMarks: true } },
+      test: { select: { title: true, division: true, maxMarks: true, opensAt: true, closesAt: true, discipline: { select: { name: true } } } },
+      student: STUDENT, finalMarking: { select: { totalMarks: true, approvedAt: true } }, flags: FLAGS_SELECT,
+      _count: { select: { corrections: true } },
     },
     defaultOrder: [{ lastSubmittedAt: { sort: 'desc', nulls: 'last' } }],
     fields: [
       ...personFields('student', 'Student'), text('studentSchool', 'School', ['student', 'school', 'name'], false, 2),
-      text('studentDistrict', 'School district', ['student', 'school', 'district'], true, 2),
+      text('studentDistrict', 'School district', ['student', 'school', 'district'], true, 2), ...studentDetails(),
       text('test', 'Test', ['test', 'title']), text('subject', 'Subject', ['test', 'discipline', 'name']), text('division', 'Division', ['test', 'division']),
+      date('testOpensAt', 'Test opens', ['test', 'opensAt']), date('testClosesAt', 'Test closes', ['test', 'closesAt']),
       text('level', 'Level', ['level'], true), choice('status', 'Status', ['status'], vals(TestSubmissionStatus)),
-      pathField({ key: 'marks', label: 'Marks', path: ['finalMarking', 'totalMarks'], type: 'number', nullable: true, via: 1, display: (r) => toMarks(r.finalMarking?.totalMarks) }),   // numeric(7,2): a number, not a Decimal num('maxMarks', 'Out of', ['test', 'maxMarks']),
+      pathField({ key: 'marks', label: 'Marks', path: ['finalMarking', 'totalMarks'], type: 'number', nullable: true, via: 1, display: (r) => toMarks(r.finalMarking?.totalMarks) }),   // numeric(7,2): a number, not a Decimal
+      num('maxMarks', 'Out of', ['test', 'maxMarks']),
+      pathField({ key: 'percentage', label: 'Percentage', path: ['finalMarking', 'totalMarks'], type: 'number', filterable: false, sortable: false,
+        display: (r) => { const m = toMarks(r.finalMarking?.totalMarks); return m === null || !r.test?.maxMarks ? null : Math.round((m / r.test.maxMarks) * 1000) / 10; } }),
+      date('marksApprovedAt', 'Marks approved on', ['finalMarking', 'approvedAt'], true),
       num('versions', 'Times submitted', ['versionCount']), date('firstSubmittedAt', 'First submitted', ['firstSubmittedAt'], true),
       date('lastSubmittedAt', 'Last submitted', ['lastSubmittedAt'], true), date('publishedAt', 'Results published', ['publishedAt'], true),
+      { key: 'corrections', label: 'Corrections', type: 'number', value: (r) => r._count?.corrections ?? 0, orderBy: (dir: 'asc' | 'desc') => [{ corrections: { _count: dir } }] },
+      ...flagFields(),
     ],
   }),
   ASSIGNMENT_GRADES: admin({
     key: 'ASSIGNMENT_GRADES', label: 'Assignment grades', group: 'Learning', model: 'submission', rows: {},
     select: {
-      id: true, status: true, isLate: true, submittedAt: true, pointsAwarded: true, publishedAt: true, revisionCount: true,
-      assignment: { select: { title: true, maximumMarks: true, deadline: true, course: { select: { title: true } }, division: { select: { name: true } } } },
-      student: PERSON,
+      id: true, status: true, isLate: true, submittedAt: true, pointsAwarded: true, publishedAt: true, revisionCount: true, resubmissionRequestedAt: true,
+      assignment: { select: { title: true, maximumMarks: true, points: true, deadline: true, course: { select: { title: true, discipline: { select: { name: true } } } }, division: { select: { name: true } } } },
+      publishedReview: { select: { score: true, percentage: true } },
+      student: STUDENT,
     },
     defaultOrder: [{ submittedAt: { sort: 'desc', nulls: 'last' } }],
     fields: [
       ...personFields('student', 'Student'), text('studentSchool', 'School', ['student', 'school', 'name'], false, 2),
+      text('studentDistrict', 'School district', ['student', 'school', 'district'], true, 2), ...studentDetails(),
       text('assignment', 'Assignment', ['assignment', 'title']), text('course', 'Course', ['assignment', 'course', 'title']),
+      text('subject', 'Subject', ['assignment', 'course', 'discipline', 'name']),
       text('division', 'Division', ['assignment', 'division', 'name']), choice('status', 'Status', ['status'], vals(SubmissionStatus)),
-      num('points', 'Points awarded', ['pointsAwarded']), num('maximumMarks', 'Out of', ['assignment', 'maximumMarks']),
+      num('score', 'Score', ['publishedReview', 'score'], true, 1), num('scorePercentage', 'Score (%)', ['publishedReview', 'percentage'], true, 1),
+      num('points', 'Points awarded', ['pointsAwarded']), num('pointsAvailable', 'Points available', ['assignment', 'points']),
+      num('maximumMarks', 'Out of', ['assignment', 'maximumMarks']),
       yesNo('late', 'Late', ['isLate']), num('revisions', 'Revisions', ['revisionCount']),
       date('submittedAt', 'Submitted', ['submittedAt'], true), date('deadline', 'Deadline', ['assignment', 'deadline']), date('publishedAt', 'Grade published', ['publishedAt'], true),
+      date('resubmissionRequestedAt', 'Resubmission requested', ['resubmissionRequestedAt'], true),
     ],
   }),
   ENROLMENTS: admin({
     key: 'ENROLMENTS', label: 'Course enrolments', group: 'Learning', model: 'courseEnrollment', rows: {},
-    select: { id: true, status: true, firstOpenedAt: true, lastOpenedAt: true, completedAt: true, course: { select: { title: true, code: true } }, student: PERSON },
+    select: {
+      id: true, status: true, firstOpenedAt: true, lastOpenedAt: true, completedAt: true,
+      course: { select: { title: true, code: true, status: true, discipline: { select: { name: true } } } }, student: STUDENT,
+    },
     defaultOrder: [{ lastOpenedAt: 'desc' }],
     fields: [
       ...personFields('student', 'Student'), text('studentSchool', 'School', ['student', 'school', 'name'], false, 2),
+      text('studentDistrict', 'School district', ['student', 'school', 'district'], true, 2), ...studentDetails(),
       text('course', 'Course', ['course', 'title']), text('courseCode', 'Course code', ['course', 'code']),
+      text('subject', 'Subject', ['course', 'discipline', 'name']), choice('courseStatus', 'Course status', ['course', 'status'], vals(CourseStatus)),
       choice('status', 'Status', ['status'], vals(CourseEnrollmentStatus)), date('firstOpenedAt', 'First opened', ['firstOpenedAt']),
       date('lastOpenedAt', 'Last opened', ['lastOpenedAt']), date('completedAt', 'Completed', ['completedAt'], true),
     ],
@@ -211,17 +389,33 @@ export const ADMIN_SOURCES: Readonly<Record<string, SourceDef>> = {
     key: 'TEACHER_APPLICATIONS', label: 'Teacher applications', group: 'Applications', model: 'teacherApplication', rows: {},
     select: {
       id: true, firstName: true, lastName: true, username: true, email: true, phone: true, country: true, gender: true, status: true,
-      schoolProvince: true, schoolDistrict: true, proposedSchoolName: true, position: true, homeProvince: true, homeDistrict: true, homeSector: true,
-      createdAt: true, decidedAt: true, school: { select: { name: true, code: true } },
+      olympiadInterests: true, olympiadInterestOther: true,
+      schoolProvince: true, schoolDistrict: true, schoolSector: true, proposedSchoolName: true, proposedSchoolCode: true, proposedSchoolCell: true,
+      proposedSchoolVillage: true, proposedSchoolOwnership: true, proposedSchoolAccommodation: true, position: true, yearsOfExperience: true,
+      homeProvince: true, homeDistrict: true, homeSector: true, rejectionReason: true, decisionNote: true, schoolVerifiedAt: true,
+      createdAt: true, updatedAt: true, decidedAt: true, school: { select: { name: true, code: true } }, assignedSchool: { select: { name: true, code: true } },
+      user: { select: { username: true } },
     },
     defaultOrder: [{ createdAt: 'desc' }],
     fields: [
       pathField({ key: 'name', label: 'Applicant name', path: ['lastName'], type: 'text', display: (r) => `${r.firstName} ${r.lastName}`.trim() }),
       text('email', 'E-mail', ['email']), text('username', 'Username', ['username']), text('country', 'Country', ['country']),
+      choice('gender', 'Gender', ['gender'], vals(Gender), true), subjectsField('subjects', 'Olympiad subjects', []),
       choice('status', 'Status', ['status'], vals(TeacherApplicationStatus)),
       pathField({ key: 'school', label: 'School', path: ['school', 'name'], type: 'text', via: 1, display: (r) => r.school?.name ?? r.proposedSchoolName ?? null }),
+      pathField({ key: 'schoolCode', label: 'School code', path: ['school', 'code'], type: 'text', nullable: true, via: 1, display: (r) => r.school?.code ?? r.proposedSchoolCode ?? null }),
       text('schoolProvince', 'School province', ['schoolProvince']), text('schoolDistrict', 'School district', ['schoolDistrict']),
-      text('position', 'Position', ['position'], true), date('createdAt', 'Applied on', ['createdAt']), date('decidedAt', 'Decided on', ['decidedAt'], true),
+      text('schoolSector', 'School sector', ['schoolSector'], true),
+      text('proposedSchoolName', 'School not listed: name', ['proposedSchoolName'], true), text('proposedSchoolCode', 'School not listed: code', ['proposedSchoolCode'], true),
+      text('proposedSchoolCell', 'School not listed: cell', ['proposedSchoolCell'], true), text('proposedSchoolVillage', 'School not listed: village', ['proposedSchoolVillage'], true),
+      text('proposedSchoolOwnership', 'School not listed: ownership', ['proposedSchoolOwnership'], true),
+      choice('proposedSchoolAccommodation', 'School not listed: day / boarding', ['proposedSchoolAccommodation'], vals(SchoolAccommodation), true),
+      date('schoolVerifiedAt', 'School linked on', ['schoolVerifiedAt'], true),
+      text('assignedSchool', 'Assigned school', ['assignedSchool', 'name'], false, 1),
+      text('position', 'Position', ['position'], true), num('experience', 'Years of experience', ['yearsOfExperience'], true),
+      date('createdAt', 'Applied on', ['createdAt']), date('updatedAt', 'Last changed', ['updatedAt']), date('decidedAt', 'Decided on', ['decidedAt'], true),
+      text('rejectionReason', 'Rejection reason', ['rejectionReason'], true), text('decisionNote', 'Decision note', ['decisionNote'], true),
+      text('accountUsername', 'Account username', ['user', 'username'], false, 1),
       { ...text('phone', 'Phone number', ['phone']), protected: true },
       { ...text('homeProvince', 'Home province', ['homeProvince'], true), protected: true },
       { ...text('homeDistrict', 'Home district', ['homeDistrict'], true), protected: true },
@@ -231,16 +425,21 @@ export const ADMIN_SOURCES: Readonly<Record<string, SourceDef>> = {
   COACH_APPLICATIONS: admin({
     key: 'COACH_APPLICATIONS', label: 'Coach applications', group: 'Applications', model: 'mentorRequest', rows: {},
     select: {
-      id: true, firstName: true, lastName: true, username: true, email: true, phone: true, country: true, occupation: true, educationLevel: true,
-      affiliation: true, yearsOfExperience: true, status: true, homeProvince: true, homeDistrict: true, homeSector: true, createdAt: true,
+      id: true, firstName: true, lastName: true, username: true, email: true, phone: true, country: true, gender: true, occupation: true, educationLevel: true,
+      olympiadInterests: true, olympiadInterestOther: true, affiliation: true, expertise: true, relevantExperience: true, yearsOfExperience: true, status: true,
+      rejectionReason: true, homeProvince: true, homeDistrict: true, homeSector: true, createdAt: true, updatedAt: true, user: { select: { username: true } },
     },
     defaultOrder: [{ createdAt: 'desc' }],
     fields: [
       pathField({ key: 'name', label: 'Applicant name', path: ['lastName'], type: 'text', display: (r) => `${r.firstName} ${r.lastName}`.trim() }),
       text('email', 'E-mail', ['email']), text('username', 'Username', ['username']), text('country', 'Country', ['country'], true),
+      choice('gender', 'Gender', ['gender'], vals(Gender), true), subjectsField('subjects', 'Olympiad subjects', []),
       choice('status', 'Status', ['status'], vals(MentorRequestStatus)), text('occupation', 'Occupation', ['occupation'], true),
-      text('affiliation', 'Affiliation', ['affiliation'], true), num('experience', 'Years of experience', ['yearsOfExperience'], true),
-      date('createdAt', 'Applied on', ['createdAt']),
+      choice('educationLevel', 'Education level', ['educationLevel'], vals(CoachEducationLevel), true),
+      text('affiliation', 'Affiliation', ['affiliation'], true), text('expertise', 'Areas of expertise', ['expertise'], true),
+      text('relevantExperience', 'Relevant experience', ['relevantExperience'], true), num('experience', 'Years of experience', ['yearsOfExperience'], true),
+      date('createdAt', 'Applied on', ['createdAt']), date('updatedAt', 'Last changed', ['updatedAt']),
+      text('rejectionReason', 'Rejection reason', ['rejectionReason'], true), text('accountUsername', 'Account username', ['user', 'username'], false, 1),
       { ...text('phone', 'Phone number', ['phone'], true), protected: true },
       { ...text('homeProvince', 'Home province', ['homeProvince'], true), protected: true },
       { ...text('homeDistrict', 'Home district', ['homeDistrict'], true), protected: true },
@@ -253,51 +452,87 @@ export const ADMIN_SOURCES: Readonly<Record<string, SourceDef>> = {
     key: 'BANKING', label: 'Banking information', group: 'Administration', model: 'userBankDetails', superAdminOnly: true, rows: {}, idField: 'userId',
     select: {
       userId: true, personalAccountName: true, personalBankName: true, personalAccountNumber: true,
-      schoolAccountName: true, schoolBankName: true, schoolAccountNumber: true, updatedAt: true, user: PERSON,
+      schoolAccountName: true, schoolBankName: true, schoolAccountNumber: true, createdAt: true, updatedAt: true,
+      user: {
+        select: {
+          ...PERSON.select, username: true, phone: true,
+          teacherSchools: { where: { isActive: true }, orderBy: { role: 'asc' }, select: { role: true, school: { select: { name: true, code: true } } } },
+          programmeMemberships: { where: { isActive: true }, select: { discipline: { select: { name: true } } } },
+        },
+      },
     },
     defaultOrder: [{ updatedAt: 'desc' }],
     fields: [
-      ...personFields('user', 'Person'), choice('role', 'Role', ['user', 'role'], ['TEACHER', 'MENTOR', 'HEAD_COACH']),
+      ...personFields('user', 'Person'), text('userUsername', 'Username', ['user', 'username']),
+      choice('role', 'Role', ['user', 'role'], ['TEACHER', 'MENTOR', 'HEAD_COACH']),
       pathField({ key: 'status', label: 'Status', path: ['updatedAt'], type: 'text', filterable: false, sortable: false,
         display: (r) => bankingSummary(r.user.role, r).status }),
       text('personalAccountName', 'Personal account name', ['personalAccountName'], true), text('personalBankName', 'Personal bank', ['personalBankName'], true),
       pathField({ key: 'personalAccountNumber', label: 'Personal account number', path: ['personalAccountNumber'], type: 'text', filterable: false, sortable: false, protected: true }),
       text('schoolAccountName', 'School account name', ['schoolAccountName'], true), text('schoolBankName', 'School bank', ['schoolBankName'], true),
       pathField({ key: 'schoolAccountNumber', label: 'School account number', path: ['schoolAccountNumber'], type: 'text', filterable: false, sortable: false, protected: true }),
-      date('updatedAt', 'Last changed', ['updatedAt']),
+      related({ key: 'userSchools', label: 'Schools (teacher)', at: ['user'], rel: 'teacherSchools', active: { isActive: true },
+        display: (r) => joined(r.user.teacherSchools.map((t: { role: string; school: { name: string } }) => `${t.school.name}${t.role === 'PRIMARY' ? ' (primary teacher)' : ''}`)),
+        match: (op, v) => { const c = textCond(op, v); return c ? { school: { name: c } } : null; } }),
+      related({ key: 'userSchoolCodes', label: 'School codes (teacher)', at: ['user'], rel: 'teacherSchools', active: { isActive: true },
+        display: (r) => joined(r.user.teacherSchools.map((t: { school: { code: string | null } }) => t.school.code)),
+        match: (op, v) => { const c = textCond(op, v); return c ? { school: { code: c } } : null; } }),
+      related({ key: 'userProgrammes', label: 'Programmes', at: ['user'], rel: 'programmeMemberships', active: { isActive: true },
+        display: (r) => joined(r.user.programmeMemberships.map((m: { discipline: { name: string } }) => m.discipline.name)),
+        match: (op, v) => { const c = textCond(op, v); return c ? { discipline: { name: c } } : null; } }),
+      pathField({ key: 'userPhone', label: 'Phone number', path: ['user', 'phone'], type: 'text', nullable: true, protected: true }),
+      date('createdAt', 'First given', ['createdAt']), date('updatedAt', 'Last changed', ['updatedAt']),
     ],
   }),
   PROGRAMME_MEMBERS: admin({
     key: 'PROGRAMME_MEMBERS', label: 'Programmes and members', group: 'Administration', model: 'programmeMembership', rows: {},
-    select: { id: true, isActive: true, source: true, createdAt: true, endedAt: true, discipline: { select: { name: true } }, user: PERSON },
+    select: {
+      id: true, isActive: true, source: true, createdAt: true, endedAt: true, discipline: { select: { name: true, code: true } },
+      user: { select: { ...PERSON.select, username: true, gender: true, accountStatus: true, gradeLevel: true, division: { select: { name: true } } } },
+    },
     defaultOrder: [{ discipline: { name: 'asc' } }],
     fields: [
-      text('programme', 'Programme', ['discipline', 'name']), ...personFields('user', 'Member'),
+      text('programme', 'Programme', ['discipline', 'name']), text('programmeCode', 'Programme code', ['discipline', 'code']), ...personFields('user', 'Member'),
+      text('userUsername', 'Member username', ['user', 'username']),
       choice('role', 'Role', ['user', 'role'], vals(Role)), yesNo('active', 'Active', ['isActive']),
+      choice('userGender', 'Member gender', ['user', 'gender'], vals(Gender), true),
+      choice('userAccountStatus', 'Member account status', ['user', 'accountStatus'], vals(AccountStatus)),
+      text('userSchool', 'Member school', ['user', 'school', 'name'], false, 2), text('userDistrict', 'Member school district', ['user', 'school', 'district'], true, 2),
+      choice('userClass', 'Member class', ['user', 'gradeLevel'], vals(GradeLevel), true),
+      text('userLevel', 'Member Olympiad level', ['user', 'division', 'name'], false, 2),
       choice('source', 'Added by', ['source'], vals(MembershipSource)), date('createdAt', 'Joined', ['createdAt']), date('endedAt', 'Left', ['endedAt'], true),
     ],
   }),
   SUBSCRIBERS: admin({
     key: 'SUBSCRIBERS', label: 'News subscribers', group: 'Administration', model: 'subscriber', rows: {},
-    select: { id: true, email: true, fullName: true, kind: true, country: true, source: true, status: true, subscribedAt: true, unsubscribedAt: true },
+    select: {
+      id: true, email: true, fullName: true, kind: true, interests: true, country: true, source: true, status: true, subscribedAt: true, unsubscribedAt: true,
+      unsubscribeReason: true, userId: true,
+    },
     defaultOrder: [{ subscribedAt: 'desc' }],
     fields: [
       text('email', 'E-mail', ['email']), text('name', 'Name', ['fullName'], true), choice('kind', 'Kind', ['kind'], vals(SubscriberKind), true),
+      pathField({ key: 'interests', label: 'Interests', path: ['interests'], type: 'text', filterable: false, sortable: false,
+        display: (r) => (r.interests?.length ? r.interests.join(', ') : 'Every subject') }),
       text('country', 'Country', ['country'], true), choice('source', 'Source', ['source'], vals(SubscriberSource)),
       choice('status', 'Status', ['status'], vals(SubscriberStatus)), date('subscribedAt', 'Subscribed', ['subscribedAt']),
-      date('unsubscribedAt', 'Unsubscribed', ['unsubscribedAt'], true),
+      date('unsubscribedAt', 'Unsubscribed', ['unsubscribedAt'], true), text('unsubscribeReason', 'Reason for unsubscribing', ['unsubscribeReason'], true),
+      { key: 'hasAccount', label: 'Has an account', type: 'boolean', value: (r) => r.userId !== null,
+        where: (op: FilterOp, v: unknown) => (op === 'eq' && (v === true || v === false || v === 'true' || v === 'false') ? (v === true || v === 'true' ? { userId: { not: null } } : { userId: null }) : null) },
     ],
   }),
   ACTIVITY: admin({
     key: 'ACTIVITY', label: 'Activity log', group: 'Administration', model: 'activityLog', rows: {},
-    select: { id: true, type: true, createdAt: true, course: { select: { title: true } }, user: PERSON },
+    select: { id: true, type: true, createdAt: true, course: { select: { title: true, discipline: { select: { name: true } } } }, user: { select: { ...PERSON.select, username: true } } },
     defaultOrder: [{ createdAt: 'desc' }],
     fields: [
-      ...personFields('user', 'Person'), choice('role', 'Role', ['user', 'role'], vals(Role)),
-      choice('type', 'Activity', ['type'], vals(ActivityType)), text('course', 'Course', ['course', 'title'], false, 1), date('createdAt', 'When', ['createdAt']),
+      ...personFields('user', 'Person'), text('userUsername', 'Username', ['user', 'username']), choice('role', 'Role', ['user', 'role'], vals(Role)),
+      text('userSchool', 'School', ['user', 'school', 'name'], false, 2),
+      choice('type', 'Activity', ['type'], vals(ActivityType)), text('course', 'Course', ['course', 'title'], false, 1),
+      text('subject', 'Subject', ['course', 'discipline', 'name'], false, 1), date('createdAt', 'When', ['createdAt']),
     ],
   }),
 };
 
 /** The field builders, for the other source files (submissions). */
-export { pathField, text as textField, date as dateField, num as numField, choice as choiceField, personFields, vals };
+export { pathField, text as textField, date as dateField, num as numField, choice as choiceField, personFields, vals, studentDetails };

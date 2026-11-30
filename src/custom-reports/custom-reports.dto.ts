@@ -21,7 +21,7 @@ export class ReportSortDto {
 /** The definition of a report (preview) — source, columns in order, filters, sort. */
 export class ReportDefinitionDto {
   @IsString() @Length(1, 30) source: string;
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(40) @IsString({ each: true }) columns: string[];
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @IsString({ each: true }) columns: string[];
   @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => ReportFilterDto) filters?: ReportFilterDto[];
   @IsOptional() @IsArray() @ArrayMaxSize(5) @ValidateNested({ each: true }) @Type(() => ReportSortDto) sort?: ReportSortDto[];
 }
