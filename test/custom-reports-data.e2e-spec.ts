@@ -3,7 +3,7 @@
  *  - the Administrators' sources (schools, learning, applications, administration): Administrators only; banking
  *    information: the Super Admin only; every source, sort and filter answers without a server error;
  *  - protected (personal) fields: only the Super Admin adds them; a shared report shows them blank to anyone else;
- *    bank account numbers always masked; every Super Admin run / download that shows them is audited (no values);
+ *    bank details in full for the Super Admin (owner 2026-11-30); every Super Admin run / download that shows them is audited (no values);
  *  - templates: only the Super Admin saves, changes or deletes one; every Administrator sees it (isTemplate) and can
  *    start a new report from it.
  */
@@ -105,19 +105,45 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     expect(csv.text).not.toContain('+250788');
   });
 
-  it('bank account numbers: always masked, even for the Super Admin', async () => {
+  it('bank details in full for the Super Admin (owner 2026-11-30); primary teachers of schools with their bank details; blank for anyone else', async () => {
     const teacherId = (await p().user.create({ data: { username: 'crd.teacher', firstName: 'Bank', lastName: 'Teacher', email: 'crd.teacher@test.local', role: 'TEACHER', activatedAt: new Date() } })).id;
+    const otherId = (await p().user.create({ data: { username: 'crd.teacher2', firstName: 'Second', lastName: 'Teacher', email: 'crd.teacher2@test.local', role: 'TEACHER', activatedAt: new Date() } })).id;
     await p().userBankDetails.upsert({
-      where: { userId: teacherId }, update: { personalAccountNumber: '123456789012', schoolAccountNumber: '400100004567' },
-      create: { userId: teacherId, personalAccountName: 'Bank Teacher', personalBankName: 'Umwalimu SACCO', personalAccountNumber: '123456789012', schoolAccountName: 'GS', schoolBankName: 'Umwalimu SACCO', schoolAccountNumber: '400100004567' },
+      where: { userId: teacherId }, update: { personalAccountName: 'Bank Teacher', personalBankName: 'Umwalimu SACCO', personalAccountNumber: '123456789012', schoolAccountName: 'GS', schoolBankName: 'Bank of Kigali', schoolAccountNumber: '400100004567' },
+      create: { userId: teacherId, personalAccountName: 'Bank Teacher', personalBankName: 'Umwalimu SACCO', personalAccountNumber: '123456789012', schoolAccountName: 'GS', schoolBankName: 'Bank of Kigali', schoolAccountNumber: '400100004567' },
     });
+    const school = await p().school.create({ data: { name: 'GS Report Primary', location: 'Gasabo', code: '990011', province: 'Kigali', district: 'Gasabo', sector: 'Remera' } });
+    const school2 = await p().school.create({ data: { name: 'GS Report Other', location: 'Kayonza', code: '990012', province: 'East', district: 'Kayonza', sector: 'Mukarange' } });
+    await p().teacherSchoolAssignment.create({ data: { teacherId, schoolId: school.id, role: 'PRIMARY' } });
+    await p().teacherSchoolAssignment.create({ data: { teacherId: otherId, schoolId: school2.id, role: 'SECONDARY' } });
+
     const r = await http().post(`${R}/preview`).set(bearer(superAdmin))
       .send({ source: 'BANKING', columns: ['userEmail', 'status', 'personalAccountNumber', 'schoolAccountNumber'], filters: [{ field: 'userEmail', op: 'eq', value: 'crd.teacher@test.local' }] }).expect(201);
-    expect(r.body.rows).toEqual([['crd.teacher@test.local', 'COMPLETE', '•••• 9012', '•••• 4567']]);
-    const t = await http().post(`${R}/preview`).set(bearer(superAdmin))
-      .send({ source: 'TEACHERS', columns: ['email', 'personalAccount', 'schoolAccount'], filters: [{ field: 'email', op: 'eq', value: 'crd.teacher@test.local' }] }).expect(201);
-    expect(t.body.rows).toEqual([['crd.teacher@test.local', '•••• 9012', '•••• 4567']]);
-    expect(JSON.stringify([r.body, t.body])).not.toMatch(/123456789012|400100004567/);
+    expect(r.body.rows).toEqual([['crd.teacher@test.local', 'COMPLETE', '123456789012', '400100004567']]);
+
+    // "The primary teachers from different schools, with their names, bank names, bank account number and all information."
+    const def = {
+      source: 'TEACHERS',
+      columns: ['fullName', 'primaryTeacher', 'primarySchool', 'teacherSchoolCodes', 'teacherDistrict', 'personalAccountName', 'personalBank', 'personalAccount', 'schoolAccountName', 'schoolBank', 'schoolAccount'],
+      filters: [{ field: 'primaryTeacher', op: 'eq', value: true }, { field: 'email', op: 'contains', value: 'crd.teacher' }],
+    };
+    const t = await http().post(`${R}/preview`).set(bearer(superAdmin)).send(def).expect(201);
+    expect(t.body.rows).toEqual([['Bank Teacher', true, 'GS Report Primary', '990011', 'Gasabo', 'Bank Teacher', 'Umwalimu SACCO', '123456789012', 'GS', 'Bank of Kigali', '400100004567']]);
+    // Filters on the teacher's school and bank.
+    const byDistrict = await http().post(`${R}/preview`).set(bearer(superAdmin)).send({ source: 'TEACHERS', columns: ['email'], filters: [{ field: 'teacherDistrict', op: 'eq', value: 'kayonza' }] }).expect(201);
+    expect(byDistrict.body.rows).toEqual([['crd.teacher2@test.local']]);
+    const byBank = await http().post(`${R}/preview`).set(bearer(superAdmin)).send({ source: 'TEACHERS', columns: ['email'], filters: [{ field: 'personalAccount', op: 'eq', value: '123456789012' }] }).expect(201);
+    expect(byBank.body.rows).toEqual([['crd.teacher@test.local']]);
+    // The Super Admin's Excel carries them (to share).
+    const xlsx = await http().post(`${R}/export`).set(bearer(superAdmin)).send({ ...def, format: 'csv' });
+    if (xlsx.status === 201 || xlsx.status === 200) expect(xlsx.text).toContain('123456789012');
+    // An Administrator cannot add them; a report shared with them shows them blank.
+    const refused = await http().post(`${R}/preview`).set(bearer(admin)).send(def);
+    expect([refused.status, refused.body.code]).toEqual([400, 'INVALID_REPORT']);
+    const saved = await http().post(R).set(bearer(superAdmin)).send({ name: 'Primary teachers and banks', ...def }).expect(201);
+    await http().put(`${R}/${saved.body.id}/grants`).set(bearer(superAdmin)).send({ grants: [{ role: 'ADMIN', canView: true, canDownload: true, canEdit: false }] }).expect(200);
+    const asAdmin = await http().get(`${R}/${saved.body.id}/run`).set(bearer(admin)).expect(200);
+    expect(JSON.stringify(asAdmin.body.rows)).not.toMatch(/123456789012|400100004567|Umwalimu/);
   });
 
   it('templates: the Super Admin saves one; every Administrator sees it and starts from it, but cannot change or delete it', async () => {

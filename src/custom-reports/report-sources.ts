@@ -3,8 +3,9 @@
  * source fixes which accounts (students, coaches, teachers, every user) and which fields may be chosen, filtered and
  * sorted. Personal data (phone numbers, a guardian's phone, date of birth, home place, bank account numbers) are
  * PROTECTED fields (owner 2026-11-25): only the Super Admin may add them to a report, every run or download that shows
- * them is recorded in the audit log, bank account numbers are always masked (last 4), and anyone else who runs a shared
- * report sees them blank. Passwords and tokens are a field of no source.
+ * them is recorded in the audit log, and anyone else who runs a shared report sees them blank. Bank details (owner
+ * 2026-11-30: "teachers with their names, bank names, bank account number … shareable"): account name, bank and the FULL
+ * account number, so the Super Admin's Excel / PDF can be used and shared. Passwords and tokens are a field of no source.
  *
  * Sources (owner 2026-11-25): the people lists (scope "people": each viewer within their own scope) and, for
  * Administrators only (scope "admin"), schools, learning, applications and administration data — each with its own
@@ -24,12 +25,15 @@ export interface Row {
   olympiadInterests: string[]; olympiadInterestOther: string | null;
   school: { name: string; province: string | null; district: string | null } | null;
   division: { code: string; name: string } | null;
-  teacherSchools: Array<{ school: { name: string } }>;
+  teacherSchools: Array<{ role: string; school: { name: string; code: string | null; province: string | null; district: string | null; sector: string | null } }>;
   mentorAssignments: Array<{ course: { title: string }; division: { name: string } }>;
   _count: { mentorAssignments: number };
   phone: string | null; guardianPhone: string | null; dateOfBirth: Date | null;
   homeProvince: string | null; homeDistrict: string | null; homeSector: string | null;
-  bankDetails: { personalAccountNumber: string | null; schoolAccountNumber: string | null } | null;
+  bankDetails: {
+    personalAccountName: string | null; personalBankName: string | null; personalAccountNumber: string | null;
+    schoolAccountName: string | null; schoolBankName: string | null; schoolAccountNumber: string | null;
+  } | null;
 }
 
 export const ROW_SELECT = {
@@ -37,12 +41,12 @@ export const ROW_SELECT = {
   country: true, gender: true, gradeLevel: true, olympiadInterests: true, olympiadInterestOther: true,
   school: { select: { name: true, province: true, district: true } },
   division: { select: { code: true, name: true } },
-  teacherSchools: { where: { isActive: true }, select: { school: { select: { name: true } } } },
+  teacherSchools: { where: { isActive: true }, orderBy: { role: 'asc' }, select: { role: true, school: { select: { name: true, code: true, province: true, district: true, sector: true } } } },
   mentorAssignments: { where: { isActive: true }, select: { course: { select: { title: true } }, division: { select: { name: true } } } },
   _count: { select: { mentorAssignments: { where: { isActive: true } } } },
   // Protected fields (shown only to the Super Admin; see the file header).
   phone: true, guardianPhone: true, dateOfBirth: true, homeProvince: true, homeDistrict: true, homeSector: true,
-  bankDetails: { select: { personalAccountNumber: true, schoolAccountNumber: true } },
+  bankDetails: { select: { personalAccountName: true, personalBankName: true, personalAccountNumber: true, schoolAccountName: true, schoolBankName: true, schoolAccountNumber: true } },
 } as const satisfies Prisma.UserSelect;
 
 export interface FieldDef {
@@ -178,14 +182,63 @@ const F = {
       return op === 'in' && list.length ? { olympiadInterests: { hasSome: list } } : op === 'eq' && list[0] ? { olympiadInterests: { has: list[0] } }
         : op === 'isEmpty' ? { olympiadInterests: { isEmpty: true } } : null;
     } } satisfies FieldDef,
-  teacherSchools: { key: 'teacherSchools', label: 'Schools (teacher)', type: 'text', value: (r: Row) => r.teacherSchools.map((t) => t.school.name).join(', ') || null } satisfies FieldDef,
+  teacherSchools: { key: 'teacherSchools', label: 'Schools (teacher)', type: 'text', value: (r: Row) => r.teacherSchools.map((t) => t.school.name).join(', ') || null,
+    where: (op: FilterOp, v: unknown) => teacherSchoolWhere(op, { name: textMatch(op, v) }),
+    orderBy: undefined } satisfies FieldDef,
+  // Owner 2026-11-30: "the primary teachers from different schools" — a school's primary teacher (TeacherSchoolRole PRIMARY).
+  primaryTeacher: { key: 'primaryTeacher', label: 'Primary teacher of a school', type: 'boolean',
+    value: (r: Row) => r.teacherSchools.some((t) => t.role === 'PRIMARY'),
+    where: (op: FilterOp, v: unknown) => {
+      if (op !== 'eq') return null;
+      const some = { teacherSchools: { some: { isActive: true, role: 'PRIMARY' as const } } };
+      return v === true || v === 'true' ? some : { NOT: some };
+    } } satisfies FieldDef,
+  primarySchool: { key: 'primarySchool', label: 'School where primary teacher', type: 'text',
+    value: (r: Row) => r.teacherSchools.filter((t) => t.role === 'PRIMARY').map((t) => t.school.name).join(', ') || null } satisfies FieldDef,
+  teacherSchoolCodes: { key: 'teacherSchoolCodes', label: 'School codes (teacher)', type: 'text',
+    value: (r: Row) => r.teacherSchools.map((t) => t.school.code).filter(Boolean).join(', ') || null,
+    where: (op: FilterOp, v: unknown) => teacherSchoolWhere(op, { code: textMatch(op, v) }) } satisfies FieldDef,
+  teacherProvince: { key: 'teacherProvince', label: 'School province (teacher)', type: 'text',
+    value: (r: Row) => [...new Set(r.teacherSchools.map((t) => t.school.province).filter(Boolean))].join(', ') || null,
+    where: (op: FilterOp, v: unknown) => teacherSchoolWhere(op, { province: textMatch(op, v) }) } satisfies FieldDef,
+  teacherDistrict: { key: 'teacherDistrict', label: 'School district (teacher)', type: 'text',
+    value: (r: Row) => [...new Set(r.teacherSchools.map((t) => t.school.district).filter(Boolean))].join(', ') || null,
+    where: (op: FilterOp, v: unknown) => teacherSchoolWhere(op, { district: textMatch(op, v) }) } satisfies FieldDef,
+  teacherSector: { key: 'teacherSector', label: 'School sector (teacher)', type: 'text',
+    value: (r: Row) => [...new Set(r.teacherSchools.map((t) => t.school.sector).filter(Boolean))].join(', ') || null,
+    where: (op: FilterOp, v: unknown) => teacherSchoolWhere(op, { sector: textMatch(op, v) }) } satisfies FieldDef,
   coachCourses: { key: 'coachCourses', label: 'Courses and divisions taught', type: 'text',
     value: (r: Row) => r.mentorAssignments.map((m) => `${m.course.title} (${m.division.name})`).join(', ') || null } satisfies FieldDef,
   coachAssignments: { key: 'coachAssignments', label: 'Number of course assignments', type: 'text', value: (r: Row) => r._count.mentorAssignments } satisfies FieldDef,
 };
 
-/** A bank account number for a report: the last 4 only, always (even for the Super Admin). */
-export const maskedNumber = (n: string | null | undefined) => (n ? (n.length <= 4 ? '••••' : `•••• ${n.slice(-4)}`) : null);
+/** A text condition on a school column (teacher fields): "is" / "contains"; null when the operator does not apply. */
+function textMatch(op: FilterOp, v: unknown): object | null {
+  const s = String(v ?? '');
+  return op === 'eq' ? { equals: s, ...ins } : op === 'contains' ? { contains: s, ...ins } : null;
+}
+/** Teachers with an ACTIVE school matching { column: condition } ("is" / "contains"), or with none for "is empty". */
+function teacherSchoolWhere(op: FilterOp, school: Record<string, object | null>): object | null {
+  const [column, cond] = Object.entries(school)[0];
+  if (op === 'isEmpty') return { teacherSchools: { none: { isActive: true } } };
+  if (op === 'isNotEmpty') return { teacherSchools: { some: { isActive: true, ...(column === 'name' ? {} : { school: { [column]: { not: null } } }) } } };
+  return cond ? { teacherSchools: { some: { isActive: true, school: { [column]: cond } } } } : null;
+}
+
+/** A bank detail of the row (protected; the Super Admin only). */
+const bank = (key: string, label: string, column: keyof NonNullable<Row['bankDetails']>): FieldDef => ({
+  key, label, type: 'text', protected: true, value: (r: Row) => r.bankDetails?.[column] || null,
+  where: (op, v) => {
+    const s = String(v ?? '');
+    switch (op) {
+      case 'eq': return { bankDetails: { is: { [column]: { equals: s, ...ins } } } };
+      case 'contains': return { bankDetails: { is: { [column]: { contains: s, ...ins } } } };
+      case 'isEmpty': return { OR: [{ bankDetails: { is: null } }, { bankDetails: { is: { [column]: null } } }, { bankDetails: { is: { [column]: '' } } }] };
+      case 'isNotEmpty': return { bankDetails: { is: { AND: [{ [column]: { not: null } }, { NOT: { [column]: '' } }] } } };
+      default: return null;
+    }
+  },
+});
 
 /** Protected personal fields (Super Admin only; see the file header). */
 const P = {
@@ -195,10 +248,12 @@ const P = {
   homeProvince: { ...text('homeProvince', 'Home province', 'homeProvince'), protected: true },
   homeDistrict: { ...text('homeDistrict', 'Home district', 'homeDistrict'), protected: true },
   homeSector: { ...text('homeSector', 'Home sector', 'homeSector'), protected: true },
-  personalAccount: { key: 'personalAccount', label: 'Personal bank account number (masked)', type: 'text', protected: true,
-    value: (r: Row) => maskedNumber(r.bankDetails?.personalAccountNumber) } satisfies FieldDef,
-  schoolAccount: { key: 'schoolAccount', label: 'School bank account number (masked)', type: 'text', protected: true,
-    value: (r: Row) => maskedNumber(r.bankDetails?.schoolAccountNumber) } satisfies FieldDef,
+  personalAccountName: bank('personalAccountName', 'Personal account name', 'personalAccountName'),
+  personalBank: bank('personalBank', 'Personal bank', 'personalBankName'),
+  personalAccount: bank('personalAccount', 'Personal bank account number', 'personalAccountNumber'),
+  schoolAccountName: bank('schoolAccountName', 'School account name', 'schoolAccountName'),
+  schoolBank: bank('schoolBank', 'School bank', 'schoolBankName'),
+  schoolAccount: bank('schoolAccount', 'School bank account number', 'schoolAccountNumber'),
 };
 
 export type SourceGroup = 'People' | 'Schools' | 'Learning' | 'Applications' | 'Administration';
@@ -241,8 +296,10 @@ export const SOURCES: Readonly<Record<string, SourceDef>> = {
   STUDENTS: people('STUDENTS', 'Students', { role: 'STUDENT' },
     [...COMMON, F.school, F.province, F.district, F.grade, F.olympiadLevel, F.subjects, ...PERSONAL, P.guardianPhone]),
   COACHES: people('COACHES', 'Coaches and Head Coaches', { role: { in: ['MENTOR', 'HEAD_COACH'] } },
-    [...COMMON, F.role, F.subjects, F.coachCourses, F.coachAssignments, ...PERSONAL, P.personalAccount]),
-  TEACHERS: people('TEACHERS', 'Teachers', { role: 'TEACHER' }, [...COMMON, F.teacherSchools, F.subjects, ...PERSONAL, P.personalAccount, P.schoolAccount]),
+    [...COMMON, F.role, F.subjects, F.coachCourses, F.coachAssignments, ...PERSONAL, P.personalAccountName, P.personalBank, P.personalAccount]),
+  TEACHERS: people('TEACHERS', 'Teachers', { role: 'TEACHER' }, [
+    ...COMMON, F.primaryTeacher, F.primarySchool, F.teacherSchools, F.teacherSchoolCodes, F.teacherProvince, F.teacherDistrict, F.teacherSector, F.subjects,
+    ...PERSONAL, P.personalAccountName, P.personalBank, P.personalAccount, P.schoolAccountName, P.schoolBank, P.schoolAccount]),
   USERS: people('USERS', 'All users', {}, [...COMMON, F.role, F.school, ...PERSONAL]),
   ...ADMIN_SOURCES,
   ...SUBMISSION_SOURCES,

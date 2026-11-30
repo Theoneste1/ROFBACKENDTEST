@@ -28,7 +28,6 @@ const ins = { mode: 'insensitive' as const };
 /** Matches no row, on any table (Prisma: an empty OR is false). */
 const NONE = { OR: [] };
 const ALL = {};
-const masked = (n: string | null | undefined) => (n ? (n.length <= 4 ? '••••' : `•••• ${n.slice(-4)}`) : null);
 
 /** { a: { b: { c: leaf } } } for the path ['a', 'b', 'c']. */
 const nest = (path: readonly string[], leaf: unknown): object =>
@@ -262,9 +261,9 @@ export const ADMIN_SOURCES: Readonly<Record<string, SourceDef>> = {
       pathField({ key: 'status', label: 'Status', path: ['updatedAt'], type: 'text', filterable: false, sortable: false,
         display: (r) => bankingSummary(r.user.role, r).status }),
       text('personalAccountName', 'Personal account name', ['personalAccountName'], true), text('personalBankName', 'Personal bank', ['personalBankName'], true),
-      pathField({ key: 'personalAccountNumber', label: 'Personal account number (masked)', path: ['personalAccountNumber'], type: 'text', filterable: false, sortable: false, protected: true, display: (r) => masked(r.personalAccountNumber) }),
+      pathField({ key: 'personalAccountNumber', label: 'Personal account number', path: ['personalAccountNumber'], type: 'text', filterable: false, sortable: false, protected: true }),
       text('schoolAccountName', 'School account name', ['schoolAccountName'], true), text('schoolBankName', 'School bank', ['schoolBankName'], true),
-      pathField({ key: 'schoolAccountNumber', label: 'School account number (masked)', path: ['schoolAccountNumber'], type: 'text', filterable: false, sortable: false, protected: true, display: (r) => masked(r.schoolAccountNumber) }),
+      pathField({ key: 'schoolAccountNumber', label: 'School account number', path: ['schoolAccountNumber'], type: 'text', filterable: false, sortable: false, protected: true }),
       date('updatedAt', 'Last changed', ['updatedAt']),
     ],
   }),
