@@ -40,6 +40,7 @@ import { UsersService } from './users.service.js';
 
 /** The link stored in User.avatarUrl for the picture with this file id. */
 import { avatarUrlOf } from './avatar-url.js';
+import { SETTINGS_SELECT, canSee, effectiveSettings } from './student-profiles/profile-visibility.js';
 export { avatarUrlOf };
 
 /** Pictures are versioned by their link, so a day of private caching is safe. */
@@ -122,7 +123,15 @@ export class AvatarService {
    *    profile page GET /admin/users/:id, decided by the same PermissionService as the route's guard.
    */
   private async mayViewProfile(viewer: AuthUser, user: { id: string; role: string; accountStatus: string; divisionId: string | null }) {
-    if (user.role === 'STUDENT') return this.overview.mayView(viewer, user);
+    if (user.role === 'STUDENT') {
+      if (!(await this.overview.mayView(viewer, user))) return false;
+      // Another student (owner 2026-11-29): only when the student shows their picture to students.
+      if (viewer.role === 'STUDENT' && viewer.id !== user.id) {
+        const row = await this.prisma.studentProfileSettings.findUnique({ where: { userId: user.id }, select: SETTINGS_SELECT });
+        return canSee('student', 'picture', effectiveSettings(row));
+      }
+      return true;
+    }
     return viewer.id === user.id || this.permissions.has(viewer, 'users.manage');
   }
 

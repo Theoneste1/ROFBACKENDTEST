@@ -15,7 +15,7 @@
  *   former student — id of student.j, with a division on the caller.
  *   fresh          — an id that does not exist in the database.
  *
- * UR-01…UR-70 cover every REGISTERED @Authenticated route (the two dormant
+ * UR-01…UR-71 cover every REGISTERED @Authenticated route (the two dormant
  * Study Groups handlers are covered by the P1-02 declaration test only).
  * UR-37 (POST /auth/logout) is retired: logout became @Public in H1 (it is
  * authenticated by the refresh token; covered by test/auth.e2e-spec.ts). The
@@ -41,6 +41,7 @@ import { NotificationsController } from '../src/notifications/notifications.cont
 import { SubmissionsController } from '../src/submissions/submissions.controller.js';
 import { MeController, UserAvatarController } from '../src/users/users.controller.js';
 import { StudentOverviewController } from '../src/users/student-overview.controller.js';
+import { StudentProfilesController } from '../src/users/student-profiles/student-profiles.controller.js';
 import { CustomReportsController } from '../src/custom-reports/custom-reports.controller.js';
 
 // ── Outcomes and fakes ───────────────────────────────────────────────────────
@@ -123,7 +124,7 @@ describe('unknown / unsupported caller roles (P1-03)', () => {
     years: AcademicYearsController; assignments: AssignmentsController; auth: AuthController; courses: CoursesController;
     disciplines: DisciplinesController; discussions: DiscussionsController; leaderboard: LeaderboardController;
     notifications: NotificationsController; submissions: SubmissionsController; me: MeController;
-    avatars: UserAvatarController; overview: StudentOverviewController; reports: CustomReportsController;
+    avatars: UserAvatarController; overview: StudentOverviewController; profiles: StudentProfilesController; reports: CustomReportsController;
   };
   const f = {} as {
     assignmentId: string; resourceId: string; resourceAttachmentId: string; courseThreadId: string; courseCommentId: string;
@@ -140,7 +141,7 @@ describe('unknown / unsupported caller roles (P1-03)', () => {
       courses: ctx.app.get(CoursesController), disciplines: ctx.app.get(DisciplinesController), discussions: ctx.app.get(DiscussionsController),
       leaderboard: ctx.app.get(LeaderboardController), notifications: ctx.app.get(NotificationsController),
       submissions: ctx.app.get(SubmissionsController), me: ctx.app.get(MeController),
-      avatars: ctx.app.get(UserAvatarController), overview: ctx.app.get(StudentOverviewController), reports: ctx.app.get(CustomReportsController),
+      avatars: ctx.app.get(UserAvatarController), overview: ctx.app.get(StudentOverviewController), profiles: ctx.app.get(StudentProfilesController), reports: ctx.app.get(CustomReportsController),
     };
     const [mentorJ, studentJ] = await Promise.all(['mentor.j', 'student.j'].map((u) => login(ctx, u)));
 
@@ -306,6 +307,7 @@ describe('unknown / unsupported caller roles (P1-03)', () => {
     { id: 'UR-68', route: 'GET /api/v1/reports/:id/summary', kind: '404', run: (u) => c.reports.summary(randomUUID(), u) },
     { id: 'UR-69', route: 'GET /api/v1/reports/:id/access-log', kind: '404', run: (u) => c.reports.accessLog(randomUUID(), u) },
     { id: 'UR-70', route: 'POST /api/v1/reports/:id/grants/:grantId/revoke', kind: '404', run: (u) => c.reports.revokeGrant(randomUUID(), randomUUID(), u) },
+    { id: 'UR-71', route: 'GET /api/v1/students/:id/profile', kind: '404', run: (u) => c.profiles.profile(ctx.ids.studentJunior, u) },
   ];
   /** Read-only role-independent cases: the unsupported caller must get exactly the same value. */
   const READ_ONLY = new Set(['UR-35', 'UR-36', 'UR-40', 'UR-41', 'UR-43', 'UR-46', 'UR-47', 'UR-52', 'UR-55', 'UR-58']);
@@ -313,11 +315,11 @@ describe('unknown / unsupported caller roles (P1-03)', () => {
   /** Ids of cases whose route is no longer @Authenticated; never reused. */
   const RETIRED = new Set(['UR-37']);   // POST /auth/logout → @Public (H1)
 
-  it('the UR cases cover exactly the registered @Authenticated routes (69), numbered UR-01…UR-70 without the retired UR-37', async () => {
+  it('the UR cases cover exactly the registered @Authenticated routes (70), numbered UR-01…UR-71 without the retired UR-37', async () => {
     expect(CASES.map((x) => x.id)).toEqual(
-      Array.from({ length: 70 }, (_, i) => `UR-${String(i + 1).padStart(2, '0')}`).filter((id) => !RETIRED.has(id)),
+      Array.from({ length: 71 }, (_, i) => `UR-${String(i + 1).padStart(2, '0')}`).filter((id) => !RETIRED.has(id)),
     );
-    expect(CASES).toHaveLength(69);
+    expect(CASES).toHaveLength(70);
     expect(CASES.map((x) => x.route).sort()).toEqual(await registeredAuthenticatedRoutes());
   });
 

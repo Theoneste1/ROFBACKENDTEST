@@ -22,7 +22,7 @@ describe('AvatarService', () => {
   const ADMIN = { id: 'adm', role: 'ADMIN' };
   const png = () => ({ buffer: Buffer.from([1, 2, 3]), originalname: 'Aline Uwase - aline@school.rw.png', mimetype: 'image/png', size: 3 }) as unknown as Express.Multer.File;
 
-  function make(opts: { user?: Record<string, unknown> | null; refuse?: boolean; profile?: boolean } = {}) {
+  function make(opts: { user?: Record<string, unknown> | null; refuse?: boolean; profile?: boolean; settings?: Record<string, unknown> | null } = {}) {
     const user = opts.user === undefined ? { id: 'stu', role: 'STUDENT', avatarFileId: null, avatarUrl: null } : opts.user;
     const tx = {
       user: {
@@ -37,6 +37,8 @@ describe('AvatarService', () => {
         findUniqueOrThrow: vi.fn().mockResolvedValue({ id: 'stu', avatarUrl: 'x' }),
       },
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+      // Student public profiles (owner 2026-11-29): the student's settings (null = the defaults: picture shown to staff only).
+      studentProfileSettings: { findUnique: vi.fn().mockResolvedValue(opts.settings ?? null) },
     };
     const storage = { store: vi.fn().mockResolvedValue({ id: 'file-1', mimeType: 'image/png', size: 3 }), send: vi.fn() };
     const audit = { log: vi.fn() };
@@ -141,11 +143,18 @@ describe('AvatarService', () => {
     const NO_PICTURE = 'This account has no profile picture.';
 
     it('a student: StudentOverviewService.mayView (the check of GET /students/:id/overview) decides; allowed → never cached', async () => {
-      const m = make({ user: { id: 'u', role: 'STUDENT', accountStatus: 'ACTIVE', divisionId: 'd1', avatarFile: file }, profile: true });
+      const shown = { bio: null, showName: 'HIDDEN', showPicture: 'STUDENTS', showSchool: 'STAFF', showBio: 'STAFF', showAchievements: 'STAFF', showHistory: 'STAFF', discoverable: false, lockedAt: null, lockReason: null };
+      const m = make({ user: { id: 'u', role: 'STUDENT', accountStatus: 'ACTIVE', divisionId: 'd1', avatarFile: file }, profile: true, settings: shown });
       await m.service.send('u', viewer, {} as never);
       expect(m.overview.mayView).toHaveBeenCalledTimes(1);
       expect(m.permissions.has).not.toHaveBeenCalled();
       expect(m.storage.send).toHaveBeenCalledWith({}, file, { cacheControl: 'private, no-store' });
+    });
+
+    it('owner 2026-11-29: another student does not see a picture the student has not shown to students (the default) → 404', async () => {
+      const m = make({ user: { id: 'u', role: 'STUDENT', accountStatus: 'ACTIVE', divisionId: 'd1', avatarFile: file }, profile: true });
+      await expect(m.service.send('u', viewer, {} as never)).rejects.toThrow('This account has no profile picture.');
+      expect(m.storage.send).not.toHaveBeenCalled();
     });
 
     it.each(['MENTOR', 'HEAD_COACH'])('a %s: users.manage (the permission of GET /admin/users/:id) decides; allowed → never cached', async (role) => {

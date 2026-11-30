@@ -57,6 +57,8 @@ describe('Profile pictures follow the profile check (e2e)', () => {
 
   it('one principle for Students, Coaches and Head Coaches: for every viewer, the picture answers like the profile', async () => {
     const targets = [['student', 'student.j'], ['coach', 'mentor.j'], ['head coach', 'ppv.hc.maths']] as const;
+    // Student public profiles (owner 2026-11-29): a student's picture reaches other students only when shown to students.
+    await p().studentProfileSettings.upsert({ where: { userId: ids['student.j'] }, create: { userId: ids['student.j'], showPicture: 'STUDENTS' }, update: { showPicture: 'STUDENTS' } });
     const outcomes = new Set<string>();
     for (const [kind, target] of targets) {
       for (const v of VIEWERS) {
@@ -71,6 +73,14 @@ describe('Profile pictures follow the profile check (e2e)', () => {
     }
     // Not vacuous: each of the three is both shown and refused.
     expect([...outcomes].sort()).toEqual(['coach:200', 'coach:404', 'head coach:200', 'head coach:404', 'student:200', 'student:404']);
+    // Back to the protective default (picture: staff only): another student still opens the profile, but not the picture.
+    await p().studentProfileSettings.delete({ where: { userId: ids['student.j'] } });
+    const classmates = VIEWERS.filter((v) => v.startsWith('student.') && v !== 'student.j');
+    expect(classmates.length).toBeGreaterThan(0);
+    for (const v of classmates) {
+      if ((await studentProfile(ids['student.j'], v)).status !== 200) continue;
+      expect({ v, picture: (await pic(ids['student.j'], v)).status }).toEqual({ v, picture: 404 });
+    }
   });
 
   it('a Coach and a Head Coach: themself and Administrators (users.manage) see it; students, coaches, Head Coaches and Teachers do not', async () => {

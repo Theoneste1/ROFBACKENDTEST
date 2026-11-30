@@ -426,7 +426,9 @@ const TEST_ARCHIVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-test-archiv
 const ARCHIVED_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-archived-marks.json';
 /** Programme marks reports (2026-11-29): seven routes and five DTOs. Additive only. */
 const MARKS_REPORTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-marks-reports.json';
-const CURRENT_SNAPSHOT = MARKS_REPORTS_SNAPSHOT;
+/** Student public profiles (2026-11-30): profile, settings, search, corrections, staff achievements and moderation. Additive only. */
+const STUDENT_PROFILES_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-student-profiles.json';
+const CURRENT_SNAPSHOT = STUDENT_PROFILES_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2328,6 +2330,38 @@ describe('approved API contract history', () => {
       'schema MarksReportOptionsDto: added',
       'schema MarksReportRequestDto: added',
       'schema MarksReportTemplateDto: added',
+    ]);
+  });
+
+  test('marks reports → student public profiles (2026-11-30): fifteen routes and seven DTOs; nothing breaking or for review', () => {
+    for (const f of [MARKS_REPORTS_SNAPSHOT, STUDENT_PROFILES_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(MARKS_REPORTS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(STUDENT_PROFILES_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/profile-corrections: operation added',
+      'GET /api/v1/admin/students/{id}/profile: operation added',
+      'GET /api/v1/me/profile/corrections: operation added',
+      'GET /api/v1/me/profile/preview: operation added',
+      'GET /api/v1/me/profile: operation added',
+      'GET /api/v1/students/search: operation added',
+      'GET /api/v1/students/{id}/profile: operation added',
+      'POST /api/v1/admin/achievements/{id}/publish: operation added',
+      'POST /api/v1/admin/achievements/{id}/withdraw: operation added',
+      'POST /api/v1/admin/profile-corrections/{id}/review: operation added',
+      'POST /api/v1/admin/students/{id}/achievements: operation added',
+      'POST /api/v1/admin/students/{id}/profile/moderate: operation added',
+      'POST /api/v1/me/profile/corrections: operation added',
+      'PUT /api/v1/admin/achievements/{id}: operation added',
+      'PUT /api/v1/me/profile: operation added',
+      'schema CreateAchievementDto: added',
+      'schema CreateCorrectionDto: added',
+      'schema ModerateProfileDto: added',
+      'schema ReviewCorrectionDto: added',
+      'schema UpdateAchievementDto: added',
+      'schema UpdateMyProfileDto: added',
+      'schema WithdrawAchievementDto: added',
     ]);
   });
 

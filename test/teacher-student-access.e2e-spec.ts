@@ -546,6 +546,10 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
     });
 
     it('owner 2026-11-22: everyone who may view the student\'s profile sees it — a classmate, the coach of the student\'s division, the teacher of the student\'s school (no delegation needed); others get 404, the same answer as "no picture"', async () => {
+      // Student public profiles (owner 2026-11-29): staff in scope see it by default; a classmate once it is shown to students.
+      for (const token of [coach, teacherP]) await picture(pupilId, token).expect(200);
+      await picture(pupilId, classmate).expect(404);
+      await http().put('/api/v1/me/profile').set(bearer(pupil)).send({ showPicture: 'STUDENTS' }).expect(200);
       for (const token of [classmate, coach, teacherP]) await picture(pupilId, token).expect(200);
       const noPicture = await picture(ctx.ids.studentSenior, admin).expect(404);   // an account without a picture
       for (const token of [headCoach, teacherQ]) {   // no programme or taught division in common; another school
