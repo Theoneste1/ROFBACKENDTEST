@@ -428,7 +428,9 @@ const ARCHIVED_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-archived-
 const MARKS_REPORTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-29-marks-reports.json';
 /** Student public profiles (2026-11-30): profile, settings, search, corrections, staff achievements and moderation. Additive only. */
 const STUDENT_PROFILES_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-student-profiles.json';
-const CURRENT_SNAPSHOT = STUDENT_PROFILES_SNAPSHOT;
+/** Suspected to Cheat / Coming to Camp (2026-11-30): four routes, one DTO, new optional report filters and options. Additive only. */
+const SUBMISSION_FLAGS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-submission-flags.json';
+const CURRENT_SNAPSHOT = SUBMISSION_FLAGS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2331,6 +2333,44 @@ describe('approved API contract history', () => {
       'schema MarksReportRequestDto: added',
       'schema MarksReportTemplateDto: added',
     ]);
+  });
+
+  test('student public profiles → suspected cheating / camp (2026-11-30): twenty routes (flags, coach marks report, mark changes), four DTOs, optional report fields only; nothing breaking or for review', () => {
+    for (const f of [STUDENT_PROFILES_SNAPSHOT, SUBMISSION_FLAGS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(STUDENT_PROFILES_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(SUBMISSION_FLAGS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    const ops = res.additive.filter((x) => x.endsWith('operation added') || x.startsWith('schema '));
+    assert.deepEqual(ops, [
+      'DELETE /api/v1/marking/marks-reports/templates/{id}: operation added',
+      'GET /api/v1/admin/marks-reports/access: operation added',
+      'GET /api/v1/admin/marks-reports/flags/{submissionId}: operation added',
+      'GET /api/v1/admin/marks-reports/mark-changes: operation added',
+      'GET /api/v1/marking/marks-reports/flags/{submissionId}: operation added',
+      'GET /api/v1/marking/marks-reports/mark-changes: operation added',
+      'GET /api/v1/marking/marks-reports/options: operation added',
+      'GET /api/v1/marking/marks-reports/papers/{testId}/{submissionId}/versions/{versionId}/pages/{page}: operation added',
+      'GET /api/v1/marking/marks-reports/papers/{testId}/{submissionId}: operation added',
+      'GET /api/v1/marking/marks-reports/templates: operation added',
+      'GET /api/v1/marking/papers/{code}/flags: operation added',
+      'POST /api/v1/marking/marks-reports/export: operation added',
+      'POST /api/v1/marking/marks-reports/mark-changes: operation added',
+      'POST /api/v1/marking/marks-reports/report: operation added',
+      'POST /api/v1/marking/marks-reports/templates: operation added',
+      'PUT /api/v1/admin/marks-reports/access: operation added',
+      'PUT /api/v1/admin/marks-reports/flags/{submissionId}: operation added',
+      'PUT /api/v1/marking/marks-reports/flags/{submissionId}: operation added',
+      'PUT /api/v1/marking/marks-reports/templates/{id}: operation added',
+      'PUT /api/v1/marking/papers/{code}/flags: operation added',
+      'schema MarksReportAccessDto: added',
+      'schema MarksReportConditionDto: added',
+      'schema ProposeMarkChangeDto: added',
+      'schema SubmissionFlagsDto: added',
+    ]);
+    for (const x of res.additive.filter((y) => !ops.includes(y))) {
+      assert.match(x, /^(POST|PUT) \/api\/v1\/admin\/marks-reports\/(report|export|templates|templates\/\{id\}) › request application\/json\.(options\.(showCheating|showCheatingNote|showCamp|showPaper)|filters\.(suspectedCheating|comingToCamp|grade|conditions)): new optional field$/, x);
+    }
   });
 
   test('marks reports → student public profiles (2026-11-30): fifteen routes and seven DTOs; nothing breaking or for review', () => {

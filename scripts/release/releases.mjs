@@ -532,6 +532,20 @@ export const MIGRATION_OBJECTS = {
   // marker); the task guard re-created to allow removing untouched FIRST tasks inside the move only; rollback restores it.
   // Coaches move a wrongly sent paper (owner 2026-11-29): nothing created; the four history guards re-created to allow
   // removing the empty history of opened-but-unmarked questions inside a paper move only; rollback restores them.
+  // Suspected to Cheat / Coming to Camp (owner 2026-11-30): one table of per-paper staff flags and two enums; no existing
+  // table changes; rollback refuses while any flag is recorded.
+  '20270113000000_submission_flags': {
+    creates: {
+      tables: ['MarkChangeRequest', 'MarksReportAccess', 'SubmissionFlag'],
+      enums: ['CampDecision', 'CheatingSuspicion', 'MarkChangeStatus'],
+      indexes: [
+        ['MarkChangeRequest', 'MarkChangeRequest_status_createdAt_idx'], ['MarkChangeRequest', 'MarkChangeRequest_submissionId_idx'],
+        ['MarksReportAccess', 'MarksReportAccess_disciplineId_idx'],
+        ['SubmissionFlag', 'SubmissionFlag_comingToCamp_idx'], ['SubmissionFlag', 'SubmissionFlag_suspectedCheating_idx'],
+      ],
+    },
+    redefines: {},
+  },
   // Student public profiles (owner 2026-11-29): three tables (settings, official achievements, correction requests) and
   // four enums; no existing table changes; rollback refuses while any of their rows exists.
   '20270112000000_student_public_profiles': {
@@ -942,6 +956,24 @@ export const PROFILES_2027_OBJECTS = {
 };
 
 /**
+ * The flags-2027 release (owner, 2026-11-30): "Suspected to Cheat" and "Coming to Camp" per submitted paper, recorded by
+ * authorised staff (who and when; history in the audit log). One new table and two enums; no row changes. Production
+ * must hold profiles-2027 first.
+ */
+export const FLAGS_2027_MIGRATIONS = [
+  '20270113000000_submission_flags',
+];
+
+/** What the flags-2027 migration creates (checked against its SQL by the tests). */
+export const FLAGS_2027_OBJECTS = {
+  tables: ['MarkChangeRequest', 'MarksReportAccess', 'SubmissionFlag'],
+  enums: ['CampDecision', 'CheatingSuspicion', 'MarkChangeStatus'],
+  columns: [],
+  triggers: [],
+  functions: [],
+};
+
+/**
  * Backup EVIDENCE for the question-marking rollback (design 5.1 point 6: evidence, not acknowledgement). `verify-backup`
  * restores a dump into a separate scratch database and computes these checksums there and on the target; when they are
  * equal it writes a manifest. `rollback --evidence <manifest>` puts the manifest in `setting` on the rollback connection;
@@ -1325,6 +1357,29 @@ export const RELEASES = {
         || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
         || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name) || CORRECTIONS_2027_MIGRATIONS.includes(name)
         || HCMARK_2027_MIGRATIONS.includes(name) || DECIMAL_2027_MIGRATIONS.includes(name) || MOVE_2027_MIGRATIONS.includes(name) || COACHMOVE_2027_MIGRATIONS.includes(name) || DISCARDMARKS_2027_MIGRATIONS.includes(name) || ARCHIVE_2027_MIGRATIONS.includes(name),
+    },
+  },
+  'flags-2027': {
+    label: `suspected cheating and camp (${FLAGS_2027_MIGRATIONS.length} migration after student public profiles)`,
+    count: FLAGS_2027_MIGRATIONS.length,
+    owns: (name) => FLAGS_2027_MIGRATIONS.includes(name),
+    last: FLAGS_2027_MIGRATIONS.at(-1).slice(0, 14),
+    precheck: 'scripts/release/flags-2027-precheck.sql',
+    postcheck: 'scripts/release/flags-2027-postcheck.sql',
+    migrations: FLAGS_2027_MIGRATIONS,
+    objects: FLAGS_2027_OBJECTS,
+    // The target must already hold the nineteen releases before it, profiles-2027 included.
+    requires: {
+      label: 'Phase 1, post-Phase-1, design areas, late 2026, dec 2026, levels 2026, the launch release, banking, question-level marking, session inactivity, submission reports, Administrator test corrections, Head Coach marking, decimal marks, moving prepared answers, coaches moving a wrongly sent paper, a move discarding wrong-test marks, archiving a test and student public profiles',
+      count: PHASE1_COUNT + POST_PHASE1_MIGRATIONS.length + AREAS_2026_MIGRATIONS.length + LATE_2026_MIGRATIONS.length + DEC_2026_MIGRATIONS.length
+        + LEVELS_2026_MIGRATIONS.length + LAUNCH_2026_MIGRATIONS.length + BANKING_2026_MIGRATIONS.length + QUESTION_MARKING_2027_MIGRATIONS.length
+        + SESSION_2027_MIGRATIONS.length + REPORTS_2027_MIGRATIONS.length + CORRECTIONS_2027_MIGRATIONS.length + HCMARK_2027_MIGRATIONS.length
+        + DECIMAL_2027_MIGRATIONS.length + MOVE_2027_MIGRATIONS.length + COACHMOVE_2027_MIGRATIONS.length + DISCARDMARKS_2027_MIGRATIONS.length + ARCHIVE_2027_MIGRATIONS.length + PROFILES_2027_MIGRATIONS.length,
+      owns: (name) => PHASE1.test(name) || POST_PHASE1_MIGRATIONS.includes(name) || AREAS_2026_MIGRATIONS.includes(name)
+        || LATE_2026_MIGRATIONS.includes(name) || DEC_2026_MIGRATIONS.includes(name) || LEVELS_2026_MIGRATIONS.includes(name)
+        || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
+        || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name) || CORRECTIONS_2027_MIGRATIONS.includes(name)
+        || HCMARK_2027_MIGRATIONS.includes(name) || DECIMAL_2027_MIGRATIONS.includes(name) || MOVE_2027_MIGRATIONS.includes(name) || COACHMOVE_2027_MIGRATIONS.includes(name) || DISCARDMARKS_2027_MIGRATIONS.includes(name) || ARCHIVE_2027_MIGRATIONS.includes(name) || PROFILES_2027_MIGRATIONS.includes(name),
     },
   },
 };

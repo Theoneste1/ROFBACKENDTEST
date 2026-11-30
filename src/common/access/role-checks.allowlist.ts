@@ -28,8 +28,8 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     reason: 'Student public profiles (owner 2026-11-29): classifies the viewer (self, Administrator, another student, staff in scope); the view was already admitted by StudentOverviewService.mayView, and "student" is the most restricted kind.',
   },
   {
-    file: 'src/marks-reports/marks-reports.service.ts', rule: 'U4', code: 'isAdmin(user)',
-    reason: 'Programme marks reports (owner 2026-11-29): Administrators report on every programme; anyone else (the route admits Head Coaches) only on the programmes they head - a narrower scope, never a wider one.',
+    file: 'src/marks-reports/marks-reports.service.ts', rule: 'U4', code: 'isCoach(user)',
+    reason: 'Programme marks reports (owner 2026-11-29/30): Administrators report on every programme; a Coach only on the subjects their Head Coach or an Administrator gave them; anyone else (Head Coaches) only on the programmes they head - always a narrower scope, never a wider one.',
   },
   {
     file: 'src/marks-reports/marks-reports.service.ts', rule: 'U6', code: 'canEdit: isAdmin(user) || t.createdById === user.id',
@@ -296,6 +296,34 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
   {
     file: 'src/test-management/test-markers.service.ts', rule: 'U6', code: "role: user.role",
     reason: 'Question-level marking (Rev 5.2): the role of whoever revoked a marker authorisation is only recorded in the task events of the claims it ended; it grants nothing.',
+  },
+  {
+    file: 'src/marks-reports/submission-flags.service.ts', rule: 'U4', code: 'isCoach(user)',
+    reason: 'Suspected to Cheat / Coming to Camp (owner 2026-11-30): Administrators every paper, Head Coaches their headed subjects, Coaches their active programmes and marker authorisations; every other caller falls through to false (403 FLAGS_FORBIDDEN).',
+  },
+  {
+    file: 'src/marks-reports/marks-reports.service.ts', rule: 'U2', code: "isAdmin(user) ? 'admin' : 'mentor'",
+    reason: 'Programme marks report (owner 2026-11-30): only chooses which portal the Open paper link points to (the route admits Administrators and Head Coaches); the link grants nothing — the page checks access again.',
+  },
+  {
+    file: 'src/marks-reports/marks-report-access.service.ts', rule: 'U1', code: '!isCoach(user)',
+    reason: 'Coach marks report access (owner 2026-11-30): only a Coach can hold a grant; anyone else gets no granted subjects / false (their own scope is decided elsewhere).',
+  },
+  {
+    file: 'src/marks-reports/marks-report-access.service.ts', rule: 'U1', code: '!isAdmin(user)',
+    reason: 'Mark changes from the report (owner 2026-11-30): Administrators list every change; anyone else is narrowed (Head Coaches their headed subjects, Coaches their own, others none).',
+  },
+  {
+    file: 'src/marks-reports/marks-report-access.service.ts', rule: 'U3', code: '!isAdmin(user)',
+    reason: 'Mark changes from the report (owner 2026-11-30): Administrators list every change; anyone else is narrowed (Head Coaches their headed subjects, Coaches their own, others none).',
+  },
+  {
+    file: 'src/marks-reports/marks-report-access.service.ts', rule: 'U3', code: 'isCoach(user)',
+    reason: 'Mark changes from the report (owner 2026-11-30): a Coach sees only their own changes; any other non-admin, non-Head-Coach caller gets an empty list.',
+  },
+  {
+    file: 'src/marks-reports/marks-report-access.service.ts', rule: 'U6', code: 'changedByRole: user.role',
+    reason: 'Mark change from the report (owner 2026-11-30): the role of the Coach who changed it is only recorded in the mark-change log; the change is refused without the subject’s report access (REPORT_ACCESS_REQUIRED).',
   },
   {
     file: 'src/test-management/test-archive.service.ts', rule: 'U4', code: 'isAdmin(user)',

@@ -11524,6 +11524,812 @@
         "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/marks-reports/flags/{submissionId}": {
+      "get": {
+        "operationId": "MarksReportsController_getFlags",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Suspected to Cheat and Coming to Camp of one paper, with who decided, when, and the whole change history.",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      },
+      "put": {
+        "operationId": "MarksReportsController_setFlags",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionFlagsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record or change them (Administrators every paper, a Head Coach the subjects they head). Audited; marks never change.",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/marks-reports/access": {
+      "get": {
+        "operationId": "MarksReportsController_listAccess",
+        "parameters": [
+          {
+            "name": "programmeId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The Coaches of a subject and whether each may use its marks report (the subject's Head Coach or an Administrator).",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      },
+      "put": {
+        "operationId": "MarksReportsController_setAccess",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarksReportAccessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Switch a Coach's access on or off for one subject (audited).",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/marks-reports/mark-changes": {
+      "get": {
+        "operationId": "MarksReportsController_markChanges",
+        "parameters": [
+          {
+            "name": "programmeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "WITHDRAWN"
+              ]
+            }
+          },
+          {
+            "name": "submissionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mark changes Coaches made from the report (Administrators every one, a Head Coach the subjects they head).",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/marking/papers/{code}/flags": {
+      "get": {
+        "operationId": "MarkingPaperFlagsController_get",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The paper's two decisions and their history.",
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      },
+      "put": {
+        "operationId": "MarkingPaperFlagsController_set",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionFlagsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record or change them.",
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
+    "/api/v1/marking/marks-reports/options": {
+      "get": {
+        "operationId": "CoachMarksReportsController_options",
+        "parameters": [
+          {
+            "name": "programmeId",
+            "required": false,
+            "in": "query",
+            "description": "The programme (subject) whose tests, schools and templates are listed; omitted: only the programmes.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
+    "/api/v1/marking/marks-reports/report": {
+      "post": {
+        "operationId": "CoachMarksReportsController_report",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarksReportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
+    "/api/v1/marking/marks-reports/export": {
+      "post": {
+        "operationId": "CoachMarksReportsController_export",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarksReportExportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
+    "/api/v1/marking/marks-reports/templates": {
+      "get": {
+        "operationId": "CoachMarksReportsController_templates",
+        "parameters": [
+          {
+            "name": "programmeId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      },
+      "post": {
+        "operationId": "CoachMarksReportsController_createTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarksReportTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
+    "/api/v1/marking/marks-reports/templates/{id}": {
+      "put": {
+        "operationId": "CoachMarksReportsController_updateTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarksReportTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      },
+      "delete": {
+        "operationId": "CoachMarksReportsController_deleteTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
+    "/api/v1/marking/marks-reports/flags/{submissionId}": {
+      "get": {
+        "operationId": "CoachMarksReportsController_getFlags",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      },
+      "put": {
+        "operationId": "CoachMarksReportsController_setFlags",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionFlagsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
+    "/api/v1/marking/marks-reports/mark-changes": {
+      "get": {
+        "operationId": "CoachMarksReportsController_markChanges",
+        "parameters": [
+          {
+            "name": "programmeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "WITHDRAWN"
+              ]
+            }
+          },
+          {
+            "name": "submissionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "My mark changes (?programmeId, ?submissionId).",
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      },
+      "post": {
+        "operationId": "CoachMarksReportsController_change",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeMarkChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change one approved question mark (with a reason): applied at once, the old mark kept as history; audited.",
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
     "/api/v1/public/subscribe": {
       "post": {
         "operationId": "PublicSubscribersController_subscribe",
@@ -54624,8 +55430,8 @@
             "in": "path",
             "schema": {
               "enum": [
-                "marking-guide",
-                "paper"
+                "paper",
+                "marking-guide"
               ],
               "type": "string"
             }
@@ -54683,8 +55489,8 @@
             "in": "path",
             "schema": {
               "enum": [
-                "marking-guide",
-                "paper"
+                "paper",
+                "marking-guide"
               ],
               "type": "string"
             }
@@ -54734,8 +55540,8 @@
             "in": "path",
             "schema": {
               "enum": [
-                "marking-guide",
-                "paper"
+                "paper",
+                "marking-guide"
               ],
               "type": "string"
             }
@@ -60854,6 +61660,124 @@
         "x-permission": "tests.manage",
         "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
       }
+    },
+    "/api/v1/marking/marks-reports/papers/{testId}/{submissionId}": {
+      "get": {
+        "operationId": "CoachReportPaperController_get",
+        "parameters": [
+          {
+            "name": "testId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The paper: every version, its pages and typed answer.",
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
+    "/api/v1/marking/marks-reports/papers/{testId}/{submissionId}/versions/{versionId}/pages/{page}": {
+      "get": {
+        "operationId": "CoachReportPaperController_page",
+        "parameters": [
+          {
+            "name": "testId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "download",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One page of a version.",
+        "tags": [
+          "Tests · Marking"
+        ],
+        "x-roles": [
+          "MENTOR",
+          "HEAD_COACH"
+        ],
+        "x-permission": "tests.mark",
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
     }
   },
   "info": {
@@ -62712,13 +63636,63 @@
           "grants"
         ]
       },
+      "MarksReportConditionDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "is",
+              "contains",
+              "atLeast",
+              "atMost"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "field",
+          "op",
+          "value"
+        ]
+      },
       "MarksReportFiltersDto": {
         "type": "object",
         "properties": {
           "level": {
             "type": "string",
+            "description": "The Olympiad level of the paper (Junior, Senior …).",
             "minLength": 1,
             "maxLength": 30
+          },
+          "grade": {
+            "type": "string",
+            "description": "The class from registration (S1–S6).",
+            "enum": [
+              "S1",
+              "S2",
+              "S3",
+              "S4",
+              "S5",
+              "S6"
+            ]
+          },
+          "conditions": {
+            "description": "Any further conditions; a row must meet every one.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarksReportConditionDto"
+            }
           },
           "schoolId": {
             "type": "string",
@@ -62755,6 +63729,24 @@
               "IN_PROGRESS",
               "NOT_STARTED"
             ]
+          },
+          "suspectedCheating": {
+            "type": "string",
+            "description": "Suspected to Cheat: Not assessed / Yes / No (owner 2026-11-30).",
+            "enum": [
+              "NOT_ASSESSED",
+              "YES",
+              "NO"
+            ]
+          },
+          "comingToCamp": {
+            "type": "string",
+            "description": "Coming to Camp: Not decided / Yes / No (owner 2026-11-30).",
+            "enum": [
+              "NOT_DECIDED",
+              "YES",
+              "NO"
+            ]
           }
         }
       },
@@ -62768,6 +63760,22 @@
           "showDetails": {
             "type": "boolean",
             "description": "Include the marking details (first / second proposals, Head Coach decision, final)."
+          },
+          "showCheating": {
+            "type": "boolean",
+            "description": "The \"Suspected to Cheat\" column, after the total (default shown)."
+          },
+          "showCheatingNote": {
+            "type": "boolean",
+            "description": "The suspected-cheating note next to it (default hidden: it is sensitive)."
+          },
+          "showCamp": {
+            "type": "boolean",
+            "description": "The \"Coming to Camp\" column (default shown)."
+          },
+          "showPaper": {
+            "type": "boolean",
+            "description": "The \"Submitted Paper\" column, last, with the Open paper link (default shown)."
           }
         }
       },
@@ -62896,11 +63904,11 @@
             "maximum": 200
           },
           "format": {
-            "type": "string",
             "enum": [
               "xlsx",
               "pdf"
-            ]
+            ],
+            "type": "string"
           },
           "submissionId": {
             "type": "string",
@@ -62966,6 +63974,84 @@
           "name",
           "programmeId",
           "columns"
+        ]
+      },
+      "SubmissionFlagsDto": {
+        "type": "object",
+        "properties": {
+          "suspectedCheating": {
+            "enum": [
+              "NOT_ASSESSED",
+              "YES",
+              "NO"
+            ],
+            "type": "string"
+          },
+          "cheatingNote": {
+            "type": "string",
+            "nullable": true,
+            "description": "A short explanation when Suspected to Cheat is Yes (empty or null removes it).",
+            "minLength": 0,
+            "maxLength": 500
+          },
+          "comingToCamp": {
+            "enum": [
+              "NOT_DECIDED",
+              "YES",
+              "NO"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "MarksReportAccessDto": {
+        "type": "object",
+        "properties": {
+          "programmeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "coachId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "granted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "programmeId",
+          "coachId",
+          "granted"
+        ]
+      },
+      "ProposeMarkChangeDto": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "questionOrder": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "newMarks": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "submissionId",
+          "questionOrder",
+          "newMarks",
+          "reason"
         ]
       },
       "SubscribeDto": {
