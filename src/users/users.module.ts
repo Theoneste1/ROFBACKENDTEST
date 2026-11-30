@@ -13,11 +13,13 @@ import { StudentOverviewController } from './student-overview.controller.js';
 import { StudentOverviewService } from './student-overview.service.js';
 import { OlympiadLevelService } from './olympiad-level.service.js';
 
+import { AdminStudentProfilesController, StudentProfilesController } from './student-profiles/student-profiles.controller.js';
+import { StudentProfilesService } from './student-profiles/student-profiles.service.js';
 @Module({
   imports:     [AuthModule],
   // BulkOperationsController first: its /admin/users/bulk routes must win over /admin/users/:id.
-  controllers: [BulkOperationsController, UsersController, MeController, UserAvatarController, OlympiadLevelController, StudentOverviewController],
-  providers:   [RegistrationTimelineService, UsersService, UserProvisioningService, AvatarService, AccountStatusService, UserBulkHandler, OlympiadLevelService, StudentOverviewService],
+  controllers: [StudentProfilesController, AdminStudentProfilesController, BulkOperationsController, UsersController, MeController, UserAvatarController, OlympiadLevelController, StudentOverviewController],
+  providers:   [StudentProfilesService, RegistrationTimelineService, UsersService, UserProvisioningService, AvatarService, AccountStatusService, UserBulkHandler, OlympiadLevelService, StudentOverviewService],
   exports:     [UsersService, UserProvisioningService, AccountStatusService, OlympiadLevelService, StudentOverviewService],
 })
 export class UsersModule {}

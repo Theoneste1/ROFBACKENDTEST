@@ -1438,6 +1438,78 @@
     "tag": "Admin · Settings"
   },
   {
+    "method": "PUT",
+    "path": "/api/v1/admin/achievements/{id}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Student profiles"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/achievements/{id}/publish",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Student profiles"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/achievements/{id}/withdraw",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Student profiles"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/profile-corrections",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Student profiles"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/profile-corrections/{id}/review",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Student profiles"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/students/{id}/achievements",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Student profiles"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/students/{id}/profile",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Student profiles"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/students/{id}/profile/moderate",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Student profiles"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/subscribers",
     "roles": [
@@ -4437,6 +4509,46 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/profile",
+    "roles": [
+      "STUDENT"
+    ],
+    "tag": "Students"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/profile",
+    "roles": [
+      "STUDENT"
+    ],
+    "tag": "Students"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/profile/corrections",
+    "roles": [
+      "STUDENT"
+    ],
+    "tag": "Students"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/profile/corrections",
+    "roles": [
+      "STUDENT"
+    ],
+    "tag": "Students"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/profile/preview",
+    "roles": [
+      "STUDENT"
+    ],
+    "tag": "Students"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/students/{id}/overview",
     "roles": [
       "STUDENT",
@@ -4445,6 +4557,27 @@
       "HEAD_COACH",
       "ADMIN",
       "SUPER_ADMIN"
+    ],
+    "tag": "Students"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/students/{id}/profile",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Students"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/students/search",
+    "roles": [
+      "STUDENT"
     ],
     "tag": "Students"
   },

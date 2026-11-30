@@ -636,6 +636,9 @@ model User {
   @@index([role, accountStatus])
   @@index([createdAt])
   @@index([gradeLevel])
+  profileSettings      StudentProfileSettings?    @relation("StudentProfileSettingsUser")
+  achievements         StudentAchievement[]       @relation("StudentAchievementStudent")
+  profileCorrections   ProfileCorrectionRequest[] @relation("ProfileCorrectionStudent")
 }
 
 model RefreshToken {
@@ -1384,6 +1387,7 @@ model Discipline {
   /// Test Management (WS3): the subject's tests and authorised markers.
   tests                Test[]
   markerAuthorizations MarkerAuthorization[]
+  studentAchievements StudentAchievement[] @relation("StudentAchievementDiscipline")
 }
 
 /// An academic year (e.g. "2026-2027"). Assignments belong to a year;
@@ -3984,4 +3988,97 @@ model TestQuestionPromptHistory {
 
   @@unique([questionId, version])
   @@index([changedById])
+}
+
+// ── Student public profiles (owner 2026-11-29) ───────────────────────────────────────────────────────────────────────
+/// Who may see one optional part of a student's public profile: other signed-in STUDENTS (and staff in scope), STAFF in
+/// scope only, or HIDDEN (the student and Administrators only). Protective defaults: everything STAFF, the name HIDDEN.
+enum ProfileVisibility {
+  STUDENTS
+  STAFF
+  HIDDEN
+}
+
+/// The kind of an official achievement or milestone; QUALIFICATION and PARTICIPATION are shown under History.
+enum StudentAchievementKind {
+  AWARD
+  QUALIFICATION
+  TEAM_SELECTION
+  PARTICIPATION
+  OTHER
+}
+
+enum StudentAchievementStatus {
+  DRAFT
+  PUBLISHED
+  WITHDRAWN
+}
+
+enum ProfileCorrectionStatus {
+  OPEN
+  RESOLVED
+  REJECTED
+}
+
+/// A student's public-profile settings (owner 2026-11-29). No row = every default (the protective ones).
+model StudentProfileSettings {
+  userId             String            @id
+  user               User              @relation("StudentProfileSettingsUser", fields: [userId], references: [id], onDelete: Cascade)
+  /// Short introduction written by the student (at most 500 characters); moderated by staff.
+  bio                String?
+  showName           ProfileVisibility @default(HIDDEN)
+  showPicture        ProfileVisibility @default(STAFF)
+  showSchool         ProfileVisibility @default(STAFF)
+  showBio            ProfileVisibility @default(STAFF)
+  showAchievements   ProfileVisibility @default(STAFF)
+  showHistory        ProfileVisibility @default(STAFF)
+  /// Found through the student search (only then).
+  discoverable       Boolean           @default(false)
+  /// Safeguarding: staff locked the profile private (the student cannot open it to students while set).
+  lockedById         String?
+  lockedAt           DateTime?
+  lockReason         String?
+  updatedAt          DateTime          @updatedAt
+  createdAt          DateTime          @default(now())
+}
+
+/// An official achievement or milestone, entered and published by ROF staff (students never award themselves).
+model StudentAchievement {
+  id             String                   @id @default(uuid())
+  studentId      String
+  student        User                     @relation("StudentAchievementStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  kind           StudentAchievementKind
+  title          String
+  description    String?
+  disciplineId   String?
+  discipline     Discipline?              @relation("StudentAchievementDiscipline", fields: [disciplineId], references: [id], onDelete: Restrict)
+  year           Int
+  status         StudentAchievementStatus @default(DRAFT)
+  publishedAt    DateTime?
+  withdrawnAt    DateTime?
+  withdrawReason String?
+  createdById    String
+  updatedById    String
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  @@index([studentId, status])
+}
+
+/// A student's request to correct official profile information (school, programme, level, an achievement…).
+model ProfileCorrectionRequest {
+  id           String                  @id @default(uuid())
+  studentId    String
+  student      User                    @relation("ProfileCorrectionStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  field        String
+  message      String
+  status       ProfileCorrectionStatus @default(OPEN)
+  response     String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  @@index([status, createdAt])
+  @@index([studentId])
 }

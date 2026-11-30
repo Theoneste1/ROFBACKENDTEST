@@ -20,6 +20,14 @@ export interface AllowlistEntry {
 
 export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
   {
+    file: 'src/users/avatar.service.ts', rule: 'U4', code: "viewer.role === 'STUDENT' && viewer.id !== user.id",
+    reason: 'Student public profiles (owner 2026-11-29): another student additionally needs the picture shown to students; every other viewer keeps the existing profile check — narrower, never wider.',
+  },
+  {
+    file: 'src/users/student-profiles/student-profiles.service.ts', rule: 'U4', code: 'isStudent(viewer)',
+    reason: 'Student public profiles (owner 2026-11-29): classifies the viewer (self, Administrator, another student, staff in scope); the view was already admitted by StudentOverviewService.mayView, and "student" is the most restricted kind.',
+  },
+  {
     file: 'src/marks-reports/marks-reports.service.ts', rule: 'U4', code: 'isAdmin(user)',
     reason: 'Programme marks reports (owner 2026-11-29): Administrators report on every programme; anyone else (the route admits Head Coaches) only on the programmes they head - a narrower scope, never a wider one.',
   },
@@ -47,6 +55,10 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
   {
     file: 'src/test-management/test-corrections.service.ts', rule: 'U6', code: "changedByRole: user.role",
     reason: "Administrator test corrections (owner 2026-11-28): the role is only RECORDED on the mark-change log row (who rescaled the marks), never used to decide anything; the decision is isAdmin(user) at the top of preview / apply (403 ADMIN_ONLY for any other or unknown role).",
+  },
+  {
+    file: 'src/users/student-overview.service.ts', rule: 'U6', code: 'otherStudent = isStudent(viewer) && viewer.id !== s.id',
+    reason: "Student overview (owner 2026-11-29): another STUDENT sees the username in place of the real name, as on the leaderboard; the check only ever HIDES the name (the student themself and staff see it). Access itself is decided by mayView (404 otherwise).",
   },
   {
     file: 'src/test-management/tests.service.ts', rule: 'U6', code: "adminCorrection = locked.length > 0 && submitted && isAdmin(user)",

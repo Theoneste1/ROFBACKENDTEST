@@ -3674,6 +3674,653 @@
         "description": "**Access:** permission `registrationData.manage` (SUPER_ADMIN)"
       }
     },
+    "/api/v1/students/search": {
+      "get": {
+        "operationId": "StudentProfilesController_search",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "Part of a username, of a visible name, or of a visible school name (2–60 characters).",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "name": "programme",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MATHEMATICS",
+                "PHYSICS",
+                "COMPUTING"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Discoverable students matching a username, a visible name or a visible school (students; at most 20).",
+        "tags": [
+          "Students"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
+    "/api/v1/students/{id}/profile": {
+      "get": {
+        "operationId": "StudentProfilesController_profile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A student's public profile as the caller may see it (Profile, Academic, Achievements, History). 404 if not allowed.",
+        "tags": [
+          "Students"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** Any signed-in user"
+      }
+    },
+    "/api/v1/me/profile": {
+      "get": {
+        "operationId": "StudentProfilesController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "My own profile (everything) and my settings (students).",
+        "tags": [
+          "Students"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      },
+      "put": {
+        "operationId": "StudentProfilesController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMyProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change my bio, who sees each part, and whether I can be found in the search (students; never official records).",
+        "tags": [
+          "Students"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
+    "/api/v1/me/profile/preview": {
+      "get": {
+        "operationId": "StudentProfilesController_preview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "My profile exactly as another student sees it (students).",
+        "tags": [
+          "Students"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
+    "/api/v1/me/profile/corrections": {
+      "post": {
+        "operationId": "StudentProfilesController_requestCorrection",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask ROF to correct official information (students; at most 5 open requests).",
+        "tags": [
+          "Students"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      },
+      "get": {
+        "operationId": "StudentProfilesController_myCorrections",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "My correction requests and ROF's answers (students).",
+        "tags": [
+          "Students"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
+    "/api/v1/admin/students/{id}/profile": {
+      "get": {
+        "operationId": "AdminStudentProfilesController_view",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A student's profile settings and every achievement (drafts and withdrawn included).",
+        "tags": [
+          "Admin · Student profiles"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "users.manage",
+        "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/students/{id}/achievements": {
+      "post": {
+        "operationId": "AdminStudentProfilesController_createAchievement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAchievementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add an official achievement or milestone (a draft unless publish is true).",
+        "tags": [
+          "Admin · Student profiles"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "users.manage",
+        "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/achievements/{id}": {
+      "put": {
+        "operationId": "AdminStudentProfilesController_updateAchievement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAchievementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Correct an achievement.",
+        "tags": [
+          "Admin · Student profiles"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "users.manage",
+        "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/achievements/{id}/publish": {
+      "post": {
+        "operationId": "AdminStudentProfilesController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Publish an achievement (students then see it where the student's settings allow).",
+        "tags": [
+          "Admin · Student profiles"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "users.manage",
+        "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/achievements/{id}/withdraw": {
+      "post": {
+        "operationId": "AdminStudentProfilesController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawAchievementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Withdraw a published achievement { reason } (kept, no longer shown).",
+        "tags": [
+          "Admin · Student profiles"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "users.manage",
+        "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/profile-corrections": {
+      "get": {
+        "operationId": "AdminStudentProfilesController_corrections",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "RESOLVED",
+                "REJECTED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Students' correction requests (?status=OPEN|RESOLVED|REJECTED).",
+        "tags": [
+          "Admin · Student profiles"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "users.manage",
+        "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/profile-corrections/{id}/review": {
+      "post": {
+        "operationId": "AdminStudentProfilesController_review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewCorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Answer a correction request { status: RESOLVED|REJECTED, response }.",
+        "tags": [
+          "Admin · Student profiles"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "users.manage",
+        "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/students/{id}/profile/moderate": {
+      "post": {
+        "operationId": "AdminStudentProfilesController_moderate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove an inappropriate biography and/or lock / unlock the profile for safeguarding { clearBio?, lock?, reason }.",
+        "tags": [
+          "Admin · Student profiles"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "users.manage",
+        "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/users/bulk/preview": {
       "post": {
         "operationId": "BulkOperationsController_preview",
@@ -60569,6 +61216,226 @@
         },
         "required": [
           "columns"
+        ]
+      },
+      "UpdateMyProfileDto": {
+        "type": "object",
+        "properties": {
+          "bio": {
+            "type": "string",
+            "description": "A short introduction (at most 500 characters); empty clears it.",
+            "maxLength": 500
+          },
+          "showName": {
+            "type": "string",
+            "enum": [
+              "STUDENTS",
+              "STAFF",
+              "HIDDEN"
+            ]
+          },
+          "showPicture": {
+            "type": "string",
+            "enum": [
+              "STUDENTS",
+              "STAFF",
+              "HIDDEN"
+            ]
+          },
+          "showSchool": {
+            "type": "string",
+            "enum": [
+              "STUDENTS",
+              "STAFF",
+              "HIDDEN"
+            ]
+          },
+          "showBio": {
+            "type": "string",
+            "enum": [
+              "STUDENTS",
+              "STAFF",
+              "HIDDEN"
+            ]
+          },
+          "showAchievements": {
+            "type": "string",
+            "enum": [
+              "STUDENTS",
+              "STAFF",
+              "HIDDEN"
+            ]
+          },
+          "showHistory": {
+            "type": "string",
+            "enum": [
+              "STUDENTS",
+              "STAFF",
+              "HIDDEN"
+            ]
+          },
+          "discoverable": {
+            "type": "boolean",
+            "description": "Found through the student search."
+          }
+        }
+      },
+      "CreateCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "PROGRAMME",
+              "LEVEL",
+              "ACHIEVEMENT",
+              "HISTORY",
+              "NAME",
+              "OTHER"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "What is wrong and what it should be (5–1000 characters).",
+            "minLength": 5,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ]
+      },
+      "CreateAchievementDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "AWARD",
+              "QUALIFICATION",
+              "TEAM_SELECTION",
+              "PARTICIPATION",
+              "OTHER"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 150
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "disciplineId": {
+            "type": "string",
+            "description": "The programme (subject); omitted for an achievement that is not tied to one.",
+            "format": "uuid"
+          },
+          "year": {
+            "type": "number",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "publish": {
+            "type": "boolean",
+            "description": "true: published at once (otherwise a draft only staff see)."
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "year"
+        ]
+      },
+      "UpdateAchievementDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "AWARD",
+              "QUALIFICATION",
+              "TEAM_SELECTION",
+              "PARTICIPATION",
+              "OTHER"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 150
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "disciplineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "year": {
+            "type": "number",
+            "minimum": 2000,
+            "maximum": 2100
+          }
+        }
+      },
+      "WithdrawAchievementDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ReviewCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "RESOLVED",
+              "REJECTED"
+            ]
+          },
+          "response": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "status",
+          "response"
+        ]
+      },
+      "ModerateProfileDto": {
+        "type": "object",
+        "properties": {
+          "clearBio": {
+            "type": "boolean",
+            "description": "Remove the biography. (A picture is removed with DELETE /users/:id/avatar.)"
+          },
+          "lock": {
+            "type": "boolean",
+            "description": "true: lock the profile to staff (out of the search, nothing optional shown to students); false: unlock."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "BulkParamsDto": {

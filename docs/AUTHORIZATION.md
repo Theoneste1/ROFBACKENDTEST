@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 548 endpoints — 31 public, 240 administrator-only (Admin and / or Super Admin).
+Totals: 563 endpoints — 31 public, 248 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -288,6 +288,19 @@ Totals: 548 endpoints — 31 public, 240 administrator-only (Admin and / or Supe
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | GET | `/api/v1/admin/settings` |  |  |  |  |  | ✓ | ✓ |
 | PATCH | `/api/v1/admin/settings` |  |  |  |  |  | ✓ | ✓ |
+
+## Admin · Student profiles
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| PUT | `/api/v1/admin/achievements/{id}` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/achievements/{id}/publish` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/achievements/{id}/withdraw` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/profile-corrections` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/profile-corrections/{id}/review` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/students/{id}/achievements` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/students/{id}/profile` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/students/{id}/profile/moderate` |  |  |  |  |  | ✓ | ✓ |
 
 ## Admin · Subscribers
 
@@ -753,7 +766,14 @@ Totals: 548 endpoints — 31 public, 240 administrator-only (Admin and / or Supe
 
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/me/profile` |  | ✓ |  |  |  |  |  |
+| PUT | `/api/v1/me/profile` |  | ✓ |  |  |  |  |  |
+| GET | `/api/v1/me/profile/corrections` |  | ✓ |  |  |  |  |  |
+| POST | `/api/v1/me/profile/corrections` |  | ✓ |  |  |  |  |  |
+| GET | `/api/v1/me/profile/preview` |  | ✓ |  |  |  |  |  |
 | GET | `/api/v1/students/{id}/overview` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/students/{id}/profile` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/students/search` |  | ✓ |  |  |  |  |  |
 
 ## Submissions
 

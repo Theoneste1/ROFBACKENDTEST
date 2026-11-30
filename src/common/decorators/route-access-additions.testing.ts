@@ -139,6 +139,23 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'PUT /api/v1/me/gender  MeController.setGender':                                                              SIGNED_IN,
   // Session inactivity (owner 2026-11-28): the browser reports user activity for its own session.
   'POST /api/v1/auth/activity  AuthController.activity':                                                         SIGNED_IN,
+  // Student public profiles (owner 2026-11-29): students (their own profile, search, corrections), any signed-in caller
+  // for a profile (StudentOverviewService.mayView decides, 404 otherwise), users.manage for official records.
+  'GET /api/v1/students/search  StudentProfilesController.search':                                                 STUDENTS_ONLY,
+  'GET /api/v1/students/:id/profile  StudentProfilesController.profile':                                           SIGNED_IN,
+  'GET /api/v1/me/profile  StudentProfilesController.mine':                                                        STUDENTS_ONLY,
+  'PUT /api/v1/me/profile  StudentProfilesController.update':                                                      STUDENTS_ONLY,
+  'GET /api/v1/me/profile/preview  StudentProfilesController.preview':                                             STUDENTS_ONLY,
+  'POST /api/v1/me/profile/corrections  StudentProfilesController.requestCorrection':                              STUDENTS_ONLY,
+  'GET /api/v1/me/profile/corrections  StudentProfilesController.myCorrections':                                   STUDENTS_ONLY,
+  'GET /api/v1/admin/students/:id/profile  AdminStudentProfilesController.view':                                   ADMINISTRATORS,
+  'POST /api/v1/admin/students/:id/achievements  AdminStudentProfilesController.createAchievement':                ADMINISTRATORS,
+  'PUT /api/v1/admin/achievements/:id  AdminStudentProfilesController.updateAchievement':                          ADMINISTRATORS,
+  'POST /api/v1/admin/achievements/:id/publish  AdminStudentProfilesController.publish':                           ADMINISTRATORS,
+  'POST /api/v1/admin/achievements/:id/withdraw  AdminStudentProfilesController.withdraw':                         ADMINISTRATORS,
+  'GET /api/v1/admin/profile-corrections  AdminStudentProfilesController.corrections':                             ADMINISTRATORS,
+  'POST /api/v1/admin/profile-corrections/:id/review  AdminStudentProfilesController.review':                      ADMINISTRATORS,
+  'POST /api/v1/admin/students/:id/profile/moderate  AdminStudentProfilesController.moderate':                     ADMINISTRATORS,
   'GET /api/v1/users/:id/avatar  UserAvatarController.avatar':                                                 SIGNED_IN,
   'PUT /api/v1/admin/users/:id/avatar  UsersController.setAvatar':                                             ADMINISTRATORS,
   'DELETE /api/v1/admin/users/:id/avatar  UsersController.removeAvatar':                                       ADMINISTRATORS,

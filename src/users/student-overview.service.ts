@@ -12,6 +12,9 @@
  *    assignments;
  *  - anyone else: 404 (the same answer as an unknown student).
  * Never in the overview: contact data (e-mail, phones, guardian), date of birth, home address, academic records.
+ * Another STUDENT sees only what the student's public-profile settings show to students (owner 2026-11-29): by default
+ * the username, never the real name (firstName carries the username, lastName is empty, nameHidden is true), no picture,
+ * no school; never the country or grade. The student themself and staff in scope see everything listed above.
  * The account status is shown to staff only (Administrators, Coaches, Head Coaches, Teachers), never to students.
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
@@ -21,12 +24,14 @@ import { isAdmin, isCourseWorker, isStudent, isTeacher } from '../common/access/
 import { APP_ROLES } from '../auth/permissions.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { activeSchoolsOf, visibilityOf } from '../teachers/teacher-scope.js';
+import { SETTINGS_SELECT, canSee, effectiveSettings } from './student-profiles/profile-visibility.js';
 
 const OVERVIEW_SELECT = {
   id: true, role: true, firstName: true, lastName: true, username: true, avatarUrl: true, country: true, gradeLevel: true,
   accountStatus: true, olympiadInterests: true, olympiadInterestOther: true, divisionId: true,
   school: { select: { id: true, name: true } },
   division: { select: { id: true, code: true, name: true } },
+  profileSettings: { select: SETTINGS_SELECT },
 } as const;
 
 @Injectable()
@@ -66,9 +71,16 @@ export class StudentOverviewService {
     const s = await this.prisma.user.findUnique({ where: { id }, select: OVERVIEW_SELECT });
     if (!s || s.role !== 'STUDENT' || !(await this.mayView(viewer, s))) throw new NotFoundException('Student not found.');
     const staff = isAdmin(viewer) || isCourseWorker(viewer) || isTeacher(viewer);
+    // Another student (owner 2026-11-29, student public profiles): only the parts the student's settings show to students.
+    const otherStudent = isStudent(viewer) && viewer.id !== s.id;
+    const eff = effectiveSettings(s.profileSettings);
+    const nameHidden = otherStudent && !canSee('student', 'name', eff);
+    const pictureHidden = otherStudent && !canSee('student', 'picture', eff);
+    const schoolHidden = otherStudent && !canSee('student', 'school', eff);
     return {
-      id: s.id, firstName: s.firstName, lastName: s.lastName, username: s.username, avatarUrl: s.avatarUrl, country: s.country,
-      school: s.school, gradeLevel: s.gradeLevel, olympiadLevel: s.division,
+      id: s.id, firstName: nameHidden ? s.username : s.firstName, lastName: nameHidden ? '' : s.lastName, username: s.username, nameHidden,
+      avatarUrl: pictureHidden ? null : s.avatarUrl, country: otherStudent ? null : s.country,
+      school: schoolHidden ? null : s.school, gradeLevel: otherStudent ? null : s.gradeLevel, olympiadLevel: s.division,
       olympiadInterests: s.olympiadInterests, olympiadInterestOther: s.olympiadInterestOther,
       ...(staff && { accountStatus: s.accountStatus }),
     };
