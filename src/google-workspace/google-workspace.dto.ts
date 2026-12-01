@@ -101,3 +101,70 @@ export class PaperCopiesQueryDto {
   @IsOptional() @IsIn(['PENDING', 'COPYING', 'COPIED', 'FAILED', 'SKIPPED', 'SUPERSEDED'])
   status?: string;
 }
+
+export class SyncRunsQueryDto {
+  @IsOptional() @IsUUID()
+  sheetId?: string;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200)
+  limit?: number;
+}
+
+export class SyncChangesQueryDto {
+  @IsOptional() @IsUUID()
+  sheetId?: string;
+
+  @IsOptional() @IsIn(['PENDING', 'APPLIED', 'PROPOSED', 'REJECTED', 'REVERTED', 'CONFLICT', 'FAILED', 'RESOLVED'])
+  outcome?: string;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1)
+  page?: number;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200)
+  limit?: number;
+}
+
+/** POST …/sync/changes/:id/resolve: keep the LMS value, or apply the spreadsheet's (camp selection and remarks only). */
+export class ResolveSyncChangeDto {
+  @IsIn(['KEEP_LMS', 'APPLY_SHEET'])
+  action!: 'KEEP_LMS' | 'APPLY_SHEET';
+
+  @IsOptional() @IsString() @Transform(trim) @Length(0, 300)
+  note?: string;
+}
+
+/** PUT /admin/camp-selection/:submissionId: the six-stage camp selection and remarks of one paper. */
+export class CampSelectionDto {
+  @IsOptional() @IsIn(['NOT_ASSESSED', 'SUSPECTED_CANDIDATE', 'RECOMMENDED', 'SELECTED', 'CONFIRMED', 'NOT_SELECTED'])
+  status?: 'NOT_ASSESSED' | 'SUSPECTED_CANDIDATE' | 'RECOMMENDED' | 'SELECTED' | 'CONFIRMED' | 'NOT_SELECTED';
+
+  @IsOptional() @IsString() @Length(0, 1000)
+  selectionRemarks?: string | null;
+
+  @IsOptional() @IsString() @Length(0, 1000)
+  remarks?: string | null;
+
+  /** The version the change was made on (refused with 409 if someone changed it since). */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0)
+  expectedVersion?: number;
+}
+
+/** POST /integrations/google-sheets/notice: "this spreadsheet changed", from the Apps Script trigger (HMAC-signed). */
+export class SheetNoticeDto {
+  @IsString() @Length(10, 200)
+  spreadsheetId!: string;
+
+  /** Seconds since the epoch, as a string. */
+  @IsString() @Length(9, 12)
+  timestamp!: string;
+
+  @IsString() @Length(8, 100)
+  nonce!: string;
+
+  /** The editor Google reported to the trigger (empty when Google did not say). */
+  @IsOptional() @IsString() @Length(0, 254)
+  editor?: string;
+
+  @IsString() @Length(64, 64)
+  signature!: string;
+}

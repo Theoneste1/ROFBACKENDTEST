@@ -21,6 +21,7 @@ import { GoogleClient } from './google-client.js';
 import { assertRealDataGate, googleWorkspaceEnabled, realDataGateOpen } from './google-config.js';
 import { COLUMN_GROUPS, DEFAULT_EDITABLE_GROUPS, type EditableGroup } from './sheet-layout.js';
 import { SheetWriterService, sanitiseError } from './sheet-writer.service.js';
+import { SheetSyncService } from './sheet-sync.service.js';
 
 const DRIVE_ROLE: Record<'VIEWER' | 'COMMENTER' | 'EDITOR', DriveRole> = { VIEWER: 'reader', COMMENTER: 'commenter', EDITOR: 'writer' };
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
@@ -35,7 +36,7 @@ const err = {
 export class GoogleWorkspaceService {
   constructor(
     private readonly prisma: PrismaService, private readonly client: GoogleClient, private readonly writer: SheetWriterService,
-    private readonly audit: AuditService, private readonly config: ConfigService,
+    private readonly audit: AuditService, private readonly config: ConfigService, private readonly sync: SheetSyncService,
   ) {}
 
   private actor(user: AuthUser) { return { actorId: user.id, actorRole: user.role }; }
@@ -52,6 +53,9 @@ export class GoogleWorkspaceService {
       this.prisma.submissionCampSelection.count({ where: { status: { not: 'NOT_ASSESSED' } } }),
     ]);
     const lastSynced = await this.prisma.googleSheet.aggregate({ _max: { lastSyncedAt: true } });
+    const changes = Object.fromEntries((await this.prisma.googleSyncChange.groupBy({ by: ['outcome'], _count: { _all: true } })).map((p) => [p.outcome, p._count._all]));
+    const dirty = await this.prisma.googleSheet.count({ where: { status: 'ACTIVE', dirtyAt: { not: null } } });
+    const lastFailedSync = await this.prisma.googleSyncRun.findFirst({ where: { status: 'FAILED' }, orderBy: { startedAt: 'desc' }, select: { startedAt: true, error: true, sheetId: true } });
     const papers = Object.fromEntries((await this.prisma.googleDrivePaperCopy.groupBy({ by: ['status'], _count: { _all: true } })).map((p) => [p.status, p._count._all]));
     return {
       enabled: googleWorkspaceEnabled(this.config),
@@ -68,6 +72,9 @@ export class GoogleWorkspaceService {
         spreadsheetsByStatus: Object.fromEntries(byStatus.map((s) => [s.status, s._count._all])),
         lastSuccessfulSync: lastSynced._max.lastSyncedAt,
         papersCopied: papers.COPIED ?? 0, papersAwaitingCopy: (papers.PENDING ?? 0) + (papers.COPYING ?? 0), papersFailed: papers.FAILED ?? 0, papersSkipped: papers.SKIPPED ?? 0,
+        spreadsheetsAwaitingSync: dirty, pendingChanges: changes.PENDING ?? 0, failedChanges: changes.FAILED ?? 0, openConflicts: changes.CONFLICT ?? 0,
+        appliedChanges: changes.APPLIED ?? 0, proposedChanges: changes.PROPOSED ?? 0, refusedChanges: (changes.REJECTED ?? 0) + (changes.REVERTED ?? 0),
+        lastFailedSync, lastReconciliation: conn?.lastReconciledAt ?? null,
       },
     };
   }
@@ -206,6 +213,13 @@ export class GoogleWorkspaceService {
     if (!s) throw err.sheet();
     if (s.status === 'DISCONNECTED') throw new AppError(HttpStatus.CONFLICT, 'GOOGLE_NOT_CONNECTED', 'Google Workspace is disconnected. Connect it again first.');
     if (s.status === 'GENERATING') return this.getSheet(id);
+    // Edits made in the spreadsheet since the last synchronisation are read first, so regenerating never loses them.
+    if (s.status === 'ACTIVE') {
+      const r = await this.sync.syncSheet(id, 'MANUAL').catch(() => null);
+      if (r && r.status === 'FAILED' && !/questions changed|header row/.test(r.error ?? '')) {
+        throw new AppError(HttpStatus.CONFLICT, 'SYNC_BEFORE_REGENERATE_FAILED', `The spreadsheet could not be read before regenerating (${r.error}). Nothing was changed; try again.`);
+      }
+    }
     await this.prisma.googleSheet.update({ where: { id }, data: { status: 'GENERATING', lastError: null } });
     await this.audit.log({ ...this.actor(user), action: 'GOOGLE_SHEET_REGENERATE', entity: 'GoogleSheet', entityId: id, metadata: { previousStatus: s.status } });
     this.writer.start(id, user);

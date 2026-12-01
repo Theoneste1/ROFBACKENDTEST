@@ -225,6 +225,26 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/camp-selection/{submissionId}",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Camp selection"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/camp-selection/{submissionId}",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Camp selection"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/contact-messages",
     "roles": [
       "ADMIN",
@@ -571,6 +591,46 @@
   {
     "method": "PATCH",
     "path": "/api/v1/admin/google-workspace/sheets/{id}/status",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Google Workspace"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/google-workspace/sheets/{id}/sync",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Google Workspace"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/google-workspace/sync/changes",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Google Workspace"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/google-workspace/sync/changes/{changeId}/resolve",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Google Workspace"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/google-workspace/sync/reconcile",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Google Workspace"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/google-workspace/sync/runs",
     "roles": [
       "SUPER_ADMIN"
     ],
@@ -4003,6 +4063,14 @@
       "PUBLIC"
     ],
     "tag": "Health"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/integrations/google-sheets/notice",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "Integrations · Google Sheets"
   },
   {
     "method": "GET",

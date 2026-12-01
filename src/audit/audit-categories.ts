@@ -139,6 +139,9 @@ export const AUDIT_CATEGORIES = {
     'GOOGLE_SHEET_COLLABORATOR_ADDED', 'GOOGLE_SHEET_COLLABORATOR_CHANGED', 'GOOGLE_SHEET_COLLABORATOR_REMOVED',
     // Stage 2: paper copies in Drive (the copy itself by the system worker; backfill, retry and reconcile by the Super Administrator)
     'GOOGLE_PAPER_COPIED', 'GOOGLE_PAPERS_BACKFILL', 'GOOGLE_PAPER_COPY_RETRIED', 'GOOGLE_PAPERS_RECONCILED',
+    // Stage 3: synchronisation (a run started by hand, reconcile-all, a conflict resolved) and the six-stage camp selection
+    // (changed in the LMS or from a spreadsheet; who when verifiable)
+    'GOOGLE_SHEET_SYNCED', 'GOOGLE_WORKSPACE_RECONCILE', 'GOOGLE_SYNC_CHANGE_RESOLVED', 'CAMP_SELECTION_CHANGED',
   ],
 } as const satisfies Record<string, readonly string[]>;
 

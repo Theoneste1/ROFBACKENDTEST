@@ -848,6 +848,79 @@
       ]
     },
     {
+      "name": "Admin · Camp selection",
+      "item": [
+        {
+          "name": "GET /admin/camp-selection/{submissionId}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-selection/:submissionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-selection",
+                ":submissionId"
+              ],
+              "variable": [
+                {
+                  "key": "submissionId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/camp-selection/{submissionId}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-selection/:submissionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-selection",
+                ":submissionId"
+              ],
+              "variable": [
+                {
+                  "key": "submissionId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"NOT_ASSESSED\",\n  \"selectionRemarks\": \"selectionRemarks\",\n  \"remarks\": \"remarks\",\n  \"expectedVersion\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Admin · Contact messages",
       "item": [
         {
@@ -2249,6 +2322,183 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sheets/{id}/sync",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "sync"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-workspace/sync/changes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sync/changes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sync",
+                "changes"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "sheetId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "outcome",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sync/changes/{changeId}/resolve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sync/changes/:changeId/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sync",
+                "changes",
+                ":changeId",
+                "resolve"
+              ],
+              "variable": [
+                {
+                  "key": "changeId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"KEEP_LMS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sync/reconcile",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sync/reconcile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sync",
+                "reconcile"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-workspace/sync/runs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sync/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sync",
+                "runs"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "sheetId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
           }
         },
         {
@@ -15935,6 +16185,49 @@
               "query": []
             },
             "description": "**Access:** Public (no token)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Integrations · Google Sheets",
+      "item": [
+        {
+          "name": "POST /integrations/google-sheets/notice",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/integrations/google-sheets/notice",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "integrations",
+                "google-sheets",
+                "notice"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"spreadsheetId\": \"00000000-0000-4000-8000-000000000000\",\n  \"timestamp\": \"timestamp timestamp\",\n  \"nonce\": \"nonce nonce nonce\",\n  \"signature\": \"signature signature signature signature signature signature signature signature\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]

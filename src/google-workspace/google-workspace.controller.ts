@@ -6,11 +6,12 @@ import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import {
   AddCollaboratorDto, CandidateTestsQueryDto, ConnectGoogleWorkspaceDto, CreateSheetDto, DisconnectQueryDto, EditableGroupsDto,
-  PaperCopiesQueryDto, SheetsQueryDto, SheetStatusDto, UpdateCollaboratorDto,
+  PaperCopiesQueryDto, ResolveSyncChangeDto, SheetsQueryDto, SheetStatusDto, SyncChangesQueryDto, SyncRunsQueryDto, UpdateCollaboratorDto,
 } from './google-workspace.dto.js';
 import { GoogleWorkspaceEnabledGuard } from './google-workspace.guard.js';
 import { GoogleWorkspaceService } from './google-workspace.service.js';
 import { PaperCopyService } from './paper-copy.service.js';
+import { SheetSyncService } from './sheet-sync.service.js';
 
 /**
  * Google Workspace integration (2027-01; owner decisions 2026-12-01): the ROF Shared Drive connection, spreadsheets
@@ -21,7 +22,7 @@ import { PaperCopyService } from './paper-copy.service.js';
 @Controller('admin/google-workspace')
 @UseGuards(GoogleWorkspaceEnabledGuard)
 export class GoogleWorkspaceController {
-  constructor(private readonly gws: GoogleWorkspaceService, private readonly papers: PaperCopyService) {}
+  constructor(private readonly gws: GoogleWorkspaceService, private readonly papers: PaperCopyService, private readonly sync: SheetSyncService) {}
 
   /** Connection, credentials and data-protection state, and the totals. */
   @Get()
@@ -150,5 +151,44 @@ export class GoogleWorkspaceController {
   @RequirePermission('settings.manageSystem')
   retryPaper(@Param('copyId', ParseUUIDPipe) copyId: string, @CurrentUser() user: AuthUser) {
     return this.papers.retry(copyId, user);
+  }
+  // ── Synchronisation (stage 3) ─────────────────────────────────────────────────────────────────────────────────
+
+  /** Synchronise one spreadsheet now (reads it, applies / reverts edits, writes LMS changes); returns the run. */
+  @Post('sheets/:id/sync')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('settings.manageSystem')
+  syncSheet(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.sync.syncNow(id, user);
+  }
+
+  /** Reconcile every active spreadsheet with the LMS now (in the background). */
+  @Post('sync/reconcile')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @RequirePermission('settings.manageSystem')
+  reconcileAll(@CurrentUser() user: AuthUser) {
+    return this.sync.reconcileNow(user);
+  }
+
+  /** Synchronisation runs (newest first). */
+  @Get('sync/runs')
+  @RequirePermission('settings.manageSystem')
+  syncRuns(@Query() q: SyncRunsQueryDto) {
+    return this.sync.runs(q);
+  }
+
+  /** Changes found in spreadsheets and what happened to each (applied, proposed, refused, reverted, conflict, failed). */
+  @Get('sync/changes')
+  @RequirePermission('settings.manageSystem')
+  syncChanges(@Query() q: SyncChangesQueryDto) {
+    return this.sync.changes(q);
+  }
+
+  /** Resolve a conflict or a failed change: keep the LMS value, or apply the spreadsheet's (camp and remarks only). */
+  @Post('sync/changes/:changeId/resolve')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('settings.manageSystem')
+  resolveChange(@Param('changeId', ParseUUIDPipe) changeId: string, @Body() dto: ResolveSyncChangeDto, @CurrentUser() user: AuthUser) {
+    return this.sync.resolve(changeId, dto.action, dto.note, user);
   }
 }

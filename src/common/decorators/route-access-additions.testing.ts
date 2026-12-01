@@ -537,4 +537,15 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/admin/google-workspace/sheets/:id/papers/backfill  GoogleWorkspaceController.backfillPapers':      SUPER_ADMIN_ONLY,
   'POST /api/v1/admin/google-workspace/sheets/:id/papers/reconcile  GoogleWorkspaceController.reconcilePapers':    SUPER_ADMIN_ONLY,
   'POST /api/v1/admin/google-workspace/papers/:copyId/retry  GoogleWorkspaceController.retryPaper':                SUPER_ADMIN_ONLY,
+  // Google Workspace stage 3, synchronisation: settings.manageSystem — Super Administrators only.
+  'POST /api/v1/admin/google-workspace/sheets/:id/sync  GoogleWorkspaceController.syncSheet':                           SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/sync/reconcile  GoogleWorkspaceController.reconcileAll':                         SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-workspace/sync/runs  GoogleWorkspaceController.syncRuns':                                   SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-workspace/sync/changes  GoogleWorkspaceController.syncChanges':                             SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/sync/changes/:changeId/resolve  GoogleWorkspaceController.resolveChange':        SUPER_ADMIN_ONLY,
+  // Six-stage camp selection (owner decision 3, 2026-12-01): tests.viewResults; the service admits Administrators and the subject's Head Coach.
+  'GET /api/v1/admin/camp-selection/:submissionId  CampSelectionController.view':                                       ADMINISTRATORS,
+  'PUT /api/v1/admin/camp-selection/:submissionId  CampSelectionController.update':                                     ADMINISTRATORS,
+  // The Apps Script change notice: @Public, HMAC-signed, carries no data that is trusted (404 while not configured).
+  'POST /api/v1/integrations/google-sheets/notice  SheetNoticeController.notice':                                       PUBLIC,
 };

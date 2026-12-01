@@ -13106,6 +13106,385 @@
         "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/google-workspace/sheets/{id}/sync": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_syncSheet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sync/reconcile": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_reconcileAll",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reconcile every active spreadsheet with the LMS now (in the background).",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sync/runs": {
+      "get": {
+        "operationId": "GoogleWorkspaceController_syncRuns",
+        "parameters": [
+          {
+            "name": "sheetId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Synchronisation runs (newest first).",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sync/changes": {
+      "get": {
+        "operationId": "GoogleWorkspaceController_syncChanges",
+        "parameters": [
+          {
+            "name": "sheetId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPLIED",
+                "PROPOSED",
+                "REJECTED",
+                "REVERTED",
+                "CONFLICT",
+                "FAILED",
+                "RESOLVED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Changes found in spreadsheets and what happened to each (applied, proposed, refused, reverted, conflict, failed).",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sync/changes/{changeId}/resolve": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_resolveChange",
+        "parameters": [
+          {
+            "name": "changeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveSyncChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resolve a conflict or a failed change: keep the LMS value, or apply the spreadsheet's (camp and remarks only).",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-selection/{submissionId}": {
+      "get": {
+        "operationId": "CampSelectionController_view",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Camp selection"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      },
+      "put": {
+        "operationId": "CampSelectionController_update",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampSelectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change it (optionally only if still at expectedVersion); audited; spreadsheets show it at their next synchronisation.",
+        "tags": [
+          "Admin · Camp selection"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/integrations/google-sheets/notice": {
+      "post": {
+        "operationId": "SheetNoticeController_notice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SheetNoticeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Integrations · Google Sheets"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
     "/api/v1/public/subscribe": {
       "post": {
         "operationId": "PublicSubscribersController_subscribe",
@@ -64992,6 +65371,97 @@
             }
           }
         }
+      },
+      "ResolveSyncChangeDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "KEEP_LMS",
+              "APPLY_SHEET"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "CampSelectionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_ASSESSED",
+              "SUSPECTED_CANDIDATE",
+              "RECOMMENDED",
+              "SELECTED",
+              "CONFIRMED",
+              "NOT_SELECTED"
+            ]
+          },
+          "selectionRemarks": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 0,
+            "maxLength": 1000
+          },
+          "remarks": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 0,
+            "maxLength": 1000
+          },
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version the change was made on (refused with 409 if someone changed it since).",
+            "minimum": 0
+          }
+        }
+      },
+      "SheetNoticeDto": {
+        "type": "object",
+        "properties": {
+          "spreadsheetId": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 200
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "Seconds since the epoch, as a string.",
+            "minLength": 9,
+            "maxLength": 12
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100
+          },
+          "editor": {
+            "type": "string",
+            "description": "The editor Google reported to the trigger (empty when Google did not say).",
+            "minLength": 0,
+            "maxLength": 254
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "spreadsheetId",
+          "timestamp",
+          "nonce",
+          "signature"
+        ]
       },
       "SubscribeDto": {
         "type": "object",

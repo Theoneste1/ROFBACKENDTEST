@@ -435,7 +435,8 @@ const REPORT_COLUMNS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-report-co
 /** Google Workspace integration, stage 1 (2026-12-01): connection, spreadsheets, collaborators (additive). */
 const GOOGLE_WORKSPACE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace.json';
 const GOOGLE_WORKSPACE_PAPERS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-papers.json';
-const CURRENT_SNAPSHOT = GOOGLE_WORKSPACE_PAPERS_SNAPSHOT;
+const GOOGLE_WORKSPACE_SYNC_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-sync.json';
+const CURRENT_SNAPSHOT = GOOGLE_WORKSPACE_SYNC_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2351,6 +2352,27 @@ describe('approved API contract history', () => {
       'POST /api/v1/admin/google-workspace/papers/{copyId}/retry: operation added',
       'POST /api/v1/admin/google-workspace/sheets/{id}/papers/backfill: operation added',
       'POST /api/v1/admin/google-workspace/sheets/{id}/papers/reconcile: operation added',
+    ]);
+  });
+
+  test('Google Workspace stage 2 → stage 3 (2026-12-01): synchronisation, camp selection and the signed change notice; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_PAPERS_SNAPSHOT, GOOGLE_WORKSPACE_SYNC_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_PAPERS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_SYNC_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/camp-selection/{submissionId}: operation added',
+      'GET /api/v1/admin/google-workspace/sync/changes: operation added',
+      'GET /api/v1/admin/google-workspace/sync/runs: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/sync: operation added',
+      'POST /api/v1/admin/google-workspace/sync/changes/{changeId}/resolve: operation added',
+      'POST /api/v1/admin/google-workspace/sync/reconcile: operation added',
+      'POST /api/v1/integrations/google-sheets/notice: operation added',
+      'PUT /api/v1/admin/camp-selection/{submissionId}: operation added',
+      'schema CampSelectionDto: added',
+      'schema ResolveSyncChangeDto: added',
+      'schema SheetNoticeDto: added',
     ]);
   });
 

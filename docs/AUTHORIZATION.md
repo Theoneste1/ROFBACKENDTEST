@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 601 endpoints — 31 public, 266 administrator-only (Admin and / or Super Admin).
+Totals: 609 endpoints — 32 public, 271 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -72,6 +72,13 @@ Totals: 601 endpoints — 31 public, 266 administrator-only (Admin and / or Supe
 | GET | `/api/v1/admin/bulk/operations/{id}` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/bulk/operations/{id}/cancel` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/bulk/operations/{id}/items` |  |  |  |  |  | ✓ | ✓ |
+
+## Admin · Camp selection
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/camp-selection/{submissionId}` |  |  |  |  | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/admin/camp-selection/{submissionId}` |  |  |  |  | ✓ | ✓ | ✓ |
 
 ## Admin · Contact messages
 
@@ -148,6 +155,11 @@ Totals: 601 endpoints — 31 public, 266 administrator-only (Admin and / or Supe
 | POST | `/api/v1/admin/google-workspace/sheets/{id}/papers/reconcile` |  |  |  |  |  |  | ✓ |
 | POST | `/api/v1/admin/google-workspace/sheets/{id}/regenerate` |  |  |  |  |  |  | ✓ |
 | PATCH | `/api/v1/admin/google-workspace/sheets/{id}/status` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sheets/{id}/sync` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-workspace/sync/changes` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sync/changes/{changeId}/resolve` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sync/reconcile` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-workspace/sync/runs` |  |  |  |  |  |  | ✓ |
 | GET | `/api/v1/admin/google-workspace/tests` |  |  |  |  |  |  | ✓ |
 
 ## Admin · Leaderboard
@@ -652,6 +664,12 @@ Totals: 601 endpoints — 31 public, 266 administrator-only (Admin and / or Supe
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | GET | `/api/v1` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/health` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+## Integrations · Google Sheets
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| POST | `/api/v1/integrations/google-sheets/notice` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## Leaderboard
 

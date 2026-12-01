@@ -4300,6 +4300,11 @@ model GoogleSheet {
   lastReconciledAt DateTime?
   /// A change was seen (Drive change list or an Apps Script notice): read the sheet soon.
   dirtyAt          DateTime?
+  /// Synchronisation lease (one run at a time per spreadsheet, across instances), retry schedule and last error.
+  syncLockedUntil     DateTime?
+  nextSyncAt          DateTime?
+  syncFailures        Int               @default(0)
+  lastSyncError       String?
 
   collaborators GoogleSheetCollaborator[]
   rows          GoogleSheetRow[]
@@ -4409,4 +4414,87 @@ model GoogleDrivePaperCopy {
   @@unique([sheetId, versionId])
   @@index([status, nextAttemptAt])
   @@index([sheetId, submissionId])
+}
+
+enum GoogleSyncRunStatus {
+  RUNNING
+  SUCCEEDED
+  PARTIAL
+  FAILED
+}
+
+enum GoogleSyncOutcome {
+  PENDING
+  APPLIED
+  PROPOSED
+  REJECTED
+  REVERTED
+  CONFLICT
+  FAILED
+  RESOLVED
+}
+
+/// One synchronisation of one spreadsheet (stage 3): what was read, what was applied, proposed, refused, in conflict.
+model GoogleSyncRun {
+  id             String              @id @default(uuid())
+  sheetId        String
+  /// CHANGES (Drive change list), NOTICE (Apps Script), RECONCILE (periodic), MANUAL.
+  trigger        String
+  status         GoogleSyncRunStatus @default(RUNNING)
+  rowsRead       Int                 @default(0)
+  changesSeen    Int                 @default(0)
+  applied        Int                 @default(0)
+  proposed       Int                 @default(0)
+  rejected       Int                 @default(0)
+  conflicts      Int                 @default(0)
+  failed         Int                 @default(0)
+  lmsUpdates     Int                 @default(0)
+  error          String?
+  startedAt      DateTime            @default(now())
+  finishedAt     DateTime?
+
+  @@index([sheetId, startedAt])
+  @@index([status, startedAt])
+}
+
+/// One cell edit found in a spreadsheet and what the LMS did with it. idempotencyKey (sheet, row, column, baseline,
+/// new value) makes a repeated detection of the same edit a no-op.
+model GoogleSyncChange {
+  id             String            @id @default(uuid())
+  sheetId        String
+  runId          String?
+  submissionId   String?
+  studentId      String?
+  columnKey      String
+  columnGroup    String
+  sheetValue     String
+  baselineValue  String
+  lmsValue       String
+  outcome        GoogleSyncOutcome @default(PENDING)
+  message        String?
+  /// Who, only when Google identified the editor reliably; otherwise a neutral label.
+  editorLabel    String
+  idempotencyKey String            @unique
+  attempts       Int               @default(0)
+  nextAttemptAt  DateTime?
+  /// What the change created elsewhere (a MarkChangeRequest or StudentChangeRequest id).
+  linkedId       String?
+  resolvedById   String?
+  resolvedAt     DateTime?
+  resolution     String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([sheetId, outcome, createdAt])
+  @@index([outcome, createdAt])
+}
+
+/// An editor Google reported in an Apps Script change notice (the notice itself carries no data that is trusted).
+model GoogleEditorHint {
+  id            String   @id @default(uuid())
+  spreadsheetId String
+  email         String?
+  receivedAt    DateTime @default(now())
+
+  @@index([spreadsheetId, receivedAt])
 }
