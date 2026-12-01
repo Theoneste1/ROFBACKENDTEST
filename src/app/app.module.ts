@@ -33,6 +33,7 @@ import { RegistrationDataModule } from '../registration-data/registration-data.m
 import { CoachAccessModule } from '../coach-access/coach-access.module.js';
 import { CustomReportsModule } from '../custom-reports/custom-reports.module.js';
 import { MarksReportsModule } from '../marks-reports/marks-reports.module.js';
+import { GoogleWorkspaceModule } from '../google-workspace/google-workspace.module.js';
 import { SubscribersModule } from '../subscribers/subscribers.module.js';
 import { AcademicYearsModule } from '../academic-years/academic-years.module.js';
 import { ActivityModule } from '../activity/activity.module.js';
@@ -118,6 +119,7 @@ import { BankingDetailsGuard } from '../auth/guards/banking-details.guard.js';
     CoachAccessModule,
     CustomReportsModule,
     MarksReportsModule,
+    GoogleWorkspaceModule,
     SubscribersModule,
     AcademicYearsModule,
     ActivityModule,

@@ -130,6 +130,14 @@ export const AUDIT_CATEGORIES = {
     'CREATE_STUDY_GROUP', 'UPDATE_STUDY_GROUP', 'ADD_GROUP_MEMBER', 'READD_GROUP_MEMBER', 'UPDATE_GROUP_MEMBER_ROLE',
     'REMOVE_GROUP_MEMBER',
   ],
+  // Google Workspace integration (2027-01; owner decisions 2026-12-01): the Shared Drive connection, spreadsheets per
+  // examination / year / round, their editable columns and their collaborators (who acted: the Super Administrator).
+  GOOGLE_WORKSPACE: [
+    'GOOGLE_WORKSPACE_CONNECTED', 'GOOGLE_WORKSPACE_DISCONNECTED',
+    'GOOGLE_SHEET_CREATED', 'GOOGLE_SHEET_GENERATED', 'GOOGLE_SHEET_REGENERATE', 'GOOGLE_SHEET_COLUMNS_CHANGED',
+    'GOOGLE_SHEET_PAUSED', 'GOOGLE_SHEET_RESUMED',
+    'GOOGLE_SHEET_COLLABORATOR_ADDED', 'GOOGLE_SHEET_COLLABORATOR_CHANGED', 'GOOGLE_SHEET_COLLABORATOR_REMOVED',
+  ],
 } as const satisfies Record<string, readonly string[]>;
 
 export type AuditCategory = keyof typeof AUDIT_CATEGORIES | 'OTHER';

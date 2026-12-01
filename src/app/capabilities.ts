@@ -440,6 +440,12 @@ export const FEATURES = {
    * Off until QUESTION_MARKING_ENABLED=true; the routes answer 404 FEATURE_DISABLED meanwhile.
    */
   questionMarking: 'env:QUESTION_MARKING_ENABLED',
+  /**
+   * Google Workspace integration (2027-01): /api/v1/admin/google-workspace (settings.manageSystem: the Shared Drive
+   * connection, spreadsheets per examination / year / round, editable column groups, collaborators). Off until
+   * GOOGLE_WORKSPACE_ENABLED=true; the routes answer 404 FEATURE_DISABLED meanwhile.
+   */
+  googleWorkspace: 'env:GOOGLE_WORKSPACE_ENABLED',
   /** As teacherAccounts, for the HEAD_COACH role (HEAD_COACHES_ENABLED; users.manageHeadCoaches). */
   headCoachAccounts: 'HEAD_COACH',
 } as const satisfies Record<string, 'always' | AppRole | `env:${string}`>;
