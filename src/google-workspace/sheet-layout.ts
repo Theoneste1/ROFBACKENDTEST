@@ -88,7 +88,9 @@ export function columnLetter(index: number): string {
 /** The text of a cell, as compared everywhere (numbers without trailing zeros, trimmed text, empty for nothing). */
 export function cellText(v: CellValue | null | undefined): string {
   if (v === null || v === undefined) return '';
-  if (typeof v === 'number') return Number.isFinite(v) ? String(Math.round(v * 100) / 100) : '';
+  // Floating-point noise removed (0.1 + 0.2 → 0.3) but never real digits: 5.555 stays 5.555, so a mark with three
+  // decimals typed in a sheet is refused instead of being rounded into a valid one.
+  if (typeof v === 'number') return Number.isFinite(v) ? String(Number(v.toPrecision(12))) : '';
   if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
   return v.trim();
 }

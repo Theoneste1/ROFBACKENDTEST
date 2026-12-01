@@ -436,7 +436,8 @@ const REPORT_COLUMNS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-report-co
 const GOOGLE_WORKSPACE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace.json';
 const GOOGLE_WORKSPACE_PAPERS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-papers.json';
 const GOOGLE_WORKSPACE_SYNC_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-sync.json';
-const CURRENT_SNAPSHOT = GOOGLE_WORKSPACE_SYNC_SNAPSHOT;
+const GOOGLE_WORKSPACE_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-marks.json';
+const CURRENT_SNAPSHOT = GOOGLE_WORKSPACE_MARKS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2373,6 +2374,20 @@ describe('approved API contract history', () => {
       'schema CampSelectionDto: added',
       'schema ResolveSyncChangeDto: added',
       'schema SheetNoticeDto: added',
+    ]);
+  });
+
+  test('Google Workspace stage 3 → stage 4 (2026-12-01): approve / reject spreadsheet mark-change requests; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_SYNC_SNAPSHOT, GOOGLE_WORKSPACE_MARKS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_SYNC_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_MARKS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'POST /api/v1/admin/marks-reports/mark-changes/{id}/approve: operation added',
+      'POST /api/v1/admin/marks-reports/mark-changes/{id}/reject: operation added',
+      'schema ApproveMarkChangeDto: added',
+      'schema RejectMarkChangeDto: added',
     ]);
   });
 

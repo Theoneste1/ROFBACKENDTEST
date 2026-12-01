@@ -38,6 +38,7 @@ describe('Google Sheets layout rules', () => {
 
   it('cell text: numbers without float noise, trimmed text, empty for nothing', () => {
     expect([cellText(8), cellText(7.25), cellText(0.1 + 0.2), cellText(' x '), cellText(null), cellText(undefined), cellText(true)]).toEqual(['8', '7.25', '0.3', 'x', '', '', 'TRUE']);
+    expect(cellText(5.555)).toBe('5.555');   // never rounded into a valid mark
   });
 
   it('the paper link is a HYPERLINK formula with quotes escaped', () => {

@@ -4181,9 +4181,15 @@ model MarkChangeRequest {
   decidedBy     User?            @relation("MarkChangeDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
   decidedAt     DateTime?
   decisionNote  String?
+  /// Google Workspace stage 4: where the request came from (LMS or GOOGLE_SHEET), which spreadsheet, and who made it
+  /// when Google identified them (otherwise a neutral label; requestedById is null for spreadsheet requests).
+  source           String           @default("LMS")
+  sheetId          String?
+  requestedByLabel String?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
-
+
+  @@index([submissionId, questionId, status])
   @@index([status, createdAt])
   @@index([submissionId])
 }

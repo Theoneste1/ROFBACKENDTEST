@@ -714,6 +714,26 @@
     "tag": "Admin · Marks reports"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/marks-reports/mark-changes/{id}/approve",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/marks-reports/mark-changes/{id}/reject",
+    "roles": [
+      "HEAD_COACH",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Marks reports"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/marks-reports/options",
     "roles": [

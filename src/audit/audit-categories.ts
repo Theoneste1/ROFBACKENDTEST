@@ -82,6 +82,8 @@ export const AUDIT_CATEGORIES = {
     'SUBMISSION_FLAG_CHANGED',
     // Owner 2026-11-30: a Coach's marks report access (Head Coach / Administrator), and the marks Coaches change there.
     'MARKS_REPORT_ACCESS_GRANTED', 'MARKS_REPORT_ACCESS_REVOKED', 'MARK_CHANGED_FROM_REPORT',
+    // Google Workspace stage 4 (owner decision 2, 2026-12-01): a mark change proposed in a spreadsheet, and its decision
+    'MARK_CHANGE_REQUESTED', 'MARK_CHANGE_APPROVED', 'MARK_CHANGE_REJECTED',
     // Phase 2: extensions, answer pages and submissions (the actor: Administrator, Head Coach, student or teacher)
     'TEST_EXTENSION_GRANTED', 'TEST_EXTENSION_UPDATED', 'TEST_EXTENSION_CANCELLED',
     'TEST_ANSWER_PAGE_UPLOADED', 'TEST_ANSWER_PAGE_REMOVED', 'TEST_SUBMITTED', 'TEST_SUBMISSION_REPLACED',

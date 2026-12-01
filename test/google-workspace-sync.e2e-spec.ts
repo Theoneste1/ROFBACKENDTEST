@@ -141,7 +141,7 @@ describe('Google Workspace — synchronisation (e2e, mocked Google)', () => {
     expect(await changes({ columnKey: 'campStatus', outcome: 'REJECTED' })).toHaveLength(1);
   });
 
-  it('protected columns, marks and student details are not accepted from the spreadsheet in this stage: reverted with the reason', async () => {
+  it('protected columns and student details are reverted with the reason; a mark of a question still in marking is refused', async () => {
     const S = ctx.ids.studentSenior;
     const total = cell(S, 'Total marks'), name = cell(S, 'Student name'), sidCell = cell(S, 'Student ID');
     edit(S, 'Total marks', 99);
@@ -153,7 +153,10 @@ describe('Google Workspace — synchronisation (e2e, mocked Google)', () => {
     expect([cell(S, 'Total marks'), cell(S, 'Student ID'), cell(S, 'Q1 (max 10)'), cell(S, 'Student name')]).toEqual([total, sidCell, '—', name]);
     expect((await p().user.findUniqueOrThrow({ where: { id: S } })).lastName).not.toBe('Name');
     const reverted = await changes({ outcome: 'REVERTED' });
-    expect(reverted.map((c) => c.columnKey).sort()).toEqual(['q1', 'studentId', 'studentName', 'total']);
+    expect(reverted.map((c) => c.columnKey).sort()).toEqual(['studentId', 'studentName', 'total']);
+    // Stage 4: a mark edit is a request — refused here because Q1 has no approved mark yet (still in marking).
+    const [q1] = await changes({ columnKey: 'q1' });
+    expect([q1.outcome, q1.message]).toEqual(['REJECTED', 'Q1 has no approved mark yet (it is still being marked or reviewed); change it through marking, not the spreadsheet.']);
   });
 
   it('the same event twice (two notices, a repeated run) is processed once', async () => {

@@ -548,4 +548,7 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'PUT /api/v1/admin/camp-selection/:submissionId  CampSelectionController.update':                                     ADMINISTRATORS,
   // The Apps Script change notice: @Public, HMAC-signed, carries no data that is trusted (404 while not configured).
   'POST /api/v1/integrations/google-sheets/notice  SheetNoticeController.notice':                                       PUBLIC,
+  // Google Workspace stage 4: decisions on mark changes proposed in a spreadsheet — tests.viewResults; the service admits the subject's Head Coach or an Administrator.
+  'POST /api/v1/admin/marks-reports/mark-changes/:id/approve  MarksReportsController.approveMarkChange':            ADMINISTRATORS,
+  'POST /api/v1/admin/marks-reports/mark-changes/:id/reject  MarksReportsController.rejectMarkChange':              ADMINISTRATORS,
 };

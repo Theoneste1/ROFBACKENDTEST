@@ -33,11 +33,12 @@ import type { AuthUser } from '../common/auth-user.js';
 import { AppError } from '../common/errors/app-error.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { MarksReportAccessService } from '../marks-reports/marks-report-access.service.js';
 import { CampSelectionService, type CampChange } from './camp-selection.service.js';
 import type { CellValue } from './google-api.js';
 import { GoogleClient } from './google-client.js';
 import { googleWorkspaceEnabled, realDataGateOpen, verifiedEditorDomain } from './google-config.js';
-import { CAMP_LABEL, TAB_TITLE, cellText, columnLetter, parseCamp, type CampStatus, type SheetColumn } from './sheet-layout.js';
+import { CAMP_LABEL, TAB_TITLE, cellText, columnLetter, parseCamp, parseMark, type CampStatus, type SheetColumn } from './sheet-layout.js';
 import { SheetWriterService, VOLATILE, nowLabel, sanitiseError } from './sheet-writer.service.js';
 import { decide, idempotencyKey, norm } from './sync-rules.js';
 
@@ -80,6 +81,7 @@ export class SheetSyncService {
   constructor(
     private readonly prisma: PrismaService, private readonly client: GoogleClient, private readonly writer: SheetWriterService,
     private readonly camp: CampSelectionService, private readonly audit: AuditService, private readonly config: ConfigService,
+    private readonly marks: MarksReportAccessService,
   ) {}
 
   /** Resolves when every background run started so far has finished (tests). */
@@ -270,6 +272,7 @@ export class SheetSyncService {
           campEdits.set(plan.submissionId, list);
           continue;
         }
+        if (col.group === 'MARKS') { await this.handleMark(sheet, plan, col, editor, record, tally, revert); continue; }
         await this.handleOther(plan, col, record, tally, revert);
       }
       plans.push(plan);
@@ -346,13 +349,39 @@ export class SheetSyncService {
     if (toPush.length) await this.writer.pushRows(sheetId, toPush);
   }
 
-  /** MARKS and IDENTITY edits (stages 4 and 5 add their handling); here they are explained and reverted. */
+  /**
+   * A question mark changed in the spreadsheet (stage 4; owner decision 2): validated (number, 0 to the maximum, two
+   * decimals), then a PENDING MarkChangeRequest for a Head Coach or Administrator — never applied directly. The cell
+   * goes back to the approved mark; the row says the change awaits approval. A question without an approved mark is
+   * refused (it is still in marking). The sheet's own totals are never read.
+   */
+  private async handleMark(
+    sheet: { id: string; title: string }, plan: RowPlan, col: SheetColumn, editor: Editor,
+    record: (plan: RowPlan, col: SheetColumn, outcome: Outcome | 'PENDING', message: string | null) => Promise<{ id: string | null; replay: Outcome | null }>,
+    tally: (o: Outcome) => void, revert: (plan: RowPlan, col: SheetColumn, message: string) => void,
+  ) {
+    const r = await record(plan, col, 'PENDING', null);
+    if (r.replay) { revert(plan, col, r.replay === 'PROPOSED' ? 'this change already awaits approval.' : 'this change was already refused; the approved mark was restored.'); return; }
+    const parsed = parseMark(plan.sheet[col.key], col.maxMarks ?? 0);
+    if (!parsed.ok) { await this.finish(r.id, 'REJECTED', parsed.message); tally('REJECTED'); revert(plan, col, parsed.message); return; }
+    try {
+      const res = await this.marks.proposeFromSheet({ submissionId: plan.submissionId, questionOrder: col.order!, newMarks: parsed.value, sheetId: sheet.id, sheetTitle: sheet.title, label: editor.label });
+      await this.finish(r.id, res.outcome, res.message, res.requestId);
+      tally(res.outcome);
+      revert(plan, col, res.message);
+    } catch (e) {
+      const msg = `Not recorded (the LMS could not be updated: ${sanitiseError(e)}); it will be retried.`;
+      await this.fail(r.id, msg); tally('FAILED'); plan.messages.push(`${col.header}: ${msg}`);
+    }
+  }
+
+  /** IDENTITY edits (stage 5 adds their handling); here they are explained and reverted. */
   protected async handleOther(
     plan: RowPlan, col: SheetColumn,
     record: (plan: RowPlan, col: SheetColumn, outcome: Outcome | 'PENDING', message: string | null) => Promise<{ id: string | null; replay: Outcome | null }>,
     tally: (o: Outcome) => void, revert: (plan: RowPlan, col: SheetColumn, message: string) => void,
   ) {
-    const what = col.group === 'MARKS' ? 'Mark corrections' : 'Student detail corrections';
+    const what = 'Student detail corrections';
     const r = await record(plan, col, 'REVERTED', `${what} are not accepted from the spreadsheet yet; make them in the LMS.`);
     if (!r.replay) tally('REVERTED');
     revert(plan, col, `${what.toLowerCase()} are made in the LMS for now; change undone.`);
