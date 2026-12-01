@@ -8,11 +8,17 @@
  *     ranking group changes, which is the correction;
  *   - another test (another subject, or the test of the right level): the SAME submission row moves — its id, public
  *     code, versions, pages and files, typed answer, timestamps, status history and audit history are kept. Nothing is
- *     copied or deleted. Refused once marking has started (a marker assignment, a marking, question tasks, a review, a
- *     publication or a withdrawal): those records belong to the original test's questions and maximum and can be neither
- *     carried over nor silently dropped. Also refused when the student already has a submission for the destination test,
- *     when the destination does not accept this answer's format, or when the level is not the destination's.
- * Every correction is audited (TEST_SUBMISSION_REASSIGNED: who, when, before, after, reason).
+ *     copied or deleted. Refused once paper-by-paper marking has started (a marker assignment, a marking, a review), once
+ *     the result is published or withdrawn, and once the paper is FULLY MARKED (owner 2026-12-01: every question has its
+ *     final mark): those records belong to the original test's questions and maximum and can be neither carried over nor
+ *     silently dropped. Question-level marking IN PROGRESS can be dropped (owner 2026-12-01, "Drop marks, keep history"):
+ *     with { discardMarks: true } the marks already given are removed from the paper, recorded in the audit log, and the
+ *     paper starts fresh in the destination test. Administrators and Head Coaches (their programmes) may drop marks; a
+ *     plain Coach only moves a paper before any mark is given. Also refused when the student already has a submission for
+ *     the destination test, when the destination does not accept this answer's format, or when the level is not the
+ *     destination's.
+ * Every correction is audited (TEST_SUBMISSION_REASSIGNED: who, when, before, after, reason; TEST_SUBMISSION_MARKS_DROPPED:
+ * the full snapshot of the marks a move dropped).
  *
  * Answer pages keep the test they were uploaded under (TestAnswerPage.testId; committed pages are write-protected by the
  * database): every read of a submitted page goes through its version and the submission, never through that column.
@@ -33,6 +39,9 @@ import { toMarks } from './marks.js';
 
 type Tx = Prisma.TransactionClient;
 
+/** One move: the destination, the level, why; discardMarks confirms dropping marks; mayDropMarks false for a plain Coach. */
+interface MoveRequest { testId: string; level: string; reason: string; expectedTestId?: string; discardMarks?: boolean; mayDropMarks?: boolean }
+
 /** Why a destination test cannot take this submission (null: it can). */
 export type DestinationProblem = 'SAME_TEST' | 'TEST_NOT_PUBLISHED' | 'DUPLICATE_SUBMISSION' | 'FORMAT_MISMATCH' | 'MARKING_STARTED';
 
@@ -40,6 +49,17 @@ const MARKING_STARTED_MESSAGE =
   'This answer is marked paper by paper under its current test, or its result is already published, so it cannot move to '
   + 'another test. You can still correct the level within the same test. Ask an Administrator to withdraw the result or end the '
   + 'paper marking first — or keep it under this test and record the correction in a note.';
+
+/** Owner 2026-12-01: a FULLY marked paper never moves (its final marks would be lost). */
+const FULLY_MARKED_MESSAGE =
+  'This paper is fully marked: every question already has its final mark, so it cannot move to another test. You can still '
+  + 'correct the level within the same test. If it really belongs to another test, ask the Head Coach or an Administrator to '
+  + 'return one of its marks first; the paper can then be moved, and the marks already given are dropped (kept in the history).';
+
+/** Owner 2026-12-01: a plain Coach moves a paper only before marking starts. */
+const COACH_MARKING_STARTED_MESSAGE =
+  'Marking has started on this paper, so only the Head Coach or an Administrator can move it now. They can move it by '
+  + 'confirming that the marks already given will be dropped (kept in the history). Ask them to move it.';
 
 /** One mark that moving the paper would discard (owner 2026-11-29): shown before confirming, kept in the audit entry. */
 export interface DiscardedMark {
@@ -49,8 +69,11 @@ export interface DiscardedMark {
 }
 
 const DISCARD_REQUIRED_MESSAGE =
-  'Marks were already given on this paper under the wrong test. Moving it discards them (they stay in the audit log). '
-  + 'Look at the list, tick the confirmation and move it again.';
+  'Marks were already given on this paper under the wrong test. It can be moved by confirming that the marks already given '
+  + 'will be dropped (they stay in the history): look at the list, tick the confirmation and move it again.';
+
+/** How many questions of the paper lose marks (owner 2026-12-01: the warning before dropping). */
+const questionsWithMarks = (d: DiscardedMark[]) => new Set(d.map((x) => x.question)).size;
 
 /** What already exists that belongs to the original test (any of these blocks a move to another test). */
 export interface MarkingState {
@@ -61,14 +84,24 @@ export interface MarkingState {
   composed: number; composedChanges: number;
   /** The marks a move would discard (owner 2026-11-29: "Any coach discards + moves"). */
   discards: DiscardedMark[];
+  /** Owner 2026-12-01: every question has its final mark (APPROVED or PUBLISHED): never moves to another test. */
+  fullyMarked: boolean;
 }
 
 // Owner 2026-11-29 ("Any coach discards + moves"): question-level work never blocks a move any more — holds end, openings
 // are cleared and given marks are DISCARDED (listed first, kept in the audit). Only paper-by-paper marking, a review, a
 // withdrawal, a published result or an adjusted COMPOSED result still do.
+// Owner 2026-12-01: a FULLY marked paper never moves either (only marking in progress can be dropped).
 const markingStarted = (m: MarkingState) =>
-  m.published || m.assignments > 0 || m.markings > 0 || m.reviews > 0 || m.withdrawals > 0 || m.composedChanges > 0
+  m.fullyMarked || m.published || m.assignments > 0 || m.markings > 0 || m.reviews > 0 || m.withdrawals > 0 || m.composedChanges > 0
   || (m.questionTasks === 0 && m.composed === 0 && m.status !== 'SUBMITTED');
+
+/** Why a move to another test is refused outright (null: it is not). */
+function blockedMessage(m: MarkingState): string | null {
+  if (!markingStarted(m)) return null;
+  const paperWork = m.published || m.withdrawals > 0 || m.assignments > 0 || m.markings > 0 || m.reviews > 0;
+  return m.fullyMarked && !paperWork ? FULLY_MARKED_MESSAGE : MARKING_STARTED_MESSAGE;
+}
 
 /** The answer's format needs: pages need uploads; a typed answer needs typing. */
 function formatAccepts(format: string, answer: { pages: number; typed: boolean }): boolean {
@@ -166,7 +199,11 @@ export class SubmissionReassignmentService {
       current: { test: { id: sub.test.id, title: sub.test.title, division: sub.test.division }, subject: sub.test.discipline, level: sub.level },
       markingStarted: started,
       marking,
-      ...(started && { markingStartedMessage: MARKING_STARTED_MESSAGE }),
+      ...(started && { markingStartedMessage: blockedMessage(marking) ?? MARKING_STARTED_MESSAGE }),
+      // Owner 2026-12-01 ("Drop marks, keep history"): the warning before a move drops the marks already given.
+      fullyMarked: marking.fullyMarked,
+      marksWillBeDropped: started ? 0 : questionsWithMarks(marking.discards),
+      canDiscard: !started && marking.discards.length > 0,
       // Owner 2026-11-29: the paper's questions are removed when the answer moves to another test; given marks are discarded.
       preparedQuestions: marking.preparedOnly ? marking.questionTasks : 0,
       marksToDiscard: marking.discards,
@@ -218,7 +255,7 @@ export class SubmissionReassignmentService {
   }
 
   /** One correction inside the caller's transaction: every check, then (write) the move, its correction row and audit. */
-  private async correctOne(tx: Tx, testId: string, submissionId: string, dto: { testId: string; level: string; reason: string; expectedTestId?: string; discardMarks?: boolean }, user: AuthUser, write: boolean) {
+  private async correctOne(tx: Tx, testId: string, submissionId: string, dto: MoveRequest, user: AuthUser, write: boolean) {
     {
       // Question-marking lock order (2026-11-29): L1 of every coach holding a question of this paper, and of every marker
       // whose marks a move would discard, before the paper row.
@@ -253,7 +290,11 @@ export class SubmissionReassignmentService {
       if (moving) {
         if (dest.status !== 'PUBLISHED') throw new AppError(HttpStatus.CONFLICT, 'TEST_NOT_PUBLISHED', 'The destination test is not published. Choose a published test.', { testId: dest.id });
         if ('archivedAt' in dest && dest.archivedAt) throw new AppError(HttpStatus.CONFLICT, 'TEST_NOT_PUBLISHED', 'The destination test is archived. Choose another test, or restore it first.', { testId: dest.id });
-        if (markingStarted(marking)) throw new AppError(HttpStatus.CONFLICT, 'MARKING_STARTED', MARKING_STARTED_MESSAGE, { ...marking });
+        if (markingStarted(marking)) throw new AppError(HttpStatus.CONFLICT, 'MARKING_STARTED', blockedMessage(marking) ?? MARKING_STARTED_MESSAGE, { ...marking });
+        // Owner 2026-12-01: a plain Coach moves a paper only before any mark is given (Head Coaches and Administrators drop them).
+        if (marking.discards.length > 0 && dto.mayDropMarks === false) {
+          throw new AppError(HttpStatus.CONFLICT, 'PAPER_MARKING_STARTED', COACH_MARKING_STARTED_MESSAGE, { marksWillBeDropped: questionsWithMarks(marking.discards) });
+        }
         const answer = { pages: sub.currentVersion?.pageCount ?? 0, typed: !!sub.currentVersion?.typedAnswer };
         if (!formatAccepts(dest.answerFormat, answer)) {
           throw new AppError(HttpStatus.BAD_REQUEST, 'FORMAT_MISMATCH', `The test "${dest.title}" does not accept this kind of answer (${answer.pages > 0 ? 'uploaded pages' : 'a typed answer'}). Choose another test.`, { answerFormat: dest.answerFormat });
@@ -275,6 +316,8 @@ export class SubmissionReassignmentService {
       if (!write) return { before: before0, after: after0, moved: moving, preparedRemoved, discarded, removed: null };
       // Owner 2026-11-29: the paper's question work under the wrong test goes with the move — holds end, openings and given
       // marks are removed (listed in the audit entry below), then the paper is SUBMITTED again in the correct test.
+      // Owner 2026-12-01 ("Drop marks, keep history"): the full record of what is dropped, taken before it goes.
+      const snapshot = moving && discarded.length > 0 ? await this.snapshotQuestionWork(tx, sub.id) : null;
       const removed = moving && (preparedRemoved > 0 || marking.composed > 0) ? await this.clearQuestionWork(tx, sub.id, user) : null;
       await tx.testSubmission.update({ where: { id: sub.id }, data: { testId: dest.id, level: dto.level } });
       const before = { testId: sub.test.id, testTitle: sub.test.title, subjectCode: sub.test.discipline.code, subjectName: sub.test.discipline.name, testDivision: sub.test.division, level: sub.level };
@@ -296,6 +339,15 @@ export class SubmissionReassignmentService {
           ...(removed && { removed }),
         },
       }, tx);
+      if (snapshot) {
+        await this.audit.log({
+          actorId: user.id, actorRole: user.role, action: 'TEST_SUBMISSION_MARKS_DROPPED', entity: 'TestSubmission', entityId: sub.id,
+          metadata: {
+            studentId: sub.studentId, publicCode: sub.publicCode, statusBefore: sub.status, before, after, reason: dto.reason,
+            questionsWithMarks: questionsWithMarks(discarded), discardedMarks: discarded, ...snapshot, removed,
+          },
+        }, tx);
+      }
       return { before, after, moved: moving, preparedRemoved, discarded, removed };
     }
   }
@@ -328,30 +380,90 @@ export class SubmissionReassignmentService {
     const composedIds = (await tx.testMarking.findMany({ where: { submissionId, kind: 'COMPOSED' }, select: { id: true } })).map((m) => m.id);
     const scores = composedIds.length ? (await tx.testMarkingScore.deleteMany({ where: { markingId: { in: composedIds } } })).count : 0;
     const composed = composedIds.length ? (await tx.testMarking.deleteMany({ where: { id: { in: composedIds } } })).count : 0;
+    // Owner 2026-12-01: mark changes made from the marks report concern the wrong test's questions too (in the snapshot).
+    const markChanges = (await tx.markChangeRequest.deleteMany({ where: { submissionId } })).count;
     await tx.$executeRaw`SELECT set_config('rof.admin_paper_move', '', true)`;
-    return { tasks: first + second, claims, assessments, versions, draftChanges, decisions, events, paperViews, composedMarkings: composed, composedScores: scores };
+    return { tasks: first + second, claims, assessments, versions, draftChanges, decisions, events, paperViews, composedMarkings: composed, composedScores: scores, markChanges };
+  }
+
+  /**
+   * Owner 2026-12-01 ("Drop marks, keep history"): everything a move drops, in full, for the TEST_SUBMISSION_MARKS_DROPPED
+   * audit entry — every assessment (who, status, marks, comment, every submitted version), every decision (who, how,
+   * marks, superseded), the marks report changes and the composed result. Names as they are now; ids for reconstruction.
+   */
+  private async snapshotQuestionWork(tx: Tx, submissionId: string) {
+    const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
+    const assessments = await tx.testQuestionAssessment.findMany({
+      where: { task: { submissionId } }, orderBy: [{ task: { question: { order: 'asc' } } }, { createdAt: 'asc' }],
+      select: {
+        id: true, status: true, marks: true, comment: true, createdAt: true, updatedAt: true,
+        task: { select: { id: true, round: true, cycle: true, status: true, question: { select: { id: true, order: true, maxMarks: true } } } },
+        marker: { select: { id: true, username: true } },
+        versions: { orderBy: { version: 'asc' }, select: { version: true, marks: true, comment: true, submittedAt: true } },
+      },
+    });
+    const decisions = await tx.testQuestionDecision.findMany({
+      where: { task: { submissionId } }, orderBy: { decidedAt: 'asc' },
+      select: {
+        id: true, source: true, marks: true, reason: true, decidedAt: true, supersededAt: true, supersedeReason: true,
+        task: { select: { question: { select: { order: true } } } }, decidedBy: { select: { id: true, username: true } },
+      },
+    });
+    const changes = await tx.markChangeRequest.findMany({
+      where: { submissionId }, orderBy: { createdAt: 'asc' },
+      select: {
+        id: true, status: true, oldMarks: true, newMarks: true, reason: true, createdAt: true, decidedAt: true,
+        question: { select: { order: true } }, requestedBy: { select: { id: true, username: true } }, decidedBy: { select: { id: true, username: true } },
+      },
+    });
+    const composed = await tx.testMarking.findMany({ where: { submissionId, kind: 'COMPOSED' }, select: { id: true, status: true, totalMarks: true, approvedAt: true } });
+    return {
+      droppedAssessments: assessments.map((a) => ({
+        id: a.id, question: a.task.question.order, questionId: a.task.question.id, maxMarks: toMarks(a.task.question.maxMarks),
+        round: a.task.round, cycle: a.task.cycle, taskStatus: a.task.status, status: a.status, marks: toMarks(a.marks), comment: a.comment,
+        markedBy: a.marker.username, markerId: a.marker.id, openedAt: iso(a.createdAt), updatedAt: iso(a.updatedAt),
+        versions: a.versions.map((v) => ({ version: v.version, marks: toMarks(v.marks), comment: v.comment, submittedAt: iso(v.submittedAt) })),
+      })),
+      droppedDecisions: decisions.map((d) => ({
+        id: d.id, question: d.task.question.order, source: d.source, marks: toMarks(d.marks), reason: d.reason,
+        decidedBy: d.decidedBy?.username ?? null, decidedById: d.decidedBy?.id ?? null, decidedAt: iso(d.decidedAt),
+        supersededAt: iso(d.supersededAt), supersedeReason: d.supersedeReason,
+      })),
+      droppedMarkChanges: changes.map((c) => ({
+        id: c.id, question: c.question.order, status: c.status, oldMarks: toMarks(c.oldMarks), newMarks: toMarks(c.newMarks), reason: c.reason,
+        requestedBy: c.requestedBy?.username ?? null, decidedBy: c.decidedBy?.username ?? null, at: iso(c.createdAt), decidedAt: iso(c.decidedAt),
+      })),
+      droppedComposedResults: composed.map((m) => ({ id: m.id, status: m.status, totalMarks: toMarks(m.totalMarks), approvedAt: iso(m.approvedAt) })),
+    };
   }
 
   /**
    * For a marking coach (owner 2026-11-29; the caller checks who may): where this paper can go — the current test and
    * level, the levels, every published test with whether it can take this answer. Never anything about the student.
    */
-  async destinationsForMarker(submissionId: string) {
+  async destinationsForMarker(submissionId: string, mayDropMarks: boolean) {
     const s = await this.prisma.testSubmission.findUnique({ where: { id: submissionId }, select: { testId: true } });
     if (!s) throw submissionNotFound();
     const o = await this.optionsUnscoped(s.testId, submissionId);
+    // Owner 2026-12-01: a plain Coach moves a paper only before any mark is given.
+    const coachBlocked = !o.markingStarted && o.marksToDiscard.length > 0 && !mayDropMarks;
     return {
       current: { test: { id: o.current.test.id, title: o.current.test.title, testLevel: o.current.test.division }, subject: { name: o.current.subject.name }, level: o.current.level },
       levels: o.levels,
       destinations: o.destinations.filter((d) => d.problem !== 'SAME_TEST').map((d) => ({ id: d.id, title: d.title, testLevel: d.division, subject: { name: d.subject.name }, available: d.available, problem: d.problem === 'MARKING_STARTED' ? null : d.problem })),
-      // Owner 2026-11-29: why it cannot move at all (paper marking, published result), and the marks a move discards.
-      blocked: o.markingStarted ? MARKING_STARTED_MESSAGE : null,
+      // Owner 2026-11-29: why it cannot move at all (paper marking, published result, fully marked), and the marks a move discards.
+      blocked: o.markingStarted ? (o.markingStartedMessage ?? MARKING_STARTED_MESSAGE) : coachBlocked ? COACH_MARKING_STARTED_MESSAGE : null,
       marksToDiscard: o.marksToDiscard,
+      // Owner 2026-12-01 ("Drop marks, keep history"): marking started, how many questions lose marks, whether this caller may drop them.
+      markingStarted: o.markingStarted || o.marksToDiscard.length > 0,
+      fullyMarked: o.fullyMarked,
+      marksWillBeDropped: o.marksWillBeDropped,
+      canDiscard: o.canDiscard && mayDropMarks,
     };
   }
 
   /** The move itself inside the caller's transaction (every check of an Administrator's move; the caller authorises). */
-  moveInTx(tx: Tx, testId: string, submissionId: string, dto: { testId: string; level: string; reason: string; expectedTestId?: string; discardMarks?: boolean }, user: AuthUser) {
+  moveInTx(tx: Tx, testId: string, submissionId: string, dto: MoveRequest, user: AuthUser) {
     return this.correctOne(tx, testId, submissionId, dto, user, true);
   }
 
@@ -398,6 +510,7 @@ export class SubmissionReassignmentService {
     return {
       status: sub.status, assignments, markings, questionTasks, reviews, withdrawals, published: sub.publicationId !== null,
       preparedOnly: questionTasks > 0, composed, composedChanges, discards,
+      fullyMarked: sub.status === 'APPROVED' || sub.status === 'PUBLISHED',
     };
   }
 

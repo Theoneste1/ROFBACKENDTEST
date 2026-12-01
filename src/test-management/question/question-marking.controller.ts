@@ -35,7 +35,12 @@ export class QuestionMarkingController {
     return this.moving.options(user, code, ref);
   }
 
-  /** Move it before it is marked: { testId, level, reason }. 403 MOVE_NOT_ALLOWED; 409 PAPER_MARKING_STARTED, DUPLICATE_SUBMISSION. */
+  /**
+   * Move it: { testId, level, reason, discardMarks? }. A Coach before any mark is given; the programme's Head Coach also
+   * while marking is in progress, with discardMarks: true (owner 2026-12-01: the marks already given are dropped, kept in
+   * the audit log). 403 MOVE_NOT_ALLOWED; 409 PAPER_MARKING_STARTED (a Coach, marks given), MARKS_WOULD_BE_DISCARDED (no
+   * discardMarks), MARKING_STARTED (fully marked, published, or marked paper by paper), DUPLICATE_SUBMISSION.
+   */
   @Post(':code/:ref/move')
   @HttpCode(HttpStatus.OK)
   @RequirePermission('tests.mark')

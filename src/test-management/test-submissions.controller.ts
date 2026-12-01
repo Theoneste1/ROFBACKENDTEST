@@ -239,7 +239,8 @@ export class AdminTestSubmissionsController {
   /**
    * Reassign a submission (owner 2026-11-28; tests.reassignSubmission: Administrators and Super Administrators only,
    * never grantable): the current test, subject and level, the levels, and every published test as a destination with
-   * whether it can take this answer (problem: MARKING_STARTED, DUPLICATE_SUBMISSION, FORMAT_MISMATCH).
+   * whether it can take this answer (problem: MARKING_STARTED, DUPLICATE_SUBMISSION, FORMAT_MISMATCH). Owner 2026-12-01:
+   * fullyMarked, marksWillBeDropped (questions whose marks a move drops) and canDiscard (it moves with discardMarks: true).
    */
   @Get(':submissionId/reassignment')
   @RequirePermission('tests.reassignSubmission')
@@ -248,10 +249,12 @@ export class AdminTestSubmissionsController {
   }
 
   /**
-   * Correct the answer's test and/or level { testId, level, reason, expectedTestId? }: the same submission moves (pages,
-   * answers, timestamps, history kept; nothing copied or deleted). 400 NO_CHANGE, LEVEL_NOT_FOUND, LEVEL_NOT_IN_TEST,
-   * FORMAT_MISMATCH; 409 MARKING_STARTED (another test only), DUPLICATE_SUBMISSION, TEST_NOT_PUBLISHED, SUBMISSION_CHANGED,
-   * NOTHING_SUBMITTED. Audited (TEST_SUBMISSION_REASSIGNED, before / after / reason).
+   * Correct the answer's test and/or level { testId, level, reason, expectedTestId?, discardMarks? }: the same submission
+   * moves (pages, answers, timestamps, history kept). Marking in progress: discardMarks: true drops the marks already given
+   * (owner 2026-12-01; the paper starts fresh in the destination; the marks are kept in the audit log). 400 NO_CHANGE,
+   * LEVEL_NOT_FOUND, LEVEL_NOT_IN_TEST, FORMAT_MISMATCH; 409 MARKING_STARTED (another test only: fully marked, published,
+   * or marked paper by paper), MARKS_WOULD_BE_DISCARDED (no discardMarks), DUPLICATE_SUBMISSION, TEST_NOT_PUBLISHED,
+   * SUBMISSION_CHANGED, NOTHING_SUBMITTED. Audited (TEST_SUBMISSION_REASSIGNED; TEST_SUBMISSION_MARKS_DROPPED).
    */
   @Post(':submissionId/reassignment')
   @HttpCode(200)

@@ -12,9 +12,15 @@
  * (409 MARKS_WOULD_BE_DISCARDED otherwise); every one is kept in the audit entries. The move itself is the Administrator's
  * reassignment (same checks, correction row, TEST_SUBMISSION_REASSIGNED audit with discardedMarks), plus
  * TEST_SUBMISSION_MOVED_BY_MARKER. The coach sees the student's name and school (owner 2026-11-29), never ids or contacts.
+ *
+ * Owner 2026-12-01 ("Drop marks, keep history"): only the HEAD COACH of the test's programme (and Administrators, on their
+ * own reassignment) may drop marks already given; the Head Coach may move any paper of a test in a programme they head,
+ * whether or not they mark one of its questions. A plain Coach (or a Head Coach outside their programmes) moves a paper
+ * only before any mark is given (409 PAPER_MARKING_STARTED). A FULLY marked paper never moves (409 MARKING_STARTED).
  */
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
+import { AccessService } from '../../common/access/access.service.js';
 import { isCoach, isHeadCoach, unsupportedRole } from '../../common/access/roles.js';
 import type { AuthUser } from '../../common/auth-user.js';
 import { AppError } from '../../common/errors/app-error.js';
@@ -33,12 +39,13 @@ export class CoachPaperMoveService {
     private readonly marker: QuestionMarkerService,
     private readonly reassignment: SubmissionReassignmentService,
     private readonly audit: AuditService,
+    private readonly access: AccessService,
   ) {}
 
   /** GET /marking/tasks/:code/:ref/move — where this paper can go, whether it can move (blocked: why not) and the marks it discards. */
   async options(user: AuthUser, code: string, ref: string) {
     const p = await this.authorise(user, code, ref);
-    const out = { code, ...(await this.candidate(p.submissionId)), ...(await this.reassignment.destinationsForMarker(p.submissionId)) };
+    const out = { code, ...(await this.candidate(p.submissionId)), ...(await this.reassignment.destinationsForMarker(p.submissionId, p.mayDropMarks)) };
     assertBlind(out);
     return out;
   }
@@ -58,7 +65,7 @@ export class CoachPaperMoveService {
     const r = await this.prisma.$transaction(async (tx) => {
       // The Administrator's move: L1 of the coach, every holder and every marker whose marks go; the paper; the checks; the
       // question work cleared (marks discarded only with discardMarks); the correction row and its audit.
-      const moved = await this.reassignment.moveInTx(tx, p.testId, p.submissionId, { testId: dto.testId, level: dto.level, reason: dto.reason, expectedTestId: p.testId, discardMarks: dto.discardMarks === true }, user);
+      const moved = await this.reassignment.moveInTx(tx, p.testId, p.submissionId, { testId: dto.testId, level: dto.level, reason: dto.reason, expectedTestId: p.testId, discardMarks: dto.discardMarks === true, mayDropMarks: p.mayDropMarks }, user);
       await this.audit.log({
         actorId: user.id, actorRole: user.role, action: 'TEST_SUBMISSION_MOVED_BY_MARKER', entity: 'TestSubmission', entityId: p.submissionId,
         metadata: { publicCode: code, question: ref, before: moved.before, after: moved.after, reason: dto.reason, removed: moved.removed ?? {}, discardedMarks: moved.discarded },
@@ -77,7 +84,10 @@ export class CoachPaperMoveService {
     return out;
   }
 
-  /** The caller marks this test: a Coach or Head Coach who may mark the subject and is a marker of one of its questions. */
+  /**
+   * The caller marks this test (a Coach or Head Coach who may mark the subject and is a marker of one of its questions), or
+   * heads its programme (owner 2026-12-01: the Head Coach, who also may drop marks already given).
+   */
   private async authorise(user: AuthUser, code: string, ref: string) {
     this.marker.assertEnabled();
     if (!isCoach(user) && !isHeadCoach(user)) throw unsupportedRole();
@@ -87,10 +97,12 @@ export class CoachPaperMoveService {
         FROM "TestSubmission" s JOIN "Test" te ON te."id" = s."testId" WHERE s."publicCode" = ${code}`;
     const p = rows[0];
     if (!p) throw qmErrors.taskNotFound();
-    const marker = await this.prisma.testQuestionMarker.count({ where: { coachId: user.id, endedAt: null, question: { testId: p.testId } } });
-    if (p.markingMode !== 'QUESTION' || marker === 0 || !(await mayMark(this.prisma, user.id, p.disciplineId))) {
+    // Owner 2026-12-01: the Head Coach of the test's programme (headedProgrammes is empty for everyone else).
+    const heads = (await this.access.headedProgrammes(user)).includes(p.disciplineId);
+    const marker = heads ? 0 : await this.prisma.testQuestionMarker.count({ where: { coachId: user.id, endedAt: null, question: { testId: p.testId } } });
+    if (!heads && (p.markingMode !== 'QUESTION' || marker === 0 || !(await mayMark(this.prisma, user.id, p.disciplineId)))) {
       throw new AppError(HttpStatus.FORBIDDEN, 'MOVE_NOT_ALLOWED', 'You can move only papers of a test you are marking. Ask an Administrator to move this one.');
     }
-    return p;
+    return { ...p, mayDropMarks: heads };
   }
 }

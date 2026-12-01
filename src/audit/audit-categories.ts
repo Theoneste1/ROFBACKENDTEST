@@ -89,6 +89,9 @@ export const AUDIT_CATEGORIES = {
     'TEST_RESUBMISSION_AUTHORIZED', 'TEST_RESUBMISSION_CANCELLED', 'TEST_SUBMISSION_REASSIGNED',
     // A marking coach moves a paper sent to the wrong test, before it is marked (owner 2026-11-29)
     'TEST_SUBMISSION_MOVED_BY_MARKER',
+    // Owner 2026-12-01 ("Drop marks, keep history"): a paper moved while marking was in progress; the full snapshot of the
+    // marks dropped (who marked what, marks, versions, decisions) — the actor: Administrator or the programme's Head Coach
+    'TEST_SUBMISSION_MARKS_DROPPED',
     // Phase 3: distribution, marking and review (the actor: Administrator, Head Coach or the marking coach)
     'TEST_MARKING_DISTRIBUTED', 'TEST_MARKER_ASSIGNED', 'TEST_MARKER_REASSIGNED',
     'TEST_MARKING_DRAFT_SAVED', 'TEST_MARKING_SUBMITTED',

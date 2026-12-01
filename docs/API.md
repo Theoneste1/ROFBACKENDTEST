@@ -4181,7 +4181,8 @@ Returns `200` with no body.
 
 Reassign a submission (owner 2026-11-28; tests.reassignSubmission: Administrators and Super Administrators only,
 never grantable): the current test, subject and level, the levels, and every published test as a destination with
-whether it can take this answer (problem: MARKING_STARTED, DUPLICATE_SUBMISSION, FORMAT_MISMATCH).
+whether it can take this answer (problem: MARKING_STARTED, DUPLICATE_SUBMISSION, FORMAT_MISMATCH). Owner 2026-12-01:
+fullyMarked, marksWillBeDropped (questions whose marks a move drops) and canDiscard (it moves with discardMarks: true).
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -4194,10 +4195,12 @@ Returns `200` with no body.
 
 **Access:** ADMIN, SUPER_ADMIN
 
-Correct the answer's test and/or level { testId, level, reason, expectedTestId? }: the same submission moves (pages,
-answers, timestamps, history kept; nothing copied or deleted). 400 NO_CHANGE, LEVEL_NOT_FOUND, LEVEL_NOT_IN_TEST,
-FORMAT_MISMATCH; 409 MARKING_STARTED (another test only), DUPLICATE_SUBMISSION, TEST_NOT_PUBLISHED, SUBMISSION_CHANGED,
-NOTHING_SUBMITTED. Audited (TEST_SUBMISSION_REASSIGNED, before / after / reason).
+Correct the answer's test and/or level { testId, level, reason, expectedTestId?, discardMarks? }: the same submission
+moves (pages, answers, timestamps, history kept). Marking in progress: discardMarks: true drops the marks already given
+(owner 2026-12-01; the paper starts fresh in the destination; the marks are kept in the audit log). 400 NO_CHANGE,
+LEVEL_NOT_FOUND, LEVEL_NOT_IN_TEST, FORMAT_MISMATCH; 409 MARKING_STARTED (another test only: fully marked, published,
+or marked paper by paper), MARKS_WOULD_BE_DISCARDED (no discardMarks), DUPLICATE_SUBMISSION, TEST_NOT_PUBLISHED,
+SUBMISSION_CHANGED, NOTHING_SUBMITTED. Audited (TEST_SUBMISSION_REASSIGNED; TEST_SUBMISSION_MARKS_DROPPED).
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -8896,7 +8899,10 @@ Returns `200` with no body.
 
 **Access:** MENTOR, HEAD_COACH
 
-Move it before it is marked: { testId, level, reason }. 403 MOVE_NOT_ALLOWED; 409 PAPER_MARKING_STARTED, DUPLICATE_SUBMISSION.
+Move it: { testId, level, reason, discardMarks? }. A Coach before any mark is given; the programme's Head Coach also
+while marking is in progress, with discardMarks: true (owner 2026-12-01: the marks already given are dropped, kept in
+the audit log). 403 MOVE_NOT_ALLOWED; 409 PAPER_MARKING_STARTED (a Coach, marks given), MARKS_WOULD_BE_DISCARDED (no
+discardMarks), MARKING_STARTED (fully marked, published, or marked paper by paper), DUPLICATE_SUBMISSION.
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
