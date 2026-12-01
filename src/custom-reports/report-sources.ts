@@ -538,17 +538,40 @@ export function definitionProblems(d: ReportDefinition, role?: string): string[]
   for (const f of d.filters) {
     const def = field(f.field);
     if (!def?.where) out.push(`${f.field} cannot be filtered`);
-    else if (!FILTER_OPS.includes(f.op) || def.where(f.op, f.value) === null) out.push(`${f.field}: the condition ${f.op} with this value is not supported`);
+    else if (!FILTER_OPS.includes(f.op) || filterWhere(def, f.op, f.value) === null) out.push(`${f.field}: the condition ${f.op} with this value is not supported`);
   }
   for (const s of d.sort) if (!field(s.field)?.orderBy) out.push(`${s.field} cannot be sorted`);
   return out;
+}
+
+/** Most values one text filter may list. */
+export const MAX_FILTER_VALUES = 1000;
+
+/**
+ * Several values in one text filter (owner 2026-12-01: "filter the schools based on their codes … put many codes"; also
+ * "byimana,hope"): separated by commas, semicolons or new lines. "is" / "contains" match ANY of them, "is not" none of
+ * them. One value, or a field that is not text: the field's own condition, unchanged. null: not supported.
+ */
+export function splitFilterValues(v: unknown): string[] | null {
+  if (typeof v !== 'string' || !/[,;\n]/.test(v)) return null;
+  return [...new Set(v.split(/[,;\r\n]+/).map((x) => x.trim()).filter(Boolean))];
+}
+export function filterWhere(def: FieldDef, op: FilterOp, v: unknown): object | null {
+  if (!def.where) return null;
+  const list = def.type === 'text' && (op === 'eq' || op === 'contains' || op === 'neq') ? splitFilterValues(v) : null;
+  if (!list) return def.where(op, v);
+  if (list.length === 0 || list.length > MAX_FILTER_VALUES) return null;
+  if (list.length === 1) return def.where(op, list[0]);
+  const parts = list.map((x) => def.where!(op, x));
+  if (parts.some((p) => p === null)) return null;
+  return op === 'neq' ? { AND: parts } : { OR: parts };
 }
 
 /** The where clause of a (valid) definition, inside the viewer's scope. */
 export function definitionWhere(d: ReportDefinition, scope: object): object {
   const src = SOURCES[d.source];
   const field = (k: string) => src.fields.find((f) => f.key === k)!;
-  return { AND: [src.rows, scope, ...d.filters.map((f) => field(f.field).where!(f.op, f.value)!)] };
+  return { AND: [src.rows, scope, ...d.filters.map((f) => filterWhere(field(f.field), f.op, f.value)!)] };
 }
 
 /** The order of a (valid) definition; the source's default order, then id. */
