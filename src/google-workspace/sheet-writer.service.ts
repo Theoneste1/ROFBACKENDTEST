@@ -80,8 +80,15 @@ export class SheetWriterService {
   // ── Rows from the database ────────────────────────────────────────────────────────────────────────────────────
 
   /** Paper links by submission id (stage 2 fills this from the Drive copies; none before). */
-  async paperLinks(_sheetId: string): Promise<Map<string, string>> {
-    return new Map();
+  async paperLinks(sheetId: string): Promise<Map<string, string>> {
+    // The newest COPIED version of each paper backs its link (older versions' copies are SUPERSEDED, kept in Drive).
+    const copies = await this.prisma.googleDrivePaperCopy.findMany({
+      where: { sheetId, status: 'COPIED', driveUrl: { not: null } },
+      orderBy: { versionNumber: 'desc' }, select: { submissionId: true, driveUrl: true },
+    });
+    const links = new Map<string, string>();
+    for (const c of copies) if (!links.has(c.submissionId)) links.set(c.submissionId, c.driveUrl!);
+    return links;
   }
 
   async questionsOf(testId: string) {

@@ -532,4 +532,9 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/admin/google-workspace/sheets/:id/collaborators  GoogleWorkspaceController.addCollaborator':         SUPER_ADMIN_ONLY,
   'PATCH /api/v1/admin/google-workspace/sheets/:id/collaborators/:collaboratorId  GoogleWorkspaceController.updateCollaborator': SUPER_ADMIN_ONLY,
   'DELETE /api/v1/admin/google-workspace/sheets/:id/collaborators/:collaboratorId  GoogleWorkspaceController.removeCollaborator': SUPER_ADMIN_ONLY,
+  // Google Workspace stage 2, paper copies in Drive: settings.manageSystem — Super Administrators only.
+  'GET /api/v1/admin/google-workspace/sheets/:id/papers  GoogleWorkspaceController.paperCopies':                   SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/sheets/:id/papers/backfill  GoogleWorkspaceController.backfillPapers':      SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/sheets/:id/papers/reconcile  GoogleWorkspaceController.reconcilePapers':    SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/papers/:copyId/retry  GoogleWorkspaceController.retryPaper':                SUPER_ADMIN_ONLY,
 };

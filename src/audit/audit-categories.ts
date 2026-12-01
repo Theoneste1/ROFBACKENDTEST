@@ -137,6 +137,8 @@ export const AUDIT_CATEGORIES = {
     'GOOGLE_SHEET_CREATED', 'GOOGLE_SHEET_GENERATED', 'GOOGLE_SHEET_REGENERATE', 'GOOGLE_SHEET_COLUMNS_CHANGED',
     'GOOGLE_SHEET_PAUSED', 'GOOGLE_SHEET_RESUMED',
     'GOOGLE_SHEET_COLLABORATOR_ADDED', 'GOOGLE_SHEET_COLLABORATOR_CHANGED', 'GOOGLE_SHEET_COLLABORATOR_REMOVED',
+    // Stage 2: paper copies in Drive (the copy itself by the system worker; backfill, retry and reconcile by the Super Administrator)
+    'GOOGLE_PAPER_COPIED', 'GOOGLE_PAPERS_BACKFILL', 'GOOGLE_PAPER_COPY_RETRIED', 'GOOGLE_PAPERS_RECONCILED',
   ],
 } as const satisfies Record<string, readonly string[]>;
 

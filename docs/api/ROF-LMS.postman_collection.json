@@ -1759,6 +1759,35 @@
           }
         },
         {
+          "name": "POST /admin/google-workspace/papers/{copyId}/retry",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/papers/:copyId/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "papers",
+                ":copyId",
+                "retry"
+              ],
+              "variable": [
+                {
+                  "key": "copyId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
           "name": "GET /admin/google-workspace/sheets",
           "request": {
             "method": "GET",
@@ -2052,6 +2081,102 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "GET /admin/google-workspace/sheets/{id}/papers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/papers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "papers"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sheets/{id}/papers/backfill",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/papers/backfill",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "papers",
+                "backfill"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sheets/{id}/papers/reconcile",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/papers/reconcile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "papers",
+                "reconcile"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
           }
         },
         {

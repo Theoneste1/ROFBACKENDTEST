@@ -6,10 +6,11 @@ import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import {
   AddCollaboratorDto, CandidateTestsQueryDto, ConnectGoogleWorkspaceDto, CreateSheetDto, DisconnectQueryDto, EditableGroupsDto,
-  SheetsQueryDto, SheetStatusDto, UpdateCollaboratorDto,
+  PaperCopiesQueryDto, SheetsQueryDto, SheetStatusDto, UpdateCollaboratorDto,
 } from './google-workspace.dto.js';
 import { GoogleWorkspaceEnabledGuard } from './google-workspace.guard.js';
 import { GoogleWorkspaceService } from './google-workspace.service.js';
+import { PaperCopyService } from './paper-copy.service.js';
 
 /**
  * Google Workspace integration (2027-01; owner decisions 2026-12-01): the ROF Shared Drive connection, spreadsheets
@@ -20,7 +21,7 @@ import { GoogleWorkspaceService } from './google-workspace.service.js';
 @Controller('admin/google-workspace')
 @UseGuards(GoogleWorkspaceEnabledGuard)
 export class GoogleWorkspaceController {
-  constructor(private readonly gws: GoogleWorkspaceService) {}
+  constructor(private readonly gws: GoogleWorkspaceService, private readonly papers: PaperCopyService) {}
 
   /** Connection, credentials and data-protection state, and the totals. */
   @Get()
@@ -116,5 +117,38 @@ export class GoogleWorkspaceController {
   @RequirePermission('settings.manageSystem')
   removeCollaborator(@Param('id', ParseUUIDPipe) id: string, @Param('collaboratorId', ParseUUIDPipe) cid: string, @CurrentUser() user: AuthUser) {
     return this.gws.removeCollaborator(id, cid, user);
+  }
+
+  // ── Papers in Drive (stage 2) ─────────────────────────────────────────────────────────────────────────────────
+
+  /** The Drive copies of this spreadsheet's papers: status, origin (paper, version, page files, SHA-256), link, errors. */
+  @Get('sheets/:id/papers')
+  @RequirePermission('settings.manageSystem')
+  paperCopies(@Param('id', ParseUUIDPipe) id: string, @Query() q: PaperCopiesQueryDto) {
+    return this.papers.list(id, q.status);
+  }
+
+  /** Initial backfill (or catch-up): every submitted paper of the examination is copied in the background. */
+  @Post('sheets/:id/papers/backfill')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @RequirePermission('settings.manageSystem')
+  backfillPapers(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.papers.backfill(id, user);
+  }
+
+  /** Check every Drive copy still exists (copy again if not) and rewrite the Paper links. */
+  @Post('sheets/:id/papers/reconcile')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('settings.manageSystem')
+  reconcilePapers(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.papers.reconcile(id, user);
+  }
+
+  /** Retry one failed or skipped copy. */
+  @Post('papers/:copyId/retry')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @RequirePermission('settings.manageSystem')
+  retryPaper(@Param('copyId', ParseUUIDPipe) copyId: string, @CurrentUser() user: AuthUser) {
+    return this.papers.retry(copyId, user);
   }
 }

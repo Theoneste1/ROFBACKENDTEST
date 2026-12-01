@@ -52,6 +52,7 @@ export class GoogleWorkspaceService {
       this.prisma.submissionCampSelection.count({ where: { status: { not: 'NOT_ASSESSED' } } }),
     ]);
     const lastSynced = await this.prisma.googleSheet.aggregate({ _max: { lastSyncedAt: true } });
+    const papers = Object.fromEntries((await this.prisma.googleDrivePaperCopy.groupBy({ by: ['status'], _count: { _all: true } })).map((p) => [p.status, p._count._all]));
     return {
       enabled: googleWorkspaceEnabled(this.config),
       credentialsConfigured: this.client.configured(),
@@ -66,6 +67,7 @@ export class GoogleWorkspaceService {
         spreadsheets: sheets, rowsSynchronised: rows, collaborators, campSelectionsRecorded: camps,
         spreadsheetsByStatus: Object.fromEntries(byStatus.map((s) => [s.status, s._count._all])),
         lastSuccessfulSync: lastSynced._max.lastSyncedAt,
+        papersCopied: papers.COPIED ?? 0, papersAwaitingCopy: (papers.PENDING ?? 0) + (papers.COPYING ?? 0), papersFailed: papers.FAILED ?? 0, papersSkipped: papers.SKIPPED ?? 0,
       },
     };
   }

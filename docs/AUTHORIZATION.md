@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 597 endpoints — 31 public, 262 administrator-only (Admin and / or Super Admin).
+Totals: 601 endpoints — 31 public, 266 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -134,6 +134,7 @@ Totals: 597 endpoints — 31 public, 262 administrator-only (Admin and / or Supe
 | GET | `/api/v1/admin/google-workspace` |  |  |  |  |  |  | ✓ |
 | PUT | `/api/v1/admin/google-workspace/connection` |  |  |  |  |  |  | ✓ |
 | DELETE | `/api/v1/admin/google-workspace/connection` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/papers/{copyId}/retry` |  |  |  |  |  |  | ✓ |
 | GET | `/api/v1/admin/google-workspace/sheets` |  |  |  |  |  |  | ✓ |
 | POST | `/api/v1/admin/google-workspace/sheets` |  |  |  |  |  |  | ✓ |
 | GET | `/api/v1/admin/google-workspace/sheets/{id}` |  |  |  |  |  |  | ✓ |
@@ -142,6 +143,9 @@ Totals: 597 endpoints — 31 public, 262 administrator-only (Admin and / or Supe
 | PATCH | `/api/v1/admin/google-workspace/sheets/{id}/collaborators/{collaboratorId}` |  |  |  |  |  |  | ✓ |
 | DELETE | `/api/v1/admin/google-workspace/sheets/{id}/collaborators/{collaboratorId}` |  |  |  |  |  |  | ✓ |
 | PUT | `/api/v1/admin/google-workspace/sheets/{id}/columns` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-workspace/sheets/{id}/papers` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sheets/{id}/papers/backfill` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sheets/{id}/papers/reconcile` |  |  |  |  |  |  | ✓ |
 | POST | `/api/v1/admin/google-workspace/sheets/{id}/regenerate` |  |  |  |  |  |  | ✓ |
 | PATCH | `/api/v1/admin/google-workspace/sheets/{id}/status` |  |  |  |  |  |  | ✓ |
 | GET | `/api/v1/admin/google-workspace/tests` |  |  |  |  |  |  | ✓ |

@@ -12935,6 +12935,177 @@
         "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/google-workspace/sheets/{id}/papers": {
+      "get": {
+        "operationId": "GoogleWorkspaceController_paperCopies",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "COPYING",
+                "COPIED",
+                "FAILED",
+                "SKIPPED",
+                "SUPERSEDED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}/papers/backfill": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_backfillPapers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Initial backfill (or catch-up): every submitted paper of the examination is copied in the background.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}/papers/reconcile": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_reconcilePapers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check every Drive copy still exists (copy again if not) and rewrite the Paper links.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/papers/{copyId}/retry": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_retryPaper",
+        "parameters": [
+          {
+            "name": "copyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Retry one failed or skipped copy.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
     "/api/v1/public/subscribe": {
       "post": {
         "operationId": "PublicSubscribersController_subscribe",

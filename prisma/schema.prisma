@@ -4303,6 +4303,7 @@ model GoogleSheet {
 
   collaborators GoogleSheetCollaborator[]
   rows          GoogleSheetRow[]
+  paperCopies   GoogleDrivePaperCopy[]
 
   @@unique([testId, year, roundLabel])
   @@index([status])
@@ -4365,4 +4366,47 @@ model SubmissionCampSelection {
   updatedAt        DateTime            @updatedAt
 
   @@index([status])
+}
+
+enum GooglePaperCopyStatus {
+  PENDING
+  COPYING
+  COPIED
+  FAILED
+  SKIPPED
+  SUPERSEDED
+}
+
+/// A working copy in Drive of one submitted paper version (stage 2). The original stays in LMS storage untouched; this
+/// row ties the Drive file to it: the paper (TestSubmission), the version (TestSubmissionVersion), the page files
+/// (FileObject ids) and their combined SHA-256. A replaced paper gets a new row and a new Drive file; the old copy stays.
+model GoogleDrivePaperCopy {
+  id            String                @id @default(uuid())
+  sheetId       String
+  sheet         GoogleSheet           @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  /// The original LMS paper record.
+  submissionId  String
+  /// The submission version copied (TestSubmissionVersion.id) and its number.
+  versionId     String
+  versionNumber Int
+  publicCode    String
+  /// The FileObject ids of the original answer pages, in page order.
+  pageFileIds   String[]
+  /// SHA-256 over the pages' own SHA-256 values and the typed answer: the same source is never copied twice.
+  sourceSha256  String
+  /// SHA-256 of the PDF uploaded to Drive.
+  pdfSha256     String?
+  driveFileId   String?
+  driveUrl      String?
+  status        GooglePaperCopyStatus @default(PENDING)
+  attempts      Int                   @default(0)
+  nextAttemptAt DateTime?
+  lastError     String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  copiedAt      DateTime?
+
+  @@unique([sheetId, versionId])
+  @@index([status, nextAttemptAt])
+  @@index([sheetId, submissionId])
 }

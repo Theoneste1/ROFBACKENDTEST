@@ -125,6 +125,16 @@ export class GoogleRestClient implements GoogleApi {
     return files[0] ?? null;
   }
 
+  async getFile(fileId: string) {
+    try {
+      const f = await this.call<DriveFile & { trashed?: boolean }>('GET', `${DRIVE}/files/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=${FILE_FIELDS},trashed`);
+      return f.trashed ? null : f;
+    } catch (e) {
+      if (e instanceof GoogleApiError && e.status === 404) return null;
+      throw e;
+    }
+  }
+
   async uploadFile(_driveId: string, parentId: string, name: string, mimeType: string, data: Buffer, appProperties: Record<string, string>) {
     // Resumable upload (any size): the metadata first, then the bytes to the session URL Google returns.
     const token = await this.accessToken();

@@ -96,3 +96,8 @@ export class UpdateCollaboratorDto {
   @IsOptional() @IsArray() @ArrayMaxSize(4) @IsIn(COLUMN_GROUPS, { each: true })
   groups?: string[];
 }
+
+export class PaperCopiesQueryDto {
+  @IsOptional() @IsIn(['PENDING', 'COPYING', 'COPIED', 'FAILED', 'SKIPPED', 'SUPERSEDED'])
+  status?: string;
+}

@@ -434,7 +434,8 @@ const SUBMISSION_FLAGS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-submiss
 const REPORT_COLUMNS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-report-columns.json';
 /** Google Workspace integration, stage 1 (2026-12-01): connection, spreadsheets, collaborators (additive). */
 const GOOGLE_WORKSPACE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace.json';
-const CURRENT_SNAPSHOT = GOOGLE_WORKSPACE_SNAPSHOT;
+const GOOGLE_WORKSPACE_PAPERS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-papers.json';
+const CURRENT_SNAPSHOT = GOOGLE_WORKSPACE_PAPERS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2336,6 +2337,20 @@ describe('approved API contract history', () => {
       'schema MarksReportOptionsDto: added',
       'schema MarksReportRequestDto: added',
       'schema MarksReportTemplateDto: added',
+    ]);
+  });
+
+  test('Google Workspace stage 1 → stage 2 (2026-12-01): four paper-copy routes; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_SNAPSHOT, GOOGLE_WORKSPACE_PAPERS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_PAPERS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/google-workspace/sheets/{id}/papers: operation added',
+      'POST /api/v1/admin/google-workspace/papers/{copyId}/retry: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/papers/backfill: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/papers/reconcile: operation added',
     ]);
   });
 

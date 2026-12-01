@@ -465,6 +465,14 @@
     "tag": "Admin · Google Workspace"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/google-workspace/papers/{copyId}/retry",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Google Workspace"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/google-workspace/sheets",
     "roles": [
@@ -523,6 +531,30 @@
   {
     "method": "PUT",
     "path": "/api/v1/admin/google-workspace/sheets/{id}/columns",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Google Workspace"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/google-workspace/sheets/{id}/papers",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Google Workspace"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/google-workspace/sheets/{id}/papers/backfill",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Google Workspace"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/google-workspace/sheets/{id}/papers/reconcile",
     "roles": [
       "SUPER_ADMIN"
     ],

@@ -166,6 +166,23 @@ export class FakeGoogle implements GoogleApi {
     return f ? this.view(f) : null;
   }
 
+  async getFile(fileId: string) {
+    this.maybeFail('getFile');
+    const f = this.files.get(fileId);
+    return f && !f.trashed ? this.view(f) : null;
+  }
+
+  /** A collaborator (or an administrator) deletes a Drive file. */
+  trash(fileId: string) {
+    const f = this.files.get(fileId);
+    if (f) { f.trashed = true; this.touch(fileId); }
+  }
+
+  /** The bytes of an uploaded file. */
+  dataOf(fileId: string): Buffer | undefined {
+    return this.files.get(fileId)?.data;
+  }
+
   async uploadFile(driveId: string, parentId: string, name: string, mimeType: string, data: Buffer, appProperties: Record<string, string>) {
     this.maybeFail('uploadFile');
     return this.view(this.create(driveId, parentId, name, mimeType, appProperties, Buffer.from(data)));

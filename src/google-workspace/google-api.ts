@@ -66,6 +66,8 @@ export interface GoogleApi {
   createFolder(driveId: string, parentId: string, name: string): Promise<DriveFile>;
   /** A non-trashed file of this Shared Drive whose appProperties has key = value, or null. */
   findFileByAppProperty(driveId: string, key: string, value: string): Promise<DriveFile | null>;
+  /** One file by id, or null when it no longer exists or is trashed. */
+  getFile(fileId: string): Promise<DriveFile | null>;
   uploadFile(driveId: string, parentId: string, name: string, mimeType: string, data: Buffer, appProperties: Record<string, string>): Promise<DriveFile>;
   /** A new native Google Sheets file in the folder (created through Drive so it lives in the Shared Drive). */
   createSpreadsheetFile(driveId: string, parentId: string, name: string, appProperties: Record<string, string>): Promise<DriveFile>;

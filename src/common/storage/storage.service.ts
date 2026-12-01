@@ -176,6 +176,26 @@ export class StorageService implements OnModuleInit {
     }
   }
 
+  /**
+   * The bytes of a stored file, read whole (uploads are bounded). Read-only: the stored file is never moved, changed
+   * or deleted (the Google Workspace integration copies answer pages to Drive with it). Authorization is the caller's.
+   */
+  async read(storageKey: string, maxBytes = 100 * 1024 * 1024): Promise<Buffer> {
+    const stream = await this.driver.getStream(storageKey);
+    const chunks: Buffer[] = [];
+    let total = 0;
+    for await (const c of stream) {
+      const b = Buffer.isBuffer(c) ? c : Buffer.from(c as Uint8Array);
+      total += b.length;
+      if (total > maxBytes) {
+        (stream as { destroy?: () => void }).destroy?.();
+        throw new Error(`File ${storageKey} is larger than ${maxBytes} bytes.`);
+      }
+      chunks.push(b);
+    }
+    return Buffer.concat(chunks);
+  }
+
   // ═══════════════════════════════════════════════════════════════════════════
   // Maintenance
   // ═══════════════════════════════════════════════════════════════════════════
