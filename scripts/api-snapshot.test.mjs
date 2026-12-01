@@ -437,7 +437,8 @@ const GOOGLE_WORKSPACE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-
 const GOOGLE_WORKSPACE_PAPERS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-papers.json';
 const GOOGLE_WORKSPACE_SYNC_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-sync.json';
 const GOOGLE_WORKSPACE_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-marks.json';
-const CURRENT_SNAPSHOT = GOOGLE_WORKSPACE_MARKS_SNAPSHOT;
+const GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-students.json';
+const CURRENT_SNAPSHOT = GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2388,6 +2389,21 @@ describe('approved API contract history', () => {
       'POST /api/v1/admin/marks-reports/mark-changes/{id}/reject: operation added',
       'schema ApproveMarkChangeDto: added',
       'schema RejectMarkChangeDto: added',
+    ]);
+  });
+
+  test('Google Workspace stage 4 → stage 5 (2026-12-01): the student change request queue; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_MARKS_SNAPSHOT, GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_MARKS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/student-change-requests: operation added',
+      'POST /api/v1/admin/student-change-requests/{id}/approve: operation added',
+      'POST /api/v1/admin/student-change-requests/{id}/reject: operation added',
+      'schema ApproveStudentChangeDto: added',
+      'schema RejectStudentChangeDto: added',
     ]);
   });
 

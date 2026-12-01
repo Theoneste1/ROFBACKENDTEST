@@ -168,3 +168,35 @@ export class SheetNoticeDto {
   @IsString() @Length(64, 64)
   signature!: string;
 }
+
+export class StudentChangesQueryDto {
+  @IsOptional() @IsIn(['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'])
+  status?: string;
+
+  @IsOptional() @IsIn(['NAME', 'SCHOOL', 'LEVEL', 'GENDER', 'NEW_STUDENT'])
+  kind?: string;
+
+  @IsOptional() @IsUUID()
+  sheetId?: string;
+}
+
+/** POST /admin/student-change-requests/:id/approve. A new student needs the e-mail the invitation goes to. */
+export class ApproveStudentChangeDto {
+  @IsOptional() @IsString() @Transform(trim) @Length(0, 500)
+  note?: string;
+
+  @IsOptional() @IsEmail() @Transform(trim) @Length(3, 254)
+  email?: string;
+
+  @IsOptional() @IsString() @Transform(trim) @Length(3, 50)
+  username?: string;
+
+  /** Required when possible duplicates were found: the Administrator checked they are other people. */
+  @IsOptional() @IsBoolean()
+  confirmNotDuplicate?: boolean;
+}
+
+export class RejectStudentChangeDto {
+  @IsString() @Transform(trim) @Length(3, 500)
+  note!: string;
+}

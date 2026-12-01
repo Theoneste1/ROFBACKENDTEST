@@ -75,6 +75,8 @@ export class GoogleWorkspaceService {
         spreadsheetsAwaitingSync: dirty, pendingChanges: changes.PENDING ?? 0, failedChanges: changes.FAILED ?? 0, openConflicts: changes.CONFLICT ?? 0,
         appliedChanges: changes.APPLIED ?? 0, proposedChanges: changes.PROPOSED ?? 0, refusedChanges: (changes.REJECTED ?? 0) + (changes.REVERTED ?? 0),
         lastFailedSync, lastReconciliation: conn?.lastReconciledAt ?? null,
+        pendingMarkRequests: await this.prisma.markChangeRequest.count({ where: { source: 'GOOGLE_SHEET', status: 'PENDING' } }),
+        pendingStudentRequests: await this.prisma.studentChangeRequest.count({ where: { status: 'PENDING' } }),
       },
     };
   }

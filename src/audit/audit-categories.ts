@@ -144,6 +144,8 @@ export const AUDIT_CATEGORIES = {
     // Stage 3: synchronisation (a run started by hand, reconcile-all, a conflict resolved) and the six-stage camp selection
     // (changed in the LMS or from a spreadsheet; who when verifiable)
     'GOOGLE_SHEET_SYNCED', 'GOOGLE_WORKSPACE_RECONCILE', 'GOOGLE_SYNC_CHANGE_RESOLVED', 'CAMP_SELECTION_CHANGED',
+    // Stage 5: student details and new students proposed in a spreadsheet, and the Administrator's decision
+    'STUDENT_CHANGE_REQUESTED', 'STUDENT_CHANGE_APPROVED', 'STUDENT_CHANGE_REJECTED',
   ],
 } as const satisfies Record<string, readonly string[]>;
 

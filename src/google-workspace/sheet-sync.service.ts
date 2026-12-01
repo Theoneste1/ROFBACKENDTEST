@@ -35,6 +35,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MarksReportAccessService } from '../marks-reports/marks-report-access.service.js';
 import { CampSelectionService, type CampChange } from './camp-selection.service.js';
+import { StudentChangeService } from './student-change.service.js';
 import type { CellValue } from './google-api.js';
 import { GoogleClient } from './google-client.js';
 import { googleWorkspaceEnabled, realDataGateOpen, verifiedEditorDomain } from './google-config.js';
@@ -81,7 +82,7 @@ export class SheetSyncService {
   constructor(
     private readonly prisma: PrismaService, private readonly client: GoogleClient, private readonly writer: SheetWriterService,
     private readonly camp: CampSelectionService, private readonly audit: AuditService, private readonly config: ConfigService,
-    private readonly marks: MarksReportAccessService,
+    private readonly marks: MarksReportAccessService, private readonly students: StudentChangeService,
   ) {}
 
   /** Resolves when every background run started so far has finished (tests). */
@@ -166,12 +167,12 @@ export class SheetSyncService {
     // Rows by their hidden id.
     const sheetRows = new Map<string, CellValue[]>();
     const duplicates = new Set<string>();
-    const unkeyed: CellValue[][] = [];
-    for (const row of grid.slice(1)) {
+    const unkeyed: Array<{ row: CellValue[]; index: number }> = [];
+    grid.slice(1).forEach((row, j) => {
       const key = cellText(row[0]);
-      if (!key) { if (row.some((v) => cellText(v) !== '')) unkeyed.push(row); continue; }
+      if (!key) { if (row.some((v) => cellText(v) !== '')) unkeyed.push({ row, index: j + 1 }); return; }
       if (sheetRows.has(key)) duplicates.add(key); else sheetRows.set(key, row);
-    }
+    });
     counts.rowsRead = sheetRows.size + unkeyed.length + duplicates.size;
 
     const [baselines, lmsRows] = await Promise.all([
@@ -187,6 +188,7 @@ export class SheetSyncService {
     const plans: RowPlan[] = [];
     const restore: RowPlan[] = [];
     const campEdits = new Map<string, PendingEdit[]>();
+    const identityEdits = new Map<string, PendingEdit[]>();
 
     const record = async (plan: RowPlan, col: SheetColumn, outcome: Outcome | 'PENDING', message: string | null): Promise<{ id: string | null; replay: Outcome | null }> => {
       const key = idempotencyKey(sheetId, plan.submissionId, col.key, plan.base[col.key] ?? '', plan.sheet[col.key] ?? '');
@@ -273,6 +275,13 @@ export class SheetSyncService {
           continue;
         }
         if (col.group === 'MARKS') { await this.handleMark(sheet, plan, col, editor, record, tally, revert); continue; }
+        if (col.group === 'IDENTITY') {
+          const r = await record(plan, col, 'PENDING', null);
+          const list = identityEdits.get(plan.submissionId) ?? [];
+          list.push({ plan, col, changeId: r.id, replayOutcome: r.replay });
+          identityEdits.set(plan.submissionId, list);
+          continue;
+        }
         await this.handleOther(plan, col, record, tally, revert);
       }
       plans.push(plan);
@@ -323,9 +332,35 @@ export class SheetSyncService {
       }
     }
 
+    // Student details (stage 5; owner decision 4): proposals for an Administrator, never applied from the sheet. The
+    // cells return to the LMS values until a decision is made.
+    for (const [submissionId, edits] of identityEdits) {
+      for (const e of edits.filter((x) => x.replayOutcome)) {
+        revert(e.plan, e.col, e.replayOutcome === 'PROPOSED' ? 'this correction already awaits an Administrator.' : 'this correction was already refused; the LMS value was restored.');
+      }
+      const fresh = edits.filter((x) => !x.replayOutcome);
+      if (!fresh.length) continue;
+      try {
+        const results = await this.students.proposeForRow({
+          sheet: { id: sheet.id, title: sheet.title, testId: sheet.testId, disciplineId: sheet.disciplineId },
+          submissionId, studentId: fresh[0].plan.studentId, label: editor.label,
+          edits: Object.fromEntries(fresh.map((e) => [e.col.key, e.plan.sheet[e.col.key]])),
+        });
+        for (const e of fresh) {
+          const res = results[e.col.key] ?? { outcome: 'REJECTED' as const, message: 'Not handled.' };
+          await this.finish(e.changeId, res.outcome, res.message, res.requestId);
+          tally(res.outcome);
+          revert(e.plan, e.col, res.message);
+        }
+      } catch (err) {
+        const msg = `Not recorded (the LMS could not be updated: ${sanitiseError(err)}); it will be retried.`;
+        for (const e of fresh) { await this.fail(e.changeId, msg); tally('FAILED'); e.plan.messages.push(`${e.col.header}: ${msg}`); }
+      }
+    }
+
     // Rows the sheet cannot hold safely: duplicated ids, rows without an id.
     for (const key of duplicates) this.logger.warn(`Spreadsheet ${sheetId}: row id ${key} appears more than once; only the first row is read.`);
-    await this.handleUnkeyed(sheetId, runId, unkeyed, layout, editor, counts);
+    await this.handleUnkeyed(sheet, runId, unkeyed, layout, editor, counts);
 
     // Write back (only cells that must change), settle baselines, append rows the sheet does not have yet.
     const stamp = nowLabel(started);
@@ -387,17 +422,44 @@ export class SheetSyncService {
     revert(plan, col, `${what.toLowerCase()} are made in the LMS for now; change undone.`);
   }
 
-  /** Rows without a row id (typed or pasted below the data): not accepted in stage 3; recorded once each. */
-  protected async handleUnkeyed(sheetId: string, runId: string, rows: CellValue[][], layout: SheetColumn[], editor: Editor, counts: Record<string, number>) {
-    for (const row of rows) {
-      const texts = layout.map((_, i) => cellText(row[i]));
-      const key = idempotencyKey(sheetId, 'NEW_ROW', 'row', '', texts.join('\u0001'));
-      const exists = await this.prisma.googleSyncChange.findUnique({ where: { idempotencyKey: key } });
-      if (exists) continue;
-      counts.changesSeen++; counts.rejected++;
-      await this.prisma.googleSyncChange.create({
-        data: { sheetId, runId, columnKey: 'row', columnGroup: 'NEW_ROW', sheetValue: texts.filter(Boolean).join(' | ').slice(0, 1000), baselineValue: '', lmsValue: '', outcome: 'REJECTED', message: 'New rows are not accepted from the spreadsheet yet; register the student in the LMS.', editorLabel: editor.label, idempotencyKey: key },
-      }).catch(() => undefined);
+  /**
+   * Rows without a row id (typed or pasted below the data): a NEW_STUDENT proposal for an Administrator when complete
+   * and valid (stage 5; owner decision 5), refused with the reason otherwise; each distinct row is handled once. Nothing
+   * is ever created from the sheet. The outcome is written to the row's Sync status only after checking, just before
+   * writing, that the row still holds the same content (the row has no id to find it by).
+   */
+  protected async handleUnkeyed(
+    sheet: { id: string; title: string; testId: string; disciplineId: string; spreadsheetId: string | null },
+    runId: string, rows: Array<{ row: CellValue[]; index: number }>, layout: SheetColumn[], editor: Editor, counts: Record<string, number>,
+  ) {
+    const google = this.client.get();
+    const lastCol = columnLetter(layout.length - 1);
+    const statusCol = layout.findIndex((c) => c.key === 'syncStatus');
+    for (const { row, index } of rows) {
+      const cells = layout.map((_, i) => cellText(row[i]));
+      const key = idempotencyKey(sheet.id, 'NEW_ROW', 'row', '', cells.filter((_, i) => !['syncStatus', 'lastUpdated'].includes(layout[i].key)).join('\u0001'));
+      if (await this.prisma.googleSyncChange.findUnique({ where: { idempotencyKey: key } })) continue;
+      counts.changesSeen++;
+      const texts = Object.fromEntries(layout.map((c, i) => [c.key, cells[i]]));
+      const change = await this.prisma.googleSyncChange.create({
+        data: { sheetId: sheet.id, runId, columnKey: 'row', columnGroup: 'NEW_ROW', sheetValue: cells.filter(Boolean).join(' | ').slice(0, 1000), baselineValue: '', lmsValue: '', outcome: 'PENDING', editorLabel: editor.label, idempotencyKey: key },
+      }).catch(() => null);
+      if (!change) continue;
+      let res: { outcome: 'PROPOSED' | 'REJECTED'; message: string; requestId?: string };
+      try {
+        res = await this.students.proposeNewStudent({ sheet, texts, label: editor.label, syncChangeId: change.id });
+      } catch (e) {
+        await this.fail(change.id, `Not recorded: ${sanitiseError(e)}`);
+        counts.failed++;
+        continue;
+      }
+      await this.finish(change.id, res.outcome, res.message, res.requestId);
+      if (res.outcome === 'PROPOSED') counts.proposed++; else counts.rejected++;
+      if (!sheet.spreadsheetId || statusCol < 0) continue;
+      const range = `'${TAB_TITLE}'!A${index + 1}:${lastCol}${index + 1}`;
+      const now = (await google.getValues(sheet.spreadsheetId, range))[0] ?? [];
+      const unchanged = layout.every((c, i) => c.key === 'syncStatus' || c.key === 'lastUpdated' || cellText(now[i]) === cells[i]);
+      if (unchanged) await google.updateValues(sheet.spreadsheetId, `'${TAB_TITLE}'!${columnLetter(statusCol)}${index + 1}`, [[`${nowLabel()}: ${res.message}`]], 'RAW');
     }
   }
 

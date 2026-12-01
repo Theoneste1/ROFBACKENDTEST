@@ -1712,6 +1712,33 @@
     "tag": "Admin · Settings"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/admin/student-change-requests",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Student change requests"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/student-change-requests/{id}/approve",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Student change requests"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/student-change-requests/{id}/reject",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Student change requests"
+  },
+  {
     "method": "PUT",
     "path": "/api/v1/admin/achievements/{id}",
     "roles": [

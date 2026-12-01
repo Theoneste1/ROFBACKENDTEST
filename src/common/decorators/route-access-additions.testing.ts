@@ -551,4 +551,8 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   // Google Workspace stage 4: decisions on mark changes proposed in a spreadsheet — tests.viewResults; the service admits the subject's Head Coach or an Administrator.
   'POST /api/v1/admin/marks-reports/mark-changes/:id/approve  MarksReportsController.approveMarkChange':            ADMINISTRATORS,
   'POST /api/v1/admin/marks-reports/mark-changes/:id/reject  MarksReportsController.rejectMarkChange':              ADMINISTRATORS,
+  // Google Workspace stage 5: the Administrators' queue of student details and new students proposed in spreadsheets — users.manage.
+  'GET /api/v1/admin/student-change-requests  StudentChangeController.list':                                    ADMINISTRATORS,
+  'POST /api/v1/admin/student-change-requests/:id/approve  StudentChangeController.approve':                    ADMINISTRATORS,
+  'POST /api/v1/admin/student-change-requests/:id/reject  StudentChangeController.reject':                      ADMINISTRATORS,
 };

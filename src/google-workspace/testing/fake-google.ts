@@ -276,10 +276,15 @@ export class FakeGoogle implements GoogleApi {
     return replies;
   }
 
-  async getValues(spreadsheetId: string) {
+  async getValues(spreadsheetId: string, range = '') {
     this.maybeFail('getValues');
     const t = this.tab(spreadsheetId);
-    const rows = t.grid.map((r) => {
+    // A1 range: rows and columns as Google returns them (e.g. A1:Z, A5:Z5, A1:A).
+    const m = /!([A-Z]+)(\d*)(?::([A-Z]+)(\d*))?$/.exec(range);
+    const c0 = m ? colIndex(m[1]) : 0, r0 = m && m[2] ? Number(m[2]) - 1 : 0;
+    const c1 = m && m[3] ? colIndex(m[3]) : Number.MAX_SAFE_INTEGER, r1 = m && m[4] ? Number(m[4]) - 1 : Number.MAX_SAFE_INTEGER;
+    const rows = t.grid.slice(r0, r1 + 1).map((full) => {
+      const r = full.slice(c0, c1 + 1);
       const out = r.map((v) => (v === undefined || v === null ? '' : v));
       while (out.length && out[out.length - 1] === '') out.pop();
       return out;

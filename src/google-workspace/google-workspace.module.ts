@@ -12,13 +12,16 @@ import { CampSelectionController } from './camp-selection.controller.js';
 import { CampSelectionService } from './camp-selection.service.js';
 import { SheetNoticeController } from './sheet-notice.controller.js';
 import { SheetSyncService } from './sheet-sync.service.js';
+import { StudentChangeController } from './student-change.controller.js';
+import { StudentChangeService } from './student-change.service.js';
+import { UsersModule } from '../users/users.module.js';
 import { SheetWriterService } from './sheet-writer.service.js';
 
 /** Google Workspace integration (2027-01): Shared Drive, Google Sheets, collaborators. See docs/google-workspace/. */
 @Module({
-  imports: [AuthModule, MarksReportsModule],
-  controllers: [GoogleWorkspaceController, CampSelectionController, SheetNoticeController],
-  providers: [GoogleClient, DriveFoldersService, SheetWriterService, GoogleWorkspaceService, GoogleWorkspaceEnabledGuard, PaperCopyService, CampSelectionService, SheetSyncService],
+  imports: [AuthModule, MarksReportsModule, UsersModule],
+  controllers: [GoogleWorkspaceController, CampSelectionController, SheetNoticeController, StudentChangeController],
+  providers: [GoogleClient, DriveFoldersService, SheetWriterService, GoogleWorkspaceService, GoogleWorkspaceEnabledGuard, PaperCopyService, CampSelectionService, SheetSyncService, StudentChangeService],
   exports: [GoogleClient, SheetWriterService, PaperCopyService, SheetSyncService, CampSelectionService],
 })
 export class GoogleWorkspaceModule {}

@@ -141,7 +141,7 @@ describe('Google Workspace — synchronisation (e2e, mocked Google)', () => {
     expect(await changes({ columnKey: 'campStatus', outcome: 'REJECTED' })).toHaveLength(1);
   });
 
-  it('protected columns and student details are reverted with the reason; a mark of a question still in marking is refused', async () => {
+  it('protected columns are reverted with the reason; a student detail is only proposed; a mark of a question still in marking is refused', async () => {
     const S = ctx.ids.studentSenior;
     const total = cell(S, 'Total marks'), name = cell(S, 'Student name'), sidCell = cell(S, 'Student ID');
     edit(S, 'Total marks', 99);
@@ -149,11 +149,13 @@ describe('Google Workspace — synchronisation (e2e, mocked Google)', () => {
     edit(S, 'Q1 (max 10)', 8);
     edit(S, 'Student name', 'Changed Name');
     const r = await runSync();
-    expect(r).toMatchObject({ applied: 0, rejected: 4 });
+    expect(r).toMatchObject({ applied: 0, rejected: 3, proposed: 1 });
     expect([cell(S, 'Total marks'), cell(S, 'Student ID'), cell(S, 'Q1 (max 10)'), cell(S, 'Student name')]).toEqual([total, sidCell, '—', name]);
     expect((await p().user.findUniqueOrThrow({ where: { id: S } })).lastName).not.toBe('Name');
     const reverted = await changes({ outcome: 'REVERTED' });
-    expect(reverted.map((c) => c.columnKey).sort()).toEqual(['studentId', 'studentName', 'total']);
+    expect(reverted.map((c) => c.columnKey).sort()).toEqual(['studentId', 'total']);
+    // Stage 5: a student detail is a proposal for an Administrator, never applied from the sheet.
+    expect((await changes({ columnKey: 'studentName' }))[0].outcome).toBe('PROPOSED');
     // Stage 4: a mark edit is a request — refused here because Q1 has no approved mark yet (still in marking).
     const [q1] = await changes({ columnKey: 'q1' });
     expect([q1.outcome, q1.message]).toEqual(['REJECTED', 'Q1 has no approved mark yet (it is still being marked or reviewed); change it through marking, not the spreadsheet.']);
