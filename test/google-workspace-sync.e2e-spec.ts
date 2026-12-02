@@ -366,10 +366,20 @@ describe('Google Workspace — synchronisation (e2e, mocked Google)', () => {
     await p().googleEditorHint.create({ data: { spreadsheetId: 'another-spreadsheet', email: 'x@rwandaolympiadfoundation.org', receivedAt: new Date(Date.now() - 60_000) } });
     await runSync();
     expect(await p().googleEditorHint.count({ where: { spreadsheetId: 'another-spreadsheet' } })).toBe(1);
-    // Google refuses the stored change position: detection restarts from now and marks every active spreadsheet.
+    // Authentication, permission and not-found errors are real failures: they surface, the stored position is kept and
+    // nothing is marked (never mistaken for a stale position).
     await p().googleSheet.update({ where: { id: sheetId }, data: { dirtyAt: null } });
-    fake.failNext('listChanges', 400, 1);
+    const tokenBefore = (await p().googleWorkspaceConnection.findUniqueOrThrow({ where: { id: 'default' } })).changesPageToken;
+    for (const [code, reason] of [[401, 'authError'], [403, 'insufficientFilePermissions'], [404, 'notFound'], [400, 'badRequest']] as const) {
+      fake.failNext('listChanges', code, 1, reason);
+      await expect(sync.pollChanges()).rejects.toMatchObject({ status: code, reason });
+      expect((await p().googleWorkspaceConnection.findUniqueOrThrow({ where: { id: 'default' } })).changesPageToken).toBe(tokenBefore);
+      expect((await p().googleSheet.findUniqueOrThrow({ where: { id: sheetId } })).dirtyAt).toBeNull();
+    }
+    // Only a page token Google refuses as invalid or expired restarts from now and marks every active spreadsheet.
+    fake.failNext('listChanges', 400, 1, 'invalid', 'pageToken');
     expect(await sync.pollChanges()).toBeGreaterThanOrEqual(1);
+    expect((await p().googleWorkspaceConnection.findUniqueOrThrow({ where: { id: 'default' } })).changesPageToken).not.toBe(tokenBefore);
     expect((await p().googleSheet.findUniqueOrThrow({ where: { id: sheetId } })).dirtyAt).not.toBeNull();
     // The questions no longer match the spreadsheet (an Administrator test correction; simulated through the stored
     // layout, since a database trigger freezes questions once students submitted): mark columns are left alone, every

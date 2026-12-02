@@ -94,6 +94,24 @@ describe('Google REST client', () => {
   it('query literals are escaped', () => {
     expect(q("a'b\\c")).toBe("'a\\'b\\\\c'");
   });
+
+  it('keeps the refused parameter (errors[0].location) so an invalid page token can be told from other errors', async () => {
+    const { fn } = fakeFetch([{ status: 400, body: { error: { code: 400, message: 'Invalid Value', errors: [{ domain: 'global', reason: 'invalid', message: 'Invalid Value', locationType: 'parameter', location: 'pageToken' }] } } }]);
+    const e = await new GoogleRestClient(KEY, fn, noSleep).listChanges('D1', 'stale').catch((x) => x);
+    expect([e.status, e.reason, e.location, e.invalidPageToken]).toEqual([400, 'invalid', 'pageToken', true]);
+  });
+
+  it('only a refused page token counts as one — never authentication, permission, not-found, quota or server errors', () => {
+    const err = (status: number, reason: string, message = 'x', location: string | null = null) => new GoogleApiError(status, reason, message, location);
+    expect(err(400, 'invalid', 'Invalid Value', 'pageToken').invalidPageToken).toBe(true);
+    expect(err(400, 'invalidPageToken').invalidPageToken).toBe(true);
+    expect(err(410, 'gone', 'The page token has expired.').invalidPageToken).toBe(true);
+    for (const e of [
+      err(401, 'authError', 'Invalid Credentials'), err(403, 'insufficientFilePermissions', 'page token'), err(403, 'forbidden', 'x', 'pageToken'),
+      err(404, 'notFound', 'Shared drive not found'), err(429, 'rateLimitExceeded'), err(500, 'backendError', 'page token'),
+      err(400, 'badRequest', 'Invalid Value'), err(400, 'invalid', 'Invalid Value', 'driveId'),
+    ]) expect([e.status, e.invalidPageToken]).toEqual([e.status, false]);
+  });
 });
 
 describe('Google configuration', () => {
