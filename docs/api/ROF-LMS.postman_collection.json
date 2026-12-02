@@ -848,6 +848,79 @@
       ]
     },
     {
+      "name": "Admin · Camp selection",
+      "item": [
+        {
+          "name": "GET /admin/camp-selection/{submissionId}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-selection/:submissionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-selection",
+                ":submissionId"
+              ],
+              "variable": [
+                {
+                  "key": "submissionId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/camp-selection/{submissionId}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-selection/:submissionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-selection",
+                ":submissionId"
+              ],
+              "variable": [
+                {
+                  "key": "submissionId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"NOT_ASSESSED\",\n  \"selectionRemarks\": \"selectionRemarks\",\n  \"remarks\": \"remarks\",\n  \"expectedVersion\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Admin · Contact messages",
       "item": [
         {
@@ -1673,6 +1746,792 @@
       ]
     },
     {
+      "name": "Admin · Google Workspace",
+      "item": [
+        {
+          "name": "GET /admin/google-workspace",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/google-workspace/connection",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/connection",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "connection"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sharedDriveId\": \"00000000-0000-4000-8000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /admin/google-workspace/connection",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/connection",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "connection"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "revokeAccess",
+                  "value": "true",
+                  "disabled": true,
+                  "description": "\"true\": also remove every collaborator's access to the spreadsheets and papers folders."
+                }
+              ]
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/papers/{copyId}/retry",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/papers/:copyId/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "papers",
+                ":copyId",
+                "retry"
+              ],
+              "variable": [
+                {
+                  "key": "copyId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-workspace/sheets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "programmeId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "GENERATING",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sheets",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"testId\": \"00000000-0000-4000-8000-000000000000\",\n  \"year\": 2020,\n  \"roundLabel\": \"roundLabel\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /admin/google-workspace/sheets/{id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-workspace/sheets/{id}/collaborators",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/collaborators",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "collaborators"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sheets/{id}/collaborators",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/collaborators",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "collaborators"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"name@example.org\",\n  \"role\": \"VIEWER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /admin/google-workspace/sheets/{id}/collaborators/{collaboratorId}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/collaborators/:collaboratorId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "collaborators",
+                ":collaboratorId"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "collaboratorId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"VIEWER\",\n  \"groups\": [\n    \"IDENTITY\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /admin/google-workspace/sheets/{id}/collaborators/{collaboratorId}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/collaborators/:collaboratorId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "collaborators",
+                ":collaboratorId"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "collaboratorId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/google-workspace/sheets/{id}/columns",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/columns",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "columns"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"IDENTITY\": true,\n  \"MARKS\": true,\n  \"CAMP\": true,\n  \"REMARKS\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /admin/google-workspace/sheets/{id}/papers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/papers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "papers"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sheets/{id}/papers/backfill",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/papers/backfill",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "papers",
+                "backfill"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sheets/{id}/papers/reconcile",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/papers/reconcile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "papers",
+                "reconcile"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sheets/{id}/regenerate",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/regenerate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "regenerate"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PATCH /admin/google-workspace/sheets/{id}/status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "status"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sheets/{id}/sync",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sheets/:id/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sheets",
+                ":id",
+                "sync"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-workspace/sync/changes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sync/changes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sync",
+                "changes"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "sheetId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "outcome",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sync/changes/{changeId}/resolve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sync/changes/:changeId/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sync",
+                "changes",
+                ":changeId",
+                "resolve"
+              ],
+              "variable": [
+                {
+                  "key": "changeId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"KEEP_LMS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /admin/google-workspace/sync/reconcile",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sync/reconcile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sync",
+                "reconcile"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-workspace/sync/runs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/sync/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "sync",
+                "runs"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "sheetId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-workspace/tests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-workspace/tests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-workspace",
+                "tests"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "programmeId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+          }
+        }
+      ]
+    },
+    {
       "name": "Admin · Leaderboard",
       "item": [
         {
@@ -1907,6 +2766,92 @@
               ]
             },
             "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/marks-reports/mark-changes/{id}/approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/marks-reports/mark-changes/:id/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "marks-reports",
+                "mark-changes",
+                ":id",
+                "approve"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"note\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /admin/marks-reports/mark-changes/{id}/reject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/marks-reports/mark-changes/:id/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "marks-reports",
+                "mark-changes",
+                ":id",
+                "reject"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"note\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
@@ -6282,6 +7227,134 @@
             "body": {
               "mode": "raw",
               "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin · Student change requests",
+      "item": [
+        {
+          "name": "GET /admin/student-change-requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/student-change-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "student-change-requests"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "kind",
+                  "value": "NAME",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sheetId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/student-change-requests/{id}/approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/student-change-requests/:id/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "student-change-requests",
+                ":id",
+                "approve"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"note\",\n  \"email\": \"name@example.org\",\n  \"username\": \"username\",\n  \"confirmNotDuplicate\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /admin/student-change-requests/{id}/reject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/student-change-requests/:id/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "student-change-requests",
+                ":id",
+                "reject"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"note\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15326,6 +16399,49 @@
               "query": []
             },
             "description": "**Access:** Public (no token)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Integrations · Google Sheets",
+      "item": [
+        {
+          "name": "POST /integrations/google-sheets/notice",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/integrations/google-sheets/notice",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "integrations",
+                "google-sheets",
+                "notice"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"spreadsheetId\": \"00000000-0000-4000-8000-000000000000\",\n  \"timestamp\": \"timestamp timestamp\",\n  \"nonce\": \"nonce nonce nonce\",\n  \"signature\": \"signature signature signature signature signature signature signature signature\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]

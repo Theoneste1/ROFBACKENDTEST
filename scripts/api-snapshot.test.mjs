@@ -432,7 +432,13 @@ const STUDENT_PROFILES_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-student
 const SUBMISSION_FLAGS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-submission-flags.json';
 /** Reports with all data (2026-11-30): a report may have up to 100 columns (was 40). Additive only. */
 const REPORT_COLUMNS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-report-columns.json';
-const CURRENT_SNAPSHOT = REPORT_COLUMNS_SNAPSHOT;
+/** Google Workspace integration, stage 1 (2026-12-01): connection, spreadsheets, collaborators (additive). */
+const GOOGLE_WORKSPACE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace.json';
+const GOOGLE_WORKSPACE_PAPERS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-papers.json';
+const GOOGLE_WORKSPACE_SYNC_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-sync.json';
+const GOOGLE_WORKSPACE_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-marks.json';
+const GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-students.json';
+const CURRENT_SNAPSHOT = GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2334,6 +2340,100 @@ describe('approved API contract history', () => {
       'schema MarksReportOptionsDto: added',
       'schema MarksReportRequestDto: added',
       'schema MarksReportTemplateDto: added',
+    ]);
+  });
+
+  test('Google Workspace stage 1 → stage 2 (2026-12-01): four paper-copy routes; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_SNAPSHOT, GOOGLE_WORKSPACE_PAPERS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_PAPERS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/google-workspace/sheets/{id}/papers: operation added',
+      'POST /api/v1/admin/google-workspace/papers/{copyId}/retry: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/papers/backfill: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/papers/reconcile: operation added',
+    ]);
+  });
+
+  test('Google Workspace stage 2 → stage 3 (2026-12-01): synchronisation, camp selection and the signed change notice; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_PAPERS_SNAPSHOT, GOOGLE_WORKSPACE_SYNC_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_PAPERS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_SYNC_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/camp-selection/{submissionId}: operation added',
+      'GET /api/v1/admin/google-workspace/sync/changes: operation added',
+      'GET /api/v1/admin/google-workspace/sync/runs: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/sync: operation added',
+      'POST /api/v1/admin/google-workspace/sync/changes/{changeId}/resolve: operation added',
+      'POST /api/v1/admin/google-workspace/sync/reconcile: operation added',
+      'POST /api/v1/integrations/google-sheets/notice: operation added',
+      'PUT /api/v1/admin/camp-selection/{submissionId}: operation added',
+      'schema CampSelectionDto: added',
+      'schema ResolveSyncChangeDto: added',
+      'schema SheetNoticeDto: added',
+    ]);
+  });
+
+  test('Google Workspace stage 3 → stage 4 (2026-12-01): approve / reject spreadsheet mark-change requests; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_SYNC_SNAPSHOT, GOOGLE_WORKSPACE_MARKS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_SYNC_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_MARKS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'POST /api/v1/admin/marks-reports/mark-changes/{id}/approve: operation added',
+      'POST /api/v1/admin/marks-reports/mark-changes/{id}/reject: operation added',
+      'schema ApproveMarkChangeDto: added',
+      'schema RejectMarkChangeDto: added',
+    ]);
+  });
+
+  test('Google Workspace stage 4 → stage 5 (2026-12-01): the student change request queue; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_MARKS_SNAPSHOT, GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_MARKS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/student-change-requests: operation added',
+      'POST /api/v1/admin/student-change-requests/{id}/approve: operation added',
+      'POST /api/v1/admin/student-change-requests/{id}/reject: operation added',
+      'schema ApproveStudentChangeDto: added',
+      'schema RejectStudentChangeDto: added',
+    ]);
+  });
+
+  test('reports with all data → Google Workspace stage 1 (2026-12-01): fourteen Super Administrator routes and six DTOs; nothing breaking or for review', () => {
+    for (const f of [REPORT_COLUMNS_SNAPSHOT, GOOGLE_WORKSPACE_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(REPORT_COLUMNS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'DELETE /api/v1/admin/google-workspace/connection: operation added',
+      'DELETE /api/v1/admin/google-workspace/sheets/{id}/collaborators/{collaboratorId}: operation added',
+      'GET /api/v1/admin/google-workspace/sheets/{id}/collaborators: operation added',
+      'GET /api/v1/admin/google-workspace/sheets/{id}: operation added',
+      'GET /api/v1/admin/google-workspace/sheets: operation added',
+      'GET /api/v1/admin/google-workspace/tests: operation added',
+      'GET /api/v1/admin/google-workspace: operation added',
+      'PATCH /api/v1/admin/google-workspace/sheets/{id}/collaborators/{collaboratorId}: operation added',
+      'PATCH /api/v1/admin/google-workspace/sheets/{id}/status: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/collaborators: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/regenerate: operation added',
+      'POST /api/v1/admin/google-workspace/sheets: operation added',
+      'PUT /api/v1/admin/google-workspace/connection: operation added',
+      'PUT /api/v1/admin/google-workspace/sheets/{id}/columns: operation added',
+      'schema AddCollaboratorDto: added',
+      'schema ConnectGoogleWorkspaceDto: added',
+      'schema CreateSheetDto: added',
+      'schema EditableGroupsDto: added',
+      'schema SheetStatusDto: added',
+      'schema UpdateCollaboratorDto: added',
     ]);
   });
 

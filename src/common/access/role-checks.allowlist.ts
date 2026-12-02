@@ -365,4 +365,16 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     file: 'src/programmes/programmes.service.ts', rule: 'U6', code: "role: actor.role",
     reason: 'Head Coach marking (owner 2026-11-29): the role of whoever replaced the programme heads is only recorded in the task events of the question claims it ended; it grants nothing.',
   },
+  {
+    file: 'src/google-workspace/camp-selection.service.ts', rule: 'U6', code: 'role: user.role',
+    reason: 'Camp selection (Google Workspace, 2027-01): the role of the staff member who changed it is only recorded on the audit entry; who may change it was decided before (SubmissionFlagsService.mayFlag); it grants nothing.',
+  },
+  {
+    file: 'src/google-workspace/sheet-sync.service.ts', rule: 'U6', code: 'role: user.role',
+    reason: 'Google Workspace conflict resolution (2027-01): the Super Administrator\'s role is only recorded on the camp-selection audit entry; the route already requires settings.manageSystem; it grants nothing.',
+  },
+  {
+    file: 'src/google-workspace/student-change.service.ts', rule: 'U6', code: 'role: user.role',
+    reason: 'Student change requests (Google Workspace, 2027-01): the role of the deciding Administrator is only passed on as the caller of UsersService / UserProvisioningService (which apply their own role rules) and recorded in the audit; assertAdmin decided access first; it grants nothing.',
+  },
 ];

@@ -11761,6 +11761,108 @@
         "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/marks-reports/mark-changes/{id}/approve": {
+      "post": {
+        "operationId": "MarksReportsController_approveMarkChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveMarkChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve a PENDING mark change request (Google Workspace stage 4: proposed in a spreadsheet): the subject's Head Coach\nor an Administrator (checked by the service). Applied exactly as a marks-report correction; 409 if the approved mark\nchanged since the request was made.",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/marks-reports/mark-changes/{id}/reject": {
+      "post": {
+        "operationId": "MarksReportsController_rejectMarkChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectMarkChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reject a PENDING mark change request, with the reason (the approved mark stays).",
+        "tags": [
+          "Admin · Marks reports"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/marking/papers/{code}/flags": {
       "get": {
         "operationId": "MarkingPaperFlagsController_get",
@@ -12328,6 +12430,1330 @@
         ],
         "x-permission": "tests.mark",
         "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+      }
+    },
+    "/api/v1/admin/google-workspace": {
+      "get": {
+        "operationId": "GoogleWorkspaceController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Connection, credentials and data-protection state, and the totals.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/connection": {
+      "put": {
+        "operationId": "GoogleWorkspaceController_connect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectGoogleWorkspaceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Connect (or reconnect) the Shared Drive; the service account must already be a member.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      },
+      "delete": {
+        "operationId": "GoogleWorkspaceController_disconnect",
+        "parameters": [
+          {
+            "name": "revokeAccess",
+            "required": false,
+            "in": "query",
+            "description": "\"true\": also remove every collaborator's access to the spreadsheets and papers folders.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Disconnect: synchronisation and copying stop; nothing in Drive is deleted (?revokeAccess=true also removes collaborators' access).",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/tests": {
+      "get": {
+        "operationId": "GoogleWorkspaceController_tests",
+        "parameters": [
+          {
+            "name": "programmeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Published examinations a spreadsheet can be made for.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets": {
+      "get": {
+        "operationId": "GoogleWorkspaceController_sheets",
+        "parameters": [
+          {
+            "name": "programmeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GENERATING",
+                "ACTIVE",
+                "FAILED",
+                "PAUSED",
+                "DISCONNECTED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      },
+      "post": {
+        "operationId": "GoogleWorkspaceController_createSheet",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSheetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a spreadsheet for one examination, year and round; it is generated in the background (status GENERATING).",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}": {
+      "get": {
+        "operationId": "GoogleWorkspaceController_sheet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}/regenerate": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_regenerate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Generate again (after a failure, or after the examination's questions changed).",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}/columns": {
+      "put": {
+        "operationId": "GoogleWorkspaceController_columns",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditableGroupsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Which column groups (IDENTITY, MARKS, CAMP, REMARKS) accept edits from the spreadsheet.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}/status": {
+      "patch": {
+        "operationId": "GoogleWorkspaceController_status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SheetStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pause or resume one spreadsheet's synchronisation.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}/collaborators": {
+      "get": {
+        "operationId": "GoogleWorkspaceController_collaborators",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      },
+      "post": {
+        "operationId": "GoogleWorkspaceController_addCollaborator",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCollaboratorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Share the spreadsheet (Viewer, Commenter or Editor) and its papers folder (Viewer) with one Google account.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}/collaborators/{collaboratorId}": {
+      "patch": {
+        "operationId": "GoogleWorkspaceController_updateCollaborator",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collaboratorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCollaboratorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      },
+      "delete": {
+        "operationId": "GoogleWorkspaceController_removeCollaborator",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collaboratorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove the person's access to the spreadsheet and its papers folder.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}/papers": {
+      "get": {
+        "operationId": "GoogleWorkspaceController_paperCopies",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "COPYING",
+                "COPIED",
+                "FAILED",
+                "SKIPPED",
+                "SUPERSEDED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}/papers/backfill": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_backfillPapers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Initial backfill (or catch-up): every submitted paper of the examination is copied in the background.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}/papers/reconcile": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_reconcilePapers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check every Drive copy still exists (copy again if not) and rewrite the Paper links.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/papers/{copyId}/retry": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_retryPaper",
+        "parameters": [
+          {
+            "name": "copyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Retry one failed or skipped copy.",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sheets/{id}/sync": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_syncSheet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sync/reconcile": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_reconcileAll",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reconcile every active spreadsheet with the LMS now (in the background).",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sync/runs": {
+      "get": {
+        "operationId": "GoogleWorkspaceController_syncRuns",
+        "parameters": [
+          {
+            "name": "sheetId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Synchronisation runs (newest first).",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sync/changes": {
+      "get": {
+        "operationId": "GoogleWorkspaceController_syncChanges",
+        "parameters": [
+          {
+            "name": "sheetId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPLIED",
+                "PROPOSED",
+                "REJECTED",
+                "REVERTED",
+                "CONFLICT",
+                "FAILED",
+                "RESOLVED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Changes found in spreadsheets and what happened to each (applied, proposed, refused, reverted, conflict, failed).",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-workspace/sync/changes/{changeId}/resolve": {
+      "post": {
+        "operationId": "GoogleWorkspaceController_resolveChange",
+        "parameters": [
+          {
+            "name": "changeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveSyncChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resolve a conflict or a failed change: keep the LMS value, or apply the spreadsheet's (camp and remarks only).",
+        "tags": [
+          "Admin · Google Workspace"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manageSystem",
+        "description": "**Access:** permission `settings.manageSystem` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-selection/{submissionId}": {
+      "get": {
+        "operationId": "CampSelectionController_view",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Camp selection"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      },
+      "put": {
+        "operationId": "CampSelectionController_update",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampSelectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change it (optionally only if still at expectedVersion); audited; spreadsheets show it at their next synchronisation.",
+        "tags": [
+          "Admin · Camp selection"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "tests.viewResults",
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/integrations/google-sheets/notice": {
+      "post": {
+        "operationId": "SheetNoticeController_notice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SheetNoticeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Integrations · Google Sheets"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
+    "/api/v1/admin/student-change-requests": {
+      "get": {
+        "operationId": "StudentChangeController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "WITHDRAWN"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NAME",
+                "SCHOOL",
+                "LEVEL",
+                "GENDER",
+                "NEW_STUDENT"
+              ]
+            }
+          },
+          {
+            "name": "sheetId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Student change requests"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "users.manage",
+        "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/student-change-requests/{id}/approve": {
+      "post": {
+        "operationId": "StudentChangeController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveStudentChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Apply through the normal account services (a school change becomes an affiliation claim; a new student is invited).",
+        "tags": [
+          "Admin · Student change requests"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "users.manage",
+        "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/student-change-requests/{id}/reject": {
+      "post": {
+        "operationId": "StudentChangeController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectStudentChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reject with the reason; nothing changes.",
+        "tags": [
+          "Admin · Student change requests"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "users.manage",
+        "description": "**Access:** permission `users.manage` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/public/subscribe": {
@@ -64025,6 +65451,29 @@
           "granted"
         ]
       },
+      "ApproveMarkChangeDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500
+          }
+        }
+      },
+      "RejectMarkChangeDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
       "ProposeMarkChangeDto": {
         "type": "object",
         "properties": {
@@ -64052,6 +65501,298 @@
           "questionOrder",
           "newMarks",
           "reason"
+        ]
+      },
+      "ConnectGoogleWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "sharedDriveId": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 200
+          },
+          "rootFolderName": {
+            "type": "string",
+            "description": "The folder inside the Shared Drive that holds everything the LMS creates (default \"ROF LMS\").",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "folderTemplate": {
+            "type": "string",
+            "description": "\"/\"-separated folders below the root; {year}, {programme}, {round}, {test} are replaced.",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "papersFolderName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "sharedDriveId"
+        ]
+      },
+      "CreateSheetDto": {
+        "type": "object",
+        "properties": {
+          "testId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "year": {
+            "type": "number",
+            "minimum": 2020,
+            "maximum": 2100
+          },
+          "roundLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          }
+        },
+        "required": [
+          "testId",
+          "year",
+          "roundLabel"
+        ]
+      },
+      "EditableGroupsDto": {
+        "type": "object",
+        "properties": {
+          "IDENTITY": {
+            "type": "boolean"
+          },
+          "MARKS": {
+            "type": "boolean"
+          },
+          "CAMP": {
+            "type": "boolean"
+          },
+          "REMARKS": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SheetStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "AddCollaboratorDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "minLength": 3,
+            "maxLength": 254
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "VIEWER",
+              "COMMENTER",
+              "EDITOR"
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "description": "Editors only: the column groups this person may edit.",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "enum": [
+                "IDENTITY",
+                "MARKS",
+                "CAMP",
+                "REMARKS"
+              ]
+            }
+          },
+          "notify": {
+            "type": "boolean",
+            "description": "Send Google's sharing e-mail (default true)."
+          },
+          "message": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "email",
+          "role"
+        ]
+      },
+      "UpdateCollaboratorDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "VIEWER",
+              "COMMENTER",
+              "EDITOR"
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "enum": [
+                "IDENTITY",
+                "MARKS",
+                "CAMP",
+                "REMARKS"
+              ]
+            }
+          }
+        }
+      },
+      "ResolveSyncChangeDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "KEEP_LMS",
+              "APPLY_SHEET"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "CampSelectionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_ASSESSED",
+              "SUSPECTED_CANDIDATE",
+              "RECOMMENDED",
+              "SELECTED",
+              "CONFIRMED",
+              "NOT_SELECTED"
+            ]
+          },
+          "selectionRemarks": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 0,
+            "maxLength": 1000
+          },
+          "remarks": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 0,
+            "maxLength": 1000
+          },
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version the change was made on (refused with 409 if someone changed it since).",
+            "minimum": 0
+          }
+        }
+      },
+      "SheetNoticeDto": {
+        "type": "object",
+        "properties": {
+          "spreadsheetId": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 200
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "Seconds since the epoch, as a string.",
+            "minLength": 9,
+            "maxLength": 12
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100
+          },
+          "editor": {
+            "type": "string",
+            "description": "The editor Google reported to the trigger (empty when Google did not say).",
+            "minLength": 0,
+            "maxLength": 254
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "spreadsheetId",
+          "timestamp",
+          "nonce",
+          "signature"
+        ]
+      },
+      "ApproveStudentChangeDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "minLength": 3,
+            "maxLength": 254
+          },
+          "username": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 50
+          },
+          "confirmNotDuplicate": {
+            "type": "boolean",
+            "description": "Required when possible duplicates were found: the Administrator checked they are other people."
+          }
+        }
+      },
+      "RejectStudentChangeDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "note"
         ]
       },
       "SubscribeDto": {

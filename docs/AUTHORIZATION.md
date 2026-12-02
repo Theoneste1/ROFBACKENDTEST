@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 583 endpoints — 31 public, 248 administrator-only (Admin and / or Super Admin).
+Totals: 614 endpoints — 32 public, 274 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -73,6 +73,13 @@ Totals: 583 endpoints — 31 public, 248 administrator-only (Admin and / or Supe
 | POST | `/api/v1/admin/bulk/operations/{id}/cancel` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/bulk/operations/{id}/items` |  |  |  |  |  | ✓ | ✓ |
 
+## Admin · Camp selection
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/camp-selection/{submissionId}` |  |  |  |  | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/admin/camp-selection/{submissionId}` |  |  |  |  | ✓ | ✓ | ✓ |
+
 ## Admin · Contact messages
 
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
@@ -127,6 +134,34 @@ Totals: 583 endpoints — 31 public, 248 administrator-only (Admin and / or Supe
 | GET | `/api/v1/admin/forms/{key}/history` |  |  |  |  |  | ✓ | ✓ |
 | PATCH | `/api/v1/admin/forms/{key}/messages` |  |  |  |  |  | ✓ | ✓ |
 
+## Admin · Google Workspace
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/google-workspace` |  |  |  |  |  |  | ✓ |
+| PUT | `/api/v1/admin/google-workspace/connection` |  |  |  |  |  |  | ✓ |
+| DELETE | `/api/v1/admin/google-workspace/connection` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/papers/{copyId}/retry` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-workspace/sheets` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sheets` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-workspace/sheets/{id}` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-workspace/sheets/{id}/collaborators` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sheets/{id}/collaborators` |  |  |  |  |  |  | ✓ |
+| PATCH | `/api/v1/admin/google-workspace/sheets/{id}/collaborators/{collaboratorId}` |  |  |  |  |  |  | ✓ |
+| DELETE | `/api/v1/admin/google-workspace/sheets/{id}/collaborators/{collaboratorId}` |  |  |  |  |  |  | ✓ |
+| PUT | `/api/v1/admin/google-workspace/sheets/{id}/columns` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-workspace/sheets/{id}/papers` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sheets/{id}/papers/backfill` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sheets/{id}/papers/reconcile` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sheets/{id}/regenerate` |  |  |  |  |  |  | ✓ |
+| PATCH | `/api/v1/admin/google-workspace/sheets/{id}/status` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sheets/{id}/sync` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-workspace/sync/changes` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sync/changes/{changeId}/resolve` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-workspace/sync/reconcile` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-workspace/sync/runs` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-workspace/tests` |  |  |  |  |  |  | ✓ |
+
 ## Admin · Leaderboard
 
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
@@ -143,6 +178,8 @@ Totals: 583 endpoints — 31 public, 248 administrator-only (Admin and / or Supe
 | GET | `/api/v1/admin/marks-reports/flags/{submissionId}` |  |  |  |  | ✓ | ✓ | ✓ |
 | PUT | `/api/v1/admin/marks-reports/flags/{submissionId}` |  |  |  |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/admin/marks-reports/mark-changes` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/marks-reports/mark-changes/{id}/approve` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/marks-reports/mark-changes/{id}/reject` |  |  |  |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/admin/marks-reports/options` |  |  |  |  | ✓ | ✓ | ✓ |
 | POST | `/api/v1/admin/marks-reports/report` |  |  |  |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/admin/marks-reports/templates` |  |  |  |  | ✓ | ✓ | ✓ |
@@ -293,6 +330,14 @@ Totals: 583 endpoints — 31 public, 248 administrator-only (Admin and / or Supe
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | GET | `/api/v1/admin/settings` |  |  |  |  |  | ✓ | ✓ |
 | PATCH | `/api/v1/admin/settings` |  |  |  |  |  | ✓ | ✓ |
+
+## Admin · Student change requests
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/student-change-requests` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/student-change-requests/{id}/approve` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/student-change-requests/{id}/reject` |  |  |  |  |  | ✓ | ✓ |
 
 ## Admin · Student profiles
 
@@ -629,6 +674,12 @@ Totals: 583 endpoints — 31 public, 248 administrator-only (Admin and / or Supe
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | GET | `/api/v1` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/health` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+## Integrations · Google Sheets
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| POST | `/api/v1/integrations/google-sheets/notice` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## Leaderboard
 

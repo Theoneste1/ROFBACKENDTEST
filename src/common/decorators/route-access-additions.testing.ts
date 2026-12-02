@@ -517,4 +517,42 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/admin/tests/:id/submissions/:submissionId/reassignment  AdminTestSubmissionsController.reassignmentOptions': ADMINISTRATORS,
   'POST /api/v1/admin/tests/:id/submissions/:submissionId/reassignment  AdminTestSubmissionsController.reassign':      ADMINISTRATORS,
   'GET /api/v1/admin/tests/:id/submissions/:submissionId/reassignment/history  AdminTestSubmissionsController.reassignmentHistory': ADMINISTRATORS,
+  // Google Workspace integration (2027-01; owner decisions 2026-12-01): settings.manageSystem — Super Administrators only.
+  'GET /api/v1/admin/google-workspace  GoogleWorkspaceController.overview':                                          SUPER_ADMIN_ONLY,
+  'PUT /api/v1/admin/google-workspace/connection  GoogleWorkspaceController.connect':                                SUPER_ADMIN_ONLY,
+  'DELETE /api/v1/admin/google-workspace/connection  GoogleWorkspaceController.disconnect':                          SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-workspace/tests  GoogleWorkspaceController.tests':                                       SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-workspace/sheets  GoogleWorkspaceController.sheets':                                     SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/sheets  GoogleWorkspaceController.createSheet':                               SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-workspace/sheets/:id  GoogleWorkspaceController.sheet':                                  SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/sheets/:id/regenerate  GoogleWorkspaceController.regenerate':                 SUPER_ADMIN_ONLY,
+  'PUT /api/v1/admin/google-workspace/sheets/:id/columns  GoogleWorkspaceController.columns':                        SUPER_ADMIN_ONLY,
+  'PATCH /api/v1/admin/google-workspace/sheets/:id/status  GoogleWorkspaceController.status':                        SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-workspace/sheets/:id/collaborators  GoogleWorkspaceController.collaborators':            SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/sheets/:id/collaborators  GoogleWorkspaceController.addCollaborator':         SUPER_ADMIN_ONLY,
+  'PATCH /api/v1/admin/google-workspace/sheets/:id/collaborators/:collaboratorId  GoogleWorkspaceController.updateCollaborator': SUPER_ADMIN_ONLY,
+  'DELETE /api/v1/admin/google-workspace/sheets/:id/collaborators/:collaboratorId  GoogleWorkspaceController.removeCollaborator': SUPER_ADMIN_ONLY,
+  // Google Workspace stage 2, paper copies in Drive: settings.manageSystem — Super Administrators only.
+  'GET /api/v1/admin/google-workspace/sheets/:id/papers  GoogleWorkspaceController.paperCopies':                   SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/sheets/:id/papers/backfill  GoogleWorkspaceController.backfillPapers':      SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/sheets/:id/papers/reconcile  GoogleWorkspaceController.reconcilePapers':    SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/papers/:copyId/retry  GoogleWorkspaceController.retryPaper':                SUPER_ADMIN_ONLY,
+  // Google Workspace stage 3, synchronisation: settings.manageSystem — Super Administrators only.
+  'POST /api/v1/admin/google-workspace/sheets/:id/sync  GoogleWorkspaceController.syncSheet':                           SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/sync/reconcile  GoogleWorkspaceController.reconcileAll':                         SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-workspace/sync/runs  GoogleWorkspaceController.syncRuns':                                   SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-workspace/sync/changes  GoogleWorkspaceController.syncChanges':                             SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-workspace/sync/changes/:changeId/resolve  GoogleWorkspaceController.resolveChange':        SUPER_ADMIN_ONLY,
+  // Six-stage camp selection (owner decision 3, 2026-12-01): tests.viewResults; the service admits Administrators and the subject's Head Coach.
+  'GET /api/v1/admin/camp-selection/:submissionId  CampSelectionController.view':                                       ADMINISTRATORS,
+  'PUT /api/v1/admin/camp-selection/:submissionId  CampSelectionController.update':                                     ADMINISTRATORS,
+  // The Apps Script change notice: @Public, HMAC-signed, carries no data that is trusted (404 while not configured).
+  'POST /api/v1/integrations/google-sheets/notice  SheetNoticeController.notice':                                       PUBLIC,
+  // Google Workspace stage 4: decisions on mark changes proposed in a spreadsheet — tests.viewResults; the service admits the subject's Head Coach or an Administrator.
+  'POST /api/v1/admin/marks-reports/mark-changes/:id/approve  MarksReportsController.approveMarkChange':            ADMINISTRATORS,
+  'POST /api/v1/admin/marks-reports/mark-changes/:id/reject  MarksReportsController.rejectMarkChange':              ADMINISTRATORS,
+  // Google Workspace stage 5: the Administrators' queue of student details and new students proposed in spreadsheets — users.manage.
+  'GET /api/v1/admin/student-change-requests  StudentChangeController.list':                                    ADMINISTRATORS,
+  'POST /api/v1/admin/student-change-requests/:id/approve  StudentChangeController.approve':                    ADMINISTRATORS,
+  'POST /api/v1/admin/student-change-requests/:id/reject  StudentChangeController.reject':                      ADMINISTRATORS,
 };

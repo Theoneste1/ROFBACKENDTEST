@@ -191,6 +191,32 @@ export class EnvironmentVariables {
   @Matches(/^(true|false)$/, { message: 'MARKS_AUTO_APPROVE must be "true" or "false".' })
   MARKS_AUTO_APPROVE?: string;
 
+  // ── Google Workspace integration (2027-01; docs/google-workspace/SETUP.md) ─
+  /** "true" turns the integration on (off by default). */
+  @IsOptional()
+  @Matches(/^(true|false)$/, { message: 'GOOGLE_WORKSPACE_ENABLED must be "true" or "false".' })
+  GOOGLE_WORKSPACE_ENABLED?: string;
+
+  /** The service account JSON key, base64-encoded (a Render secret; never in the repository or the frontend). */
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9+/=\s]*$/, { message: 'GOOGLE_SERVICE_ACCOUNT_KEY_BASE64 must be base64.' })
+  GOOGLE_SERVICE_ACCOUNT_KEY_BASE64?: string;
+
+  /** "true" only after ROF's legal and data-protection review: lets a production instance put real student data into Google. */
+  @IsOptional()
+  @Matches(/^(true|false)$/, { message: 'GOOGLE_WORKSPACE_DATA_PROTECTION_APPROVED must be "true" or "false".' })
+  GOOGLE_WORKSPACE_DATA_PROTECTION_APPROVED?: string;
+
+  /** Shared secret of the optional Apps Script change notice (HMAC-SHA256; at least 32 characters). */
+  @IsOptional()
+  @MinLength(32, { message: 'GOOGLE_SHEETS_NOTIFY_SECRET must be at least 32 characters.' })
+  GOOGLE_SHEETS_NOTIFY_SECRET?: string;
+
+  /** The ROF Workspace domain whose editors Google identifies reliably (default rwandaolympiadfoundation.org). */
+  @IsOptional()
+  @IsString()
+  GOOGLE_VERIFIED_EDITOR_DOMAIN?: string;
+
   /** "true" lets administrators assign the HEAD_COACH role. */
   @IsOptional()
   @Matches(/^(true|false)$/, { message: 'HEAD_COACHES_ENABLED must be "true" or "false".' })
