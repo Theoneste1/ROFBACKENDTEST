@@ -34,10 +34,10 @@ import { AppError } from '../common/errors/app-error.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CampSelectionService, type CampChange } from './camp-selection.service.js';
-import type { CellValue } from './google-api.js';
+import { GoogleApiError, type CellValue } from './google-api.js';
 import { GoogleClient } from './google-client.js';
 import { googleWorkspaceEnabled, realDataGateOpen, verifiedEditorDomain } from './google-config.js';
-import { CAMP_LABEL, TAB_TITLE, cellText, columnLetter, parseCamp, type CampStatus, type SheetColumn } from './sheet-layout.js';
+import { CAMP_LABEL, TAB_TITLE, cellText, columnLetter, isFormula, parseCamp, type CampStatus, type SheetColumn } from './sheet-layout.js';
 import { SheetWriterService, VOLATILE, nowLabel, sanitiseError } from './sheet-writer.service.js';
 import { decide, idempotencyKey, norm } from './sync-rules.js';
 
@@ -135,7 +135,9 @@ export class SheetSyncService {
         },
       });
       if (!counts.failed) await this.prisma.googleSheet.updateMany({ where: { id: sheetId, dirtyAt: { lte: started } }, data: { dirtyAt: null } });
-      await this.prisma.googleEditorHint.deleteMany({ where: { receivedAt: { lt: started } } });
+      // Only this spreadsheet's hints are consumed: another spreadsheet's are still waiting for its own run.
+      const ss = await this.prisma.googleSheet.findUnique({ where: { id: sheetId }, select: { spreadsheetId: true } });
+      if (ss?.spreadsheetId) await this.prisma.googleEditorHint.deleteMany({ where: { spreadsheetId: ss.spreadsheetId, receivedAt: { lt: started } } });
       return { runId: run.id, status, ...counts };
     } catch (e) {
       const error = sanitiseError(e);
@@ -155,7 +157,13 @@ export class SheetSyncService {
     const sheet = await this.writer.loadSheet(sheetId);
     if (!sheet.spreadsheetId) throw new SyncError('This spreadsheet has not been generated yet.');
     const { layout, current } = await this.writer.layoutFor(sheet);
-    if (!current) throw new SyncError('The examination\'s questions changed after this spreadsheet was generated. Regenerate it (unsynchronised edits are read first).');
+    // The examination's questions changed since generation: the mark columns no longer line up with the questions, so
+    // they are left alone (neither read nor written) until the spreadsheet is regenerated; every other column keeps
+    // synchronising, so nothing typed in camp, remarks or student details is lost meanwhile.
+    const skip = new Set(current ? [] : layout.filter((c) => c.group === 'MARKS' || c.key === 'maxTotal').map((c) => c.key));
+    if (!current) {
+      await this.prisma.googleSheet.update({ where: { id: sheetId }, data: { lastError: 'The examination\'s questions changed: the mark columns are no longer synchronised. Regenerate the spreadsheet (edits are read first).' } });
+    }
     const google = this.client.get();
     const grid = await google.getValues(sheet.spreadsheetId, `'${TAB_TITLE}'!A1:${columnLetter(layout.length - 1)}`);
     const header = (grid[0] ?? []).map((v) => cellText(v));
@@ -233,7 +241,7 @@ export class SheetSyncService {
       }
       layout.forEach((c, i) => { plan.sheet[c.key] = cellText(row[i]); });
       for (const col of layout) {
-        if (VOLATILE.has(col.key)) continue;
+        if (VOLATILE.has(col.key) || skip.has(col.key)) continue;
         const d = decide(base[col.key] ?? '', plan.sheet[col.key], lms.texts[col.key] ?? '');
         if (d.kind === 'NONE') continue;
         if (d.kind === 'LMS_TO_SHEET') { plan.write[col.key] = lms.texts[col.key] ?? ''; counts.lmsUpdates++; continue; }
@@ -284,6 +292,10 @@ export class SheetSyncService {
       const valid: PendingEdit[] = [];
       for (const e of fresh) {
         const text = e.plan.sheet[e.col.key];
+        if (isFormula(text)) {
+          const msg = 'Formulas are not accepted in this column; type plain text.';
+          await this.finish(e.changeId, 'REJECTED', msg); tally('REJECTED'); revert(e.plan, e.col, msg); continue;
+        }
         if (e.col.key === 'campStatus') {
           const parsed = parseCamp(text);
           if (!parsed.ok) { await this.finish(e.changeId, 'REJECTED', parsed.message); tally('REJECTED'); revert(e.plan, e.col, parsed.message); continue; }
@@ -392,7 +404,19 @@ export class SheetSyncService {
     let token = conn.changesPageToken ?? (await google.getStartPageToken(conn.sharedDriveId));
     const fileIds = new Set<string>();
     for (let i = 0; i < 20; i++) {
-      const page = await google.listChanges(conn.sharedDriveId, token);
+      let page;
+      try {
+        page = await google.listChanges(conn.sharedDriveId, token);
+      } catch (e) {
+        // A position Google no longer accepts (expired or invalid): start again from now and treat every active
+        // spreadsheet as changed, so nothing in between is missed; anything else is a real failure.
+        if (!(e instanceof GoogleApiError) || e.retryable) throw e;
+        const fresh = await google.getStartPageToken(conn.sharedDriveId);
+        const { count } = await this.prisma.googleSheet.updateMany({ where: { status: 'ACTIVE' }, data: { dirtyAt: new Date() } });
+        await this.prisma.googleWorkspaceConnection.update({ where: { id: 'default' }, data: { changesPageToken: fresh, lastChangesCheckAt: new Date() } });
+        this.logger.warn(`Drive change position was refused (${e.status}); restarted from now and marked ${count} spreadsheet(s) for synchronisation.`);
+        return count;
+      }
       for (const c of page.changes) fileIds.add(c.fileId);
       if (page.nextPageToken) { token = page.nextPageToken; continue; }
       if (page.newStartPageToken) token = page.newStartPageToken;

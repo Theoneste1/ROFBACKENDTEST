@@ -1,5 +1,5 @@
 import {
-  CAMP_LABEL, buildLayout, cellText, cleanText, columnLetter, hyperlink, layoutShape, parseCamp, parseGender, parseGrade, parseMark, questionShape, splitName,
+  CAMP_LABEL, buildLayout, cellText, cleanText, isFormula, columnLetter, hyperlink, layoutShape, parseCamp, parseGender, parseGrade, parseMark, questionShape, splitName,
 } from './sheet-layout.js';
 
 describe('Google Sheets layout rules', () => {
@@ -73,5 +73,8 @@ describe('Google Sheets layout rules', () => {
     expect(splitName('Mononym')).toBeNull();
     expect(cleanText('a\u0000b\u0007c  ', 10)).toBe('abc');
     expect(cleanText('x'.repeat(20), 5)).toBe('xxxxx');
+  });
+  it('formulas are recognised (they are never accepted as data)', () => {
+    expect([isFormula('=1+1'), isFormula('  =IMPORTXML("x")'), isFormula('Top 10'), isFormula('a = b'), isFormula('')]).toEqual([true, true, false, false, false]);
   });
 });
