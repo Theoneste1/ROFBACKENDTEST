@@ -65128,13 +65128,14 @@
           "columns": {
             "type": "array",
             "description": "Student information columns, in order.",
-            "maxItems": 17,
+            "maxItems": 18,
             "items": {
               "type": "string",
               "enum": [
                 "fullName",
                 "firstName",
                 "lastName",
+                "gender",
                 "username",
                 "paperCode",
                 "schoolName",
@@ -65193,13 +65194,14 @@
           "columns": {
             "type": "array",
             "description": "Student information columns, in order.",
-            "maxItems": 17,
+            "maxItems": 18,
             "items": {
               "type": "string",
               "enum": [
                 "fullName",
                 "firstName",
                 "lastName",
+                "gender",
                 "username",
                 "paperCode",
                 "schoolName",
@@ -65268,13 +65270,14 @@
           "columns": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 17,
+            "maxItems": 18,
             "items": {
               "type": "string",
               "enum": [
                 "fullName",
                 "firstName",
                 "lastName",
+                "gender",
                 "username",
                 "paperCode",
                 "schoolName",
