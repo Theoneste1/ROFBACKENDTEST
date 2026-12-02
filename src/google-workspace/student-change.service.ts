@@ -25,7 +25,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UserProvisioningService } from '../users/user-provisioning.service.js';
 import { UsersService } from '../users/users.service.js';
-import { SCHOOL_CODE, parseGender, parseGrade, splitName } from './sheet-layout.js';
+import { SCHOOL_CODE, isFormula, parseGender, parseGrade, splitName } from './sheet-layout.js';
 
 type Kind = 'NAME' | 'SCHOOL' | 'LEVEL' | 'GENDER' | 'NEW_STUDENT';
 export interface ColumnResult { outcome: 'PROPOSED' | 'REJECTED'; message: string; requestId?: string }
@@ -94,6 +94,10 @@ export class StudentChangeService {
     const done = (k: string, r: { id: string; reused: boolean }, what: string) => {
       out[k] = { outcome: 'PROPOSED', requestId: r.id, message: `${what} ${r.reused ? 'already awaits' : 'sent for'} an Administrator's approval.` };
     };
+    // A formula is never a student detail: refused, and left out of every proposal below.
+    for (const [k, v] of Object.entries(p.edits)) {
+      if (isFormula(v)) { out[k] = { outcome: 'REJECTED', message: 'Formulas are not accepted in this column; type plain text.' }; delete p.edits[k]; }
+    }
 
     if (p.edits.studentName !== undefined) {
       const name = splitName(p.edits.studentName);
@@ -125,6 +129,9 @@ export class StudentChangeService {
 
   /** A row typed or pasted without a row id: a NEW_STUDENT proposal when its details are complete and valid. */
   async proposeNewStudent(p: { sheet: SheetRef; texts: Record<string, string>; label: string; syncChangeId: string | null }): Promise<ColumnResult> {
+    if (['studentName', 'schoolCode', 'schoolName', 'level', 'gender'].some((k) => isFormula(p.texts[k] ?? ''))) {
+      return { outcome: 'REJECTED', message: 'Formulas are not accepted for a new student; type plain text.' };
+    }
     const name = splitName(p.texts.studentName ?? '');
     if (!name) return { outcome: 'REJECTED', message: 'A new student needs a first and last name.' };
     const level = parseGrade(p.texts.level ?? '');
@@ -138,6 +145,16 @@ export class StudentChangeService {
       select: { id: true, username: true, firstName: true, lastName: true, gradeLevel: true, school: { select: { name: true, code: true } } }, take: 10,
     });
     const duplicates = dup.map((u) => ({ id: u.id, username: u.username, name: person(u), level: u.gradeLevel, school: u.school?.name ?? null, schoolCode: u.school?.code ?? null }));
+    // The same person proposed earlier from this spreadsheet (e.g. the row was corrected): the newer row replaces it.
+    const key = `${name.firstName} ${name.lastName}`.toLowerCase();
+    const earlier = (await this.prisma.studentChangeRequest.findMany({ where: { kind: 'NEW_STUDENT', status: 'PENDING', sheetId: p.sheet.id } }))
+      .filter((x) => { const q = x.proposed as Record<string, unknown>; return `${q.firstName} ${q.lastName}`.toLowerCase() === key; });
+    if (earlier.length) {
+      await this.prisma.studentChangeRequest.updateMany({
+        where: { id: { in: earlier.map((x) => x.id) }, status: 'PENDING' },
+        data: { status: 'WITHDRAWN', decisionNote: 'Replaced by a newer row for the same student in the spreadsheet.', decidedAt: new Date() },
+      });
+    }
     const r = await this.upsertPending('NEW_STUDENT', {
       studentId: null, sheet: p.sheet, label: p.label, syncChangeId: p.syncChangeId, current: {},
       proposed: { ...name, gradeLevel: level.value, gender: gender?.ok ? gender.value : null, schoolId: school.school.id, schoolCode: school.school.code, schoolName: school.school.name, programmeId: p.sheet.disciplineId, testId: p.sheet.testId },
@@ -179,42 +196,70 @@ export class StudentChangeService {
     const proposed = r.proposed as Record<string, any>;
     const current = r.current as Record<string, any>;
     let studentId = r.studentId;
-    if (decision === 'REJECT') {
-      if (!dto.note || dto.note.trim().length < 3) throw new AppError(HttpStatus.BAD_REQUEST, 'REASON_REQUIRED', 'Give the reason for rejecting this request.');
-    } else if (r.kind === 'NEW_STUDENT') {
+    // Checks that need no change come first.
+    if (decision === 'REJECT' && (!dto.note || dto.note.trim().length < 3)) throw new AppError(HttpStatus.BAD_REQUEST, 'REASON_REQUIRED', 'Give the reason for rejecting this request.');
+    if (decision === 'APPROVE' && r.kind === 'NEW_STUDENT') {
       if (!dto.email) throw new AppError(HttpStatus.BAD_REQUEST, 'EMAIL_REQUIRED', 'Give the new student\'s e-mail address: the invitation to set a password is sent there.');
       const dups = Array.isArray(r.duplicates) ? (r.duplicates as unknown[]) : [];
       if (dups.length && !dto.confirmNotDuplicate) {
         throw new AppError(HttpStatus.CONFLICT, 'POSSIBLE_DUPLICATE', 'Students with the same name already exist. Check them; approve again with "not a duplicate" confirmed, or reject this request.', { duplicates: dups });
       }
-      const { user: created } = await this.provisioning.invite({
-        firstName: proposed.firstName, lastName: proposed.lastName, email: dto.email, ...(dto.username && { username: dto.username }),
-        role: 'STUDENT', gradeLevel: proposed.gradeLevel, schoolId: proposed.schoolId,
-      } as never, caller);
-      studentId = created.id;
-      if (proposed.gender) await this.users.update(created.id, { gender: proposed.gender } as never, caller);
-      if (proposed.programmeId && !(await this.prisma.programmeMembership.count({ where: { userId: created.id, disciplineId: proposed.programmeId, isActive: true } }))) {
-        await this.prisma.programmeMembership.create({ data: { userId: created.id, disciplineId: proposed.programmeId, source: 'MANUAL' } });
+    }
+    // One decision at a time: the request is claimed (a 10-minute lease, so a crash never blocks it for good); two
+    // Administrators deciding at once never both apply it.
+    const claimed = await this.prisma.studentChangeRequest.updateMany({
+      where: { id, status: 'PENDING', OR: [{ decidedAt: null }, { decidedAt: { lt: new Date(Date.now() - 10 * 60_000) } }] },
+      data: { decidedById: user.id, decidedAt: new Date() },
+    });
+    if (!claimed.count) throw new AppError(HttpStatus.CONFLICT, 'STUDENT_CHANGE_BEING_DECIDED', 'Another Administrator is deciding this request right now. Reload the page in a moment.');
+    const release = () => this.prisma.studentChangeRequest.updateMany({ where: { id, status: 'PENDING', decidedById: user.id }, data: { decidedById: null, decidedAt: null } });
+    let followUp: string | null = null;
+    try {
+      if (decision === 'REJECT') {
+        // nothing to apply
+      } else if (r.kind === 'NEW_STUDENT') {
+        const { user: created } = await this.provisioning.invite({
+          firstName: proposed.firstName, lastName: proposed.lastName, email: dto.email, ...(dto.username && { username: dto.username }),
+          role: 'STUDENT', gradeLevel: proposed.gradeLevel, schoolId: proposed.schoolId,
+        } as never, caller);
+        studentId = created.id;
+        // The account exists now: the request is decided at once, so it is never applied twice; the remaining details
+        // are completed after, and any that fails is noted on the request instead of leaving it pending.
+        await this.prisma.studentChangeRequest.update({ where: { id }, data: { status: 'APPROVED', studentId, decidedById: user.id, decidedAt: new Date(), decisionNote: dto.note ?? null } });
+        const notes: string[] = [];
+        if (proposed.gender) await this.users.update(created.id, { gender: proposed.gender } as never, caller).catch((e) => notes.push(`gender not set (${(e as Error).message})`));
+        if (proposed.programmeId) {
+          try {
+            if (!(await this.prisma.programmeMembership.count({ where: { userId: created.id, disciplineId: proposed.programmeId, isActive: true } }))) {
+              await this.prisma.programmeMembership.create({ data: { userId: created.id, disciplineId: proposed.programmeId, source: 'MANUAL' } });
+            }
+          } catch (e) { notes.push(`programme not added (${(e as Error).message})`); }
+        }
+        if (notes.length) followUp = `Account created; to finish by hand: ${notes.join('; ')}.`.slice(0, 500);
+      } else {
+        const st = await this.prisma.user.findUnique({ where: { id: r.studentId! }, select: { firstName: true, lastName: true, gender: true, gradeLevel: true, schoolId: true } });
+        if (!st) throw new AppError(HttpStatus.NOT_FOUND, 'STUDENT_NOT_FOUND', 'This student no longer exists.');
+        const now: Record<Kind, object> = {
+          NAME: { firstName: st.firstName, lastName: st.lastName }, GENDER: { gender: st.gender }, LEVEL: { gradeLevel: st.gradeLevel },
+          SCHOOL: { schoolId: st.schoolId }, NEW_STUDENT: {},
+        };
+        const was = r.kind === 'SCHOOL' ? { schoolId: current.schoolId } : current;
+        if (!same(now[r.kind as Kind], was)) {
+          throw new AppError(HttpStatus.CONFLICT, 'STUDENT_CHANGED_SINCE_REQUEST', 'The student\'s details changed in the LMS after this request was made. Reject it; a new value can be proposed again.');
+        }
+        const data = r.kind === 'NAME' ? { firstName: proposed.firstName, lastName: proposed.lastName }
+          : r.kind === 'GENDER' ? { gender: proposed.gender }
+          : r.kind === 'LEVEL' ? { gradeLevel: proposed.gradeLevel }
+          : { schoolId: proposed.schoolId };
+        await this.users.update(r.studentId!, data as never, caller);
       }
-    } else {
-      const st = await this.prisma.user.findUnique({ where: { id: r.studentId! }, select: { firstName: true, lastName: true, gender: true, gradeLevel: true, schoolId: true } });
-      if (!st) throw new AppError(HttpStatus.NOT_FOUND, 'STUDENT_NOT_FOUND', 'This student no longer exists.');
-      const now: Record<Kind, object> = {
-        NAME: { firstName: st.firstName, lastName: st.lastName }, GENDER: { gender: st.gender }, LEVEL: { gradeLevel: st.gradeLevel },
-        SCHOOL: { schoolId: st.schoolId }, NEW_STUDENT: {},
-      };
-      const was = r.kind === 'SCHOOL' ? { schoolId: current.schoolId } : current;
-      if (!same(now[r.kind as Kind], was)) {
-        throw new AppError(HttpStatus.CONFLICT, 'STUDENT_CHANGED_SINCE_REQUEST', 'The student\'s details changed in the LMS after this request was made. Reject it; a new value can be proposed again.');
-      }
-      const data = r.kind === 'NAME' ? { firstName: proposed.firstName, lastName: proposed.lastName }
-        : r.kind === 'GENDER' ? { gender: proposed.gender }
-        : r.kind === 'LEVEL' ? { gradeLevel: proposed.gradeLevel }
-        : { schoolId: proposed.schoolId };
-      await this.users.update(r.studentId!, data as never, caller);
+    } catch (e) {
+      await release();
+      throw e;
     }
     const status = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
-    await this.prisma.studentChangeRequest.update({ where: { id }, data: { status, studentId, decidedById: user.id, decidedAt: new Date(), decisionNote: dto.note ?? null } });
+    const note = [dto.note, followUp].filter(Boolean).join(' — ') || null;
+    await this.prisma.studentChangeRequest.update({ where: { id }, data: { status, studentId, decidedById: user.id, decidedAt: new Date(), decisionNote: note } });
     await this.audit.log({
       actorId: user.id, actorRole: user.role, action: decision === 'APPROVE' ? 'STUDENT_CHANGE_APPROVED' : 'STUDENT_CHANGE_REJECTED', entity: 'StudentChangeRequest', entityId: id,
       metadata: { kind: r.kind, studentId, note: dto.note ?? null, ...(r.kind === 'GENDER' ? {} : { proposed }) },

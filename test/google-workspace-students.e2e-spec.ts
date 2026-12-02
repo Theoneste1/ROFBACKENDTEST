@@ -184,4 +184,26 @@ describe('Google Workspace — student details and new students from a spreadshe
     await http().post(`${SC}/${req.id}/reject`).set(bearer(admin)).send({ note: 'Same student as the one already invited' }).expect(200);
     expect(await p().user.count({ where: { firstName: 'Jean', lastName: 'Habimana' } })).toBe(1);
   });
+  it("review fixes: formulas are never proposed; a corrected new-student row replaces the earlier request; two Administrators deciding at once apply it once", async () => {
+    const J = ctx.ids.studentJunior;
+    await edit(J, "Student name", "=HYPERLINK(\"http://evil.example\",\"x\") Name");
+    expect(await syncNow()).toMatchObject({ rejected: 1, proposed: 0 });
+    expect(String(await cell(J, "Sync status"))).toContain("Formulas are not accepted");
+    // A typed-in new student, then the same row corrected: one pending request remains.
+    const idx = newRow("Claudine Mukeshimana", "222222", "S2", "Female");
+    await syncNow();
+    fake.userEdit(sid, idx, col("Level"), "S3");
+    await syncNow();
+    const reqs = await p().studentChangeRequest.findMany({ where: { kind: "NEW_STUDENT", sheetId }, orderBy: { createdAt: "asc" } });
+    const mine = reqs.filter((r) => (r.proposed as any).lastName === "Mukeshimana");
+    expect(mine.map((r) => [r.status, (r.proposed as any).gradeLevel])).toEqual([["WITHDRAWN", "S2"], ["PENDING", "S3"]]);
+    // Two approvals at the same moment: one applies, the other is refused; one account only.
+    const pending = mine[1];
+    const [a, b] = await Promise.all([approve(pending.id, { email: "claudine@example.org" }), approve(pending.id, { email: "claudine@example.org" })]);
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    expect(["STUDENT_CHANGE_BEING_DECIDED", "STUDENT_CHANGE_NOT_PENDING"]).toContain((a.status === 409 ? a : b).body.code);
+    expect(await p().user.count({ where: { firstName: "Claudine", lastName: "Mukeshimana" } })).toBe(1);
+    expect((await p().studentChangeRequest.findUniqueOrThrow({ where: { id: pending.id } })).status).toBe("APPROVED");
+  });
+
 });
