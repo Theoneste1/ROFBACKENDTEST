@@ -80,8 +80,6 @@ permission guard.
 | `permissions.view` | — | — | — | — | all | all |
 | `permissions.manageOverrides` | — | — | — | — | — | all |
 | `students.viewProfile` | — | — | — | — | — | — |
-| `students.viewProgress` | — | — | — | — | — | — |
-| `submissions.submitOnBehalf` | — | — | — | — | — | — |
 | `schools.manage` | — | — | — | — | all | all |
 | `schools.syncDirectory` | — | — | — | — | — | all |
 | `users.viewStatusHistory` | — | — | — | — | all | all |
@@ -140,8 +138,8 @@ change is audited in the TESTS category, in the same transaction. Appended to th
   Appended to the frozen STUDENT list additively, so the student portal shows My tests.
 - `tests.submitForStudents` (school; owner decision G2): every Teacher of a school, primary or secondary, by default —
   only for the VERIFIED students of their own ACTIVE schools whose account is active (another student: 403
-  `STUDENT_NOT_IN_SCOPE`). The course-assignment delegation `submissions.submitOnBehalf` is separate and unchanged
-  (individual GRANT only).
+  `STUDENT_NOT_IN_SCOPE`). (Teacher course homework — `students.viewProgress`, `submissions.submitOnBehalf` — was
+  removed on 2026-12-02, owner.)
 - Deadlines come from one service, in database time; a student or teacher sees the deadline that applies to them, never
   an "extended" mark (Administrators and Head Coaches only — never markers). All new; none is in `ADMIN_PROHIBITED` or
   `NEVER_GRANTABLE`; like every default, each can be denied to an individual.

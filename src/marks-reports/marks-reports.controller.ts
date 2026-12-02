@@ -6,7 +6,7 @@ import { RequirePermission } from '../auth/decorators/require-permission.decorat
 import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import {
-  MarkChangesQueryDto, MarksReportAccessDto, MarksReportExportDto, MarksReportOptionsQueryDto, MarksReportRequestDto,
+  ApproveMarkChangeDto, MarkChangesQueryDto, MarksReportAccessDto, RejectMarkChangeDto, MarksReportExportDto, MarksReportOptionsQueryDto, MarksReportRequestDto,
   MarksReportTemplateDto, MarksReportTemplatesQueryDto, ProposeMarkChangeDto, SubmissionFlagsDto,
 } from './marks-reports.dto.js';
 import { MarksReportAccessService } from './marks-report-access.service.js';
@@ -109,6 +109,26 @@ export class MarksReportsController {
   @RequirePermission('tests.viewResults')
   markChanges(@Query() q: MarkChangesQueryDto, @CurrentUser() user: AuthUser) {
     return this.coaches.list(q, user);
+  }
+
+  /**
+   * Approve a PENDING mark change request (Google Workspace stage 4: proposed in a spreadsheet): the subject's Head Coach
+   * or an Administrator (checked by the service). Applied exactly as a marks-report correction; 409 if the approved mark
+   * changed since the request was made.
+   */
+  @Post('mark-changes/:id/approve')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('tests.viewResults')
+  approveMarkChange(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ApproveMarkChangeDto, @CurrentUser() user: AuthUser) {
+    return this.coaches.decide(id, 'APPROVE', dto.note, user);
+  }
+
+  /** Reject a PENDING mark change request, with the reason (the approved mark stays). */
+  @Post('mark-changes/:id/reject')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('tests.viewResults')
+  rejectMarkChange(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RejectMarkChangeDto, @CurrentUser() user: AuthUser) {
+    return this.coaches.decide(id, 'REJECT', dto.note, user);
   }
 }
 

@@ -7,8 +7,8 @@
  *   Teacher (tests.submitForStudents,     any teacher of the school, primary or secondary: students (current PENDING or VERIFIED claim) of
  *            school; G2)                  their own ACTIVE schools AND (owner 2026-11-23) the students assigned to them by an
  *                                         Administrator (TeacherStudentAssignment, another school's too), ACTIVE accounts only
- *                                         (teacher-scope.ts teacherTestStudentsWhere). Another student: 403 STUDENT_NOT_IN_SCOPE. The
- *                                         course-assignment delegation submissions.submitOnBehalf is separate and unchanged.
+ *                                         (teacher-scope.ts teacherTestStudentsWhere). Another student: 403 STUDENT_NOT_IN_SCOPE.
+ *                                         (Teacher course homework was removed 2026-12-02.)
  *   Administrator / Head Coach            tracking and every version with the submitter and extension status
  *            (tests.viewSubmissions)      (Head Coaches: the subjects they head, TestsService.loadInScope).
  *

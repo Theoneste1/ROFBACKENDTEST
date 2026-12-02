@@ -166,8 +166,7 @@ export class TeacherSchoolsService {
 const alreadyAssigned = () => new AppError(HttpStatus.CONFLICT, 'ALREADY_ASSIGNED', 'This teacher is already assigned to this school.');
 
 /**
- * Revokes every unrevoked teacher delegation (students.viewProfile, students.viewProgress,
- * submissions.submitOnBehalf) of a user whose role changes — inside the role-change
+ * Revokes every unrevoked teacher delegation (students.viewProfile) of a user whose role changes — inside the role-change
  * transaction, one PERMISSION_OVERRIDE_REVOKE audit row each (reason ROLE_CHANGE).
  * Expired grants are revoked too, so none can apply again later.
  */

@@ -196,14 +196,6 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: 'viewer.role as Role',
     reason: "list(): finds the reports granted to the caller's own role (or to them, or created by them); an unknown role matches no role grant; levels() then decides every report again.",
   },
-  {
-    file: 'src/submissions/submissions.service.ts', rule: 'U6', code: 'submittedByRole: actor.role',
-    reason: 'submit(): records WHO submitted on a student\'s behalf (P1-11) in the activity metadata — attribution data, not an access decision.',
-  },
-  {
-    file: 'src/teachers/teacher-students.service.ts', rule: 'U6', code: 'role: user.role',
-    reason: "submit(): returns the submitting teacher's own role in submittedBy (P1-11) — attribution data echoed to the caller, not an access decision.",
-  },
   // ── Administrator request audit (P1-08) ────────────────────────────────────
   {
     file: 'src/audit/admin-request-audit.middleware.ts', rule: 'U1', code: '!user || !actor || !isAdmin(actor)',
@@ -364,5 +356,17 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
   {
     file: 'src/programmes/programmes.service.ts', rule: 'U6', code: "role: actor.role",
     reason: 'Head Coach marking (owner 2026-11-29): the role of whoever replaced the programme heads is only recorded in the task events of the question claims it ended; it grants nothing.',
+  },
+  {
+    file: 'src/google-workspace/camp-selection.service.ts', rule: 'U6', code: 'role: user.role',
+    reason: 'Camp selection (Google Workspace, 2027-01): the role of the staff member who changed it is only recorded on the audit entry; who may change it was decided before (SubmissionFlagsService.mayFlag); it grants nothing.',
+  },
+  {
+    file: 'src/google-workspace/sheet-sync.service.ts', rule: 'U6', code: 'role: user.role',
+    reason: 'Google Workspace conflict resolution (2027-01): the Super Administrator\'s role is only recorded on the camp-selection audit entry; the route already requires settings.manageSystem; it grants nothing.',
+  },
+  {
+    file: 'src/google-workspace/student-change.service.ts', rule: 'U6', code: 'role: user.role',
+    reason: 'Student change requests (Google Workspace, 2027-01): the role of the deciding Administrator is only passed on as the caller of UsersService / UserProvisioningService (which apply their own role rules) and recorded in the audit; assertAdmin decided access first; it grants nothing.',
   },
 ];
