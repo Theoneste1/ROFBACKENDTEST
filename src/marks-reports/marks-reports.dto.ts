@@ -6,7 +6,7 @@ const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? val
 
 /** The student information columns a report may show (only fields the LMS already stores; never contact details). */
 export const STUDENT_COLUMNS = [
-  'fullName', 'firstName', 'lastName', 'username', 'paperCode', 'schoolName', 'schoolCode', 'district', 'province', 'sector',
+  'fullName', 'firstName', 'lastName', 'gender', 'username', 'paperCode', 'schoolName', 'schoolCode', 'district', 'province', 'sector',
   'schoolLocation', 'programme', 'level', 'grade', 'test', 'submittedAt', 'markingProgress',
 ] as const;
 export type StudentColumn = (typeof STUDENT_COLUMNS)[number];

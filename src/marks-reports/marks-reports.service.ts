@@ -36,7 +36,7 @@ import { OFFICIAL_SITE_URL, emailSiteUrl } from '../email/email-brand.js';
 export const MARKS_TEMPLATE_SOURCE = 'MARKS_TEMPLATE';
 
 export const COLUMN_LABEL: Record<StudentColumn, string> = {
-  fullName: 'Student', firstName: 'First name', lastName: 'Last name', username: 'Username', paperCode: 'Paper code',
+  fullName: 'Student', firstName: 'First name', lastName: 'Last name', gender: 'Gender', username: 'Username', paperCode: 'Paper code',
   schoolName: 'School', schoolCode: 'School code', district: 'District', province: 'Province', sector: 'Sector',
   schoolLocation: 'School location', programme: 'Programme', level: 'Olympiad level', grade: 'Level', test: 'Test',
   submittedAt: 'Submitted', markingProgress: 'Marking progress',
@@ -44,6 +44,7 @@ export const COLUMN_LABEL: Record<StudentColumn, string> = {
 
 const LEVEL_LABEL: Record<string, string> = { JUNIOR: 'Junior', MIDDLE: 'Middle', SENIOR: 'Senior', ALL: 'All levels' };
 const levelText = (v: string | null | undefined) => (v ? LEVEL_LABEL[v] ?? v.charAt(0) + v.slice(1).toLowerCase() : null);
+const GENDER_LABEL: Record<string, string> = { FEMALE: 'Female', MALE: 'Male' };
 const gradeText = (v: string | null | undefined) => (v ? v.replace(/_/g, ' ') : null);
 
 export interface Proposal { marks: number | null; by: string | null; status: string }
@@ -220,7 +221,7 @@ export class MarksReportsService {
       },
       select: {
         id: true, publicCode: true, testId: true, status: true, level: true, lastSubmittedAt: true, finalMarkingId: true,
-        student: { select: { id: true, firstName: true, lastName: true, username: true, gradeLevel: true, school: { select: { name: true, code: true, district: true, province: true, sector: true, location: true } } } },
+        student: { select: { id: true, firstName: true, lastName: true, username: true, gender: true, gradeLevel: true, school: { select: { name: true, code: true, district: true, province: true, sector: true, location: true } } } },
         finalMarking: { select: { status: true, totalMarks: true, scores: { select: { questionId: true, marks: true } } } },
       },
     });
@@ -313,7 +314,7 @@ export class MarksReportsService {
       const progress = paperProgress(cells);
       const school = s.student.school;
       const info: Record<string, string | null> = {
-        fullName: person(s.student), firstName: s.student.firstName || null, lastName: s.student.lastName || null, username: s.student.username,
+        fullName: person(s.student), firstName: s.student.firstName || null, lastName: s.student.lastName || null, gender: GENDER_LABEL[s.student.gender ?? ''] ?? null, username: s.student.username,
         paperCode: s.publicCode, schoolName: school?.name ?? null, schoolCode: school?.code ?? null, district: school?.district ?? null,
         province: school?.province ?? null, sector: school?.sector ?? null, schoolLocation: school?.location || null, programme: programme.name,
         level: levelText(s.level), grade: gradeText(s.student.gradeLevel), test: test.title,

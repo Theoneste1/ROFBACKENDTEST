@@ -343,6 +343,14 @@ describe('Programme marks report (owner 2026-11-29) — e2e', () => {
     expect(await ids({ conditions: [{ field: 'total', op: 'atLeast', value: '10' }] })).toEqual([stJ]);
     expect(await ids({ conditions: [{ field: 'total', op: 'atMost', value: '10' }] })).toEqual([]);          // no total, no match
     expect(await ids({ conditions: [{ field: 'q2', op: 'is', value: '0' }] })).toEqual([stJ]);
+    // Gender (asked at sign-up since 2026-11-20): a column and a filter; empty for older accounts that never gave it.
+    expect(o.columns.find((c: any) => c.key === 'gender').label).toBe('Gender');
+    await p().user.update({ where: { id: stJ }, data: { gender: 'FEMALE' } });
+    await p().user.update({ where: { id: stJ2 }, data: { gender: null } });
+    const g = (await report(hm, { programmeId: maths, testIds: [qTest], columns: ['fullName', 'gender'] }).expect(200)).body;
+    expect(g.columns.map((c: any) => c.label)).toEqual(['Student', 'Gender']);
+    expect([g.rows.find((r: any) => r.studentId === stJ).info.gender, g.rows.find((r: any) => r.studentId === stJ2).info.gender]).toEqual(['Female', null]);
+    expect(await ids({ conditions: [{ field: 'gender', op: 'is', value: 'female' }] })).toEqual([stJ]);
     expect(await ids({ conditions: [{ field: 'q1', op: 'is', value: '—' }] })).toEqual([stJ2, stS].sort());
     expect(await ids({ conditions: [{ field: 'grade', op: 'is', value: 's2' }] })).toEqual([stJ]);
     expect(await ids({ conditions: [{ field: 'schoolName', op: 'contains', value: 'TEST' }, { field: 'suspectedCheating', op: 'is', value: 'Not assessed' }] })).toEqual([stJ2, stS].sort());
