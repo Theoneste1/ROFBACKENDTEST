@@ -204,6 +204,28 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     expect(asTeacher.body.rows.every((r: unknown[]) => r[2] === null && r[3] === null)).toBe(true);
   });
 
+  it('several values in one filter (owner 2026-12-01): many school codes, or "byimana,hope" — any of them; "is not" none of them', async () => {
+    for (const [name, code] of [['GS Multi Byimana', '990031'], ['Hope Multi Academy', '990032'], ['GS Multi Other', '990033'], ['GS Multi Fourth', '990034']]) {
+      await p().school.create({ data: { name, location: 'Huye', code, province: 'South', district: 'Huye', sector: 'Tumba' } });
+    }
+    const run = async (filters: object[]) => {
+      const r = await http().post(`${R}/preview`).set(bearer(admin)).send({ source: 'SCHOOLS', columns: ['code'], filters, sort: [{ field: 'code', dir: 'asc' }] });
+      expect(r.status).toBe(201);
+      return (r.body.rows as string[][]).map((x) => x[0]).filter((c) => c?.startsWith('9900'));
+    };
+    // Codes: commas, spaces, new lines; duplicates ignored.
+    expect(await run([{ field: 'code', op: 'eq', value: '990031, 990033,990031\n990034' }])).toEqual(['990031', '990033', '990034']);
+    // Names (the owner's screenshot: School name contains "byimana,hope").
+    expect(await run([{ field: 'name', op: 'contains', value: 'byimana,hope' }])).toEqual(['990031', '990032']);
+    // "is not": none of them.
+    expect(await run([{ field: 'code', op: 'neq', value: '990031;990032' }, { field: 'name', op: 'contains', value: 'Multi' }])).toEqual(['990033', '990034']);
+    // One value: unchanged.
+    expect(await run([{ field: 'code', op: 'eq', value: '990032' }])).toEqual(['990032']);
+    // Only separators: refused plainly, not a server error.
+    const bad = await http().post(`${R}/preview`).set(bearer(admin)).send({ source: 'SCHOOLS', columns: ['code'], filters: [{ field: 'code', op: 'eq', value: ' , ;' }] });
+    expect([bad.status, bad.body.code]).toEqual([400, 'INVALID_REPORT']);
+  });
+
   it('templates: the Super Admin saves one; every Administrator sees it and starts from it, but cannot change or delete it', async () => {
     const def = { source: 'SCHOOLS', columns: ['name', 'district', 'teachers'] };
     const byAdmin = await http().post(R).set(bearer(admin)).send({ name: 'Mine as template', ...def, isTemplate: true });
