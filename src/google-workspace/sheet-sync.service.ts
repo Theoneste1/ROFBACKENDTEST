@@ -499,9 +499,10 @@ export class SheetSyncService {
       try {
         page = await google.listChanges(conn.sharedDriveId, token);
       } catch (e) {
-        // A position Google no longer accepts (expired or invalid): start again from now and treat every active
-        // spreadsheet as changed, so nothing in between is missed; anything else is a real failure.
-        if (!(e instanceof GoogleApiError) || e.retryable) throw e;
+        // Only a page token Google says is invalid or expired starts again from now (every active spreadsheet is then
+        // treated as changed, so nothing in between is missed). Authentication, permission, quota, not-found and
+        // server errors are real failures: they surface (the run fails and is retried) and the position is kept.
+        if (!(e instanceof GoogleApiError) || !e.invalidPageToken) throw e;
         const fresh = await google.getStartPageToken(conn.sharedDriveId);
         const { count } = await this.prisma.googleSheet.updateMany({ where: { status: 'ACTIVE' }, data: { dirtyAt: new Date() } });
         await this.prisma.googleWorkspaceConnection.update({ where: { id: 'default' }, data: { changesPageToken: fresh, lastChangesCheckAt: new Date() } });

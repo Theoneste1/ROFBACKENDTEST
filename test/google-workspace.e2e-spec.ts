@@ -250,4 +250,32 @@ describe('Google Workspace — connection, spreadsheets, collaborators (e2e, moc
     await http().put(`${GW}/connection`).set(bearer(sa)).send({ sharedDriveId: 'drive-test' }).expect(200);
     expect((await http().get(`${GW}/sheets/${sheetId}`).set(bearer(sa)).expect(200)).body.status).toBe('ACTIVE');
   });
+
+  it("another Shared Drive never reactivates (or keeps active) the spreadsheets of the previous one; their files and access records stay; the original Drive resumes them", async () => {
+    fake.addSharedDrive("drive-other", "Another Drive");
+    const sheetsOfFirst = (await p().googleSheet.findMany({ where: { spreadsheetId: { not: null } }, select: { id: true } })).map((x) => x.id);
+    expect((await p().googleSheet.findMany({ where: { id: { in: sheetsOfFirst } } })).every((x) => x.status === "ACTIVE")).toBe(true);
+    const files = fake.files.size;
+    const permissions = fake.permissionsOf(spreadsheetId);
+    const collaborators = await p().googleSheetCollaborator.findMany({ orderBy: { id: "asc" } });
+    const statusOf = async () => (await p().googleSheet.findMany({ where: { id: { in: sheetsOfFirst } }, select: { status: true } })).map((x) => x.status);
+    // Straight from one Drive to the other: the first Drive's spreadsheets stop.
+    const o = (await http().put(`${GW}/connection`).set(bearer(sa)).send({ sharedDriveId: "drive-other" }).expect(200)).body;
+    expect(o.connection.sharedDriveName).toBe("Another Drive");
+    expect(new Set(await statusOf())).toEqual(new Set(["DISCONNECTED"]));
+    // Disconnect and connect the other Drive again: still nothing of the first Drive comes back.
+    await http().delete(`${GW}/connection`).set(bearer(sa)).expect(200);
+    await http().put(`${GW}/connection`).set(bearer(sa)).send({ sharedDriveId: "drive-other" }).expect(200);
+    expect(new Set(await statusOf())).toEqual(new Set(["DISCONNECTED"]));
+    expect(await status(http().post(`${GW}/sheets/${sheetId}/collaborators`).set(bearer(sa)).send({ email: "z@example.org", role: "VIEWER" }))).toEqual([409, "SHEET_NOT_READY"]);
+    // Nothing in the first Drive or in the access records was touched.
+    expect(fake.files.size).toBe(files + 1);                                  // + the new Drive's root folder only
+    expect(fake.permissionsOf(spreadsheetId)).toEqual(permissions);
+    expect(await p().googleSheetCollaborator.findMany({ orderBy: { id: "asc" } })).toEqual(collaborators);
+    const audit = await p().auditLog.findFirstOrThrow({ where: { action: "GOOGLE_WORKSPACE_CONNECTED" }, orderBy: { createdAt: "desc" } });
+    expect(audit.metadata).toMatchObject({ sharedDriveId: "drive-other", previousSharedDriveId: "drive-other", spreadsheetsResumed: 0 });
+    // Back to the original Drive: its spreadsheets resume.
+    await http().put(`${GW}/connection`).set(bearer(sa)).send({ sharedDriveId: "drive-test" }).expect(200);
+    expect(new Set(await statusOf())).toEqual(new Set(["ACTIVE"]));
+  });
 });

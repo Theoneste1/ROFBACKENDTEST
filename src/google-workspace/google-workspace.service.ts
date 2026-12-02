@@ -110,10 +110,27 @@ export class GoogleWorkspaceService {
       serviceAccountEmail: google.serviceAccountEmail(), folderTemplate: template, papersFolderName: papers, changesPageToken: token,
       connectedById: user.id, connectedAt: new Date(), disconnectedAt: null, disconnectedById: null,
     };
-    await this.prisma.googleWorkspaceConnection.upsert({ where: { id: 'default' }, create: { id: 'default', ...data }, update: data });
-    // Spreadsheets of this drive that were disconnected become ACTIVE again (their files never moved).
-    await this.prisma.googleSheet.updateMany({ where: { status: 'DISCONNECTED', spreadsheetId: { not: null } }, data: { status: 'ACTIVE' } });
-    await this.audit.log({ ...this.actor(user), action: 'GOOGLE_WORKSPACE_CONNECTED', entity: 'GoogleWorkspaceConnection', entityId: 'default', metadata: { sharedDriveId: drive.id, sharedDriveName: drive.name, rootFolderName: rootName, folderTemplate: template } });
+    const previous = await this.prisma.googleWorkspaceConnection.findUnique({ where: { id: 'default' }, select: { sharedDriveId: true } });
+    // A spreadsheet belongs to the Shared Drive its round folder is in (GoogleDriveFolder.sharedDriveId).
+    const folders = (await this.prisma.googleDriveFolder.findMany({ where: { sharedDriveId: drive.id }, select: { driveFolderId: true } })).map((f) => f.driveFolderId);
+    const [, stopped, resumed] = await this.prisma.$transaction([
+      this.prisma.googleWorkspaceConnection.upsert({ where: { id: 'default' }, create: { id: 'default', ...data }, update: data }),
+      // Spreadsheets of another Shared Drive are never synchronised or copied under this connection: they stay (or
+      // become) DISCONNECTED. Their files, folders and collaborators' access in Drive are left exactly as they are.
+      this.prisma.googleSheet.updateMany({
+        where: { status: { in: ['ACTIVE', 'PAUSED', 'FAILED'] }, roundFolderId: { not: null, notIn: folders } },
+        data: { status: 'DISCONNECTED' },
+      }),
+      // Only the spreadsheets of THIS Shared Drive that were disconnected become ACTIVE again (their files never moved).
+      this.prisma.googleSheet.updateMany({
+        where: { status: 'DISCONNECTED', spreadsheetId: { not: null }, roundFolderId: { in: folders } },
+        data: { status: 'ACTIVE' },
+      }),
+    ]);
+    await this.audit.log({
+      ...this.actor(user), action: 'GOOGLE_WORKSPACE_CONNECTED', entity: 'GoogleWorkspaceConnection', entityId: 'default',
+      metadata: { sharedDriveId: drive.id, sharedDriveName: drive.name, rootFolderName: rootName, folderTemplate: template, previousSharedDriveId: previous?.sharedDriveId ?? null, spreadsheetsResumed: resumed.count, spreadsheetsOfOtherDrivesDisconnected: stopped.count },
+    });
     return this.overview();
   }
 

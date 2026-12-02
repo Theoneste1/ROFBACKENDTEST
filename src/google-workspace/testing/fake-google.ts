@@ -27,7 +27,7 @@ export class FakeGoogle implements GoogleApi {
   private changeLog: Array<{ token: number; fileId: string }> = [];
   private counter = 1;
   private nextProtectedId = 1000;
-  private failures: Array<{ method: string; status: number; times: number }> = [];
+  private failures: Array<{ method: string; status: number; times: number; reason?: string; location?: string }> = [];
 
   constructor(private readonly email = 'rof-lms-sync@rof-test.iam.gserviceaccount.com') {}
 
@@ -39,8 +39,8 @@ export class FakeGoogle implements GoogleApi {
   }
 
   /** The next `times` calls of `method` (or '*' for any) fail with `status`. */
-  failNext(method: string, status: number, times = 1) {
-    this.failures.push({ method, status, times });
+  failNext(method: string, status: number, times = 1, reason?: string, location?: string) {
+    this.failures.push({ method, status, times, reason, location });
   }
 
   private maybeFail(method: string) {
@@ -48,7 +48,7 @@ export class FakeGoogle implements GoogleApi {
     const f = this.failures.find((x) => x.times > 0 && (x.method === method || x.method === '*'));
     if (!f) return;
     f.times--;
-    throw new GoogleApiError(f.status, f.status === 429 ? 'rateLimitExceeded' : 'backendError', `Injected ${f.status} on ${method}.`);
+    throw new GoogleApiError(f.status, f.reason ?? (f.status === 429 ? 'rateLimitExceeded' : 'backendError'), `Injected ${f.status} on ${method}.`, f.location ?? null);
   }
 
   private touch(fileId: string) {
