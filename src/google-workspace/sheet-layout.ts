@@ -144,6 +144,9 @@ export function splitName(full: string): { firstName: string; lastName: string }
   return { firstName: parts.slice(0, -1).join(' '), lastName: parts[parts.length - 1] };
 }
 
+/** A cell holding a formula (read with valueRenderOption FORMULA, so it starts with "="): never accepted as data. */
+export const isFormula = (text: string) => text.trim().startsWith("=");
+
 /** Free text written by collaborators: control characters removed, at most `max` characters. */
 export function cleanText(text: string, max = 1000): string {
   // eslint-disable-next-line no-control-regex
