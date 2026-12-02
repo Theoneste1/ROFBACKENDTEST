@@ -2,14 +2,16 @@
  * The approved individual-override list (plan §6.3, approved 2026-11-09).
  * Lives in code and changes only by reviewed PR.
  *
- *   TEACHER                       GRANT students.viewProfile, students.viewProgress,
- *                                 submissions.submitOnBehalf (P1-11, school scope:
+ *   TEACHER                       GRANT students.viewProfile (P1-11, school scope:
  *                                 only with an active school assignment; also
  *                                 manageable by Administrators — TEACHER_DELEGATIONS);
  *                                 DENY any default permission
  *                                 (GRANT assignments.prepare was removed on 2026-11-14:
  *                                 it needed a course × division TeacherAssignment,
- *                                 which does not exist, so it was always refused)
+ *                                 which does not exist, so it was always refused;
+ *                                 GRANT students.viewProgress and submissions.submitOnBehalf —
+ *                                 teacher course homework — were removed on 2026-12-02 (owner): an
+ *                                 older override of either is no longer applied)
  *   HEAD_COACH                    GRANT users.impersonate (view as Students, Teachers and Coaches only,
  *                                 read only; global scope, the rank rule in view-as.rules.ts — owner 2026-11-23)
  *   STUDENT, MENTOR, HEAD_COACH   DENY any default permission
@@ -25,7 +27,7 @@ import { NEVER_GRANTABLE, ROLE_GRANTS, grantsForRole, type AppRole, type Permiss
 export type OverrideEffectValue = 'GRANT' | 'DENY';
 
 export const GRANTABLE: Readonly<Partial<Record<AppRole, readonly Permission[]>>> = {
-  TEACHER: ['students.viewProfile', 'students.viewProgress', 'submissions.submitOnBehalf'],
+  TEACHER: ['students.viewProfile'],
   // View as, read only (owner 2026-11-23): never to Students, Teachers or Coaches.
   HEAD_COACH: ['users.impersonate'],
 };
@@ -38,7 +40,7 @@ export const GLOBAL_GRANTS: readonly Permission[] = ['users.impersonate'];
  * (users.manageTeachers), besides the Super Admin. School scope — the teacher's
  * active school assignments, checked by the service on every request.
  */
-export const TEACHER_DELEGATIONS: readonly Permission[] = ['students.viewProfile', 'students.viewProgress', 'submissions.submitOnBehalf'];
+export const TEACHER_DELEGATIONS: readonly Permission[] = ['students.viewProfile'];
 
 /** The scope a GRANT override applies at: school for teacher delegations, global for GLOBAL_GRANTS, course × division otherwise. */
 export function grantScopeOf(permission: string): ScopeKind {

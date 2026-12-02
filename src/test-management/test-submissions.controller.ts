@@ -122,7 +122,7 @@ export class MyTestsController {
  * Test Management, Phase 2 — a teacher submits for their students (G2: any teacher of the school, primary or secondary;
  * tests.submitForStudents, Teachers by default): only students (current PENDING or VERIFIED claim) of the teacher's own schools whose account is
  * active — another student: 403 STUDENT_NOT_IN_SCOPE. The deadline is the student's, or the teacher's own extension when
- * later. The course-assignment delegation submissions.submitOnBehalf is unchanged.
+ * later.
  */
 @ApiTags('Tests · Teachers')
 @Controller('teacher/tests')

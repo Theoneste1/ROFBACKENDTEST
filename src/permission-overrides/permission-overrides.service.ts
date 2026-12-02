@@ -6,8 +6,8 @@
  *   - never for the actor themselves, never on a SUPER_ADMIN;
  *   - DENY: any default permission of the target's role (TEACHER, STUDENT,
  *     COACH, HEAD_COACH, ADMIN);
- *   - GRANT: only a teacher delegation (P1-11 — students.viewProfile,
- *     students.viewProgress, submissions.submitOnBehalf) for a TEACHER with at
+ *   - GRANT: only the teacher delegation (P1-11 — students.viewProfile, the
+ *     only one since 2026-12-02) for a TEACHER with at
  *     least one active school assignment; school scope, no course × division.
  *     Administrators may give and revoke these too (delegation mode, used by
  *     /admin/teachers/:id/delegations with users.manageTeachers) — nothing else;

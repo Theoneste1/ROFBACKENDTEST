@@ -67,7 +67,7 @@ export interface BulkParams {
   body?: string;
   /** Teacher–student actions: the Teacher. */
   teacherId?: string;
-  /** grantDelegation / revokeDelegation: students.viewProfile, students.viewProgress or submissions.submitOnBehalf. */
+  /** grantDelegation / revokeDelegation: students.viewProfile (course homework was removed 2026-12-02). */
   permission?: string;
   /** reassignTeacher: the students' current teacher and the teacher they move to. */
   fromTeacherId?: string;

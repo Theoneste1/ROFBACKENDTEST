@@ -69,11 +69,10 @@ export const PERMISSIONS = [
   'settings.manageSystem',       // Super Admin only
   'permissions.view',
   'permissions.manageOverrides', // Super Admin only
-  // ── P1-11: teacher delegations — no role holds them by default; granted to an
-  //    individual TEACHER (P1-09 override, GRANT), school scope only ─────────
+  // ── P1-11: teacher delegation — no role holds it by default; granted to an
+  //    individual TEACHER (P1-09 override, GRANT), school scope only. (Teacher course homework —
+  //    students.viewProgress and submissions.submitOnBehalf — was removed, owner 2026-12-02.) ─────────
   'students.viewProfile',        // a student's profile (no contact details)
-  'students.viewProgress',       // assignment availability and submission history (no grades, D7)
-  'submissions.submitOnBehalf',  // submit for a student; the student stays the owner
   // ── School administration: student–school verification (Administrators, Super Admins) ──
   'schools.manage',
   // ── School directory S2b: approve and apply a directory sync, resolve its conflicts (Super Admins only; never grantable) ──
@@ -108,7 +107,7 @@ export const PERMISSIONS = [
                                  // level a submitted answer was made under, with a reason (audited); never grantable
   'tests.submit',                // Students: submit / replace their own answer to a test of their division (own)
   'tests.submitForStudents',     // Teachers (G2: any teacher of the school, primary or secondary): submit for VERIFIED
-                                 // students of their own schools (school). Separate from submissions.submitOnBehalf.
+                                 // students of their own schools (school).
   // ── Test Management, Phase 3 (WS3, 2026-11-19): distribution, blind marking, second marking, review, approval, locking ──
   'tests.distribute',            // distribute submissions evenly / assign / reassign to authorised coaches; progress per coach
   'tests.review',                // review markings with identity: approve (locks), return (comment), request second marking,
@@ -242,8 +241,7 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     // (TeacherSchoolAssignment): name, school, grade, division — never grades or contact details.
     'students.viewScoped': 'school',
     'leaderboard.view': 'global',
-    // students.viewProfile, students.viewProgress, submissions.submitOnBehalf: only by
-    // an individual GRANT (Administrator or Super Admin), school scope (P1-11)
+    // students.viewProfile: only by an individual GRANT (Administrator or Super Admin), school scope (P1-11)
     // Test Management, Phase 2 (G2, owner decision 2026-11-19): every teacher of a school, primary or secondary, submits
     // test answers for the students of their own schools (verified or pending claim, owner 2026-11-21) — a default, not a
     // delegation; an Administrator revokes it per teacher (a DENY override) without touching the account.

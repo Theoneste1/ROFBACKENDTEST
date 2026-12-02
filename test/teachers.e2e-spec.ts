@@ -127,7 +127,7 @@ describe('Teachers (P1-11)', () => {
     // The picture (owner 2026-11-27): shown beside the name; still no contact details (exact list of fields).
     for (const s of mine) expect(Object.keys(s).sort()).toEqual(['access', 'avatarUrl', 'can', 'division', 'firstName', 'gradeLevel', 'id', 'lastName', 'school', 'username']);
     for (const s of mine) expect(Object.keys(s.access).sort()).toEqual(['assigned', 'school']);
-    for (const s of mine) expect(Object.keys(s.can).sort()).toEqual(['submitOnBehalf', 'viewProfile', 'viewProgress']);
+    for (const s of mine) expect(Object.keys(s.can).sort()).toEqual(['viewProfile']);
 
     // Every registered student of the school counts — no programme, course or enrolment condition.
     expect(await p().programmeMembership.count({ where: { userId: studentO } })).toBe(0);
@@ -141,7 +141,7 @@ describe('Teachers (P1-11)', () => {
     for (const token of [coachJ, studentJ2]) expect(await status(http().get('/api/v1/teacher/students').set(bearer(token)))).toEqual([403, 'PERMISSION_REQUIRED']);
   });
 
-  it('API documentation: the four Teacher student routes name exactly TEACHER, the school-assignment rule and the delegation', async () => {
+  it('API documentation: the two Teacher student routes name exactly TEACHER, the school-assignment rule and the delegation', async () => {
     // Access lines come from the running app; route summaries from the generated document (build plugin, JSDoc).
     const doc = buildOpenApiDocument(ctx.app);
     const generated = JSON.parse(readFileSync(join(__dirname, '..', 'docs', 'api', 'openapi.json'), 'utf8'));
@@ -149,8 +149,6 @@ describe('Teachers (P1-11)', () => {
     const routes: Array<[string, string, string, boolean]> = [
       ['/api/v1/teacher/students', 'get', 'students.viewScoped', false],
       ['/api/v1/teacher/students/{id}', 'get', 'students.viewProfile', true],
-      ['/api/v1/teacher/students/{id}/progress', 'get', 'students.viewProgress', true],
-      ['/api/v1/teacher/students/{id}/submissions', 'post', 'submissions.submitOnBehalf', true],
     ];
     for (const [path, method, permission, delegated] of routes) {
       const o = op(path, method);
@@ -162,10 +160,10 @@ describe('Teachers (P1-11)', () => {
     }
   });
 
-  it('without a delegation a Teacher cannot view profiles or progress, nor submit for a student', async () => {
+  it('without a delegation a Teacher cannot view profiles; course homework (progress, submit for a student) no longer exists (owner 2026-12-02)', async () => {
     expect(await status(http().get(`/api/v1/teacher/students/${ctx.ids.studentJunior}`).set(bearer(t1)))).toEqual([403, 'PERMISSION_REQUIRED']);
-    expect(await status(http().get(`/api/v1/teacher/students/${ctx.ids.studentJunior}/progress`).set(bearer(t1)))).toEqual([403, 'PERMISSION_REQUIRED']);
-    expect(await status(submitFor(t1, ctx.ids.studentJunior2, workId))).toEqual([403, 'PERMISSION_REQUIRED']);
+    expect((await http().get(`/api/v1/teacher/students/${ctx.ids.studentJunior}/progress`).set(bearer(t1))).status).toBe(404);
+    expect((await submitFor(t1, ctx.ids.studentJunior2, workId)).status).toBe(404);
     expect(await p().submission.count({ where: { assignmentId: workId } })).toBe(0);
   });
 
@@ -185,7 +183,7 @@ describe('Teachers (P1-11)', () => {
       .send({ permission: 'assignments.prepare', effect: 'GRANT', reason: 'draft help', courseId: ctx.ids.algebra, divisionId: ctx.ids.junior }))).toEqual([400, 'OVERRIDE_NOT_ALLOWED']);
   });
 
-  it('delegations: Administrators and Super Admins grant only the three teacher delegations, only to Teachers with a school; nobody grants themselves', async () => {
+  it('delegations: Administrators and Super Admins grant only the teacher delegation (students.viewProfile), only to Teachers with a school; nobody grants themselves', async () => {
     // Teachers (and other non-administrators) cannot grant anything — not even to themselves.
     expect(await status(grant(t1, t1Id, 'students.viewProfile'))).toEqual([403, 'PERMISSION_REQUIRED']);
     expect(await status(http().post(`/api/v1/admin/users/${t1Id}/permission-overrides`).set(bearer(t1))
@@ -202,14 +200,19 @@ describe('Teachers (P1-11)', () => {
     const g = await grant(admin, t1Id, 'students.viewProfile').expect(201);
     expect(g.body).toMatchObject({ permission: 'students.viewProfile', effect: 'GRANT', courseId: null, divisionId: null, active: true });
     expect(await status(grant(admin, t1Id, 'students.viewProfile'))).toEqual([409, 'OVERRIDE_EXISTS']);
-    await grant(superAdmin, t1Id, 'students.viewProgress').expect(201);
-    await grant(admin, t1Id, 'submissions.submitOnBehalf').expect(201);
+    // Teacher course homework was removed (owner 2026-12-02): its two delegations can no longer be granted.
+    for (const removed of ['students.viewProgress', 'submissions.submitOnBehalf']) {
+      expect([removed, (await grant(superAdmin, t1Id, removed)).status]).toEqual([removed, 400]);
+      expect([removed, (await http().post(`/api/v1/admin/users/${t1Id}/permission-overrides`).set(bearer(superAdmin))
+        .send({ permission: removed, effect: 'GRANT', reason: 'old homework grant' })).status]).toEqual([removed, 400]);
+    }
     expect(await p().auditLog.findFirstOrThrow({ where: { action: 'PERMISSION_OVERRIDE_CREATE', entityId: g.body.id } }))
       .toMatchObject({ actorId: ctx.ids.admin, metadata: { targetUserId: t1Id, permission: 'students.viewProfile', effect: 'GRANT', scope: 'SCHOOL', via: 'TEACHER_DELEGATION' } });
     const listed = (await http().get(delegations(t1Id)).set(bearer(admin)).expect(200)).body.map((o: any) => o.permission).sort();
-    expect(listed).toEqual(['students.viewProfile', 'students.viewProgress', 'submissions.submitOnBehalf']);
-    expect((await http().get('/api/v1/me/permissions').set(bearer(t1)).expect(200)).body.permissions)
-      .toEqual(expect.arrayContaining(['students.viewProfile', 'students.viewProgress', 'submissions.submitOnBehalf']));
+    expect(listed).toEqual(['students.viewProfile']);
+    const mine = (await http().get('/api/v1/me/permissions').set(bearer(t1)).expect(200)).body.permissions;
+    expect(mine).toContain('students.viewProfile');
+    for (const removed of ['students.viewProgress', 'submissions.submitOnBehalf']) expect(mine).not.toContain(removed);
   });
 
   it('profile: own-school students only, no contact details; another school 404 even with the delegation', async () => {
@@ -223,7 +226,7 @@ describe('Teachers (P1-11)', () => {
     expect((await http().get(`/api/v1/teacher/students/${pending.id}`).set(bearer(t1))).status).toBe(404);
   });
 
-  it('unverified students (e-mail not activated) of the teacher\'s own school: not listed; profile, progress and submit all 404', async () => {
+  it('unverified students (e-mail not activated) of the teacher\'s own school: not listed; profile 404', async () => {
     const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash;
     const unverified = (await p().user.create({ data: {
       username: 'student.unverified', firstName: 'U', lastName: 'V', email: 'student.unverified@test.local', role: 'STUDENT', passwordHash: hash,
@@ -234,71 +237,11 @@ describe('Teachers (P1-11)', () => {
     expect(listed).not.toContain(unverified);
     expect(listed).toContain(ctx.ids.studentJunior);   // activated students of the same school still are
     expect((await http().get(`/api/v1/teacher/students/${unverified}`).set(bearer(t1))).status).toBe(404);
-    expect((await http().get(`/api/v1/teacher/students/${unverified}/progress`).set(bearer(t1))).status).toBe(404);
-    expect((await submitFor(t1, unverified, workId)).status).toBe(404);
     expect(await p().submission.count({ where: { studentId: unverified } })).toBe(0);
     // Once activated, the same student is visible.
     await p().user.update({ where: { id: unverified }, data: { activatedAt: new Date() } });
     expect((await http().get('/api/v1/teacher/students').query({ limit: 100 }).set(bearer(t1)).expect(200)).body.data.map((s: any) => s.id)).toContain(unverified);
     await p().user.update({ where: { id: unverified }, data: { activatedAt: null } });
-  });
-
-  it('progress: assignment availability and submission history — never scores, marks or feedback (D7)', async () => {
-    const res = (await http().get(`/api/v1/teacher/students/${ctx.ids.studentJunior}/progress`).set(bearer(t1)).expect(200)).body;
-    const graded = res.assignments.find((a: any) => a.id === gradedId);
-    expect(graded.submission).toMatchObject({ status: 'PUBLISHED', attempts: [{ revisionNumber: 1, submittedBy: { id: ctx.ids.studentJunior } }] });
-    expect(res.assignments.find((a: any) => a.id === workId)).toMatchObject({ submission: null });
-    const text = JSON.stringify(res);
-    for (const leak of ['SECRET-FEEDBACK', '"score"', '"percentage"', '"pointsAwarded"', 'mentorFeedback']) expect([leak, text.includes(leak)]).toEqual([leak, false]);
-    expect((await http().get(`/api/v1/teacher/students/${studentO}/progress`).set(bearer(t1))).status).toBe(404);
-  });
-
-  it('submit on behalf: the student owns the submission; the teacher is recorded as submitter, uploader and audit actor', async () => {
-    const res = await submitFor(t1, ctx.ids.studentJunior2, workId).expect(201);
-    expect(res.body).toMatchObject({ studentId: ctx.ids.studentJunior2, assignmentId: workId, status: 'SUBMITTED', submittedBy: { id: t1Id, role: 'TEACHER' } });
-    const sub = await p().submission.findUniqueOrThrow({
-      where: { id: res.body.id },
-      include: { revisions: { include: { attachments: { include: { file: true } } } } },
-    });
-    expect(sub.studentId).toBe(ctx.ids.studentJunior2);
-    expect(sub.revisions).toHaveLength(1);
-    expect(sub.revisions[0].submittedById).toBe(t1Id);
-    expect(sub.revisions[0].attachments).toHaveLength(1);
-    expect(sub.revisions[0].attachments[0].file.uploadedById).toBe(t1Id);
-    const audit = await p().auditLog.findFirstOrThrow({ where: { action: 'SUBMIT_ASSIGNMENT', entityId: sub.id } });
-    expect(audit).toMatchObject({
-      actorId: t1Id, actorRole: 'TEACHER',
-      metadata: { assignmentId: workId, onBehalfOf: ctx.ids.studentJunior2, studentId: ctx.ids.studentJunior2, fileIds: [sub.revisions[0].attachments[0].fileId] },
-    });
-    expect(audit.createdAt).toBeInstanceOf(Date);
-
-    // The student sees it as their own work; a resubmission on their behalf is a new attempt by the teacher.
-    const mine = (await http().get('/api/v1/me/submissions').set(bearer(studentJ2)).expect(200)).body.data.map((s: any) => s.id);
-    expect(mine).toContain(sub.id);
-    await submitFor(t1, ctx.ids.studentJunior2, workId).expect(201);
-    const revisions = await p().submissionRevision.findMany({ where: { submissionId: sub.id }, orderBy: { revisionNumber: 'asc' } });
-    expect(revisions.map((r) => r.submittedById)).toEqual([t1Id, t1Id]);
-    expect(await p().auditLog.count({ where: { action: 'RESUBMIT_ASSIGNMENT', entityId: sub.id, actorId: t1Id } })).toBe(1);
-
-    // Another school's student: 404, nothing written. Normal assignment rules still apply (a Senior student: 404).
-    expect((await submitFor(t1, studentO, workId)).status).toBe(404);
-    expect((await submitFor(t1, ctx.ids.studentSenior, workId)).status).toBe(404);
-    expect(await p().submission.count({ where: { assignmentId: workId } })).toBe(1);
-  });
-
-  it('submit on behalf honours the student\'s own permission: denied while submissions.submit is DENYed for the student, allowed once the DENY is revoked', async () => {
-    const deny = await http().post(`/api/v1/admin/users/${ctx.ids.studentJunior}/permission-overrides`).set(bearer(superAdmin))
-      .send({ permission: 'submissions.submit', effect: 'DENY', reason: 'Submission suspended for this student' }).expect(201);
-    expect(await status(submitFor(t1, ctx.ids.studentJunior, workId))).toEqual([403, 'STUDENT_SUBMISSION_DENIED']);
-    expect(await p().submission.count({ where: { studentId: ctx.ids.studentJunior, assignmentId: workId } })).toBe(0);
-    expect(await p().auditLog.count({ where: { action: 'SUBMIT_ASSIGNMENT', metadata: { path: ['onBehalfOf'], equals: ctx.ids.studentJunior } } })).toBe(0);
-    // The student is refused on their own route too — the same rule.
-    const studentJ = await login(ctx, 'student.j');
-    expect(await status(http().post('/api/v1/submissions').set(bearer(studentJ)).field('assignmentId', workId).attach('file', PDF, 'own.pdf'))).toEqual([403, 'PERMISSION_REQUIRED']);
-
-    await http().delete(`/api/v1/admin/users/${ctx.ids.studentJunior}/permission-overrides/${deny.body.id}`).set(bearer(superAdmin)).expect(200);
-    const ok = await submitFor(t1, ctx.ids.studentJunior, workId).expect(201);
-    expect(ok.body).toMatchObject({ studentId: ctx.ids.studentJunior, submittedBy: { id: t1Id } });
   });
 
   it('student account and password changes still need separate authorization — no delegation gives them', async () => {
@@ -313,12 +256,13 @@ describe('Teachers (P1-11)', () => {
   });
 
   it('revocation applies on the next request (same token); Administrators revoke only teacher delegations', async () => {
-    const onBehalf = await p().userPermissionOverride.findFirstOrThrow({ where: { userId: t1Id, permission: 'submissions.submitOnBehalf', revokedAt: null } });
-    await http().delete(`${delegations(t1Id)}/${onBehalf.id}`).set(bearer(admin)).expect(200);
-    expect(await status(submitFor(t1, ctx.ids.studentJunior, workId))).toEqual([403, 'PERMISSION_REQUIRED']);
-    expect(await status(http().delete(`${delegations(t1Id)}/${onBehalf.id}`).set(bearer(admin)))).toEqual([409, 'OVERRIDE_ALREADY_REVOKED']);
-    expect(await p().auditLog.findFirstOrThrow({ where: { action: 'PERMISSION_OVERRIDE_REVOKE', entityId: onBehalf.id } }))
+    const profile = await p().userPermissionOverride.findFirstOrThrow({ where: { userId: t1Id, permission: 'students.viewProfile', revokedAt: null } });
+    await http().delete(`${delegations(t1Id)}/${profile.id}`).set(bearer(admin)).expect(200);
+    expect(await status(http().get(`/api/v1/teacher/students/${ctx.ids.studentJunior}`).set(bearer(t1)))).toEqual([403, 'PERMISSION_REQUIRED']);
+    expect(await status(http().delete(`${delegations(t1Id)}/${profile.id}`).set(bearer(admin)))).toEqual([409, 'OVERRIDE_ALREADY_REVOKED']);
+    expect(await p().auditLog.findFirstOrThrow({ where: { action: 'PERMISSION_OVERRIDE_REVOKE', entityId: profile.id } }))
       .toMatchObject({ actorId: ctx.ids.admin, metadata: { via: 'TEACHER_DELEGATION' } });
+    await grant(admin, t1Id, 'students.viewProfile').expect(201);   // the later tests use it again
     // A Super Admin's DENY on the teacher is not a delegation: an Administrator cannot see or revoke it there.
     const deny = await http().post(`/api/v1/admin/users/${t1Id}/permission-overrides`).set(bearer(superAdmin))
       .send({ permission: 'leaderboard.view', effect: 'DENY', reason: 'Not for teachers here' }).expect(201);

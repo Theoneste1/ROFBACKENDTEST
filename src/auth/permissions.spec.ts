@@ -367,8 +367,9 @@ describe('permissions', () => {
       expect(ROLE_GRANTS.STUDENT['tests.submit']).toBe('own');
       expect(APP_ROLES.filter((r) => 'tests.submitForStudents' in ROLE_GRANTS[r])).toEqual(['TEACHER']);
       expect(ROLE_GRANTS.TEACHER['tests.submitForStudents']).toBe('school');
-      // The course-assignment delegation stays exactly as it was: nobody holds it by default.
-      expect(APP_ROLES.filter((r) => 'submissions.submitOnBehalf' in ROLE_GRANTS[r])).toEqual([]);
+      // Teacher course homework was removed (owner 2026-12-02): neither of its permissions exists any more.
+      expect(PERMISSIONS).not.toContain('submissions.submitOnBehalf');
+      expect(PERMISSIONS).not.toContain('students.viewProgress');
       for (const p of ['tests.extensions', 'tests.viewSubmissions', 'tests.submit', 'tests.submitForStudents'] as const) {
         expect(ADMIN_PROHIBITED).not.toContain(p);
         expect(NEVER_GRANTABLE).not.toContain(p);

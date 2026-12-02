@@ -21,14 +21,6 @@ export const GRANTED_PERMISSION_DESCRIPTIONS: Readonly<Partial<Record<Permission
     label:       'View student profiles',
     description: 'You can open the profile of a student of your assigned schools (name, school, grade and account status, without contact details).',
   },
-  'students.viewProgress': {
-    label:       'View student progress',
-    description: 'You can see which assignments a student of your assigned schools can do and what they have submitted (no grades or feedback).',
-  },
-  'submissions.submitOnBehalf': {
-    label:       'Submit work for students',
-    description: 'You can upload a submission on behalf of a student of your assigned schools; the work stays the student’s own.',
-  },
   'users.impersonate': {
     label:       'View the platform as another user',
     description: 'You can open a read-only view of the platform exactly as a student, teacher or coach sees it, where nothing can be changed.',

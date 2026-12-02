@@ -196,14 +196,6 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: 'viewer.role as Role',
     reason: "list(): finds the reports granted to the caller's own role (or to them, or created by them); an unknown role matches no role grant; levels() then decides every report again.",
   },
-  {
-    file: 'src/submissions/submissions.service.ts', rule: 'U6', code: 'submittedByRole: actor.role',
-    reason: 'submit(): records WHO submitted on a student\'s behalf (P1-11) in the activity metadata — attribution data, not an access decision.',
-  },
-  {
-    file: 'src/teachers/teacher-students.service.ts', rule: 'U6', code: 'role: user.role',
-    reason: "submit(): returns the submitting teacher's own role in submittedBy (P1-11) — attribution data echoed to the caller, not an access decision.",
-  },
   // ── Administrator request audit (P1-08) ────────────────────────────────────
   {
     file: 'src/audit/admin-request-audit.middleware.ts', rule: 'U1', code: '!user || !actor || !isAdmin(actor)',

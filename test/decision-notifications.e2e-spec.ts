@@ -399,19 +399,22 @@ describe('Decision notifications', () => {
     });
 
     it('nothing when the grant is refused (403), unauthorised (401), invalid (400), a duplicate (409) or for STUDENT / ADMIN / Coach targets refused by the policy', async () => {
-      await delegate('students.viewProgress').expect(201);
+      await delegate('students.viewProfile').expect(201);
       await settle();
       const before = (await outbox({ type: 'permissions.granted' })).length;
       send.mockClear();
-      expect(await status(delegate('students.viewProgress'))).toEqual([409, 'OVERRIDE_EXISTS']);
-      expect(await status(delegate('submissions.submitOnBehalf', coach))).toEqual([403, 'PERMISSION_REQUIRED']);
-      expect(await status(delegate('submissions.submitOnBehalf', student))).toEqual([403, 'PERMISSION_REQUIRED']);
+      expect(await status(delegate('students.viewProfile'))).toEqual([409, 'OVERRIDE_EXISTS']);
+      // Teacher course homework was removed (owner 2026-12-02): its two delegations are no longer valid.
+      expect(await status(delegate('students.viewProgress'))).toEqual([400, 'VALIDATION_FAILED']);
+      expect(await status(delegate('submissions.submitOnBehalf'))).toEqual([400, 'VALIDATION_FAILED']);
+      expect(await status(delegate('students.viewProfile', coach))).toEqual([403, 'PERMISSION_REQUIRED']);
+      expect(await status(delegate('students.viewProfile', student))).toEqual([403, 'PERMISSION_REQUIRED']);
       expect((await http().post(`/api/v1/admin/teachers/${teacherId}/delegations`).send({ permission: 'students.viewProfile', reason: 'xxx' })).status).toBe(401);
       expect(await status(delegate('users.manageAdmins'))).toEqual([400, 'VALIDATION_FAILED']);
       expect(await status(http().post(`/api/v1/admin/teachers/${teacherId}/delegations`).set(bearer(admin)).send({ permission: 'students.viewProfile' }))).toEqual([400, 'VALIDATION_FAILED']);
       // Administrators cannot use the Super Admin override route at all.
       expect(await status(http().post(`/api/v1/admin/users/${teacherId}/permission-overrides`).set(bearer(admin))
-        .send({ permission: 'submissions.submitOnBehalf', effect: 'GRANT', reason: 'Not allowed for me' }))).toEqual([403, 'PERMISSION_REQUIRED']);
+        .send({ permission: 'students.viewProfile', effect: 'GRANT', reason: 'Not allowed for me' }))).toEqual([403, 'PERMISSION_REQUIRED']);
       for (const target of [ctx.ids.studentJunior, ctx.ids.admin, ctx.ids.mentorJunior]) {
         expect(await status(http().post(`/api/v1/admin/users/${target}/permission-overrides`).set(bearer(superAdmin))
           .send({ permission: 'students.viewProfile', effect: 'GRANT', reason: 'Trying a grant' }))).toEqual([400, 'OVERRIDE_NOT_ALLOWED']);
@@ -432,7 +435,7 @@ describe('Decision notifications', () => {
       const grantAll = (user: { id: string; role: string; email: string; firstName: string; isActive: boolean; activatedAt: Date | null }) =>
         p().$transaction(async (tx) => {
           const rows = [];
-          for (const permission of ['students.viewProgress', 'students.viewProfile']) {
+          for (const permission of ['users.impersonate', 'students.viewProfile']) {
             rows.push(await tx.userPermissionOverride.create({ data: { userId: user.id, permission, effect: 'GRANT', reason: 'Batch', createdById: ctx.ids.admin } }));
           }
           return notices.enqueuePermissionsGranted(tx, user, rows);
@@ -447,7 +450,7 @@ describe('Decision notifications', () => {
       expect(mail.subject).toBe('You have been given new permissions');
       expect(mail.text).toContain('Dear Chloe,');
       expect(mail.text).toContain('• View student profiles:');
-      expect(mail.text).toContain('• View student progress:');
+      expect(mail.text).toContain('• View the platform as another user:');
       expect(await p().notification.count({ where: { userId: coachUser.id, type: 'permissions.granted' } })).toBe(1);
 
       expect(await grantAll(await mk('dn.head', 'HEAD_COACH'))).not.toBeNull();

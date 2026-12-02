@@ -5244,22 +5244,6 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/teacher/students/{id}/progress",
-    "roles": [
-      "TEACHER"
-    ],
-    "tag": "Teacher"
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/teacher/students/{id}/submissions",
-    "roles": [
-      "TEACHER"
-    ],
-    "tag": "Teacher"
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/teacher/students/summary",
     "roles": [
       "TEACHER"

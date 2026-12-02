@@ -61,8 +61,6 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   // service serves Teachers only → 403 ROLE_NOT_SUPPORTED). The other three: delegation only.
   'GET /api/v1/teacher/students  TeacherStudentsController.list':                                             ADMINISTRATORS,
   'GET /api/v1/teacher/students/:id  TeacherStudentsController.profile':                                      NOBODY_BY_DEFAULT,
-  'GET /api/v1/teacher/students/:id/progress  TeacherStudentsController.progress':                            NOBODY_BY_DEFAULT,
-  'POST /api/v1/teacher/students/:id/submissions  TeacherStudentsController.submit':                          NOBODY_BY_DEFAULT,
   // P1-11 — the official directory's Province → District → Sector tree for the Rwanda sign-up form
   'GET /api/v1/schools/locations  SchoolsController.locations':                                               PUBLIC,
   // School administration PR A — student–school verification (schools.manage: Administrators, Super Admins)

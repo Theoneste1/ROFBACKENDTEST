@@ -438,7 +438,9 @@ const GOOGLE_WORKSPACE_PAPERS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-
 const GOOGLE_WORKSPACE_SYNC_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-sync.json';
 const GOOGLE_WORKSPACE_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-marks.json';
 const GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-students.json';
-const CURRENT_SNAPSHOT = GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT;
+/** Teacher course homework removed (owner 2026-12-02): two teacher routes and two delegation values. Deliberately breaking. */
+const TEACHER_HOMEWORK_REMOVED_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-02-teacher-homework-removed.json';
+const CURRENT_SNAPSHOT = TEACHER_HOMEWORK_REMOVED_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2405,6 +2407,21 @@ describe('approved API contract history', () => {
       'schema ApproveStudentChangeDto: added',
       'schema RejectStudentChangeDto: added',
     ]);
+  });
+
+  test('Google Workspace stage 5 → teacher course homework removed (owner 2026-12-02): exactly the two routes and the two delegation values; nothing else', () => {
+    for (const f of [GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT, TEACHER_HOMEWORK_REMOVED_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(TEACHER_HOMEWORK_REMOVED_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, [
+      'GET /api/v1/teacher/students/{id}/progress: operation removed',
+      'POST /api/v1/admin/teachers/{id}/delegations › request application/json.permission: enum values removed: students.viewProgress, submissions.submitOnBehalf',
+      'POST /api/v1/admin/users/bulk › request application/json.params.permission: enum values removed: students.viewProgress, submissions.submitOnBehalf',
+      'POST /api/v1/admin/users/bulk/preview › request application/json.params.permission: enum values removed: students.viewProgress, submissions.submitOnBehalf',
+      'POST /api/v1/teacher/students/{id}/submissions: operation removed',
+    ]);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, []);
   });
 
   test('reports with all data → Google Workspace stage 1 (2026-12-01): fourteen Super Administrator routes and six DTOs; nothing breaking or for review', () => {

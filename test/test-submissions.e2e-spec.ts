@@ -405,8 +405,8 @@ describe('Test Management Phase 2 — deadlines, extensions, submissions (e2e)',
       expect((await http().get(`${TT}/${round}/students`).set(bearer(ta)).expect(200)).body.data.map((r: any) => r.student.username)).not.toContain('student.o');
     });
 
-    it('the course-assignment delegation is unchanged: teachers still cannot submit course work without it', async () => {
-      expect(await status(http().post(`/api/v1/teacher/students/${stJ}/submissions`).set(bearer(ta)).send({}))).toEqual([403, 'PERMISSION_REQUIRED']);
+    it('teachers cannot submit course work for a student: course homework was removed (owner 2026-12-02), the route no longer exists', async () => {
+      expect((await http().post(`/api/v1/teacher/students/${stJ}/submissions`).set(bearer(ta)).send({})).status).toBe(404);
     });
   });
 

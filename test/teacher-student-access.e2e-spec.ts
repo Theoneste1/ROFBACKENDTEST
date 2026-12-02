@@ -8,7 +8,7 @@
 import { BulkOperationsWorker } from '../src/users/bulk/bulk-operations.worker.js';
 import { AuditService } from '../src/audit/audit.service.js';
 import { assignStudentInTx, dropStaleSelections } from '../src/teachers/teacher-student-ops.js';
-import { createTestApp, login, bearer, inDays, PDF, type TestContext } from './helpers.js';
+import { createTestApp, login, bearer, inDays, type TestContext } from './helpers.js';
 
 describe('Teacher–student access (TS-1…TS-6)', () => {
   let ctx: TestContext;
@@ -81,7 +81,7 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
     // Each row carries the student's profile picture link (owner 2026-11-27); /users/:id/avatar decides who sees it.
     expect(list.body.data.every((s: any) => 'avatarUrl' in s)).toBe(true);
     expect(ids).not.toContain(oId);
-    expect(list.body.data[0]).toMatchObject({ access: { school: true, assigned: false }, can: { viewProfile: false, viewProgress: false, submitOnBehalf: false } });
+    expect(list.body.data[0]).toMatchObject({ access: { school: true, assigned: false }, can: { viewProfile: false } });
     const sum = await http().get('/api/v1/teacher/students/summary').set(bearer(t1)).expect(200);
     expect(sum.body).toEqual({ schools: 1, students: 4, viaSchool: 4, viaAssignment: 0, pendingVerification: 1 });
     // Other roles: the summary is the teacher's (the service answers 403 for anyone else).
@@ -134,14 +134,16 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
   });
 
   it('TS-4: delegation scopes — assigned students only, selected students only, the whole school (existing default)', async () => {
+    // (students.viewProfile is the only teacher delegation since course homework was removed, owner 2026-12-02.)
     const assigned = await http().post(delegations(t1Id)).set(bearer(admin))
-      .send({ permission: 'submissions.submitOnBehalf', reason: 'Camp submissions', studentScope: 'ASSIGNED' }).expect(201);
+      .send({ permission: 'students.viewProfile', reason: 'Camp profiles', studentScope: 'ASSIGNED' }).expect(201);
     expect(assigned.body).toMatchObject({ studentScope: 'ASSIGNED', students: [] });
     t1 = await login(ctx, 'tsa.t1');   // the new GRANT is read at sign-in by the guard
-    const submitFor = (studentId: string) => http().post(`/api/v1/teacher/students/${studentId}/submissions`).set(bearer(t1))
-      .field('assignmentId', workId).attach('file', PDF, 'work.pdf');
-    expect((await submitFor(oId)).status).toBe(201);
-    expect(await status(submitFor(ctx.ids.studentJunior))).toEqual([403, 'DELEGATION_NOT_FOR_STUDENT']);
+    await http().get(`/api/v1/teacher/students/${oId}`).set(bearer(t1)).expect(200);
+    expect(await status(http().get(`/api/v1/teacher/students/${ctx.ids.studentJunior}`).set(bearer(t1)))).toEqual([403, 'DELEGATION_NOT_FOR_STUDENT']);
+    const canAssigned = Object.fromEntries((await http().get('/api/v1/teacher/students').set(bearer(t1)).expect(200)).body.data.map((s: any) => [s.id, s.can]));
+    expect([canAssigned[oId], canAssigned[ctx.ids.studentJunior]]).toEqual([{ viewProfile: true }, { viewProfile: false }]);
+    await http().delete(`${delegations(t1Id)}/${assigned.body.id}`).set(bearer(admin)).expect(200);
 
     // SELECTED: only listed students the teacher sees.
     expect(await status(http().post(delegations(t1Id)).set(bearer(admin))
@@ -158,20 +160,22 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
 
     const list = await http().get('/api/v1/teacher/students').set(bearer(t1)).expect(200);
     const can = Object.fromEntries(list.body.data.map((s: any) => [s.id, s.can]));
-    expect(can[oId]).toMatchObject({ submitOnBehalf: true, viewProfile: false });
-    expect(can[ctx.ids.studentJunior]).toMatchObject({ submitOnBehalf: false, viewProfile: true });
+    expect(can[oId]).toEqual({ viewProfile: false });
+    expect(can[ctx.ids.studentJunior]).toEqual({ viewProfile: true });
+    await http().delete(`${delegations(t1Id)}/${sel.body.id}`).set(bearer(admin)).expect(200);
 
     // The existing form (no scope) is the whole school, as before.
-    const school = await http().post(delegations(t2Id)).set(bearer(admin)).send({ permission: 'students.viewProgress', reason: 'Coordinator' }).expect(201);
+    const school = await http().post(delegations(t2Id)).set(bearer(admin)).send({ permission: 'students.viewProfile', reason: 'Coordinator' }).expect(201);
     expect(school.body.studentScope).toBe('SCHOOL');
     t2 = await login(ctx, 'tsa.t2');
-    await http().get(`/api/v1/teacher/students/${ctx.ids.studentJunior2}/progress`).set(bearer(t2)).expect(200);
-    expect(await status(http().get(`/api/v1/teacher/students/${oId}/progress`).set(bearer(t2)))).toEqual([403, 'DELEGATION_NOT_FOR_STUDENT']);
+    await http().get(`/api/v1/teacher/students/${ctx.ids.studentJunior2}`).set(bearer(t2)).expect(200);
+    expect(await status(http().get(`/api/v1/teacher/students/${oId}`).set(bearer(t2)))).toEqual([403, 'DELEGATION_NOT_FOR_STUDENT']);
+    await http().delete(`${delegations(t2Id)}/${school.body.id}`).set(bearer(admin)).expect(200);   // the bulk test grants it again
   });
 
   it('TS-5: ending an assignment takes the student off selected-student delegations, flags them; nothing is deleted', async () => {
     const sel = await http().post(delegations(t1Id)).set(bearer(admin))
-      .send({ permission: 'students.viewProgress', reason: 'Camp progress', studentScope: 'SELECTED', studentIds: [oId] }).expect(201);
+      .send({ permission: 'students.viewProfile', reason: 'Camp profiles', studentScope: 'SELECTED', studentIds: [oId] }).expect(201);
     const row = await p().teacherStudentAssignment.findFirstOrThrow({ where: { teacherId: t1Id, studentId: oId } });
 
     const ended = await http().delete(`${TS}/${row.id}`).set(bearer(admin)).expect(200);
@@ -184,12 +188,12 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
     expect(after.students).toEqual([expect.objectContaining({ studentId: oId, removeReason: 'ASSIGNMENT_ENDED' })]);
     expect(after.students[0].removedAt).not.toBeNull();
     t1 = await login(ctx, 'tsa.t1');
-    expect(await status(http().get(`/api/v1/teacher/students/${oId}/progress`).set(bearer(t1)))).toEqual([404, 'NOT_FOUND']);
+    expect(await status(http().get(`/api/v1/teacher/students/${oId}`).set(bearer(t1)))).toEqual([404, 'NOT_FOUND']);
 
     // The Administrator sees it on the School Access page of the teacher's school and marks it reviewed.
     const access = await http().get(`/api/v1/admin/schools/${schoolA}/access`).set(bearer(admin)).expect(200);
     expect(access.body.attention.delegationsNeedingReview).toEqual([
-      { teacherId: t1Id, overrideId: sel.body.id, permission: 'students.viewProgress', reviewReason: 'STUDENT_LEFT_SCOPE' },
+      { teacherId: t1Id, overrideId: sel.body.id, permission: 'students.viewProfile', reviewReason: 'STUDENT_LEFT_SCOPE' },
     ]);
     await http().post(`${delegations(t1Id)}/${sel.body.id}/reviewed`).set(bearer(admin)).expect(200);
     expect(await status(http().post(`${delegations(t1Id)}/${sel.body.id}/reviewed`).set(bearer(admin)))).toEqual([409, 'NO_REVIEW_NEEDED']);
@@ -241,7 +245,7 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
     expect(access.body.teachers.map((t: any) => t.teacher.id).sort()).toEqual([t1Id, t2Id].sort());
     const t1Row = access.body.teachers.find((t: any) => t.teacher.id === t1Id);
     expect(t1Row.delegations.map((d: any) => [d.permission, d.studentScope]).sort()).toEqual([
-      ['students.viewProfile', 'SELECTED'], ['students.viewProgress', 'SELECTED'], ['submissions.submitOnBehalf', 'ASSIGNED'],
+      ['students.viewProfile', 'SELECTED'],
     ]);
 
     const pending = await http().get(`/api/v1/admin/schools/${schoolA}/access/students`).query({ verification: 'PENDING' }).set(bearer(admin)).expect(200);
@@ -357,7 +361,7 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
 
     // A bulk grant for a student the teacher does not see creates no delegation and sends no notice.
     const before = await p().notificationOutbox.count({ where: { recipientUserId: t6Id, type: 'permissions.granted' } });
-    const params = { teacherId: t6Id, permission: 'students.viewProgress' };
+    const params = { teacherId: t6Id, permission: 'students.viewProfile' };
     const pv = await http().post('/api/v1/admin/users/bulk/preview').set(bearer(admin)).send({ action: 'grantDelegation', selection: { mode: 'ids', ids: [c1] }, params }).expect(200);
     const run = await http().post('/api/v1/admin/users/bulk').set(bearer(admin)).send({
       action: 'grantDelegation', selection: { mode: 'ids', ids: [c1] }, params, selectionToken: pv.body.selectionToken, expectedTotal: pv.body.total,
@@ -365,7 +369,7 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
     }).expect(202);
     while ((await worker.processBatch()) > 0) { /* drain */ }
     expect(await p().bulkOperationItem.findFirstOrThrow({ where: { operationId: run.body.operation.id } })).toMatchObject({ outcome: 'FAILED', code: 'STUDENT_NOT_IN_TEACHER_SCOPE' });
-    expect(await p().userPermissionOverride.count({ where: { userId: t6Id, permission: 'students.viewProgress' } })).toBe(0);
+    expect(await p().userPermissionOverride.count({ where: { userId: t6Id, permission: 'students.viewProfile' } })).toBe(1);   // only the earlier selection
     expect(await p().notificationOutbox.count({ where: { recipientUserId: t6Id, type: 'permissions.granted' } })).toBe(before);
   });
 
@@ -384,13 +388,9 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
     }
     await http().post('/api/v1/admin/teacher-assignments').set(bearer(admin)).send({ teacherId: t7Id, schoolId: schoolD }).expect(201);
     expect(outcomes(await assign({ teacherId: t7Id, studentIds: [e1], reason: 'Camp group, other school' }).expect(200))).toEqual({ [e1]: ['ASSIGNED', null] });
-    await http().post(delegations(t7Id)).set(bearer(admin)).send({ permission: 'students.viewProfile', reason: 'School profiles', studentScope: 'SCHOOL' }).expect(201);
-    await http().post(delegations(t7Id)).set(bearer(admin)).send({ permission: 'students.viewProgress', reason: 'Assigned progress', studentScope: 'ASSIGNED' }).expect(201);
     const sel = await http().post(delegations(t7Id)).set(bearer(admin))
-      .send({ permission: 'submissions.submitOnBehalf', reason: 'Selected submissions', studentScope: 'SELECTED', studentIds: [d1, e1] }).expect(201);
+      .send({ permission: 'students.viewProfile', reason: 'Selected profiles', studentScope: 'SELECTED', studentIds: [d1, e1] }).expect(201);
     const t7 = await login(ctx, 'tsa.t7');
-    const submitFor = (studentId: string) => http().post(`/api/v1/teacher/students/${studentId}/submissions`).set(bearer(t7))
-      .field('assignmentId', workId).attach('file', PDF, 'work.pdf');
     const listed = async (q: object = {}) => (await http().get('/api/v1/teacher/students').query(q).set(bearer(t7)).expect(200)).body.data.map((s: any) => s.id).sort();
     const setStatus = (id: string, toStatus: string) => http().post(`/api/v1/admin/users/${id}/status-changes`).set(bearer(admin))
       .send({ toStatus, reason: 'SR-1 regression check', ...(toStatus === 'ACTIVE' && { confirm: true }) })
@@ -401,26 +401,23 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
       expect(await listed({ access: 'ASSIGNED' })).toEqual([e1]);
       expect((await http().get('/api/v1/teacher/students/summary').set(bearer(t7)).expect(200)).body).toMatchObject({ students: 2, viaSchool: 1, viaAssignment: 1 });
       await http().get(`/api/v1/teacher/students/${d1}`).set(bearer(t7)).expect(200);
-      await http().get(`/api/v1/teacher/students/${e1}/progress`).set(bearer(t7)).expect(200);
+      await http().get(`/api/v1/teacher/students/${e1}`).set(bearer(t7)).expect(200);
     };
     await visible();
-    expect((await submitFor(d1)).status).toBe(201);
 
     for (const state of ['SUSPENDED', 'DEACTIVATED', 'ARCHIVED']) {
       for (const s of [d1, e1]) await setStatus(s, state);
-      // Teacher: list (every filter), summary, profile, progress, submit on behalf — both the school and the cross-school student.
+      // Teacher: list (every filter), summary, profile — both the school and the cross-school student.
       expect(await listed()).toEqual([]);
       expect(await listed({ access: 'SCHOOL' })).toEqual([]);
       expect(await listed({ access: 'ASSIGNED' })).toEqual([]);
       expect((await http().get('/api/v1/teacher/students/summary').set(bearer(t7)).expect(200)).body).toMatchObject({ students: 0, viaSchool: 0, viaAssignment: 0 });
       for (const s of [d1, e1]) {
         expect([state, await status(http().get(`/api/v1/teacher/students/${s}`).set(bearer(t7)))]).toEqual([state, [404, 'NOT_FOUND']]);
-        expect([state, await status(http().get(`/api/v1/teacher/students/${s}/progress`).set(bearer(t7)))]).toEqual([state, [404, 'NOT_FOUND']]);
-        expect([state, await status(submitFor(s))]).toEqual([state, [404, 'NOT_FOUND']]);
       }
       // A delegation cannot newly cover them, and a bulk grant creates nothing.
       expect(await status(http().post(delegations(t7Id)).set(bearer(admin))
-        .send({ permission: 'students.viewProgress', reason: 'Selected', studentScope: 'SELECTED', studentIds: [d1] }))).toEqual([400, 'STUDENT_NOT_IN_TEACHER_SCOPE']);
+        .send({ permission: 'students.viewProfile', reason: 'Selected', studentScope: 'SELECTED', studentIds: [d1] }))).toEqual([400, 'STUDENT_NOT_IN_TEACHER_SCOPE']);
       // Administrators still see and manage them; the assignment and the selections stay (hidden is not out of scope).
       expect((await http().get(`/api/v1/admin/users/${d1}`).set(bearer(admin)).expect(200)).body.accountStatus).toBe(state);
       const access = await http().get(`/api/v1/admin/schools/${schoolD}/access/students`).set(bearer(admin)).expect(200);
@@ -438,7 +435,6 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
       await visible();
     }
     expect((await p().userPermissionOverride.findUniqueOrThrow({ where: { id: sel.body.id } })).reviewReason).toBeNull();
-    expect((await submitFor(e1)).status).toBe(201);
   });
 
   describe('final review (2026-11-18): races, existing tokens, claim revocation, role re-check', () => {
