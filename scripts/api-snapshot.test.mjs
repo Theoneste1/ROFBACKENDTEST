@@ -440,7 +440,9 @@ const GOOGLE_WORKSPACE_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-g
 const GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-students.json';
 /** Teacher course homework removed (owner 2026-12-02): two teacher routes and two delegation values. Deliberately breaking. */
 const TEACHER_HOMEWORK_REMOVED_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-02-teacher-homework-removed.json';
-const CURRENT_SNAPSHOT = TEACHER_HOMEWORK_REMOVED_SNAPSHOT;
+/** Gender in the marks report (owner 2026-12-02): one more accepted column value on the eight report / template routes. Additive only. */
+const MARKS_REPORT_GENDER_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-02-marks-report-gender.json';
+const CURRENT_SNAPSHOT = MARKS_REPORT_GENDER_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2406,6 +2408,32 @@ describe('approved API contract history', () => {
       'POST /api/v1/admin/student-change-requests/{id}/reject: operation added',
       'schema ApproveStudentChangeDto: added',
       'schema RejectStudentChangeDto: added',
+    ]);
+  });
+
+  test('teacher course homework removed → Gender in the marks report (owner 2026-12-02): the column value gender and one more column on the eight report / template routes; nothing breaking or for review', () => {
+    for (const f of [TEACHER_HOMEWORK_REMOVED_SNAPSHOT, MARKS_REPORT_GENDER_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(TEACHER_HOMEWORK_REMOVED_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(MARKS_REPORT_GENDER_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'POST /api/v1/admin/marks-reports/export › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/admin/marks-reports/export › request application/json.columns[]: enum values added: gender',
+      'POST /api/v1/admin/marks-reports/report › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/admin/marks-reports/report › request application/json.columns[]: enum values added: gender',
+      'POST /api/v1/admin/marks-reports/templates › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/admin/marks-reports/templates › request application/json.columns[]: enum values added: gender',
+      'POST /api/v1/marking/marks-reports/export › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/marking/marks-reports/export › request application/json.columns[]: enum values added: gender',
+      'POST /api/v1/marking/marks-reports/report › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/marking/marks-reports/report › request application/json.columns[]: enum values added: gender',
+      'POST /api/v1/marking/marks-reports/templates › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/marking/marks-reports/templates › request application/json.columns[]: enum values added: gender',
+      'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
+      'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+      'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
+      'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
     ]);
   });
 
