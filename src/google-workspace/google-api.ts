@@ -42,9 +42,20 @@ export interface RowWrite {
 }
 
 export class GoogleApiError extends Error {
-  constructor(readonly status: number, readonly reason: string, message: string) {
+  /** `location` is Google's errors[0].location (e.g. the parameter that was refused), when it says. */
+  constructor(readonly status: number, readonly reason: string, message: string, readonly location: string | null = null) {
     super(message);
     this.name = 'GoogleApiError';
+  }
+
+  /**
+   * Google refused the page token itself (invalid or expired): 400 or 410 naming the pageToken parameter, the
+   * invalidPageToken reason, or a message about the page token. Never true for authentication, permission, quota or
+   * not-found errors (401, 403, 404), which must surface instead of being treated as a stale position.
+   */
+  get invalidPageToken(): boolean {
+    if (this.status !== 400 && this.status !== 410) return false;
+    return this.location === 'pageToken' || this.reason === 'invalidPageToken' || /page ?token/i.test(this.message);
   }
 
   get retryable(): boolean {

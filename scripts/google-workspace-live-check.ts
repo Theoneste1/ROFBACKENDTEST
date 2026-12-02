@@ -83,6 +83,11 @@ async function main() {
     console.log('SKIP  8. sharing (set GOOGLE_TEST_COLLABORATOR_EMAIL to a test Google account)');
   }
 
+  // 9a. An invalid page token is recognised as such (the synchronisation restarts only on this, never on 401 / 403).
+  const bad = await g.listChanges(driveId, 'invalid-page-token-for-live-check').then(() => null, (e) => e);
+  check('9a. an invalid change-list page token is classified as invalidPageToken', !!bad && bad.invalidPageToken === true,
+    bad ? `status ${bad.status}, reason ${bad.reason}, location ${bad.location}` : 'no error returned');
+
   const token = await g.getStartPageToken(driveId);
   await g.updateValues(file.id, "'Students'!B3", [['Alice B']], 'RAW');
   let seen = false;

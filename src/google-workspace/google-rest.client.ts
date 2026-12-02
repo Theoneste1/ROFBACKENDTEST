@@ -225,10 +225,11 @@ export class GoogleRestClient implements GoogleApi {
 function toError(status: number, text: string): GoogleApiError {
   let message = `Google answered ${status}.`;
   let reason = 'UNKNOWN';
+  let location: string | null = null;
   try {
-    const e = (JSON.parse(text) as { error?: { message?: string; status?: string; errors?: Array<{ reason?: string }> } | string; error_description?: string }).error;
+    const e = (JSON.parse(text) as { error?: { message?: string; status?: string; errors?: Array<{ reason?: string; location?: string }> } | string; error_description?: string }).error;
     if (typeof e === 'string') { reason = e; }
-    else if (e) { message = (e.message ?? message).slice(0, 500); reason = e.errors?.[0]?.reason ?? e.status ?? reason; }
+    else if (e) { message = (e.message ?? message).slice(0, 500); reason = e.errors?.[0]?.reason ?? e.status ?? reason; location = e.errors?.[0]?.location ?? null; }
   } catch { /* not JSON: keep the generic message (never echo bodies, they may hold request data) */ }
-  return new GoogleApiError(status, reason, message);
+  return new GoogleApiError(status, reason, message, location);
 }
