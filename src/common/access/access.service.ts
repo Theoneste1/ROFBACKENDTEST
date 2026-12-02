@@ -205,7 +205,7 @@ export class AccessService {
   /**
    * `User` filter: APPROVED and ACTIVATED (e-mail verified) student accounts of these
    * schools (none → matches nobody). Used by every Teacher student view — list, profile,
-   * progress and submit on behalf (P1-11): an unapproved or unactivated student is never
+   * (formerly also progress and submit on behalf, removed 2026-12-02) (P1-11): an unapproved or unactivated student is never
    * shown to, or acted on by, a teacher. Automatic discovery (owner, 2026-11-21): the
    * student's CURRENT claim (not superseded) names one of these same schools and is
    * PENDING or VERIFIED — a student who registered with the school's code is found at once,

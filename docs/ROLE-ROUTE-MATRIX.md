@@ -228,7 +228,6 @@ After the guards above, DateOfBirthGuard (decision 9.3) holds a Student without 
 | GET | `/api/v1/submissions` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/support` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/teacher/schools` |  |  | ✓ |  | ✓ | ✓ | ✓ |
-| GET | `/api/v1/teacher/students/:id/progress` |  |  |  |  |  |  |  |
 | GET | `/api/v1/teacher/students/:id` |  |  |  |  |  |  |  |
 | GET | `/api/v1/teacher/students/summary` |  |  | ✓ |  | ✓ | ✓ | ✓ |
 | GET | `/api/v1/teacher/students` |  |  | ✓ |  | ✓ | ✓ | ✓ |
@@ -406,7 +405,6 @@ After the guards above, DateOfBirthGuard (decision 9.3) holds a Student without 
 | POST | `/api/v1/notifications/read` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | POST | `/api/v1/public/contact` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | POST | `/api/v1/submissions` |  | ✓ |  |  |  |  |  |
-| POST | `/api/v1/teacher/students/:id/submissions` |  |  |  |  |  |  |  |
 | POST | `/api/v1/teacher/tests/:id/students/:studentId/submission` |  |  | ✓ |  |  |  |  |
 | POST | `/api/v1/teacher/tests/:id/students/:studentId/uploads/:uploadKey/pages/:page` |  |  | ✓ |  |  |  |  |
 | POST | `/api/v1/threads/:id/comments` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

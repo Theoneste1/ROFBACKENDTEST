@@ -187,6 +187,18 @@ export class MarkChangesQueryDto {
   submissionId?: string;
 }
 
+/** POST /admin/marks-reports/mark-changes/:id/approve (Google Workspace stage 4): an optional note. */
+export class ApproveMarkChangeDto {
+  @IsOptional() @IsString() @Transform(trim) @Length(0, 500)
+  note?: string;
+}
+
+/** POST /admin/marks-reports/mark-changes/:id/reject: the reason is required. */
+export class RejectMarkChangeDto {
+  @IsString() @Transform(trim) @Length(3, 500)
+  note!: string;
+}
+
 /** POST /marking/marks-reports/mark-changes: a Coach with access changes one approved question mark (applied at once). */
 export class ProposeMarkChangeDto {
   @IsUUID()

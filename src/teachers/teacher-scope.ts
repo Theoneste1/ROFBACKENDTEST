@@ -12,11 +12,11 @@
  *        moves school, loses the verified claim, or the teacher's school assignment ends, it gives nothing, so it can
  *        never become a cross-school assignment without a reason (TS-3). An Administrator re-assigns with a reason.
  *  Only ACTIVE accounts are visible (SR-1, owner approval 2026-11-18): a SUSPENDED, DEACTIVATED or ARCHIVED student is
- *  hidden from the teacher on every path — list, summary, profile, progress, delegations and submit on behalf — whether
+ *  hidden from the teacher on every path — list, summary, profile and delegations — whether
  *  through the school or through an assignment, cross-school included. Hiding is not leaving scope: the assignment and
  *  the delegation's selected students stay, and apply again if an Administrator reactivates the account.
  *
- *  A delegation (students.viewProfile, students.viewProgress, submissions.submitOnBehalf) covers a visible student
+ *  A delegation (students.viewProfile) covers a visible student
  *  when its studentScope is
  *    SCHOOL   — the student is visible through (a);
  *    ASSIGNED — the student is visible through (b);

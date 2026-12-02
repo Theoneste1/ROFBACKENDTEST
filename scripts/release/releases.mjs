@@ -546,6 +546,48 @@ export const MIGRATION_OBJECTS = {
     },
     redefines: {},
   },
+  '20270114000000_google_workspace': {
+    creates: {
+      tables: ['GoogleDriveFolder', 'GoogleSheet', 'GoogleSheetCollaborator', 'GoogleSheetRow', 'GoogleWorkspaceConnection', 'SubmissionCampSelection'],
+      enums: ['CampSelectionStatus', 'GoogleCollaboratorRole', 'GoogleCollaboratorStatus', 'GoogleConnectionStatus', 'GoogleSheetStatus'],
+      indexes: [['GoogleDriveFolder', 'GoogleDriveFolder_driveFolderId_key'], ['GoogleDriveFolder', 'GoogleDriveFolder_sharedDriveId_pathKey_key'], ['GoogleSheet', 'GoogleSheet_spreadsheetId_key'], ['GoogleSheet', 'GoogleSheet_status_idx'], ['GoogleSheet', 'GoogleSheet_testId_year_roundLabel_key'], ['GoogleSheetCollaborator', 'GoogleSheetCollaborator_sheetId_email_key'], ['SubmissionCampSelection', 'SubmissionCampSelection_status_idx']],
+    },
+    redefines: {},
+  },
+  '20270115000000_google_drive_paper_copies': {
+    creates: {
+      tables: ['GoogleDrivePaperCopy'],
+      enums: ['GooglePaperCopyStatus'],
+      indexes: [['GoogleDrivePaperCopy', 'GoogleDrivePaperCopy_sheetId_submissionId_idx'], ['GoogleDrivePaperCopy', 'GoogleDrivePaperCopy_sheetId_versionId_key'], ['GoogleDrivePaperCopy', 'GoogleDrivePaperCopy_status_nextAttemptAt_idx']],
+    },
+    redefines: {},
+  },
+  '20270116000000_google_sheet_sync': {
+    creates: {
+      tables: ['GoogleEditorHint', 'GoogleSyncChange', 'GoogleSyncRun'],
+      enums: ['GoogleSyncOutcome', 'GoogleSyncRunStatus'],
+      columns: [['GoogleSheet', 'lastSyncError'], ['GoogleSheet', 'nextSyncAt'], ['GoogleSheet', 'syncFailures'], ['GoogleSheet', 'syncLockedUntil']],
+      indexes: [['GoogleEditorHint', 'GoogleEditorHint_spreadsheetId_receivedAt_idx'], ['GoogleSyncChange', 'GoogleSyncChange_idempotencyKey_key'], ['GoogleSyncChange', 'GoogleSyncChange_outcome_createdAt_idx'], ['GoogleSyncChange', 'GoogleSyncChange_sheetId_outcome_createdAt_idx'], ['GoogleSyncRun', 'GoogleSyncRun_sheetId_startedAt_idx'], ['GoogleSyncRun', 'GoogleSyncRun_status_startedAt_idx']],
+    },
+    redefines: {},
+  },
+  '20270117000000_mark_change_request_source': {
+    creates: {
+      tables: [],
+      enums: [],
+      columns: [['MarkChangeRequest', 'requestedByLabel'], ['MarkChangeRequest', 'sheetId'], ['MarkChangeRequest', 'source']],
+      indexes: [['MarkChangeRequest', 'MarkChangeRequest_submissionId_questionId_status_idx']],
+    },
+    redefines: {},
+  },
+  '20270118000000_student_change_requests': {
+    creates: {
+      tables: ['StudentChangeRequest'],
+      enums: ['StudentChangeKind', 'StudentChangeStatus'],
+      indexes: [['StudentChangeRequest', 'StudentChangeRequest_status_createdAt_idx'], ['StudentChangeRequest', 'StudentChangeRequest_studentId_kind_status_idx']],
+    },
+    redefines: {},
+  },
   // Student public profiles (owner 2026-11-29): three tables (settings, official achievements, correction requests) and
   // four enums; no existing table changes; rollback refuses while any of their rows exists.
   '20270112000000_student_public_profiles': {
@@ -974,6 +1016,29 @@ export const FLAGS_2027_OBJECTS = {
 };
 
 /**
+ * The gws-2027 release (Google Workspace integration, owner decisions 2026-12-01): the Shared Drive connection,
+ * spreadsheets, paper copies, synchronisation, spreadsheet mark-change requests and student change requests. Five
+ * additive migrations (new tables and enums, nullable / defaulted columns, indexes); no existing row changes
+ * (MarkChangeRequest.source defaults to LMS). Production must hold flags-2027 first. Off until GOOGLE_WORKSPACE_ENABLED.
+ */
+export const GWS_2027_MIGRATIONS = [
+  '20270114000000_google_workspace',
+  '20270115000000_google_drive_paper_copies',
+  '20270116000000_google_sheet_sync',
+  '20270117000000_mark_change_request_source',
+  '20270118000000_student_change_requests',
+];
+
+/** What the gws-2027 migrations create (checked against their SQL by the tests). */
+export const GWS_2027_OBJECTS = {
+  tables: ['GoogleDriveFolder', 'GoogleDrivePaperCopy', 'GoogleEditorHint', 'GoogleSheet', 'GoogleSheetCollaborator', 'GoogleSheetRow', 'GoogleSyncChange', 'GoogleSyncRun', 'GoogleWorkspaceConnection', 'StudentChangeRequest', 'SubmissionCampSelection'],
+  enums: ['CampSelectionStatus', 'GoogleCollaboratorRole', 'GoogleCollaboratorStatus', 'GoogleConnectionStatus', 'GooglePaperCopyStatus', 'GoogleSheetStatus', 'GoogleSyncOutcome', 'GoogleSyncRunStatus', 'StudentChangeKind', 'StudentChangeStatus'],
+  columns: [['GoogleSheet', 'lastSyncError'], ['GoogleSheet', 'nextSyncAt'], ['GoogleSheet', 'syncFailures'], ['GoogleSheet', 'syncLockedUntil'], ['MarkChangeRequest', 'requestedByLabel'], ['MarkChangeRequest', 'sheetId'], ['MarkChangeRequest', 'source']],
+  triggers: [],
+  functions: [],
+};
+
+/**
  * Backup EVIDENCE for the question-marking rollback (design 5.1 point 6: evidence, not acknowledgement). `verify-backup`
  * restores a dump into a separate scratch database and computes these checksums there and on the target; when they are
  * equal it writes a manifest. `rollback --evidence <manifest>` puts the manifest in `setting` on the rollback connection;
@@ -1380,6 +1445,29 @@ export const RELEASES = {
         || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
         || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name) || CORRECTIONS_2027_MIGRATIONS.includes(name)
         || HCMARK_2027_MIGRATIONS.includes(name) || DECIMAL_2027_MIGRATIONS.includes(name) || MOVE_2027_MIGRATIONS.includes(name) || COACHMOVE_2027_MIGRATIONS.includes(name) || DISCARDMARKS_2027_MIGRATIONS.includes(name) || ARCHIVE_2027_MIGRATIONS.includes(name) || PROFILES_2027_MIGRATIONS.includes(name),
+    },
+  },
+  'gws-2027': {
+    label: `Google Workspace integration (${GWS_2027_MIGRATIONS.length} migrations after suspected cheating and camp)`,
+    count: GWS_2027_MIGRATIONS.length,
+    owns: (name) => GWS_2027_MIGRATIONS.includes(name),
+    last: GWS_2027_MIGRATIONS.at(-1).slice(0, 14),
+    precheck: 'scripts/release/gws-2027-precheck.sql',
+    postcheck: 'scripts/release/gws-2027-postcheck.sql',
+    migrations: GWS_2027_MIGRATIONS,
+    objects: GWS_2027_OBJECTS,
+    // The target must already hold the twenty releases before it, flags-2027 included.
+    requires: {
+      label: 'Phase 1, post-Phase-1, design areas, late 2026, dec 2026, levels 2026, the launch release, banking, question-level marking, session inactivity, submission reports, Administrator test corrections, Head Coach marking, decimal marks, moving prepared answers, coaches moving a wrongly sent paper, a move discarding wrong-test marks, archiving a test and student public profiles and suspected cheating and camp',
+      count: PHASE1_COUNT + POST_PHASE1_MIGRATIONS.length + AREAS_2026_MIGRATIONS.length + LATE_2026_MIGRATIONS.length + DEC_2026_MIGRATIONS.length
+        + LEVELS_2026_MIGRATIONS.length + LAUNCH_2026_MIGRATIONS.length + BANKING_2026_MIGRATIONS.length + QUESTION_MARKING_2027_MIGRATIONS.length
+        + SESSION_2027_MIGRATIONS.length + REPORTS_2027_MIGRATIONS.length + CORRECTIONS_2027_MIGRATIONS.length + HCMARK_2027_MIGRATIONS.length
+        + DECIMAL_2027_MIGRATIONS.length + MOVE_2027_MIGRATIONS.length + COACHMOVE_2027_MIGRATIONS.length + DISCARDMARKS_2027_MIGRATIONS.length + ARCHIVE_2027_MIGRATIONS.length + PROFILES_2027_MIGRATIONS.length + FLAGS_2027_MIGRATIONS.length,
+      owns: (name) => PHASE1.test(name) || POST_PHASE1_MIGRATIONS.includes(name) || AREAS_2026_MIGRATIONS.includes(name)
+        || LATE_2026_MIGRATIONS.includes(name) || DEC_2026_MIGRATIONS.includes(name) || LEVELS_2026_MIGRATIONS.includes(name)
+        || LAUNCH_2026_MIGRATIONS.includes(name) || BANKING_2026_MIGRATIONS.includes(name) || QUESTION_MARKING_2027_MIGRATIONS.includes(name)
+        || SESSION_2027_MIGRATIONS.includes(name) || REPORTS_2027_MIGRATIONS.includes(name) || CORRECTIONS_2027_MIGRATIONS.includes(name)
+        || HCMARK_2027_MIGRATIONS.includes(name) || DECIMAL_2027_MIGRATIONS.includes(name) || MOVE_2027_MIGRATIONS.includes(name) || COACHMOVE_2027_MIGRATIONS.includes(name) || DISCARDMARKS_2027_MIGRATIONS.includes(name) || ARCHIVE_2027_MIGRATIONS.includes(name) || PROFILES_2027_MIGRATIONS.includes(name) || FLAGS_2027_MIGRATIONS.includes(name),
     },
   },
 };

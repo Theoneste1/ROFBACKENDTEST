@@ -39,7 +39,7 @@ export class ListTeacherSchoolsDto extends PaginationQueryDto {
 
 /** POST /admin/teachers/:id/delegations — grant one teacher delegation. */
 export class CreateDelegationDto {
-  /** students.viewProfile, students.viewProgress or submissions.submitOnBehalf. */
+  /** students.viewProfile (the only teacher delegation; course homework was removed 2026-12-02). */
   @IsIn(TEACHER_DELEGATIONS)
   permission: string;
 

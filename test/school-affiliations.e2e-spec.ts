@@ -12,7 +12,7 @@ import pg from 'pg';
 
 import { AuditService } from '../src/audit/audit.service.js';
 import { SchoolAffiliationService } from '../src/schools/affiliations/school-affiliation.service.js';
-import { createTestApp, login, bearer, inDays, PDF, PASSWORD, type TestContext } from './helpers.js';
+import { createTestApp, login, bearer, inDays, PASSWORD, type TestContext } from './helpers.js';
 
 const ROOT = join(__dirname, '..');
 const M9_SQL = readFileSync(join(ROOT, 'prisma/migrations/20261121000800_student_school_affiliation/migration.sql'), 'utf8');
@@ -309,8 +309,8 @@ describe('Student–school affiliation (school administration PR A)', () => {
 
   // ─── Teacher isolation ─────────────────────────────────────────────────────
 
-  it('Teacher views (owner 2026-11-21): students with a CURRENT PENDING or VERIFIED claim for the school; a rejected or revoked claim, a move away and other schools are 404 on all four routes', async () => {
-    await p().userPermissionOverride.createMany({ data: ['students.viewProfile', 'students.viewProgress', 'submissions.submitOnBehalf'].map((permission) => ({
+  it('Teacher views (owner 2026-11-21): students with a CURRENT PENDING or VERIFIED claim for the school; a rejected or revoked claim, a move away and other schools are 404 (list and profile; course homework was removed 2026-12-02)', async () => {
+    await p().userPermissionOverride.createMany({ data: ['students.viewProfile'].map((permission) => ({
       userId: teacherId, permission, effect: 'GRANT' as const, reason: 'aff tests', createdById: ctx.ids.admin,
     })) });
     const verifiedA = await student(schoolA); await verify(verifiedA);
@@ -328,15 +328,11 @@ describe('Student–school affiliation (school administration PR A)', () => {
     // A student who registered with the school and whose claim ROF has not verified yet is found automatically.
     expect(listed).toContain(pendingA);
     await http().get(`/api/v1/teacher/students/${pendingA}`).set(bearer(teacher)).expect(200);
-    await http().get(`/api/v1/teacher/students/${pendingA}/progress`).set(bearer(teacher)).expect(200);
     for (const hidden of [rejectedA, revokedA, movedAway, verifiedB]) {
       expect([hidden, listed.includes(hidden)]).toEqual([hidden, false]);
       expect([hidden, (await http().get(`/api/v1/teacher/students/${hidden}`).set(bearer(teacher))).status]).toEqual([hidden, 404]);
-      expect([hidden, (await http().get(`/api/v1/teacher/students/${hidden}/progress`).set(bearer(teacher))).status]).toEqual([hidden, 404]);
-      expect([hidden, (await http().post(`/api/v1/teacher/students/${hidden}/submissions`).set(bearer(teacher)).field('assignmentId', workId).attach('file', PDF, 'w.pdf')).status]).toEqual([hidden, 404]);
     }
     await http().get(`/api/v1/teacher/students/${verifiedA}`).set(bearer(teacher)).expect(200);
-    await http().get(`/api/v1/teacher/students/${verifiedA}/progress`).set(bearer(teacher)).expect(200);
     // Revocation applies on the Teacher's next request.
     await http().post(`${A}/${(await claimOf(verifiedA)).id}/revoke`).set(bearer(admin)).send({ reason: 'checked again' }).expect(200);
     expect((await http().get(`/api/v1/teacher/students/${verifiedA}`).set(bearer(teacher))).status).toBe(404);

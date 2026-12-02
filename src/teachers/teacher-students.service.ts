@@ -9,10 +9,7 @@
  *
  *   list      students.viewScoped (Teacher default): name, username, grade, division, school
  *   profile   students.viewProfile (delegation): + account and enrolment status
- *   progress  students.viewProgress (delegation): assignment availability and
- *             submission history — never scores, feedback or reviews (D7)
- *   submit    submissions.submitOnBehalf (delegation): the student stays the
- *             owner; the teacher is recorded as submitter, uploader and audit actor
+ * (Teacher course homework — a student's assignment progress and submitting work for them — was removed, owner 2026-12-02.)
  *
  * Never returned: e-mail, phone, home location, grades, marks, feedback. No
  * route here changes a student's account or password (those need users.manage*,
@@ -20,7 +17,6 @@
  */
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 
-import { PermissionService } from '../auth/permission.service.js';
 import { AccessService } from '../common/access/access.service.js';
 import { isTeacher, unsupportedRole } from '../common/access/roles.js';
 import type { AuthUser } from '../common/auth-user.js';
@@ -28,14 +24,12 @@ import { AppError } from '../common/errors/app-error.js';
 import { pageArgs, paginated } from '../common/pagination.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { CreateSubmissionDto } from '../submissions/dto/create-submission.dto.js';
-import { SubmissionsService } from '../submissions/submissions.service.js';
 import { ListTeacherStudentsDto } from './dto/teacher.dto.js';
 import { TEACHER_DELEGATIONS } from '../auth/override-policy.js';
 import { activeGrantsOf, delegationCovers, teacherStudentsWhere, visibilityOf, visibleAssignedStudentsWhere, visibleSchoolStudentsWhere } from './teacher-scope.js';
 
-/** The three delegations, by the short names the list returns. */
-const DELEGATION_KEYS = { 'students.viewProfile': 'viewProfile', 'students.viewProgress': 'viewProgress', 'submissions.submitOnBehalf': 'submitOnBehalf' } as const;
+/** The delegation, by the short name the list returns. */
+const DELEGATION_KEYS = { 'students.viewProfile': 'viewProfile' } as const;
 
 /**
  * The default list (students.viewScoped): name, username, profile picture, grade, division, school — nothing else. The
@@ -52,8 +46,6 @@ export class TeacherStudentsService {
   constructor(
     private readonly prisma:       PrismaService,
     private readonly access:       AccessService,
-    private readonly submissions:  SubmissionsService,
-    private readonly permissions:  PermissionService,
   ) {}
 
   /** The caller's schools; only Teachers have any (others: 403 ROLE_NOT_SUPPORTED). */
@@ -160,72 +152,5 @@ export class TeacherStudentsService {
       account: { isActive: s.isActive, isApproved: s.isApproved, activated: s.activatedAt !== null, registeredAt: s.createdAt, lastLoginAt: s.lastLoginAt },
       currentEnrolment: enrolment,
     };
-  }
-
-  /** Assignments available to the student (their division, published courses) with their submission history — no scores or feedback. */
-  async progress(user: AuthUser, studentId: string) {
-    const s = await this.requireStudent(user, studentId, 'students.viewProgress');
-    if (!s.divisionId) return { student: { id: s.id, username: s.username }, assignments: [] };
-    const assignments = await this.prisma.assignment.findMany({
-      where:   { divisionId: s.divisionId, status: { in: ['PUBLISHED', 'CLOSED'] }, course: { status: 'PUBLISHED' } },
-      orderBy: [{ deadline: 'asc' }, { id: 'asc' }],
-      select:  {
-        id: true, title: true, status: true, deadline: true, allowResubmission: true, maxResubmissions: true, allowLateSubmission: true,
-        course: { select: { id: true, code: true, title: true } },
-        submissions: {
-          where:  { studentId },
-          select: {
-            id: true, status: true, isLate: true, submittedAt: true, revisionCount: true,
-            revisions: {
-              orderBy: { revisionNumber: 'asc' },
-              select:  {
-                revisionNumber: true, submittedAt: true, isLate: true,
-                submittedBy: { select: { id: true, username: true, role: true } },
-                _count: { select: { attachments: true } },
-              },
-            },
-          },
-        },
-      },
-    });
-    return {
-      student: { id: s.id, username: s.username },
-      assignments: assignments.map(({ submissions, ...a }) => {
-        const sub = submissions[0];
-        return {
-          ...a,
-          submission: sub ? {
-            id: sub.id, status: sub.status, isLate: sub.isLate, submittedAt: sub.submittedAt, revisionCount: sub.revisionCount,
-            attempts: sub.revisions.map(({ _count, ...r }) => ({ ...r, files: _count.attachments })),
-          } : null,
-        };
-      }),
-    };
-  }
-
-  /** Submit (or resubmit) for the student. All normal deadline and resubmission rules apply. */
-  async submit(user: AuthUser, studentId: string, dto: CreateSubmissionDto, files: Express.Multer.File[]) {
-    const s = await this.requireStudent(user, studentId, 'submissions.submitOnBehalf');
-    if (!s.isActive || !s.isApproved) {
-      throw new AppError(HttpStatus.CONFLICT, 'STUDENT_NOT_ACTIVE', 'This student account is not active.');
-    }
-    // The student's own permission decides, exactly as for their own submission: their
-    // active individual overrides are loaded (same rule as on every request), so a DENY of
-    // submissions.submit on the student also stops a teacher submitting for them.
-    const overrides = await this.prisma.userPermissionOverride.findMany({
-      where:  { userId: s.id, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
-      select: { id: true, permission: true, effect: true, courseId: true, divisionId: true, expiresAt: true },
-    });
-    const owner: AuthUser = { id: s.id, username: s.username, role: 'STUDENT', divisionId: s.divisionId, gradeLevel: s.gradeLevel, overrides };
-    if (!this.permissions.has(owner, 'submissions.submit')) {
-      throw new AppError(HttpStatus.FORBIDDEN, 'STUDENT_SUBMISSION_DENIED', 'This student is not allowed to submit work, so it cannot be submitted on their behalf.');
-    }
-    const result = await this.submissions.submit(dto, owner, files, user);
-    // Only the submission's state — never a score or feedback (D7).
-    const saved = await this.prisma.submission.findUniqueOrThrow({
-      where:  { id: result.id },
-      select: { id: true, assignmentId: true, studentId: true, status: true, isLate: true, submittedAt: true, revisionCount: true },
-    });
-    return { ...saved, submittedBy: { id: user.id, username: user.username, role: user.role } };
   }
 }

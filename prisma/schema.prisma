@@ -1391,6 +1391,8 @@ model Discipline {
   courses              Course[]
   memberships          ProgrammeMembership[]
   coachRestrictions    CoachProgrammeRestriction[]
+  /// Google Workspace integration (2027-01).
+  googleSheets         GoogleSheet[]
   /// Test Management (WS3): the subject's tests and authorised markers.
   tests                Test[]
   markerAuthorizations MarkerAuthorization[]
@@ -2926,6 +2928,8 @@ model Test {
   submissions  TestSubmission[]
   answerPages  TestAnswerPage[]
   publications TestPublication[]
+  /// Google Workspace integration (2027-01): the spreadsheets made for this test (year, programme, round).
+  googleSheets GoogleSheet[]
 
   @@index([disciplineId, status])
   @@index([createdById])
@@ -3113,6 +3117,8 @@ model TestSubmission {
   /// Owner 2026-11-30: "Suspected to Cheat" and "Coming to Camp" as staff record them (one row per paper, created on
   /// first change; no row = Not assessed / Not decided). Every change is in the audit log (SUBMISSION_FLAG_CHANGED).
   flags                      SubmissionFlag?
+  /// Google Workspace integration (2027-01): the six-stage camp selection and administrative remarks (one row per paper).
+  campSelection              SubmissionCampSelection?
   /// Owner 2026-11-30: mark changes a Coach proposed from the marks report (the Head Coach approves or rejects).
   markChangeRequests         MarkChangeRequest[]
 
@@ -4175,9 +4181,372 @@ model MarkChangeRequest {
   decidedBy     User?            @relation("MarkChangeDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
   decidedAt     DateTime?
   decisionNote  String?
+  /// Google Workspace stage 4: where the request came from (LMS or GOOGLE_SHEET), which spreadsheet, and who made it
+  /// when Google identified them (otherwise a neutral label; requestedById is null for spreadsheet requests).
+  source           String           @default("LMS")
+  sheetId          String?
+  requestedByLabel String?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
-
+
+  @@index([submissionId, questionId, status])
   @@index([status, createdAt])
   @@index([submissionId])
+}
+
+// ── Google Workspace integration (2027-01; owner decisions 2026-12-01) ──────────────────────────────────────────────
+// Google Sheets and a ROF Shared Drive as a collaborative working surface; the LMS database stays the source of truth.
+// Credentials live only in the environment (GOOGLE_SERVICE_ACCOUNT_KEY_BASE64), never in these tables.
+
+enum GoogleConnectionStatus {
+  CONNECTED
+  DISCONNECTED
+}
+
+enum GoogleSheetStatus {
+  GENERATING
+  ACTIVE
+  FAILED
+  PAUSED
+  DISCONNECTED
+}
+
+enum GoogleCollaboratorRole {
+  VIEWER
+  COMMENTER
+  EDITOR
+}
+
+enum GoogleCollaboratorStatus {
+  ACTIVE
+  REMOVED
+  FAILED
+}
+
+/// The six-stage camp selection (owner decision 3, 2026-12-01). Separate from SubmissionFlag.comingToCamp, which stays.
+enum CampSelectionStatus {
+  NOT_ASSESSED
+  SUSPECTED_CANDIDATE
+  RECOMMENDED
+  SELECTED
+  CONFIRMED
+  NOT_SELECTED
+}
+
+/// The organisation's one connection (id "default"): which Shared Drive, which root folder, which service account.
+model GoogleWorkspaceConnection {
+  id                  String                 @id
+  status              GoogleConnectionStatus
+  sharedDriveId       String
+  sharedDriveName     String
+  rootFolderId        String
+  rootFolderName      String
+  serviceAccountEmail String
+  /// Where a spreadsheet's folders go below the root, "/"-separated; {year}, {programme}, {round} and {test} are
+  /// replaced. Each spreadsheet may override it.
+  folderTemplate      String                 @default("{year} Olympiad/{programme}/{round}")
+  /// The name of the papers folder inside a round folder.
+  papersFolderName    String                 @default("Student Papers")
+  /// Drive changes.list position (change detection).
+  changesPageToken    String?
+  lastChangesCheckAt  DateTime?
+  lastReconciledAt    DateTime?
+  connectedById       String?
+  connectedAt         DateTime
+  disconnectedById    String?
+  disconnectedAt      DateTime?
+  updatedAt           DateTime               @updatedAt
+}
+
+/// A Drive folder the integration created, by its path inside the Shared Drive, so a restart never creates it twice.
+model GoogleDriveFolder {
+  id                  String   @id @default(uuid())
+  sharedDriveId       String
+  /// e.g. "2026 Olympiad/Mathematics/Round 3/Student Papers" (below the root folder).
+  pathKey             String
+  name                String
+  driveFolderId       String   @unique
+  parentDriveFolderId String
+  createdAt           DateTime @default(now())
+
+  @@unique([sharedDriveId, pathKey])
+}
+
+/// One spreadsheet for one test, with its year, programme and examination round (owner decision 1: on this record,
+/// not on Test).
+model GoogleSheet {
+  id               String            @id @default(uuid())
+  spreadsheetId    String?           @unique
+  spreadsheetUrl   String?
+  /// The numeric id of the "Students" tab.
+  tabId            Int?
+  title            String
+  testId           String
+  test             Test              @relation(fields: [testId], references: [id], onDelete: Restrict)
+  disciplineId     String
+  discipline       Discipline        @relation(fields: [disciplineId], references: [id], onDelete: Restrict)
+  year             Int
+  roundLabel       String
+  roundFolderId    String?
+  papersFolderId   String?
+  status           GoogleSheetStatus @default(GENERATING)
+  /// The columns as written: [{ key, header, group, questionId?, maxMarks? }].
+  layout           Json?
+  /// Which column groups accept edits from the sheet: { IDENTITY, MARKS, CAMP, REMARKS } → true / false.
+  editableGroups   Json
+  /// Protected ranges this integration created (ids), replaced whenever collaborators change.
+  protectionIds    Json?
+  rowCount         Int               @default(0)
+  lastError        String?
+  createdById      String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  generatedAt      DateTime?
+  lastSyncedAt     DateTime?
+  lastReconciledAt DateTime?
+  /// A change was seen (Drive change list or an Apps Script notice): read the sheet soon.
+  dirtyAt          DateTime?
+  /// Synchronisation lease (one run at a time per spreadsheet, across instances), retry schedule and last error.
+  syncLockedUntil     DateTime?
+  nextSyncAt          DateTime?
+  syncFailures        Int               @default(0)
+  lastSyncError       String?
+
+  collaborators GoogleSheetCollaborator[]
+  rows          GoogleSheetRow[]
+  paperCopies   GoogleDrivePaperCopy[]
+
+  @@unique([testId, year, roundLabel])
+  @@index([status])
+}
+
+/// A person (often outside ROF, without an LMS account) given access to one spreadsheet and its papers folder.
+model GoogleSheetCollaborator {
+  id                 String                   @id @default(uuid())
+  sheetId            String
+  sheet              GoogleSheet              @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  /// Lower-case Google account e-mail.
+  email              String
+  role               GoogleCollaboratorRole
+  /// Column groups this person may edit (EDITOR only): IDENTITY, MARKS, CAMP, REMARKS.
+  groups             String[]
+  status             GoogleCollaboratorStatus @default(ACTIVE)
+  drivePermissionId  String?
+  papersPermissionId String?
+  lastError          String?
+  addedById          String?
+  removedById        String?
+  removedAt          DateTime?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+
+  @@unique([sheetId, email])
+}
+
+/// What the LMS last wrote to (or accepted from) one row: the baseline that tells a sheet edit from an LMS change.
+model GoogleSheetRow {
+  sheetId      String
+  sheet        GoogleSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  /// The stable row identifier (TestSubmission.id); never the row number.
+  submissionId String
+  studentId    String
+  /// { columnKey: text } as last written or accepted.
+  values       Json
+  writtenAt    DateTime
+
+  @@id([sheetId, submissionId])
+}
+
+/// Camp selection and administrative remarks of one submitted paper (owner decision 3). Never changes a mark.
+model SubmissionCampSelection {
+  submissionId     String              @id
+  submission       TestSubmission      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  status           CampSelectionStatus @default(NOT_ASSESSED)
+  selectionRemarks String?
+  /// Set by the LMS when the status first becomes SELECTED (cleared if it goes back below).
+  selectionDate    DateTime?
+  remarks          String?
+  /// Concurrency control: +1 on every change.
+  version          Int                 @default(1)
+  updatedById      String?
+  /// LMS or GOOGLE_SHEET.
+  updatedVia       String              @default("LMS")
+  /// Who, when it can be verified (an LMS user's name or a Google-reported ROF address); otherwise a neutral label.
+  updatedByLabel   String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([status])
+}
+
+enum GooglePaperCopyStatus {
+  PENDING
+  COPYING
+  COPIED
+  FAILED
+  SKIPPED
+  SUPERSEDED
+}
+
+/// A working copy in Drive of one submitted paper version (stage 2). The original stays in LMS storage untouched; this
+/// row ties the Drive file to it: the paper (TestSubmission), the version (TestSubmissionVersion), the page files
+/// (FileObject ids) and their combined SHA-256. A replaced paper gets a new row and a new Drive file; the old copy stays.
+model GoogleDrivePaperCopy {
+  id            String                @id @default(uuid())
+  sheetId       String
+  sheet         GoogleSheet           @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  /// The original LMS paper record.
+  submissionId  String
+  /// The submission version copied (TestSubmissionVersion.id) and its number.
+  versionId     String
+  versionNumber Int
+  publicCode    String
+  /// The FileObject ids of the original answer pages, in page order.
+  pageFileIds   String[]
+  /// SHA-256 over the pages' own SHA-256 values and the typed answer: the same source is never copied twice.
+  sourceSha256  String
+  /// SHA-256 of the PDF uploaded to Drive.
+  pdfSha256     String?
+  driveFileId   String?
+  driveUrl      String?
+  status        GooglePaperCopyStatus @default(PENDING)
+  attempts      Int                   @default(0)
+  nextAttemptAt DateTime?
+  lastError     String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  copiedAt      DateTime?
+
+  @@unique([sheetId, versionId])
+  @@index([status, nextAttemptAt])
+  @@index([sheetId, submissionId])
+}
+
+enum GoogleSyncRunStatus {
+  RUNNING
+  SUCCEEDED
+  PARTIAL
+  FAILED
+}
+
+enum GoogleSyncOutcome {
+  PENDING
+  APPLIED
+  PROPOSED
+  REJECTED
+  REVERTED
+  CONFLICT
+  FAILED
+  RESOLVED
+}
+
+/// One synchronisation of one spreadsheet (stage 3): what was read, what was applied, proposed, refused, in conflict.
+model GoogleSyncRun {
+  id             String              @id @default(uuid())
+  sheetId        String
+  /// CHANGES (Drive change list), NOTICE (Apps Script), RECONCILE (periodic), MANUAL.
+  trigger        String
+  status         GoogleSyncRunStatus @default(RUNNING)
+  rowsRead       Int                 @default(0)
+  changesSeen    Int                 @default(0)
+  applied        Int                 @default(0)
+  proposed       Int                 @default(0)
+  rejected       Int                 @default(0)
+  conflicts      Int                 @default(0)
+  failed         Int                 @default(0)
+  lmsUpdates     Int                 @default(0)
+  error          String?
+  startedAt      DateTime            @default(now())
+  finishedAt     DateTime?
+
+  @@index([sheetId, startedAt])
+  @@index([status, startedAt])
+}
+
+/// One cell edit found in a spreadsheet and what the LMS did with it. idempotencyKey (sheet, row, column, baseline,
+/// new value) makes a repeated detection of the same edit a no-op.
+model GoogleSyncChange {
+  id             String            @id @default(uuid())
+  sheetId        String
+  runId          String?
+  submissionId   String?
+  studentId      String?
+  columnKey      String
+  columnGroup    String
+  sheetValue     String
+  baselineValue  String
+  lmsValue       String
+  outcome        GoogleSyncOutcome @default(PENDING)
+  message        String?
+  /// Who, only when Google identified the editor reliably; otherwise a neutral label.
+  editorLabel    String
+  idempotencyKey String            @unique
+  attempts       Int               @default(0)
+  nextAttemptAt  DateTime?
+  /// What the change created elsewhere (a MarkChangeRequest or StudentChangeRequest id).
+  linkedId       String?
+  resolvedById   String?
+  resolvedAt     DateTime?
+  resolution     String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([sheetId, outcome, createdAt])
+  @@index([outcome, createdAt])
+}
+
+/// An editor Google reported in an Apps Script change notice (the notice itself carries no data that is trusted).
+model GoogleEditorHint {
+  id            String   @id @default(uuid())
+  spreadsheetId String
+  email         String?
+  receivedAt    DateTime @default(now())
+
+  @@index([spreadsheetId, receivedAt])
+}
+
+enum StudentChangeKind {
+  NAME
+  SCHOOL
+  LEVEL
+  GENDER
+  NEW_STUDENT
+}
+
+enum StudentChangeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+/// A correction of a student's details, or a new student, proposed in a spreadsheet (Google Workspace stage 5; owner
+/// decisions 4 and 5, 2026-12-01). Nothing is applied until an Administrator approves it; approval goes through the
+/// existing account services (the school through the student–school affiliation workflow, never a direct schoolId).
+model StudentChangeRequest {
+  id               String              @id @default(uuid())
+  kind             StudentChangeKind
+  status           StudentChangeStatus @default(PENDING)
+  /// The student (null for NEW_STUDENT until it is approved; then the new account).
+  studentId        String?
+  submissionId     String?
+  sheetId          String?
+  testId           String?
+  /// The LMS values when the request was made (approval refuses if they changed since).
+  current          Json
+  proposed         Json
+  /// NEW_STUDENT: existing accounts that may be the same person (name, school).
+  duplicates       Json?
+  source           String              @default("GOOGLE_SHEET")
+  requestedByLabel String
+  /// The GoogleSyncChange (or new-row record) that created it.
+  syncChangeId     String?
+  decidedById      String?
+  decidedAt        DateTime?
+  decisionNote     String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([status, createdAt])
+  @@index([studentId, kind, status])
 }
