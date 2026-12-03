@@ -7,6 +7,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -20,6 +21,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -84,6 +86,7 @@
     "path": "/api/v1/admin/activity",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -94,6 +97,7 @@
     "path": "/api/v1/admin/activity/summary",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -228,6 +232,7 @@
     "path": "/api/v1/admin/camp-selection/{submissionId}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -238,6 +243,7 @@
     "path": "/api/v1/admin/camp-selection/{submissionId}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -320,6 +326,7 @@
     "path": "/api/v1/admin/dashboard",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -658,6 +665,7 @@
     "path": "/api/v1/admin/marks-reports/access",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -668,6 +676,7 @@
     "path": "/api/v1/admin/marks-reports/access",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -678,6 +687,7 @@
     "path": "/api/v1/admin/marks-reports/export",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -688,6 +698,7 @@
     "path": "/api/v1/admin/marks-reports/flags/{submissionId}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -698,6 +709,7 @@
     "path": "/api/v1/admin/marks-reports/flags/{submissionId}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -708,6 +720,7 @@
     "path": "/api/v1/admin/marks-reports/mark-changes",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -718,6 +731,7 @@
     "path": "/api/v1/admin/marks-reports/mark-changes/{id}/approve",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -728,6 +742,7 @@
     "path": "/api/v1/admin/marks-reports/mark-changes/{id}/reject",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -738,6 +753,7 @@
     "path": "/api/v1/admin/marks-reports/options",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -748,6 +764,7 @@
     "path": "/api/v1/admin/marks-reports/report",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -758,6 +775,7 @@
     "path": "/api/v1/admin/marks-reports/templates",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -768,6 +786,7 @@
     "path": "/api/v1/admin/marks-reports/templates",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -778,6 +797,7 @@
     "path": "/api/v1/admin/marks-reports/templates/{id}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -788,6 +808,7 @@
     "path": "/api/v1/admin/marks-reports/templates/{id}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -798,6 +819,7 @@
     "path": "/api/v1/admin/mentor-assignments",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -808,6 +830,7 @@
     "path": "/api/v1/admin/mentor-assignments",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -818,6 +841,7 @@
     "path": "/api/v1/admin/mentor-assignments/{id}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -828,6 +852,7 @@
     "path": "/api/v1/admin/mentor-assignments/bulk",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -880,6 +905,7 @@
     "path": "/api/v1/admin/programmes/{id}/coach-invitations",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -908,6 +934,7 @@
     "path": "/api/v1/admin/programmes/{id}/members",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -918,6 +945,7 @@
     "path": "/api/v1/admin/programmes/{id}/members",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -928,6 +956,7 @@
     "path": "/api/v1/admin/programmes/{id}/members/{userId}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -938,6 +967,7 @@
     "path": "/api/v1/admin/programmes/{id}/student-candidates",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -948,6 +978,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -958,6 +989,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/history",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -968,6 +1000,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/markers",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -978,6 +1011,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/mode",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -988,6 +1022,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/papers/{submissionId}/pages/{page}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -998,6 +1033,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/progress",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1008,6 +1044,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/questions/{questionId}/markers",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1018,6 +1055,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/questions/{questionId}/wording-correction",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1028,6 +1066,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/structure-correction",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1038,6 +1077,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1048,6 +1088,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1058,6 +1099,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/approve",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1068,6 +1110,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/assign",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1078,6 +1121,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/cancel-second",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1087,7 +1131,8 @@
     "method": "POST",
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/decide",
     "roles": [
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Admin · Question marking"
   },
@@ -1096,6 +1141,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/release",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1106,6 +1152,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/reopen",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1116,6 +1163,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/return",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1126,6 +1174,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/review-hold",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1136,6 +1185,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/second-assessment",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1146,6 +1196,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/approve-many",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1156,6 +1207,7 @@
     "path": "/api/v1/admin/tests/{id}/question-marking/tasks/generate",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1184,6 +1236,7 @@
     "path": "/api/v1/admin/reports/course-participation",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1221,6 +1274,7 @@
     "path": "/api/v1/admin/reports/mentor-activity",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1249,6 +1303,7 @@
     "path": "/api/v1/admin/reports/mentors",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -1331,6 +1386,7 @@
     "path": "/api/v1/admin/reports/students",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2094,6 +2150,7 @@
     "path": "/api/v1/admin/tests/{id}/marking",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2104,6 +2161,7 @@
     "path": "/api/v1/admin/tests/{id}/marking/assign",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2114,6 +2172,7 @@
     "path": "/api/v1/admin/tests/{id}/marking/distribute",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2124,6 +2183,7 @@
     "path": "/api/v1/admin/tests/{id}/marking/history",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2134,6 +2194,7 @@
     "path": "/api/v1/admin/tests/{id}/marking/submissions",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2144,6 +2205,7 @@
     "path": "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2154,6 +2216,7 @@
     "path": "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/approve",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2163,7 +2226,8 @@
     "method": "POST",
     "path": "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/choose",
     "roles": [
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Admin · Test marking"
   },
@@ -2172,6 +2236,7 @@
     "path": "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/reassign",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2182,6 +2247,7 @@
     "path": "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/return",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2192,6 +2258,7 @@
     "path": "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/second-marking",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2202,6 +2269,7 @@
     "path": "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/unlock",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2212,6 +2280,7 @@
     "path": "/api/v1/admin/test-dashboard",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2222,6 +2291,7 @@
     "path": "/api/v1/admin/test-reports",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2232,6 +2302,7 @@
     "path": "/api/v1/admin/tests/{id}/results",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2242,6 +2313,7 @@
     "path": "/api/v1/admin/tests/{id}/results/export.csv",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2252,6 +2324,7 @@
     "path": "/api/v1/admin/tests/{id}/results/preview",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2262,6 +2335,7 @@
     "path": "/api/v1/admin/tests/{id}/results/publications",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2272,6 +2346,7 @@
     "path": "/api/v1/admin/tests/{id}/results/publish",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2291,6 +2366,7 @@
     "path": "/api/v1/admin/tests/{id}/results/rankings",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2301,6 +2377,7 @@
     "path": "/api/v1/admin/tests/{id}/results/report",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2311,6 +2388,7 @@
     "path": "/api/v1/admin/test-markers",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2321,6 +2399,7 @@
     "path": "/api/v1/admin/test-markers",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2331,6 +2410,7 @@
     "path": "/api/v1/admin/test-markers/{id}/revoke",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2341,6 +2421,7 @@
     "path": "/api/v1/admin/test-markers/candidates",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2360,6 +2441,7 @@
     "path": "/api/v1/admin/test-submissions/archived-marks",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2379,6 +2461,7 @@
     "path": "/api/v1/admin/tests",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2389,6 +2472,7 @@
     "path": "/api/v1/admin/tests",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2399,6 +2483,7 @@
     "path": "/api/v1/admin/tests/{id}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2409,6 +2494,7 @@
     "path": "/api/v1/admin/tests/{id}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2419,6 +2505,7 @@
     "path": "/api/v1/admin/tests/{id}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2429,6 +2516,7 @@
     "path": "/api/v1/admin/tests/{id}/archive",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2439,6 +2527,7 @@
     "path": "/api/v1/admin/tests/{id}/corrections",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2449,6 +2538,7 @@
     "path": "/api/v1/admin/tests/{id}/corrections/preview",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2459,6 +2549,7 @@
     "path": "/api/v1/admin/tests/{id}/extension-targets",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2469,6 +2560,7 @@
     "path": "/api/v1/admin/tests/{id}/extensions",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2479,6 +2571,7 @@
     "path": "/api/v1/admin/tests/{id}/extensions",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2489,6 +2582,7 @@
     "path": "/api/v1/admin/tests/{id}/extensions/{extensionId}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2499,6 +2593,7 @@
     "path": "/api/v1/admin/tests/{id}/extensions/{extensionId}/cancel",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2509,6 +2604,7 @@
     "path": "/api/v1/admin/tests/{id}/files/{kind}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2519,6 +2615,7 @@
     "path": "/api/v1/admin/tests/{id}/files/{kind}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2529,6 +2626,7 @@
     "path": "/api/v1/admin/tests/{id}/files/{kind}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2539,6 +2637,7 @@
     "path": "/api/v1/admin/tests/{id}/publish",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2549,6 +2648,7 @@
     "path": "/api/v1/admin/tests/{id}/questions",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2559,6 +2659,7 @@
     "path": "/api/v1/admin/tests/{id}/questions",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2569,6 +2670,7 @@
     "path": "/api/v1/admin/tests/{id}/questions/{questionId}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2579,6 +2681,7 @@
     "path": "/api/v1/admin/tests/{id}/questions/{questionId}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2589,6 +2692,7 @@
     "path": "/api/v1/admin/tests/{id}/questions/order",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2599,6 +2703,7 @@
     "path": "/api/v1/admin/tests/{id}/restore",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2609,6 +2714,7 @@
     "path": "/api/v1/admin/tests/{id}/submissions",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2619,6 +2725,7 @@
     "path": "/api/v1/admin/tests/{id}/submissions/{submissionId}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2674,6 +2781,7 @@
     "path": "/api/v1/admin/tests/{id}/submissions/{submissionId}/versions/{versionId}/pages/{page}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2684,6 +2792,7 @@
     "path": "/api/v1/admin/tests/{id}/unpublish",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2694,6 +2803,7 @@
     "path": "/api/v1/admin/tests/subjects",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2957,6 +3067,7 @@
     "roles": [
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2970,6 +3081,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -2980,7 +3092,8 @@
     "path": "/api/v1/assignments",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Assignments"
   },
@@ -2992,6 +3105,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3002,7 +3116,8 @@
     "path": "/api/v1/assignments/{id}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Assignments"
   },
@@ -3020,7 +3135,8 @@
     "path": "/api/v1/assignments/{id}/attachments",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Assignments"
   },
@@ -3029,7 +3145,8 @@
     "path": "/api/v1/assignments/{id}/attachments/{attachmentId}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Assignments"
   },
@@ -3041,6 +3158,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3081,6 +3199,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3092,6 +3211,7 @@
     "roles": [
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3111,7 +3231,8 @@
     "path": "/api/v1/assignments/{id}/recall",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Assignments"
   },
@@ -3138,7 +3259,8 @@
     "path": "/api/v1/assignments/{id}/submit",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Assignments"
   },
@@ -3191,6 +3313,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3228,6 +3351,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3241,6 +3365,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3364,6 +3489,7 @@
     "path": "/api/v1/admin/coaches/{id}/programme-access",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3374,6 +3500,7 @@
     "path": "/api/v1/admin/coaches/{id}/programme-access",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3395,6 +3522,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3408,6 +3536,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3431,6 +3560,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3494,6 +3624,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3507,6 +3638,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3550,6 +3682,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3571,6 +3704,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3584,6 +3718,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3606,6 +3741,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3619,6 +3755,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3632,6 +3769,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3645,6 +3783,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3658,6 +3797,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3671,6 +3811,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3684,6 +3825,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3697,6 +3839,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3710,6 +3853,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3723,6 +3867,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3736,6 +3881,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3812,6 +3958,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3825,6 +3972,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3838,6 +3986,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3851,6 +4000,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3873,6 +4023,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3886,6 +4037,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3899,6 +4051,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3921,6 +4074,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3934,6 +4088,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3947,6 +4102,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3960,6 +4116,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3973,6 +4130,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -3995,6 +4153,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4008,6 +4167,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4021,6 +4181,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4127,6 +4288,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4148,6 +4310,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4158,7 +4321,8 @@
     "path": "/api/v1/marking/dashboard",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Marking"
   },
@@ -4167,7 +4331,8 @@
     "path": "/api/v1/marking/tests",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Marking (coach)"
   },
@@ -4176,7 +4341,8 @@
     "path": "/api/v1/marking/tests/{id}/archive",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Marking (coach)"
   },
@@ -4185,7 +4351,8 @@
     "path": "/api/v1/marking/tests/{id}/restore",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Marking (coach)"
   },
@@ -4197,6 +4364,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4210,6 +4378,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4231,6 +4400,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4244,6 +4414,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4301,6 +4472,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4314,6 +4486,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4372,7 +4545,8 @@
     "path": "/api/v1/me/teaching",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Me"
   },
@@ -4381,7 +4555,8 @@
     "path": "/api/v1/mentor/reviews",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Mentor"
   },
@@ -4470,6 +4645,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4483,6 +4659,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4495,6 +4672,7 @@
       "ADMIN",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "SUPER_ADMIN"
     ],
     "tag": "Notifications"
@@ -4506,6 +4684,7 @@
       "ADMIN",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "SUPER_ADMIN"
     ],
     "tag": "Notifications"
@@ -4517,6 +4696,7 @@
       "ADMIN",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "SUPER_ADMIN"
     ],
     "tag": "Notifications"
@@ -4529,6 +4709,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4542,6 +4723,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4555,6 +4737,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4568,6 +4751,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4581,6 +4765,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4594,6 +4779,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4607,6 +4793,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4618,6 +4805,7 @@
     "roles": [
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4629,6 +4817,7 @@
     "roles": [
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4641,6 +4830,7 @@
       "STUDENT",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4864,6 +5054,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4877,6 +5068,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4951,6 +5143,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4982,6 +5175,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -4995,6 +5189,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -5008,6 +5203,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -5021,6 +5217,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -5034,6 +5231,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -5044,7 +5242,8 @@
     "path": "/api/v1/submissions/{id}/mark",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Submissions"
   },
@@ -5089,7 +5288,8 @@
     "path": "/api/v1/submissions/{id}/request-resubmission",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Submissions"
   },
@@ -5107,7 +5307,8 @@
     "path": "/api/v1/submissions/{id}/review/attachments/{attachmentId}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Submissions"
   },
@@ -5118,6 +5319,7 @@
       "ADMIN",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "SUPER_ADMIN"
     ],
     "tag": "Submissions"
@@ -5130,6 +5332,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -5140,7 +5343,8 @@
     "path": "/api/v1/submissions/{id}/start-review",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Submissions"
   },
@@ -5149,7 +5353,8 @@
     "path": "/api/v1/submissions/{id}/submit-to-admin",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Submissions"
   },
@@ -5158,7 +5363,8 @@
     "path": "/api/v1/submissions/{id}/withdraw-resubmission-request",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Submissions"
   },
@@ -5193,6 +5399,7 @@
     "path": "/api/v1/me/table-layouts/{table}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -5203,6 +5410,7 @@
     "path": "/api/v1/me/table-layouts/{table}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -5213,6 +5421,7 @@
     "path": "/api/v1/me/table-layouts/{table}",
     "roles": [
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],
@@ -5350,7 +5559,8 @@
     "path": "/api/v1/marking/marks-reports/export",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5359,7 +5569,8 @@
     "path": "/api/v1/marking/marks-reports/flags/{submissionId}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5368,7 +5579,8 @@
     "path": "/api/v1/marking/marks-reports/flags/{submissionId}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5377,7 +5589,8 @@
     "path": "/api/v1/marking/marks-reports/mark-changes",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5386,7 +5599,8 @@
     "path": "/api/v1/marking/marks-reports/mark-changes",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5395,7 +5609,8 @@
     "path": "/api/v1/marking/marks-reports/options",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5404,7 +5619,8 @@
     "path": "/api/v1/marking/marks-reports/papers/{testId}/{submissionId}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5413,7 +5629,8 @@
     "path": "/api/v1/marking/marks-reports/papers/{testId}/{submissionId}/versions/{versionId}/pages/{page}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5422,7 +5639,8 @@
     "path": "/api/v1/marking/marks-reports/report",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5431,7 +5649,8 @@
     "path": "/api/v1/marking/marks-reports/templates",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5440,7 +5659,8 @@
     "path": "/api/v1/marking/marks-reports/templates",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5449,7 +5669,8 @@
     "path": "/api/v1/marking/marks-reports/templates/{id}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5458,7 +5679,8 @@
     "path": "/api/v1/marking/marks-reports/templates/{id}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5467,7 +5689,8 @@
     "path": "/api/v1/marking/papers/{code}/flags",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5476,7 +5699,8 @@
     "path": "/api/v1/marking/papers/{code}/flags",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5485,7 +5709,8 @@
     "path": "/api/v1/marking/queue",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5494,7 +5719,8 @@
     "path": "/api/v1/marking/submissions/{code}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5503,7 +5729,8 @@
     "path": "/api/v1/marking/submissions/{code}/marking",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5512,7 +5739,8 @@
     "path": "/api/v1/marking/submissions/{code}/marking-guide",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5521,7 +5749,8 @@
     "path": "/api/v1/marking/submissions/{code}/marking/submit",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5530,7 +5759,8 @@
     "path": "/api/v1/marking/submissions/{code}/pages/{page}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5539,7 +5769,8 @@
     "path": "/api/v1/marking/submissions/{code}/paper",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Marking"
   },
@@ -5548,7 +5779,8 @@
     "path": "/api/v1/marking/tasks",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5557,7 +5789,8 @@
     "path": "/api/v1/marking/tasks/{code}/{ref}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5566,7 +5799,8 @@
     "path": "/api/v1/marking/tasks/{code}/{ref}/claim",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5575,7 +5809,8 @@
     "path": "/api/v1/marking/tasks/{code}/{ref}/heartbeat",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5584,7 +5819,8 @@
     "path": "/api/v1/marking/tasks/{code}/{ref}/marking-guide",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5593,7 +5829,8 @@
     "path": "/api/v1/marking/tasks/{code}/{ref}/marks",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5602,7 +5839,8 @@
     "path": "/api/v1/marking/tasks/{code}/{ref}/move",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5611,7 +5849,8 @@
     "path": "/api/v1/marking/tasks/{code}/{ref}/move",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5620,7 +5859,8 @@
     "path": "/api/v1/marking/tasks/{code}/{ref}/pages/{page}",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5629,7 +5869,8 @@
     "path": "/api/v1/marking/tasks/{code}/{ref}/paper",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5638,7 +5879,8 @@
     "path": "/api/v1/marking/tasks/{code}/{ref}/release",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5647,7 +5889,8 @@
     "path": "/api/v1/marking/tasks/{code}/{ref}/submit",
     "roles": [
       "MENTOR",
-      "HEAD_COACH"
+      "HEAD_COACH",
+      "ROF_STAFF"
     ],
     "tag": "Tests · Question marking"
   },
@@ -5795,6 +6038,7 @@
       "TEACHER",
       "MENTOR",
       "HEAD_COACH",
+      "ROF_STAFF",
       "ADMIN",
       "SUPER_ADMIN"
     ],

@@ -2,7 +2,8 @@
  * Reports with any data (owner 2026-11-25), end to end:
  *  - the Administrators' sources (schools, learning, applications, administration): Administrators only; banking
  *    information: the Super Admin only; every source, sort and filter answers without a server error;
- *  - protected (personal) fields: only the Super Admin adds them; a shared report shows them blank to anyone else;
+ *  - protected (personal) fields: only the Super Admin adds them; a report shared with someone shows them in full
+ *    (owner 2026-12-03: "when I give someone the info, they should see all of it");
  *    bank details in full for the Super Admin (owner 2026-11-30); every Super Admin run / download that shows them is audited (no values);
  *  - templates: only the Super Admin saves, changes or deletes one; every Administrator sees it (isTemplate) and can
  *    start a new report from it.
@@ -75,14 +76,15 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     expect(r.body.meta.total).toBe(await p().school.count());
     const banking = await http().post(`${R}/preview`).set(bearer(admin)).send({ source: 'BANKING', columns: ['userName', 'personalBankName'] });
     expect([banking.status, banking.body.code]).toEqual([400, 'INVALID_REPORT']);
-    // A coach shown a report on an Administrators' source sees no row.
+    // A coach cannot build one, but a report on an Administrators' source shared with them shows its rows (owner 2026-12-03).
+    expect((await http().post(`${R}/preview`).set(bearer(coach)).send(schools)).status).toBe(403);
     const saved = await http().post(R).set(bearer(admin)).send({ name: 'All schools', ...schools }).expect(201);
     await http().put(`${R}/${saved.body.id}/grants`).set(bearer(admin)).send({ grants: [{ role: 'MENTOR', canView: true, canDownload: false, canEdit: false }] }).expect(200);
     const asCoach = await http().get(`${R}/${saved.body.id}/run`).set(bearer(coach));
-    expect([asCoach.status, asCoach.body.meta?.total]).toEqual([200, 0]);
+    expect([asCoach.status, asCoach.body.meta?.total]).toEqual([200, await p().school.count()]);
   });
 
-  it('protected fields: refused for an Administrator; the Super Admin sees them (audited, no values); blank in a report shared with an Administrator', async () => {
+  it('protected fields: refused for an Administrator; the Super Admin sees them (audited, no values); in full in a report shared with an Administrator', async () => {
     const def = { source: 'STUDENTS', columns: ['fullName', 'phone', 'guardianPhone', 'dateOfBirth'], filters: [{ field: 'phone', op: 'isNotEmpty' }] };
     const refused = await http().post(`${R}/preview`).set(bearer(admin)).send(def);
     expect([refused.status, refused.body.code]).toEqual([400, 'INVALID_REPORT']);
@@ -99,13 +101,25 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     const saved = await http().post(R).set(bearer(superAdmin)).send({ name: 'Students with phones', ...def }).expect(201);
     await http().put(`${R}/${saved.body.id}/grants`).set(bearer(superAdmin)).send({ grants: [{ role: 'ADMIN', canView: true, canDownload: true, canEdit: false }] }).expect(200);
     const asAdmin = await http().get(`${R}/${saved.body.id}/run`).set(bearer(admin)).expect(200);
-    expect(asAdmin.body.columns.map((c: any) => c.label)).toEqual(['Full name', 'Phone number (hidden: personal data)', "Guardian's phone (hidden: personal data)", 'Date of birth (hidden: personal data)']);
-    expect(asAdmin.body.rows.every((r: unknown[]) => r[1] === null && r[2] === null && r[3] === null)).toBe(true);
+    expect(asAdmin.body.columns.map((c: any) => c.label)).toEqual(['Full name', 'Phone number', "Guardian's phone", 'Date of birth']);
+    expect(asAdmin.body.rows.map((r: unknown[]) => r[1])).toContain('+250788111222');
     const csv = await http().get(`${R}/${saved.body.id}/export?format=csv`).set(bearer(admin)).expect(200);
-    expect(csv.text).not.toContain('+250788');
+    expect(csv.text).toContain('+250788111222');
+    // Recorded as the Administrator's, naming who shared what they saw (no values).
+    const shared = await p().auditLog.findFirstOrThrow({ where: { action: 'REPORT_PERSONAL_DATA_SHOWN', actorId: ctx.ids.admin, entityId: saved.body.id }, orderBy: { createdAt: 'desc' } });
+    expect(shared.metadata).toMatchObject({ fields: ['phone', 'guardianPhone', 'dateOfBirth'] });
+    expect(JSON.stringify(shared.metadata)).not.toContain('+250788');
+    // Edit access never adds personal data: an Administrator with edit cannot save it with those columns.
+    await http().put(`${R}/${saved.body.id}/grants`).set(bearer(superAdmin)).send({ grants: [{ role: 'ADMIN', canView: true, canDownload: true, canEdit: true }] }).expect(200);
+    const edited = await http().put(`${R}/${saved.body.id}`).set(bearer(admin)).send({ name: 'Students with phones', ...def });
+    expect([edited.status, edited.body.code]).toEqual([400, 'INVALID_REPORT']);
+    // Without a grant, an Administrator's own reach applies: hidden again.
+    await http().put(`${R}/${saved.body.id}/grants`).set(bearer(superAdmin)).send({ grants: [] }).expect(200);
+    const ungranted = await http().get(`${R}/${saved.body.id}/run`).set(bearer(admin)).expect(200);
+    expect(ungranted.body.rows.every((r: unknown[]) => r[1] === null && r[2] === null && r[3] === null)).toBe(true);
   });
 
-  it('bank details in full for the Super Admin (owner 2026-11-30); primary teachers of schools with their bank details; blank for anyone else', async () => {
+  it('bank details in full for the Super Admin (owner 2026-11-30) and anyone it is shared with (2026-12-03); primary teachers with their bank details', async () => {
     const teacherId = (await p().user.create({ data: { username: 'crd.teacher', firstName: 'Bank', lastName: 'Teacher', email: 'crd.teacher@test.local', role: 'TEACHER', activatedAt: new Date() } })).id;
     const otherId = (await p().user.create({ data: { username: 'crd.teacher2', firstName: 'Second', lastName: 'Teacher', email: 'crd.teacher2@test.local', role: 'TEACHER', activatedAt: new Date() } })).id;
     await p().userBankDetails.upsert({
@@ -137,13 +151,13 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     // The Super Admin's Excel carries them (to share).
     const xlsx = await http().post(`${R}/export`).set(bearer(superAdmin)).send({ ...def, format: 'csv' });
     if (xlsx.status === 201 || xlsx.status === 200) expect(xlsx.text).toContain('123456789012');
-    // An Administrator cannot add them; a report shared with them shows them blank.
+    // An Administrator cannot add them; a report shared with them shows them in full (owner 2026-12-03).
     const refused = await http().post(`${R}/preview`).set(bearer(admin)).send(def);
     expect([refused.status, refused.body.code]).toEqual([400, 'INVALID_REPORT']);
     const saved = await http().post(R).set(bearer(superAdmin)).send({ name: 'Primary teachers and banks', ...def }).expect(201);
     await http().put(`${R}/${saved.body.id}/grants`).set(bearer(superAdmin)).send({ grants: [{ role: 'ADMIN', canView: true, canDownload: true, canEdit: false }] }).expect(200);
     const asAdmin = await http().get(`${R}/${saved.body.id}/run`).set(bearer(admin)).expect(200);
-    expect(JSON.stringify(asAdmin.body.rows)).not.toMatch(/123456789012|400100004567|Umwalimu/);
+    expect(asAdmin.body.rows).toEqual([['Bank Teacher', true, 'GS Report Primary', '990011', 'Gasabo', 'Bank Teacher', 'Umwalimu SACCO', '123456789012', 'GS', 'Bank of Kigali', '400100004567']]);
   });
 
   it('connected data (owner 2026-11-30): a student\'s school, teachers, programmes and tests; a school\'s primary teacher and counts; flags staff only', async () => {
@@ -194,14 +208,15 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     const refused = await http().post(`${R}/preview`).set(bearer(admin)).send(tr);
     expect([refused.status, refused.body.code]).toEqual([400, 'INVALID_REPORT']);
 
-    // Submissions: the flags for Administrators (and coaches); blank for a Teacher, whose header says so.
+    // Submissions: the flags for Administrators (and coaches); a Teacher's own preview cannot add them, but a report an
+    // Administrator shares with them shows them (owner 2026-12-03).
     const subs = { source: 'SUBMISSIONS', columns: ['studentName', 'schoolCode', 'suspectedCheating', 'comingToCamp'], filters: [{ field: 'studentUsername', op: 'eq', value: 'crd.conn.s' }] };
     expect((await http().post(`${R}/preview`).set(bearer(admin)).send(subs).expect(201)).body.rows).toEqual([['Conn Student', '990021', 'YES', 'YES']]);
     const saved = await http().post(R).set(bearer(admin)).send({ name: 'Connected submissions', ...subs }).expect(201);
     await http().put(`${R}/${saved.body.id}/grants`).set(bearer(admin)).send({ grants: [{ userId: teacherId, canView: true, canDownload: false, canEdit: false }] }).expect(200);
     const asTeacher = await http().get(`${R}/${saved.body.id}/run`).set(bearer(await login(ctx, 'crd.conn.t'))).expect(200);
-    expect(asTeacher.body.columns.map((c: any) => c.label)).toEqual(['Student name', 'School code', 'Suspected to Cheat (hidden: staff only)', 'Coming to Camp (hidden: staff only)']);
-    expect(asTeacher.body.rows.every((r: unknown[]) => r[2] === null && r[3] === null)).toBe(true);
+    expect(asTeacher.body.columns.map((c: any) => c.label)).toEqual(['Student name', 'School code', 'Suspected to Cheat', 'Coming to Camp']);
+    expect(asTeacher.body.rows).toEqual([['Conn Student', '990021', 'YES', 'YES']]);
   });
 
   it('several values in one filter (owner 2026-12-01): many school codes, or "byimana,hope" — any of them; "is not" none of them', async () => {

@@ -30,6 +30,7 @@ export const GRANTABLE: Readonly<Partial<Record<AppRole, readonly Permission[]>>
   TEACHER: ['students.viewProfile'],
   // View as, read only (owner 2026-11-23): never to Students, Teachers or Coaches.
   HEAD_COACH: ['users.impersonate'],
+  ROF_STAFF: ['users.impersonate'],
 };
 
 /** GRANTs that apply everywhere (no course × division, no school): limited by their own rules instead. */
@@ -47,7 +48,7 @@ export function grantScopeOf(permission: string): ScopeKind {
   if ((TEACHER_DELEGATIONS as readonly string[]).includes(permission)) return 'school';
   return (GLOBAL_GRANTS as readonly string[]).includes(permission) ? 'global' : 'courseDivision';
 }
-export const DENIABLE_ROLES: readonly AppRole[] = ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ADMIN'];
+export const DENIABLE_ROLES: readonly AppRole[] = ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ROF_STAFF', 'ADMIN'];
 
 /** Why this override is not allowed for a role, or null when the policy allows it (scope is checked separately). */
 export function overrideRefusal(role: string, permission: string, effect: OverrideEffectValue): string | null {

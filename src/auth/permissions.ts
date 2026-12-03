@@ -148,8 +148,8 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number];
 
-/** The six user types (COACH is stored as MENTOR) — exactly the Prisma Role enum (M1). */
-export const APP_ROLES = ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ADMIN', 'SUPER_ADMIN'] as const;
+/** The user types (COACH is stored as MENTOR) — exactly the Prisma Role enum (M1). ROF_STAFF: owner 2026-12-03. */
+export const APP_ROLES = ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ROF_STAFF', 'ADMIN', 'SUPER_ADMIN'] as const;
 export type AppRole = (typeof APP_ROLES)[number];
 
 // Compile-time check: APP_ROLES and the database Role enum are the same set.
@@ -167,6 +167,7 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   TEACHER:     'Teacher',
   MENTOR:      'Coach',
   HEAD_COACH:  'Head Coach',
+  ROF_STAFF:   'ROF Staff',
   ADMIN:       'Administrator',
   SUPER_ADMIN: 'Super Administrator',
 };
@@ -221,6 +222,32 @@ const ADMIN_GRANTS: Grants = {
  * The six-role catalogue — a transcription of the approved matrix (plan §5).
  * SUPER_ADMIN is written out explicitly (RS1: no inheritance from another role).
  */
+const HEAD_COACH_GRANTS: Grants = {
+  'courses.view': 'programme', 'resources.view': 'programme', 'assignments.view': 'programme',
+  // H4: only through a course × division assignment created by an Administrator (+ normal distribution);
+  // the services require that assignment (AccessService.assertMentorOf, the review's assigned coach).
+  'assignments.prepare': 'courseDivision', 'reviews.grade': 'courseDivision',
+  'discussions.participate': 'programme', 'discussions.report': 'programme',
+  // H7: no discussions.moderate
+  'analytics.course': 'programme', 'leaderboard.view': 'global',
+  'reports.view': 'programme', 'students.viewScoped': 'programme',
+  'users.view': 'programme', 'users.manageStudents': 'programme', 'users.manageCoaches': 'programme',
+  'programmes.manageMembers': 'programme', 'mentorAssignments.manage': 'programme',
+  'coaches.monitor': 'programme', 'activity.view': 'programme',
+  // Test Management (WS3, 2026-11-19): only the subjects (programmes) they head; any Head Coach of the subject may act.
+  'tests.view': 'programme', 'tests.manage': 'programme', 'tests.manageMarkers': 'programme',
+  'tests.extensions': 'programme', 'tests.viewSubmissions': 'programme',
+  // Phase 3: distribution, review and — only the subject's Head Coaches (G4) — choosing / adjusting the mark.
+  'tests.distribute': 'programme', 'tests.review': 'programme', 'tests.adjustMarks': 'programme',
+  // Phase 4: publication (never the override), results, rankings and reports of the subjects they head.
+  'tests.publishResults': 'programme', 'tests.viewResults': 'programme', 'tests.viewRankings': 'programme',
+  // Olympiad levels (owner 2026-11-21): the students of the programmes they head.
+  'students.classifyLevel': 'programme',
+  // Head Coach marking (owner 2026-11-29): by default they mark the subjects they head, exactly as a coach (blind, only
+  // what is assigned or claimed; removable per subject); they never decide on their own marking (403 OWN_MARKING).
+  'tests.mark': 'markerAuthorization',
+};
+
 export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
   STUDENT: {
     'courses.view': 'division', 'resources.view': 'division', 'assignments.view': 'division',
@@ -262,31 +289,9 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     // Owner 2026-11-23: by default, everything of their programmes at every level (each removable per programme).
     'students.viewProgramme': 'programme', 'tests.viewProgrammeResults': 'programme',
   },
-  HEAD_COACH: {
-    'courses.view': 'programme', 'resources.view': 'programme', 'assignments.view': 'programme',
-    // H4: only through a course × division assignment created by an Administrator (+ normal distribution);
-    // the services require that assignment (AccessService.assertMentorOf, the review's assigned coach).
-    'assignments.prepare': 'courseDivision', 'reviews.grade': 'courseDivision',
-    'discussions.participate': 'programme', 'discussions.report': 'programme',
-    // H7: no discussions.moderate
-    'analytics.course': 'programme', 'leaderboard.view': 'global',
-    'reports.view': 'programme', 'students.viewScoped': 'programme',
-    'users.view': 'programme', 'users.manageStudents': 'programme', 'users.manageCoaches': 'programme',
-    'programmes.manageMembers': 'programme', 'mentorAssignments.manage': 'programme',
-    'coaches.monitor': 'programme', 'activity.view': 'programme',
-    // Test Management (WS3, 2026-11-19): only the subjects (programmes) they head; any Head Coach of the subject may act.
-    'tests.view': 'programme', 'tests.manage': 'programme', 'tests.manageMarkers': 'programme',
-    'tests.extensions': 'programme', 'tests.viewSubmissions': 'programme',
-    // Phase 3: distribution, review and — only the subject's Head Coaches (G4) — choosing / adjusting the mark.
-    'tests.distribute': 'programme', 'tests.review': 'programme', 'tests.adjustMarks': 'programme',
-    // Phase 4: publication (never the override), results, rankings and reports of the subjects they head.
-    'tests.publishResults': 'programme', 'tests.viewResults': 'programme', 'tests.viewRankings': 'programme',
-    // Olympiad levels (owner 2026-11-21): the students of the programmes they head.
-    'students.classifyLevel': 'programme',
-    // Head Coach marking (owner 2026-11-29): by default they mark the subjects they head, exactly as a coach (blind, only
-    // what is assigned or claimed; removable per subject); they never decide on their own marking (403 OWN_MARKING).
-    'tests.mark': 'markerAuthorization',
-  },
+  HEAD_COACH: HEAD_COACH_GRANTS,
+  // ROF Staff (owner 2026-12-03): exactly a Head Coach's permissions; their programmes are every programme.
+  ROF_STAFF: HEAD_COACH_GRANTS,
   ADMIN: ADMIN_GRANTS,
   SUPER_ADMIN: {
     'courses.view': 'global', 'resources.view': 'global', 'resources.manage': 'global',

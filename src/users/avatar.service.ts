@@ -108,7 +108,7 @@ export class AvatarService {
     // A Super Administrator's picture (Super Administrator privacy, owner 2026-11-28): Super Administrators only — the
     // same 404 as an unknown account, before anything else is looked at.
     if (isHiddenAccount(viewer, user)) throw notFound();
-    const followsProfile = user.role === 'STUDENT' || user.role === 'MENTOR' || user.role === 'HEAD_COACH';
+    const followsProfile = user.role === 'STUDENT' || user.role === 'MENTOR' || user.role === 'HEAD_COACH' || user.role === 'ROF_STAFF';
     if (followsProfile && !(await this.mayViewProfile(viewer, user))) throw notFound();
     if (!user.avatarFile) throw notFound();
     // Protected pictures are never kept in a browser cache (the next person on a shared computer must not see them).

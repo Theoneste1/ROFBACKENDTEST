@@ -4,6 +4,7 @@
  * PostgreSQL's full row lock), then the task(s) at L3, then $t, and changes a task only by a conditional transition
  * (TASK_CHANGED to the reviewer who lost). G4: Administrators and Super Admins never mark nor decide marks.
  */
+import { isHeadCoachRole } from '../../common/access/roles.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Response } from 'express';
@@ -662,7 +663,7 @@ function allowedActions(first: TaskStatus, second: TaskStatus | undefined, role:
     requestSecond: reviewable,
     cancelSecond: first === 'AWAITING_SECOND' && !!second && ['NOT_STARTED', 'IN_PROGRESS', 'RETURNED'].includes(second),
     returnSecond: first === 'AWAITING_SECOND' && second === 'SUBMITTED',
-    decide: first === 'AWAITING_SECOND' && second === 'SUBMITTED' && role === 'HEAD_COACH',
+    decide: first === 'AWAITING_SECOND' && second === 'SUBMITTED' && isHeadCoachRole(role),
     reopen: first === 'APPROVED',
     assign: first === 'NOT_STARTED' || first === 'IN_PROGRESS' || first === 'RETURNED',
     release: first === 'IN_PROGRESS',

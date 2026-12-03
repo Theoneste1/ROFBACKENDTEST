@@ -1,3 +1,4 @@
+import { isHeadCoachRole } from '../common/access/roles.js';
 import { homePlaceText, resolveHomePlace, sendsHomePlace } from '../common/home-place.js';
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
@@ -23,7 +24,7 @@ import { RoleAssignmentPolicy } from '../auth/role-assignment.policy.js';
 import { isHiddenAccount, visibleUsersWhere } from '../common/access/super-admin-privacy.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { AccountStatusService } from './account-status.service.js';
-import { ensureDefaultMembership } from '../programmes/programme-membership.js';
+import { ensureDefaultMembership, ensureRofStaffMemberships } from '../programmes/programme-membership.js';
 import { canonicalInterests } from './olympiad-interests.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import {
@@ -364,7 +365,7 @@ export class UsersService {
       // the session lock and needs a KEY SHARE lock on this row — would deadlock with this edit.
       // Question-level marking lock order: L1 (coach) before the User row (a claim holds L1, then KEY SHARE on the row).
       // Coaches and (owner 2026-11-29) Head Coaches mark: question-marking L1 before the role and memberships change.
-      if (data.role && (existing.role === 'MENTOR' || existing.role === 'HEAD_COACH') && data.role !== existing.role) await lockCoaches(tx, [id]);
+      if (data.role && (existing.role === 'MENTOR' || isHeadCoachRole(existing.role)) && data.role !== existing.role) await lockCoaches(tx, [id]);
       if (endsSessions) await this.tokens.lockSessions(tx, id);
       await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${id} FOR UPDATE`;
       const locked = await tx.user.findUnique({ where: { id }, select: EDIT_STATE_SELECT });
@@ -415,7 +416,7 @@ export class UsersService {
       // A coach or Head Coach who changes role keeps no course × division scope:
       // their assignments are deactivated (kept as history) in the same transaction
       // (a former coach's assignments never become a Head Coach's, H4).
-      if ((existing.role === 'MENTOR' || existing.role === 'HEAD_COACH') && role !== existing.role) {
+      if ((existing.role === 'MENTOR' || isHeadCoachRole(existing.role)) && role !== existing.role) {
         await endCoachAssignments(tx, this.audit, id, actor, { from: existing.role, to: role });
       }
 
@@ -438,7 +439,8 @@ export class UsersService {
       // to or from HEAD_COACH ends every active membership in the same transaction,
       // so a promoted Student/Coach never inherits a programme to head, and a former
       // head keeps no membership; heads are then set explicitly (PUT …/heads).
-      if (existing.role !== role && (existing.role === 'HEAD_COACH' || role === 'HEAD_COACH')) {
+      // ROF Staff (owner 2026-12-03) likewise: their memberships end, then every programme is given back below.
+      if (existing.role !== role && (isHeadCoachRole(existing.role) || isHeadCoachRole(role))) {
         const memberships = await tx.programmeMembership.findMany({ where: { userId: id, isActive: true }, select: { disciplineId: true } });
         if (memberships.length) {
           await tx.programmeMembership.updateMany({
@@ -450,9 +452,14 @@ export class UsersService {
           }, tx);
         }
       }
+      // ROF Staff (owner 2026-12-03): a Head Coach of every programme, from the moment the role is given.
+      if (existing.role !== role && role === 'ROF_STAFF') {
+        const added = await ensureRofStaffMemberships(tx, id, caller.id);
+        await this.audit.log({ ...actor, action: 'PROGRAMME_MEMBERSHIPS_ADDED', entity: 'User', entityId: id, metadata: { reason: 'ROF_STAFF', disciplineIds: added } }, tx);
+      }
       // A marker (Coach or Head Coach) whose role changes may no longer mark what they marked (another role, or ended
       // memberships): their open question claims and reserved returns end now — after the memberships changed above.
-      if ((existing.role === 'MENTOR' || existing.role === 'HEAD_COACH') && role !== existing.role) {
+      if ((existing.role === 'MENTOR' || isHeadCoachRole(existing.role)) && role !== existing.role) {
         await endQuestionWorkIfUnauthorised(tx, id, { id: caller.id, role: caller.role }, `Role changed to ${role}`);
       }
 

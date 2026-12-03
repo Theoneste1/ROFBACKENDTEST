@@ -55,7 +55,7 @@ export const CATEGORIES: Readonly<Record<CategoryKey, CategoryDef>> = {
   STUDENTS: { key: 'STUDENTS', label: 'Students', roles: ['STUDENT'], sources: ['user', 'school', 'division', 'schoolClaim'] },
   TEACHERS: { key: 'TEACHERS', label: 'Teachers', roles: ['TEACHER'], sources: ['user', 'teacherApplication'] },
   COACHES: { key: 'COACHES', label: 'Coaches', roles: ['MENTOR'], sources: ['user', 'coachApplication'] },
-  HEAD_COACHES: { key: 'HEAD_COACHES', label: 'Head Coaches', roles: ['HEAD_COACH'], sources: ['user', 'coachApplication'] },
+  HEAD_COACHES: { key: 'HEAD_COACHES', label: 'Head Coaches', roles: ['HEAD_COACH', 'ROF_STAFF'], sources: ['user', 'coachApplication'] },
   ADMINS: { key: 'ADMINS', label: 'Administrators', roles: ['ADMIN', 'SUPER_ADMIN'], sources: ['user'] },
   ALL: { key: 'ALL', label: 'All users', roles: null, sources: ['user', 'school'] },
 };

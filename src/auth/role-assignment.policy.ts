@@ -53,6 +53,8 @@ export const MANAGE_PERMISSION: Readonly<Record<AppRole, Permission | null>> = {
   MENTOR:      'users.manageCoaches',
   TEACHER:     'users.manageTeachers',
   HEAD_COACH:  'users.manageHeadCoaches',
+  // ROF Staff (owner 2026-12-03): Head Coaches of every programme, managed as Head Coaches are.
+  ROF_STAFF:   'users.manageHeadCoaches',
   ADMIN:       'users.manageAdmins',
   SUPER_ADMIN: null,
 };
@@ -61,6 +63,7 @@ export const MANAGE_PERMISSION: Readonly<Record<AppRole, Permission | null>> = {
 const FLAGGED: Readonly<Partial<Record<AppRole, { env: string; code: string; message: string }>>> = {
   TEACHER:    { env: 'TEACHERS_ENABLED',     code: 'TEACHERS_DISABLED',     message: 'The Teacher role is not enabled yet.' },
   HEAD_COACH: { env: 'HEAD_COACHES_ENABLED', code: 'HEAD_COACHES_DISABLED', message: 'The Head Coach role is not enabled yet.' },
+  ROF_STAFF:  { env: 'HEAD_COACHES_ENABLED', code: 'HEAD_COACHES_DISABLED', message: 'The ROF Staff role is not enabled yet.' },
 };
 
 /**

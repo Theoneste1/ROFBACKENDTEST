@@ -21,14 +21,16 @@ import { VIEWABLE_ROLES, viewAsRefusal } from './view-as.rules.js';
 
 describe('view as — who may view whom (lower roles only)', () => {
   const EXPECTED: Record<string, string[]> = {
-    SUPER_ADMIN: ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ADMIN'],
-    ADMIN:       ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH'],
+    SUPER_ADMIN: ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ROF_STAFF', 'ADMIN'],
+    ADMIN:       ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ROF_STAFF'],
     HEAD_COACH:  ['STUDENT', 'TEACHER', 'MENTOR'],
+    // ROF Staff (owner 2026-12-03): as a Head Coach.
+    ROF_STAFF:   ['STUDENT', 'TEACHER', 'MENTOR'],
     MENTOR: [], TEACHER: [], STUDENT: [],
   };
 
   it('the table is exactly the owner decision', () => {
-    expect(VIEWABLE_ROLES).toEqual({ SUPER_ADMIN: EXPECTED.SUPER_ADMIN, ADMIN: EXPECTED.ADMIN, HEAD_COACH: EXPECTED.HEAD_COACH });
+    expect(VIEWABLE_ROLES).toEqual({ SUPER_ADMIN: EXPECTED.SUPER_ADMIN, ADMIN: EXPECTED.ADMIN, HEAD_COACH: EXPECTED.HEAD_COACH, ROF_STAFF: EXPECTED.ROF_STAFF });
   });
 
   it.each([...APP_ROLES])('%s views exactly the roles below it; nobody views a Super Administrator', (actor) => {

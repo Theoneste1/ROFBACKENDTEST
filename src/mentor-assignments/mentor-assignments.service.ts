@@ -3,7 +3,7 @@ import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AccessService, scopeForbidden } from '../common/access/access.service.js';
-import { COURSE_WORK_ROLES, isAdmin, isHeadCoach, unsupportedRole } from '../common/access/roles.js';
+import { COURSE_WORK_ROLES, isAdmin, isHeadCoach, unsupportedRole, isHeadCoachRole } from '../common/access/roles.js';
 import { AppError } from '../common/errors/app-error.js';
 import { isHiddenAccount } from '../common/access/super-admin-privacy.js';
 import { OPEN_REVIEW_STATUSES } from '../submissions/submissions.constants.js';
@@ -73,7 +73,7 @@ export class MentorAssignmentsService {
     if (isHeadCoach(caller)) await this.assertHeadCoachMayAssign(caller, mentor, course);
     else if (!isAdmin(caller)) throw unsupportedRole();
     if (!mentor) throw new NotFoundException('Coach not found.');
-    if (mentor.role === 'HEAD_COACH' && isAdmin(caller)) {
+    if (isHeadCoachRole(mentor.role) && isAdmin(caller)) {
       // H4: an Administrator (only) gives a Head Coach a course × division to teach and
       // grade — on a course of a programme they head (HC-A). Head Coaches never reach
       // here for a Head Coach target (403 above).
@@ -160,7 +160,7 @@ export class MentorAssignmentsService {
   ) {
     const programmes = await this.access.headedProgrammes(caller);
     if (!course || !programmes.includes(course.disciplineId)) throw new NotFoundException('Course not found.');
-    if (mentor && (mentor.id === caller.id || ['HEAD_COACH', 'ADMIN'].includes(mentor.role))) {
+    if (mentor && (mentor.id === caller.id || ['HEAD_COACH', 'ROF_STAFF', 'ADMIN'].includes(mentor.role))) {
       throw scopeForbidden('Head Coaches assign Coaches only — never themselves, another Head Coach or an Administrator.', { role: mentor.role });
     }
     if (!mentor || mentor.role !== 'MENTOR' || !(await this.access.isProgrammeMember(mentor.id, course.disciplineId))) {
@@ -187,7 +187,7 @@ export class MentorAssignmentsService {
     if (!isAdmin(caller) && !isHeadCoach(caller)) throw unsupportedRole();
     const mentor = await this.prisma.user.findUnique({ where: { id: dto.mentorId }, select: { id: true, role: true, isActive: true, firstName: true, lastName: true } });
     if (!mentor || isHiddenAccount(caller, mentor)) throw new NotFoundException('Coach not found.');
-    if (isAdmin(caller) && mentor.role !== 'MENTOR' && mentor.role !== 'HEAD_COACH') {
+    if (isAdmin(caller) && mentor.role !== 'MENTOR' && !isHeadCoachRole(mentor.role)) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'NOT_A_MENTOR', 'Only Coaches, or Head Coaches (by an Administrator), can be assigned.');
     }
     if (!mentor.isActive) throw new AppError(HttpStatus.BAD_REQUEST, 'ACCOUNT_SUSPENDED', 'This coach account is suspended.');
@@ -253,7 +253,7 @@ export class MentorAssignmentsService {
    */
   private async bulkProgrammeScope(caller: AuthUser, mentor: { id: string; role: string }): Promise<string[] | null> {
     if (isAdmin(caller)) {
-      return mentor.role === 'HEAD_COACH' ? this.access.headedProgrammes(mentor as unknown as AuthUser) : null;
+      return isHeadCoachRole(mentor.role) ? this.access.headedProgrammes(mentor as unknown as AuthUser) : null;
     }
     if (isHeadCoach(caller)) {
       const [headed, coach] = await Promise.all([this.access.headedProgrammes(caller), this.access.programmesOf(mentor.id)]);

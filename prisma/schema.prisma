@@ -53,6 +53,9 @@ enum Role {
   TEACHER
   HEAD_COACH
   SUPER_ADMIN
+  // ROF Staff (owner 2026-12-03): a Head Coach of every programme (Olympiad), its memberships kept in step
+  // (programme-membership.ts ensureRofStaffMemberships). Assigned like HEAD_COACH (users.manageHeadCoaches).
+  ROF_STAFF
 }
 
 enum AuthProvider {

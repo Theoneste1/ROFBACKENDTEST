@@ -375,7 +375,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `activity.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `activity.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -409,7 +409,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `activity.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `activity.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         }
       ]
@@ -874,7 +874,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -906,7 +906,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"NOT_ASSESSED\",\n  \"selectionRemarks\": \"selectionRemarks\",\n  \"remarks\": \"remarks\",\n  \"expectedVersion\": 0\n}",
@@ -1247,7 +1247,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `reports.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `reports.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         }
       ]
@@ -2585,7 +2585,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -2611,7 +2611,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"coachId\": \"00000000-0000-4000-8000-000000000000\",\n  \"granted\": true\n}",
@@ -2646,7 +2646,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"testIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ],\n  \"format\": \"xlsx\"\n}",
@@ -2683,7 +2683,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -2716,7 +2716,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"suspectedCheating\": \"NOT_ASSESSED\",\n  \"cheatingNote\": \"cheatingNote\",\n  \"comingToCamp\": \"NOT_DECIDED\"\n}",
@@ -2765,7 +2765,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -2799,7 +2799,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"note\": \"note\"\n}",
@@ -2842,7 +2842,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"note\": \"note\"\n}",
@@ -2879,7 +2879,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -2905,7 +2905,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"testIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ]\n}",
@@ -2942,7 +2942,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -2968,7 +2968,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"name\",\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"columns\": [\n    \"fullName\"\n  ]\n}",
@@ -3010,7 +3010,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"name\",\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"columns\": [\n    \"fullName\"\n  ]\n}",
@@ -3047,7 +3047,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         }
       ]
@@ -3097,7 +3097,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -3122,7 +3122,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"mentorId\": \"00000000-0000-4000-8000-000000000000\",\n  \"courseId\": \"00000000-0000-4000-8000-000000000000\",\n  \"divisionId\": \"00000000-0000-4000-8000-000000000000\"\n}",
@@ -3158,7 +3158,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -3184,7 +3184,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"mentorId\": \"00000000-0000-4000-8000-000000000000\",\n  \"scope\": \"ALL\"\n}",
@@ -3389,7 +3389,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"firstName\": \"firstName\",\n  \"lastName\": \"lastName\",\n  \"email\": \"name@example.org\"\n}",
@@ -3509,7 +3509,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -3542,7 +3542,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userId\": \"00000000-0000-4000-8000-000000000000\"\n}",
@@ -3585,7 +3585,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -3620,7 +3620,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         }
       ]
@@ -3653,7 +3653,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -3689,7 +3689,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -3718,7 +3718,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -3752,7 +3752,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"mode\": \"PAPER\"\n}",
@@ -3810,7 +3810,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -3839,7 +3839,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -3880,7 +3880,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"add\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ],\n  \"remove\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ],\n  \"reason\": \"reason\"\n}",
@@ -3930,7 +3930,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"prompt\": \"prompt\",\n  \"reason\": \"reason\"\n}",
@@ -3973,7 +3973,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"questions\": [\n    {\n      \"id\": \"00000000-0000-4000-8000-000000000000\",\n      \"order\": 1,\n      \"maxMarks\": 1\n    }\n  ],\n  \"reason\": \"reason\"\n}",
@@ -4042,7 +4042,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -4077,7 +4077,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -4118,7 +4118,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"expectedStatus\": \"NOT_STARTED\",\n  \"cycleSeen\": 0\n}",
@@ -4168,7 +4168,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"coachId\": \"00000000-0000-4000-8000-000000000000\",\n  \"reason\": \"reason\"\n}",
@@ -4218,7 +4218,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -4268,7 +4268,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH)",
+            "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"source\": \"FIRST\",\n  \"reason\": \"reason\"\n}",
@@ -4318,7 +4318,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -4368,7 +4368,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\",\n  \"to\": \"RETURNED\"\n}",
@@ -4418,7 +4418,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -4463,7 +4463,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -4504,7 +4504,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"expectedStatus\": \"NOT_STARTED\",\n  \"cycleSeen\": 0,\n  \"coachId\": \"00000000-0000-4000-8000-000000000000\",\n  \"reason\": \"reason\"\n}",
@@ -4548,7 +4548,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"taskIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ]\n}",
@@ -4587,7 +4587,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         }
       ]
@@ -4760,7 +4760,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `reports.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `reports.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -4980,7 +4980,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `coaches.monitor` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `coaches.monitor` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -5129,7 +5129,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `coaches.monitor` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `coaches.monitor` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -5559,7 +5559,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `reports.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `reports.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -8826,7 +8826,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -8860,7 +8860,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"submissionIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ],\n  \"coachId\": \"00000000-0000-4000-8000-000000000000\"\n}",
@@ -8903,7 +8903,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"coachIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ]\n}",
@@ -8954,7 +8954,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9002,7 +9002,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9037,7 +9037,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9078,7 +9078,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"clientKey\": \"00000000-0000-4000-8000-000000000000\",\n  \"expectedStatus\": \"SUBMITTED\"\n}",
@@ -9128,7 +9128,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH)",
+            "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"source\": \"FIRST\",\n  \"reason\": \"reason\"\n}",
@@ -9178,7 +9178,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"coachId\": \"00000000-0000-4000-8000-000000000000\",\n  \"reason\": \"reason\"\n}",
@@ -9228,7 +9228,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"comment\": \"comment\"\n}",
@@ -9278,7 +9278,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"coachId\": \"00000000-0000-4000-8000-000000000000\"\n}",
@@ -9328,7 +9328,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -9362,7 +9362,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9395,7 +9395,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9448,7 +9448,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9490,7 +9490,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9519,7 +9519,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9548,7 +9548,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9582,7 +9582,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"clientKey\": \"00000000-0000-4000-8000-000000000000\"\n}",
@@ -9689,7 +9689,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.viewRankings` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewRankings` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9725,7 +9725,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         }
       ]
@@ -9763,7 +9763,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9788,7 +9788,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"coachId\": \"00000000-0000-4000-8000-000000000000\",\n  \"subjectId\": \"00000000-0000-4000-8000-000000000000\"\n}",
@@ -9830,7 +9830,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -9873,7 +9873,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -9952,7 +9952,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10038,7 +10038,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10063,7 +10063,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"title\",\n  \"subjectId\": \"00000000-0000-4000-8000-000000000000\",\n  \"division\": \"division\",\n  \"answerFormat\": \"UPLOAD_ONLY\",\n  \"opensAt\": \"opensAt\",\n  \"closesAt\": \"closesAt\",\n  \"maxMarks\": 1\n}",
@@ -10099,7 +10099,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10131,7 +10131,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"title\",\n  \"subjectId\": \"00000000-0000-4000-8000-000000000000\",\n  \"division\": \"division\",\n  \"answerFormat\": \"UPLOAD_ONLY\",\n  \"opensAt\": \"opensAt\",\n  \"closesAt\": \"closesAt\",\n  \"maxMarks\": 1\n}",
@@ -10167,7 +10167,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10200,7 +10200,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -10242,7 +10242,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"title\",\n  \"subjectId\": \"00000000-0000-4000-8000-000000000000\",\n  \"division\": \"division\",\n  \"answerFormat\": \"UPLOAD_ONLY\",\n  \"opensAt\": \"opensAt\",\n  \"closesAt\": \"closesAt\",\n  \"maxMarks\": 1,\n  \"questions\": [\n    {\n      \"prompt\": \"prompt\",\n      \"maxMarks\": 1\n    }\n  ],\n  \"reason\": \"reason\",\n  \"confirm\": true\n}",
@@ -10285,7 +10285,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"title\",\n  \"subjectId\": \"00000000-0000-4000-8000-000000000000\",\n  \"division\": \"division\",\n  \"answerFormat\": \"UPLOAD_ONLY\",\n  \"opensAt\": \"opensAt\",\n  \"closesAt\": \"closesAt\",\n  \"maxMarks\": 1,\n  \"questions\": [\n    {\n      \"prompt\": \"prompt\",\n      \"maxMarks\": 1\n    }\n  ]\n}",
@@ -10335,7 +10335,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10376,7 +10376,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10409,7 +10409,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"kind\": \"TEST\",\n  \"newDeadline\": \"newDeadline\",\n  \"reason\": \"reason\"\n}",
@@ -10457,7 +10457,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -10506,7 +10506,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -10556,7 +10556,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10597,7 +10597,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10631,7 +10631,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10659,7 +10659,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10692,7 +10692,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"prompt\": \"prompt\",\n  \"maxMarks\": 1\n}",
@@ -10734,7 +10734,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"questions\": [\n    {\n      \"prompt\": \"prompt\",\n      \"maxMarks\": 1\n    }\n  ]\n}",
@@ -10782,7 +10782,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"prompt\": \"prompt\",\n  \"maxMarks\": 1\n}",
@@ -10825,7 +10825,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10859,7 +10859,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"questionIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ]\n}",
@@ -10901,7 +10901,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -10963,7 +10963,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -10997,7 +10997,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -11256,7 +11256,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -11284,7 +11284,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -11305,7 +11305,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         }
       ]
@@ -12324,7 +12324,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `analytics.course` (MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `analytics.course` (MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         }
       ]
@@ -12422,7 +12422,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -12534,7 +12534,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -12638,7 +12638,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -12671,7 +12671,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -12897,7 +12897,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN"
+            "description": "**Access:** MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
           }
         },
         {
@@ -12951,7 +12951,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -13060,7 +13060,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -13974,7 +13974,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -14007,7 +14007,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"capability\": \"STUDENTS\",\n  \"allowed\": true\n}",
@@ -16556,7 +16556,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         }
       ]
@@ -16594,7 +16594,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -16627,7 +16627,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -16669,7 +16669,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -17269,7 +17269,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** MENTOR, HEAD_COACH"
+            "description": "**Access:** MENTOR, HEAD_COACH, ROF_STAFF"
           }
         }
       ]
@@ -17349,7 +17349,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         }
       ]
@@ -17717,7 +17717,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN"
+            "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN"
           }
         },
         {
@@ -17742,7 +17742,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN",
+            "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -17772,7 +17772,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN"
+            "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN"
           }
         },
         {
@@ -17978,7 +17978,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `students.classifyLevel` (MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `students.classifyLevel` (MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -18011,7 +18011,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `students.classifyLevel` (MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `students.classifyLevel` (MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"reason\"\n}",
@@ -18044,7 +18044,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `courses.view` (STUDENT, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `courses.view` (STUDENT, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         }
       ]
@@ -19483,7 +19483,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -19680,7 +19680,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"note\": \"note note\"\n}",
@@ -19750,7 +19750,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -19777,7 +19777,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN"
+            "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN"
           }
         },
         {
@@ -19838,7 +19838,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -19865,7 +19865,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -19892,7 +19892,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         }
       ]
@@ -20019,7 +20019,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `users.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `users.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -20051,7 +20051,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `users.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `users.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -20087,7 +20087,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `users.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `users.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
           }
         }
       ]
@@ -20610,7 +20610,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"testIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ],\n  \"format\": \"xlsx\"\n}",
@@ -20647,7 +20647,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -20680,7 +20680,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"suspectedCheating\": \"NOT_ASSESSED\",\n  \"cheatingNote\": \"cheatingNote\",\n  \"comingToCamp\": \"NOT_DECIDED\"\n}",
@@ -20729,7 +20729,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -20755,7 +20755,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"submissionId\": \"00000000-0000-4000-8000-000000000000\",\n  \"questionOrder\": 1,\n  \"newMarks\": 0,\n  \"reason\": \"reason\"\n}",
@@ -20792,7 +20792,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -20826,7 +20826,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -20881,7 +20881,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -20907,7 +20907,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"testIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ]\n}",
@@ -20944,7 +20944,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -20970,7 +20970,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"name\",\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"columns\": [\n    \"fullName\"\n  ]\n}",
@@ -21012,7 +21012,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"name\",\n  \"programmeId\": \"00000000-0000-4000-8000-000000000000\",\n  \"columns\": [\n    \"fullName\"\n  ]\n}",
@@ -21049,7 +21049,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21077,7 +21077,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21110,7 +21110,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"suspectedCheating\": \"NOT_ASSESSED\",\n  \"cheatingNote\": \"cheatingNote\",\n  \"comingToCamp\": \"NOT_DECIDED\"\n}",
@@ -21152,7 +21152,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21179,7 +21179,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21212,7 +21212,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"scores\": [\n    {\n      \"questionId\": \"00000000-0000-4000-8000-000000000000\"\n    }\n  ],\n  \"totalMarks\": 0,\n  \"comment\": \"comment\",\n  \"expectedRevision\": 1\n}",
@@ -21256,7 +21256,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21290,7 +21290,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"scores\": [\n    {\n      \"questionId\": \"00000000-0000-4000-8000-000000000000\"\n    }\n  ],\n  \"totalMarks\": 0,\n  \"comment\": \"comment\",\n  \"expectedRevision\": 1\n}",
@@ -21340,7 +21340,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21375,7 +21375,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         }
       ]
@@ -21419,7 +21419,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21452,7 +21452,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21486,7 +21486,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21520,7 +21520,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21561,7 +21561,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21600,7 +21600,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"marks\": 0,\n  \"comment\": \"comment\",\n  \"expectedRevision\": 1\n}",
@@ -21643,7 +21643,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21682,7 +21682,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"testId\": \"00000000-0000-4000-8000-000000000000\",\n  \"level\": \"level\",\n  \"reason\": \"reason reason\"\n}",
@@ -21738,7 +21738,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21779,7 +21779,7 @@
                 }
               ]
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21813,7 +21813,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
           }
         },
         {
@@ -21852,7 +21852,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)",
+            "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"marks\": 0,\n  \"comment\": \"comment\",\n  \"expectedRevision\": 1\n}",
