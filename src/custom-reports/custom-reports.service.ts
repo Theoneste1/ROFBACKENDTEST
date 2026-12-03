@@ -10,12 +10,16 @@
  *  - Every level is enforced here, on every call (view: open and run; download: export; edit: change and preview).
  *  - Rows stay within the viewer's own scope (an Administrator: every account; a Head Coach: the members of the
  *    programmes they head; a Coach: the students of their programmes or taught divisions; a Teacher: the students of
- *    their schools) — sharing a report never widens what someone may see. Sensitive fields do not exist in any source.
+ *    their schools). A report shared with someone shows them what it contains (see the last point below).
  *  - Exports (CSV, Excel, PDF with ROF formatting) are capped and audited; changes to a report and its grants are audited.
  *  - Sharing (owner 2026-11-28): a grant names a user, a role or a SCHOOL (its teachers with an active assignment), may
  *    EXPIRE, and is REVOKED rather than deleted (kept for the history; granting again clears it). An expired or revoked
  *    grant gives nothing. Every view and download is recorded (access log). A grant never widens the rows: the source's
  *    scope still applies (test submissions: Coaches never, for blind marking).
+ *  - Shared reports show everything they contain (owner 2026-12-03, replacing "a grant never widens the rows"): someone
+ *    who has a report through a live grant sees its rows and columns as the person who last saved it does (personal
+ *    data and bank details included), never more than that report; school grants still limit the rows to those schools,
+ *    and Super Administrator accounts stay hidden from everyone else. See authorityFor.
  */
 
 /** A grant as the access rules read it. */
@@ -31,7 +35,7 @@ import { PermissionService } from '../auth/permission.service.js';
 import { APP_ROLES } from '../auth/permissions.js';
 import { schoolStudentsWhere } from '../common/access/access.service.js';
 import type { AuthUser } from '../common/auth-user.js';
-import { isAdmin, isCoach, isHeadCoach, isTeacher } from '../common/access/roles.js';
+import { isAdmin, isCoach, isHeadCoach, isSuperAdmin, isTeacher } from '../common/access/roles.js';
 import { HIDDEN_ROLE, isHiddenAccount, seesSuperAdmins, visibleUsersWhere } from '../common/access/super-admin-privacy.js';
 import { AppError } from '../common/errors/app-error.js';
 import type { Prisma, Role } from '../generated/prisma/client.js';
@@ -179,9 +183,29 @@ export class CustomReportsService {
       include: { grants: true, createdBy: PERSON },
     });
     if (!r) throw notFound();
-    const levels = this.levels(r, viewer, await this.schoolsOf(viewer));
+    const schools = await this.schoolsOf(viewer);
+    const levels = this.levels(r, viewer, schools);
     if (!levels.view) throw notFound();
-    return { r, levels };
+    return { r, levels, schools };
+  }
+
+  /**
+   * Whose reach a saved report's rows and columns use for this viewer (owner 2026-12-03: "when I give someone the
+   * info, they should see all of it"). Someone who has the report through a live grant (their own, their role's or,
+   * a Teacher, their school's) sees it as the person who last saved it does: the creator, or the last editor, who
+   * could see all of it when saving (every save is checked against the saver's role, so an editor never adds more than
+   * they may see). Everyone else uses their own reach: a Super Administrator, an Administrator (unless the author is
+   * the Super Administrator) or someone opening a report they saved last.
+   */
+  private async authorityFor(r: { createdById: string | null; updatedById: string | null; grants: GrantRow[] }, viewer: AuthUser, schools: ReadonlySet<string>): Promise<AuthUser> {
+    if (isSuperAdmin(viewer)) return viewer;
+    const granted = r.grants.some((g) => grantLive(g)
+      && (g.userId === viewer.id || g.role === viewer.role || (!!g.schoolId && viewer.role === 'TEACHER' && schools.has(g.schoolId))));
+    const authorId = r.updatedById ?? r.createdById;
+    if (!granted || !authorId || authorId === viewer.id) return viewer;
+    const a = await this.prisma.user.findUnique({ where: { id: authorId }, select: { id: true, username: true, role: true } });
+    if (!a || (isAdmin(viewer) && !isSuperAdmin(a))) return viewer;
+    return { id: a.id, username: a.username, role: a.role, divisionId: null, gradeLevel: null };
   }
 
   private assertDefinition(d: ReportDefinition, viewer: AuthUser) {
@@ -346,18 +370,23 @@ export class CustomReportsService {
   }
 
   /** Personal data shown (the Super Admin): recorded in the audit log, which report and which fields — never values. */
-  private async auditPersonal(d: ReportDefinition, viewer: AuthUser, reportId: string | null, what: string) {
-    if (viewer.role !== 'SUPER_ADMIN' || !usesProtected(d)) return;
+  private async auditPersonal(d: ReportDefinition, viewer: AuthUser, reportId: string | null, what: string, as: AuthUser = viewer) {
+    if (!isSuperAdmin(as) || !usesProtected(d)) return;
     const src = SOURCES[d.source];
     const fields = [...d.columns, ...d.filters.map((f) => f.field)].filter((k) => src.fields.find((f) => f.key === k)?.protected);
     await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_PERSONAL_DATA_SHOWN', entity: 'CustomReport', entityId: reportId ?? undefined,
-      metadata: { source: d.source, fields: [...new Set(fields)], what } });
+      metadata: { source: d.source, fields: [...new Set(fields)], what, ...(as.id !== viewer.id && { sharedBy: as.id }) } });
   }
 
   /** One page of rows for a definition, within the viewer's scope. */
   /** The viewer's scope, further limited to the granted schools when their access is through school grants only. */
-  private async rowScope(viewer: AuthUser, src: SourceDef, onlySchools?: string[]): Promise<object> {
-    const scope = await this.scopeFor(viewer, src);
+  private async rowScope(viewer: AuthUser, src: SourceDef, onlySchools?: string[], reader: AuthUser = viewer): Promise<object> {
+    let scope = await this.scopeFor(viewer, src);
+    // A shared report read with its author's reach (authorityFor): Super Administrator accounts stay hidden from the reader.
+    if (reader !== viewer && !seesSuperAdmins(reader)) {
+      if (src.scope === 'people') scope = { AND: [scope, visibleUsersWhere(reader)] };
+      else if (Object.hasOwn(PERSON_RELATION, src.key)) scope = { AND: [scope, { [PERSON_RELATION[src.key]]: visibleUsersWhere(reader) }] };
+    }
     if (!onlySchools) return scope;
     const students = schoolStudentsWhere(onlySchools);
     if (src.scope === 'submissions') return { AND: [scope, { student: students }] };
@@ -365,18 +394,18 @@ export class CustomReportsService {
     return { AND: [scope, { [src.idField ?? 'id']: { in: [] } }] };
   }
 
-  private async page(d: ReportDefinition, viewer: AuthUser, page: number, limit: number, reportId: string | null = null, onlySchools?: string[]) {
+  private async page(d: ReportDefinition, viewer: AuthUser, page: number, limit: number, reportId: string | null = null, onlySchools?: string[], as: AuthUser = viewer) {
     const src = SOURCES[d.source];
-    const where = definitionWhere(d, await this.rowScope(viewer, src, onlySchools));
+    const where = definitionWhere(d, await this.rowScope(as, src, onlySchools, viewer));
     const t = this.table(src);
     const [rows, total] = await Promise.all([
       t.findMany({ where, select: src.select, orderBy: definitionOrder(d), skip: (page - 1) * limit, take: limit }),
       t.count({ where }),
     ]);
-    await this.auditPersonal(d, viewer, reportId, 'view');
+    await this.auditPersonal(d, viewer, reportId, 'view', as);
     return {
-      columns: this.headers(d, viewer),
-      rows: rows.map((r) => cells(d, r, viewer.role === 'SUPER_ADMIN', this.seesFlags(viewer))),
+      columns: this.headers(d, as),
+      rows: rows.map((r) => cells(d, r, isSuperAdmin(as), this.seesFlags(as))),
       meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     };
   }
@@ -397,8 +426,9 @@ export class CustomReportsService {
 
   /** Run a saved report (view level). */
   async run(id: string, viewer: AuthUser, page = 1, limit = 50) {
-    const { r, levels } = await this.load(id, viewer);
-    const result = await this.page(this.definitionOf(r), viewer, page, limit, r.id, levels.onlySchools);
+    const { r, levels, schools } = await this.load(id, viewer);
+    const as = await this.authorityFor(r, viewer, schools);
+    const result = await this.page(this.definitionOf(r), viewer, page, limit, r.id, levels.onlySchools, as);
     // The access log (owner 2026-11-28): every view, by whom, which page and how many rows they could see.
     await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_VIEWED', entity: 'CustomReport', entityId: id, metadata: { name: r.name, page, total: result.meta.total } });
     return { report: { id: r.id, name: r.name }, ...result };
@@ -406,19 +436,20 @@ export class CustomReportsService {
 
   /** The rows of a saved report for a document (capped; within the viewer's scope). */
   private async allRows(id: string, viewer: AuthUser, need: 'view' | 'download' = 'view') {
-    const { r, levels } = await this.load(id, viewer);
+    const { r, levels, schools } = await this.load(id, viewer);
     // Checked before any row is read (a view-only user never makes the server read a whole export).
     if (need === 'download' && !levels.download) throw forbidden('download');
     const d = this.definitionOf(r);
     const src = SOURCES[d.source];
-    const where = definitionWhere(d, await this.rowScope(viewer, src, levels.onlySchools));
+    const as = await this.authorityFor(r, viewer, schools);
+    const where = definitionWhere(d, await this.rowScope(as, src, levels.onlySchools, viewer));
     const t = this.table(src);
     const total = await t.count({ where });
     if (total > EXPORT_MAX_ROWS) {
       throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'EXPORT_TOO_LARGE', `This report has ${total} rows; add filters to download at most ${EXPORT_MAX_ROWS}.`, { total, max: EXPORT_MAX_ROWS });
     }
     const raw = await t.findMany({ where, select: src.select, orderBy: definitionOrder(d) });
-    return { r, levels, d, src, raw };
+    return { r, levels, d, src, raw, as };
   }
 
   /** Counts by the source's summary fields (its rows as the viewer may see them). */
@@ -450,10 +481,10 @@ export class CustomReportsService {
 
   /** Download a saved report as CSV, Excel or PDF (download level), with ROF formatting. Capped at EXPORT_MAX_ROWS; audited. */
   async export(id: string, format: 'csv' | 'xlsx' | 'pdf', viewer: AuthUser, res: Response) {
-    const { r, d, src, raw } = await this.allRows(id, viewer, 'download');
-    const headers = this.headers(d, viewer).map((h) => h.label);
-    const data = raw.map((x) => cells(d, x, viewer.role === 'SUPER_ADMIN', this.seesFlags(viewer)));
-    await this.auditPersonal(d, viewer, id, `export ${format}`);
+    const { r, d, src, raw, as } = await this.allRows(id, viewer, 'download');
+    const headers = this.headers(d, as).map((h) => h.label);
+    const data = raw.map((x) => cells(d, x, isSuperAdmin(as), this.seesFlags(as)));
+    await this.auditPersonal(d, viewer, id, `export ${format}`, as);
     const base = `${r.name.replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'report'}-${new Date().toISOString().slice(0, 10)}`;
     await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_EXPORTED', entity: 'CustomReport', entityId: id, metadata: { name: r.name, format, rows: data.length } });
     res.setHeader('Cache-Control', 'private, no-store');

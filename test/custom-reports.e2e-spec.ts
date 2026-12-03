@@ -102,9 +102,11 @@ describe('Custom reports, table layouts and sorting (e2e)', () => {
       expect(await status(http().put(`${R}/${reportId}/grants`).set(bearer(admin)).send({ grants: [{ userId: ctx.ids.studentJunior, canView: true, canDownload: false, canEdit: false }] }))).toEqual([400, 'GRANTEE_NOT_ALLOWED']);
       expect(await p().customReportGrant.count({ where: { reportId } })).toBe(3);
 
-      // The teacher (view only): listed, runs it (their scope: no school → no rows), no download, no edit, no grants.
+      // The teacher (view only): listed, runs it, no download, no edit, no grants. Shared reports show everything they
+      // contain (owner 2026-12-03): every row the Administrator who saved it sees, though the teacher has no school.
       expect((await http().get(R).set(bearer(teacher)).expect(200)).body.map((r: any) => [r.id, r.myAccess])).toEqual([[reportId, { view: true, download: false, edit: false, manage: false }]]);
-      expect((await http().get(`${R}/${reportId}/run`).set(bearer(teacher)).expect(200)).body.meta.total).toBe(0);
+      expect((await http().get(`${R}/${reportId}/run`).set(bearer(teacher)).expect(200)).body.meta.total)
+        .toBe(await p().user.count({ where: { role: 'STUDENT', accountStatus: 'ACTIVE' } }));
       expect(await status(http().get(`${R}/${reportId}/export`).query({ format: 'csv' }).set(bearer(teacher)))).toEqual([403, 'REPORT_ACCESS_DENIED']);
       expect(await status(http().put(`${R}/${reportId}`).set(bearer(teacher)).send(studentsByGrade))).toEqual([403, 'REPORT_ACCESS_DENIED']);
       expect(await status(http().get(`${R}/${reportId}/grants`).set(bearer(teacher)))).toEqual([403, 'REPORT_ACCESS_DENIED']);
@@ -112,7 +114,8 @@ describe('Custom reports, table layouts and sorting (e2e)', () => {
       const csv = await http().get(`${R}/${reportId}/export`).query({ format: 'csv' }).set(bearer(hc)).expect(200);
       expect(csv.headers['content-type']).toContain('text/csv');
       expect(csv.text.replace(/^﻿/, '').split('\r\n')[0]).toBe('Full name,Grade,Olympiad level,School');
-      // The coach with edit: changes it (audited) and previews; still cannot manage access or delete.
+      // The coach with edit: changes it (audited) and previews; still cannot manage access or delete. Once they saved it,
+      // it shows what the coach may see (the last saver's reach: an editor never widens a report beyond themselves).
       await http().put(`${R}/${reportId}`).set(bearer(coach)).send({ ...studentsByGrade, name: 'Students by grade (coach)' }).expect(200);
       await http().post(`${R}/${reportId}/preview`).set(bearer(coach)).send(definition).expect(201);
       expect(await status(http().delete(`${R}/${reportId}`).set(bearer(coach)))).toEqual([403, 'REPORT_ACCESS_DENIED']);
