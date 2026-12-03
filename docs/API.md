@@ -89,7 +89,7 @@ Unknown body or query fields are rejected (`VALIDATION_FAILED`).
 
 ### GET `/api/v1/academic-years`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 All academic years (newest first), e.g. for filters.
 
@@ -99,7 +99,7 @@ Returns `200` JSON, an array of objects with:
 
 ### GET `/api/v1/academic-years/current`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Returns `200` JSON with:
 
@@ -219,7 +219,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/admin/activity`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Learning activity log, filterable by user, course, type and period.
 
@@ -237,7 +237,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/admin/activity/summary`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Activity counts per type and number of active users (default: last 30 days).
 
@@ -461,7 +461,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/admin/camp-selection/{submissionId}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -471,7 +471,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/admin/camp-selection/{submissionId}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Change it (optionally only if still at expectedVersion); audited; spreadsheets show it at their next synchronisation.
 
@@ -622,7 +622,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/admin/dashboard`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -1187,7 +1187,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/admin/marks-reports/access`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The Coaches of a subject and whether each may use its marks report (the subject's Head Coach or an Administrator).
 
@@ -1199,7 +1199,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/admin/marks-reports/access`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Switch a Coach's access on or off for one subject (audited).
 
@@ -1215,7 +1215,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/marks-reports/export`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Excel (Student Performance, Question Analysis, Marking Details, Summary) or PDF; one student with submissionId.
 
@@ -1237,7 +1237,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/marks-reports/flags/{submissionId}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Suspected to Cheat and Coming to Camp of one paper, with who decided, when, and the whole change history.
 
@@ -1249,7 +1249,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/admin/marks-reports/flags/{submissionId}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Record or change them (Administrators every paper, a Head Coach the subjects they head). Audited; marks never change.
 
@@ -1269,7 +1269,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/marks-reports/mark-changes`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Mark changes Coaches made from the report (Administrators every one, a Head Coach the subjects they head).
 
@@ -1283,7 +1283,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/marks-reports/mark-changes/{id}/approve`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Approve a PENDING mark change request (Google Workspace stage 4: proposed in a spreadsheet): the subject's Head Coach
 or an Administrator (checked by the service). Applied exactly as a marks-report correction; 409 if the approved mark
@@ -1303,7 +1303,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/marks-reports/mark-changes/{id}/reject`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Reject a PENDING mark change request, with the reason (the approved mark stays).
 
@@ -1321,7 +1321,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/marks-reports/options`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The programmes; with ?programmeId, its tests, levels, schools, districts, students, columns and saved layouts.
 
@@ -1333,7 +1333,7 @@ Returns `200` JSON.
 
 ### POST `/api/v1/admin/marks-reports/report`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The report preview (one page of rows; analysis and summaries over every row).
 
@@ -1353,7 +1353,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/marks-reports/templates`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The saved layouts of one programme.
 
@@ -1365,7 +1365,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/marks-reports/templates`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Save a layout (columns in order, options) for one programme.
 
@@ -1383,7 +1383,7 @@ Returns `201` with no body.
 
 ### PUT `/api/v1/admin/marks-reports/templates/{id}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Change a saved layout (its author or an Administrator).
 
@@ -1405,7 +1405,7 @@ Returns `200` with no body.
 
 ### DELETE `/api/v1/admin/marks-reports/templates/{id}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Delete a saved layout (its author or an Administrator).
 
@@ -1419,7 +1419,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/mentor-assignments`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -1434,7 +1434,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/admin/mentor-assignments`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Assign a mentor to a course × division (re-activates a previous assignment).
 
@@ -1452,7 +1452,7 @@ Returns `201` JSON with:
 
 ### DELETE `/api/v1/admin/mentor-assignments/{id}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Deactivate. The response reports open reviews that should be reassigned.
 
@@ -1466,7 +1466,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/admin/mentor-assignments/bulk`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Many course x division pairs at once (owner 2026-11-22): ALL offered, every course of one DIVISION, or chosen
 PAIRS; `dryRun` previews (NEW / REACTIVATE / ALREADY_ASSIGNED). Never a duplicate.
@@ -1567,7 +1567,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/admin/programmes/{id}/coach-invitations`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Invite a Coach into the programme (users.manageCoaches). By a Head Coach (own
 programmes only): the account is pending until an Administrator approves it
@@ -1624,7 +1624,7 @@ Returns `200` JSON, an array of objects with:
 
 ### GET `/api/v1/admin/programmes/{id}/members`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Students and Coaches in the programme (no contact details, grades or feedback).
 
@@ -1640,7 +1640,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/admin/programmes/{id}/members`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Add (or re-activate) a membership. Head Coaches: students only, and only a student who is not an
 active member of another programme (409 STUDENT_IN_OTHER_PROGRAMME — an Administrator moves them).
@@ -1661,7 +1661,7 @@ Returns `201` JSON with:
 
 ### DELETE `/api/v1/admin/programmes/{id}/members/{userId}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 End a membership (kept as history). Head Coaches: students only.
 
@@ -1676,7 +1676,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/admin/programmes/{id}/student-candidates`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Students who can be added to the programme, by name or username: active STUDENT accounts
 that are not active members of it. For a Head Coach (programmes they head only; other
@@ -1695,7 +1695,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/question-marking`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The test's marking mode and whether it can still change.
 
@@ -1707,7 +1707,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/question-marking/history`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -1718,7 +1718,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/question-marking/markers`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Coaches per question, and the coaches who may mark the subject.
 
@@ -1730,7 +1730,7 @@ Returns `200` with no body.
 
 ### PATCH `/api/v1/admin/tests/{id}/question-marking/mode`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 PAPER ↔ QUESTION, only before any marking exists. 409 MARKING_STARTED, NO_QUESTIONS.
 
@@ -1748,7 +1748,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/question-marking/papers/{submissionId}/pages/{page}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 An answer page with identity (staff); logged once per person, paper, page and Kigali day.
 
@@ -1763,7 +1763,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/question-marking/progress`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -1773,7 +1773,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/admin/tests/{id}/question-marking/questions/{questionId}/markers`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Authorise or remove coaches for one question (removal: reason; their open claims end, reserved returns need reassignment).
 
@@ -1794,7 +1794,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/questions/{questionId}/wording-correction`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Super Admin: correct a question's wording after submissions (reason; the old wording is kept as history).
 
@@ -1814,7 +1814,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/structure-correction`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Super Admin: correct the question structure after submissions but before any marking (reason).
 
@@ -1834,7 +1834,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/question-marking/tasks`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -1849,7 +1849,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 One question of one paper: every round and cycle, assessments, versions, decisions, claims, events.
 
@@ -1862,7 +1862,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/approve`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -1880,7 +1880,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/assign`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Exceptional direct assignment (reason): the claim's checks and the same limit (409 CLAIM_LIMIT, no override).
 
@@ -1900,7 +1900,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/cancel-second`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -1917,7 +1917,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/decide`
 
-**Access:** HEAD_COACH
+**Access:** HEAD_COACH, ROF_STAFF
 
 FIRST, SECOND or ADJUSTED after a second assessment (reason): the subject's Head Coach only (G4).
 
@@ -1940,7 +1940,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/release`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -1957,7 +1957,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/reopen`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 An approved question back to RETURNED (to its marker) or SUBMITTED (re-review); withdraws a published result first.
 
@@ -1977,7 +1977,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/return`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -1996,7 +1996,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/review-hold`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -2007,7 +2007,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/second-assessment`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -2027,7 +2027,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/tasks/approve-many`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Approve several marked questions at once (owner 2026-11-28): each exactly as Approve on its own (same checks, same
 records, its own transaction). One that cannot be approved now (no longer awaiting review, held by another reviewer,
@@ -2047,7 +2047,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/question-marking/tasks/generate`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Create the missing tasks of eligible papers (idempotent); reports skipped papers and why.
 
@@ -2093,7 +2093,7 @@ Returns `200`: CSV file (UTF-8 with BOM), sent as an attachment.
 
 ### GET `/api/v1/admin/reports/course-participation`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -2156,7 +2156,7 @@ Returns `200`: CSV file (UTF-8 with BOM), sent as an attachment.
 
 ### GET `/api/v1/admin/reports/mentor-activity`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -2196,7 +2196,7 @@ Returns `200`: CSV file (UTF-8 with BOM), sent as an attachment.
 
 ### GET `/api/v1/admin/reports/mentors`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -2320,7 +2320,7 @@ Returns `200`: CSV file (UTF-8 with BOM), sent as an attachment.
 
 ### GET `/api/v1/admin/reports/students`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -3692,7 +3692,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/marking`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Submissions by status, how many may be distributed now / wait for their deadline (G5), each coach's progress.
 
@@ -3704,7 +3704,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/marking/assign`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Give named submissions to one authorised coach: { submissionIds, coachId, reason? }. Already theirs: no change.
 400 COACH_NOT_AUTHORIZED; 404 SUBMISSION_NOT_FOUND; 409 ALREADY_ASSIGNED, NOT_YET_MARKABLE (G5), INVALID_STATUS_TRANSITION.
@@ -3725,7 +3725,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/marking/distribute`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Share every unassigned, markable submission evenly between these authorised coaches: { coachIds, clientKey? }.
 400 COACH_NOT_AUTHORIZED (with each coach's problem). Submissions still within a deadline wait (waitingForDeadline).
@@ -3745,7 +3745,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/marking/history`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The test's marking history: ?type=status (default) | marks (the mark-change log) | reviews; ?submissionId. Paginated, newest first.
 
@@ -3759,7 +3759,7 @@ Returns `200` JSON.
 
 ### GET `/api/v1/admin/tests/{id}/marking/submissions`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Submissions with identity, status, markers and marks. Filters: status, coachId, q (name, username, code). Paginated.
 
@@ -3774,7 +3774,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/marking/submissions/{submissionId}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 One submission: identity, answer, every marking side by side, assignments, reviews, status history, mark changes.
 
@@ -3787,7 +3787,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/approve`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Approve (locks the result). 409 INVALID_STATUS_TRANSITION (not MARKED — e.g. already approved by someone else), MARK_CHOICE_REQUIRED, SUBMISSION_CHANGED.
 
@@ -3807,7 +3807,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/choose`
 
-**Access:** HEAD_COACH
+**Access:** HEAD_COACH, ROF_STAFF
 
 The subject's Head Coach chooses the mark that counts: { source: FIRST | SECOND | ADJUSTMENT, reason, marks? }
 (ADJUSTMENT: the complete adjusted marks). Administrators: 403 (G4). 409 MARKING_NOT_AVAILABLE; 400 MARKS_*.
@@ -3831,7 +3831,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/reassign`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Another authorised coach takes over a FIRST (default) or SECOND marking not yet submitted: { coachId, reason, kind? }.
 409 NOT_ASSIGNED, MARKING_ALREADY_SUBMITTED, SAME_COACH, SAME_MARKER, INVALID_STATUS_TRANSITION; 400 COACH_NOT_AUTHORIZED.
@@ -3853,7 +3853,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/return`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Return a marking for correction: { comment (mandatory), kind? }. 400 KIND_REQUIRED; 409 INVALID_STATUS_TRANSITION, NOTHING_TO_RETURN.
 
@@ -3875,7 +3875,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/second-marking`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Request an independent, blind second marking: { coachId, reason? }. 409 SECOND_MARKING_EXISTS, SAME_MARKER; 400 COACH_NOT_AUTHORIZED.
 
@@ -3897,7 +3897,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/unlock`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Unlock an approved result: { reason (mandatory) }. A PUBLISHED result is withdrawn from the student and their teachers until approved and published again (G6). 409 INVALID_STATUS_TRANSITION.
 
@@ -3920,7 +3920,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/test-dashboard`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Dashboard (spec 12.1 / 12.3): per subject, the latest tests' progress, progress per coach, the latest ranking.
 
@@ -3928,7 +3928,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/test-reports`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Published tests with their counts, averages and publications. Filters: subjectId, q. Paginated.
 
@@ -3941,7 +3941,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/results`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Final, approved results (published or not) with identity. Filters: published, schoolId, division, q. Paginated.
 
@@ -3957,7 +3957,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/results/export.csv`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 CSV download: type=results (default) | schools | divisions | questions; published. Audited.
 
@@ -3971,7 +3971,7 @@ Returns `200`: CSV file (UTF-8 with BOM), sent as an attachment.
 
 ### GET `/api/v1/admin/tests/{id}/results/preview`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Before publishing: counts (by status; approved waiting; published; unapproved), the unapproved results (paginated),
 extensions still running (warning), warnings, and what the caller may do (publish / blocked / override).
@@ -3984,7 +3984,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/results/publications`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Every publication (who, when, override and reason, counts) and the latest withdrawals (G6).
 
@@ -3996,7 +3996,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/results/publish`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Publish the approved results: { clientKey? }. Blocked while any result is not approved (409 PUBLICATION_BLOCKED).
 Nothing new to publish: the latest publication again (replayed: true; nothing sent twice). 409 NOTHING_TO_PUBLISH.
@@ -4035,7 +4035,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/results/rankings`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Internal ranking: by=overall|division|school (competition rank, deterministic ties); division, schoolId, published.
 
@@ -4051,7 +4051,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/results/report`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Summary: counts, average / median / min / max, distribution, per question, per school, per division.
 
@@ -4066,7 +4066,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/test-markers`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Authorisations: ?subjectId, ?state=active (default) | revoked | all. Paginated.
 
@@ -4079,7 +4079,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/test-markers`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Authorise { coachId, subjectId, reason? }. 400 NOT_A_COACH; 409 MARKER_ALREADY_AUTHORIZED, ACCOUNT_NOT_ACTIVE.
 
@@ -4095,7 +4095,7 @@ Returns `201` with no body.
 
 ### POST `/api/v1/admin/test-markers/{id}/revoke`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Revoke { reason } (mandatory). 409 MARKER_AUTHORIZATION_REVOKED.
 
@@ -4113,7 +4113,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/test-markers/candidates`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Coaches who can be authorised for ?subjectId (search ?q), with authorizationId when already authorised.
 
@@ -4140,7 +4140,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/test-submissions/archived-marks`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Archived marks (owner 2026-11-29): every mark a paper move discarded because it was given under the wrong test's
 questions — the paper, the student, from which test to which, the question, the marks, the coach, who moved it and
@@ -4175,7 +4175,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Tests, newest window first. Filters: subjectId, division, status, q (title). Paginated.
 
@@ -4191,7 +4191,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Create a DRAFT test: { title, subjectId, division, answerFormat, opensAt, closesAt, maxMarks, questions? }.
 400 INVALID_TEST_WINDOW, QUESTION_MARKS_EXCEED_TOTAL, SUBJECT_NOT_FOUND; 403 SCOPE_FORBIDDEN.
@@ -4213,7 +4213,7 @@ Returns `201` with no body.
 
 ### GET `/api/v1/admin/tests/{id}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 A test with its questions (in order), totals and files (neutral names; the marking guide only to who may read it).
 
@@ -4225,7 +4225,7 @@ Returns `200` with no body.
 
 ### PATCH `/api/v1/admin/tests/{id}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Change any detail. 400 NO_CHANGES, INVALID_TEST_WINDOW, TEST_MAX_MARKS_BELOW_QUESTIONS; 409 QUESTION_MARKS_MISMATCH, TEST_PUBLISHED.
 
@@ -4249,7 +4249,7 @@ Returns `200` with no body.
 
 ### DELETE `/api/v1/admin/tests/{id}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Delete a DRAFT test (409 TEST_PUBLISHED otherwise). 204.
 
@@ -4261,7 +4261,7 @@ Returns `204` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/archive`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Archive a test (owner 2026-11-29): hidden from every list, closed to new answers, restorable. { reason } (3–500).
 Only an empty test: 409 TEST_HAS_ANSWERS (move its answers first), TEST_ALREADY_ARCHIVED. Head Coaches: their subjects.
@@ -4280,7 +4280,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/corrections`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Administrators and Super Administrators: correct any setting and the questions at any stage. After submissions: a
 reason and confirm: true (409 CONFIRMATION_REQUIRED with the preview otherwise). Marks after marking are scaled as new
@@ -4310,7 +4310,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/corrections/preview`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Administrators and Super Administrators (owner 2026-11-28): what a correction of the test would change and affect —
 submissions, marking state, papers whose final marks are rescaled, what blocks it. Nothing is written.
@@ -4337,7 +4337,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/extension-targets`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Students (of the test's division) or teachers an individual extension can name: ?kind=STUDENT|TEACHER, ?q.
 
@@ -4351,7 +4351,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/extensions`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The test's extensions: ?state=active (default) | cancelled | all, ?kind. Paginated.
 
@@ -4365,7 +4365,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/extensions`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Grant { kind, studentId? | teacherId?, newDeadline, reason }. 400 EXTENSION_NOT_LATER, EXTENSION_IN_PAST,
 EXTENSION_TARGET_REQUIRED, STUDENT_NOT_IN_DIVISION; 404 STUDENT_NOT_FOUND, TEACHER_NOT_FOUND; 409 EXTENSION_ALREADY_ACTIVE.
@@ -4388,7 +4388,7 @@ Returns `201` with no body.
 
 ### PATCH `/api/v1/admin/tests/{id}/extensions/{extensionId}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Change { newDeadline?, reason } before it expires. 409 EXTENSION_CANCELLED, EXTENSION_EXPIRED.
 
@@ -4408,7 +4408,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/extensions/{extensionId}/cancel`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Cancel { reason } before it expires. 409 EXTENSION_CANCELLED, EXTENSION_EXPIRED.
 
@@ -4427,7 +4427,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/files/{kind}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The file's bytes under a neutral name (test-paper.pdf, marking-guide.pdf …); ?download=1 forces a download.
 
@@ -4441,7 +4441,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/admin/tests/{id}/files/{kind}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Upload or replace the paper or the marking guide (multipart field `file`: PDF or image incl. phone photos, at most
 20 MB). 400 FILE_REQUIRED / EMPTY_FILE, 413, 415 FILE_TYPE_NOT_ALLOWED. Private storage.
@@ -4456,7 +4456,7 @@ Returns `200` with no body.
 
 ### DELETE `/api/v1/admin/tests/{id}/files/{kind}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Remove the paper or the marking guide. 404 TEST_FILE_NOT_FOUND.
 
@@ -4469,7 +4469,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/publish`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 DRAFT → PUBLISHED. 409 TEST_NOT_READY { problems: NO_PAPER_OR_QUESTIONS | QUESTION_MARKS_MISMATCH | ALREADY_CLOSED }.
 
@@ -4481,7 +4481,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/questions`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Append a question { prompt, maxMarks }. 400 QUESTION_MARKS_EXCEED_TOTAL; 409 QUESTION_MARKS_MISMATCH (published).
 
@@ -4500,7 +4500,7 @@ Returns `201` with no body.
 
 ### PUT `/api/v1/admin/tests/{id}/questions`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Set the whole question list at once { questions: [{ prompt, maxMarks }], reason }. Before any submission: like adding
 the questions one by one. After submissions: Super Administrators only, with a reason, while no marking has started
@@ -4522,7 +4522,7 @@ Returns `200` with no body.
 
 ### PATCH `/api/v1/admin/tests/{id}/questions/{questionId}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Change a question's prompt or marks (same sum rule). 404 QUESTION_NOT_FOUND.
 
@@ -4542,7 +4542,7 @@ Returns `200` with no body.
 
 ### DELETE `/api/v1/admin/tests/{id}/questions/{questionId}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Remove a question; the others are renumbered.
 
@@ -4555,7 +4555,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/admin/tests/{id}/questions/order`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Every question id once, in the new order. 400 QUESTION_ORDER_MISMATCH.
 
@@ -4573,7 +4573,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/restore`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Restore an archived test { reason? }. 409 TEST_NOT_ARCHIVED.
 
@@ -4591,7 +4591,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/submissions`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Tracking: ?status=SUBMITTED|NOT_SUBMITTED|LATE_BLOCKED|UNDER_EXTENSION, ?schoolId, ?division, ?q; counts. Paginated.
 
@@ -4607,7 +4607,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/submissions/{submissionId}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 One submission: every version (submitter, teacher, time, applicable deadline, under extension, pages), status history.
 
@@ -4707,7 +4707,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/{id}/submissions/{submissionId}/versions/{versionId}/pages/{page}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 A page of a version (page-3.jpg …).
 
@@ -4723,7 +4723,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/admin/tests/{id}/unpublish`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 PUBLISHED → DRAFT. 409 TEST_NOT_PUBLISHED.
 
@@ -4735,7 +4735,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/tests/subjects`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The subjects the caller manages tests in: { id, code, name }[] (Administrators: every active subject).
 
@@ -4752,7 +4752,7 @@ only for a Super Administrator; for anyone else every /admin/users/:id route ans
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
-| `role` | query | STUDENT \| MENTOR \| ADMIN \| TEACHER \| HEAD_COACH \| SUPER_ADMIN |  |  |
+| `role` | query | STUDENT \| MENTOR \| ADMIN \| TEACHER \| HEAD_COACH \| SUPER_ADMIN \| ROF_STAFF |  |  |
 | `accountStatus` | query | ACTIVE \| DEACTIVATED \| SUSPENDED \| ARCHIVED |  | ACTIVE, DEACTIVATED, SUSPENDED or ARCHIVED (capability accountStates). |
 | `divisionId` | query | string |  |  |
 | `gradeLevel` | query | S1 \| S2 \| S3 \| S4 \| S5 \| S6 |  |  |
@@ -4784,7 +4784,7 @@ Body (JSON):
 | `username` | string | ✓ |  |
 | `email` | string (email) | ✓ |  |
 | `password` | string | ✓ |  |
-| `role` | STUDENT \| MENTOR \| ADMIN \| TEACHER \| HEAD_COACH \| SUPER_ADMIN |  | Defaults to STUDENT when omitted. |
+| `role` | STUDENT \| MENTOR \| ADMIN \| TEACHER \| HEAD_COACH \| SUPER_ADMIN \| ROF_STAFF |  | Defaults to STUDENT when omitted. |
 | `gradeLevel` | S1 \| S2 \| S3 \| S4 \| S5 \| S6 |  | Required for students; determines the division. |
 | `schoolId` | string (uuid) |  |  |
 | `schoolCode` | string |  | A Rwandan school by its official code — an alternative to schoolId (PR B). Given together, both must name the same school. |
@@ -4823,7 +4823,7 @@ Body (JSON):
 | `username` | string |  |  |
 | `email` | string (email) |  |  |
 | `password` | string |  |  |
-| `role` | STUDENT \| MENTOR \| ADMIN \| TEACHER \| HEAD_COACH \| SUPER_ADMIN |  |  |
+| `role` | STUDENT \| MENTOR \| ADMIN \| TEACHER \| HEAD_COACH \| SUPER_ADMIN \| ROF_STAFF |  |  |
 | `currentPassword` | string |  | Your own current password (step-up, P1-08). Required to change a role to or from ADMIN or SUPER_ADMIN; otherwise ignored. Never stored or logged. |
 | `gradeLevel` | S1 \| S2 \| S3 \| S4 \| S5 \| S6 |  | Changing the grade moves a student to the matching division. |
 | `schoolId` | string (uuid) |  | Omitted: the school is kept. A school id: the student moves to that school. null: the student's school is cleared (their current school claim ends; no new claim is created). |
@@ -5240,7 +5240,7 @@ Body (JSON):
 | `lastName` | string | ✓ |  |
 | `email` | string (email) | ✓ |  |
 | `username` | string |  | Optional; generated from the e-mail address when omitted. |
-| `role` | STUDENT \| MENTOR \| ADMIN \| TEACHER \| HEAD_COACH \| SUPER_ADMIN |  | Defaults to STUDENT. |
+| `role` | STUDENT \| MENTOR \| ADMIN \| TEACHER \| HEAD_COACH \| SUPER_ADMIN \| ROF_STAFF |  | Defaults to STUDENT. |
 | `gradeLevel` | S1 \| S2 \| S3 \| S4 \| S5 \| S6 |  | Required for students (S1–S6); determines the division. |
 | `schoolId` | string (uuid) |  | The student's school: an EXISTING school, by id and/or official code (PR B). Invitations and CSV imports never create a school — an Administrator creates it first (POST /admin/schools). |
 | `schoolCode` | string |  | A Rwandan school's 6-digit official code (alternative to schoolId; both must name the same school). |
@@ -5256,7 +5256,7 @@ Returns `201` JSON with:
 
 ### GET `/api/v1/analytics/courses/{courseId}`
 
-**Access:** MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Course analytics for one division: enrollment funnel, per-assignment
 submission rates and score distribution, review turnaround, resource
@@ -5274,7 +5274,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/assignments`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -5294,7 +5294,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/assignments`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Body (multipart/form-data):
 
@@ -5318,7 +5318,7 @@ Returns `201` JSON with:
 
 ### GET `/api/v1/assignments/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Detail. For students this records the view and includes their submission state.
 
@@ -5332,7 +5332,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/assignments/{id}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Edit a DRAFT or REJECTED assignment; uploaded files are added to the brief.
 
@@ -5374,7 +5374,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/assignments/{id}/attachments`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Add brief files (DRAFT/REJECTED only).
 
@@ -5388,7 +5388,7 @@ Returns `201` JSON with:
 
 ### DELETE `/api/v1/assignments/{id}/attachments/{attachmentId}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -5401,7 +5401,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/assignments/{id}/attachments/{attachmentId}/file`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Download a specific brief file.
 
@@ -5493,7 +5493,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/assignments/{id}/file`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Download the (first) brief file.
 
@@ -5506,7 +5506,7 @@ Returns `200`: The file, streamed with its stored content type and a Content-Dis
 
 ### GET `/api/v1/assignments/{id}/history`
 
-**Access:** MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Everything that happened to the assignment, oldest first (mentors of the scope, admins).
 
@@ -5532,7 +5532,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/assignments/{id}/recall`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Withdraw from review back to draft.
 
@@ -5585,7 +5585,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/assignments/{id}/submit`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Send to the administrators for official publication.
 
@@ -5682,7 +5682,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/auth/activity`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Body (JSON):
 
@@ -5737,7 +5737,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/auth/logout-all`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Returns `200` JSON with:
 
@@ -5745,7 +5745,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/auth/password`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Body (JSON):
 
@@ -5994,7 +5994,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/admin/coaches/{id}/programme-access`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -6004,7 +6004,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/admin/coaches/{id}/programme-access`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 400 REASON_REQUIRED / NOT_A_PROGRAMME_MEMBER; 403 SCOPE_FORBIDDEN (a Head Coach, another programme); 404 not a coach.
 
@@ -6037,7 +6037,7 @@ Returns `200` JSON.
 
 ### GET `/api/v1/courses`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Courses visible to the caller (students: published, with progress; mentors: taught).
 
@@ -6047,7 +6047,7 @@ Returns `200` JSON, an array of objects with:
 
 ### GET `/api/v1/courses/{courseId}/resources`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Students: published resources of their division. Mentors/admins: all, filterable.
 
@@ -6093,7 +6093,7 @@ Returns `201` JSON with:
 
 ### GET `/api/v1/courses/{courseId}/resources/{resourceId}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -6191,7 +6191,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/courses/{courseId}/resources/{resourceId}/attachments/{attachmentId}/file`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 A specific attachment of the resource.
 
@@ -6206,7 +6206,7 @@ Returns `200`: The file, streamed with its stored content type and a Content-Dis
 
 ### GET `/api/v1/courses/{courseId}/resources/{resourceId}/file`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The first file of the resource. ?download=true forces download.
 
@@ -6259,7 +6259,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/courses/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Course detail. Opening a course as a student moves it from Unrolled to Rolled.
 
@@ -6287,7 +6287,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/disciplines`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Subject areas (Mathematics at launch).
 
@@ -6299,7 +6299,7 @@ Returns `200` JSON, an array of objects with:
 
 ### GET `/api/v1/reports`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The reports the caller may open, with their levels on each.
 
@@ -6325,7 +6325,7 @@ Returns `201` with no body.
 
 ### GET `/api/v1/reports/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -6335,7 +6335,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/reports/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Change the definition (edit level).
 
@@ -6359,7 +6359,7 @@ Returns `200` with no body.
 
 ### DELETE `/api/v1/reports/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Remove it (its creator or a builder); kept for history.
 
@@ -6371,7 +6371,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/reports/{id}/access-log`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Every view, download and change of access, newest first (who may manage its access).
 
@@ -6383,7 +6383,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/reports/{id}/export`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 CSV, Excel or PDF, with ROF formatting (download level).
 
@@ -6396,7 +6396,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/reports/{id}/grants`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Who has access, with their levels (its creator or a builder).
 
@@ -6408,7 +6408,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/reports/{id}/grants`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Replace who has access (its creator or a builder). Audited.
 
@@ -6426,7 +6426,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/reports/{id}/grants/{grantId}/revoke`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Revoke one grant now (who may manage its access); kept for the history. Audited.
 
@@ -6439,7 +6439,7 @@ Returns `201` with no body.
 
 ### POST `/api/v1/reports/{id}/preview`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 A changed definition's first rows (edit level).
 
@@ -6462,7 +6462,7 @@ Returns `201` with no body.
 
 ### GET `/api/v1/reports/{id}/run`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The report's rows, a page at a time (view level).
 
@@ -6476,7 +6476,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/reports/{id}/summary`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Summary statistics: the row count and the counts by the source's summary fields (view level).
 
@@ -6594,7 +6594,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/assignments/{assignmentId}/threads`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -6608,7 +6608,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/assignments/{assignmentId}/threads`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -6628,7 +6628,7 @@ Returns `201` JSON with:
 
 ### PATCH `/api/v1/comments/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -6646,7 +6646,7 @@ Returns `200` JSON with:
 
 ### DELETE `/api/v1/comments/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Authors delete their own comments; admins may delete any (recorded as moderation, optional reason).
 
@@ -6684,7 +6684,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/comments/{id}/reactions`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Toggle a reaction (LIKE, HELPFUL, CONFUSED).
 
@@ -6704,7 +6704,7 @@ Returns `201` JSON with:
 
 ### GET `/api/v1/comments/{id}/replies`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -6716,7 +6716,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/comments/{id}/report`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -6753,7 +6753,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/courses/{courseId}/threads`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -6767,7 +6767,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/courses/{courseId}/threads`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Start a course discussion (title + opening message).
 
@@ -6789,7 +6789,7 @@ Returns `201` JSON with:
 
 ### GET `/api/v1/threads/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -6801,7 +6801,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/threads/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The author renames their open thread.
 
@@ -6821,7 +6821,7 @@ Returns `200` JSON with:
 
 ### DELETE `/api/v1/threads/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Authors delete their own thread while nobody else has posted in it; admins
 may remove any thread (recorded as moderation, optional reason).
@@ -6863,7 +6863,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/threads/{id}/comments`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -6875,7 +6875,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/threads/{id}/comments`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Post in a thread (set parentId to reply to a comment).
 
@@ -6896,7 +6896,7 @@ Returns `201` JSON with:
 
 ### POST `/api/v1/threads/{id}/report`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -7070,7 +7070,7 @@ Returns `202` with no body.
 
 ### GET `/api/v1/leaderboard`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Students ranked by points (optionally within one school).
 
@@ -7095,7 +7095,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/leaderboard/schools`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Schools ranked by total student points.
 
@@ -7112,7 +7112,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/marking/dashboard`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Returns `200` with no body.
 
@@ -7120,7 +7120,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tests`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 The tests of my subjects (?archived=true: the archived ones), with their submitted answers and whether they can be archived.
 
@@ -7133,7 +7133,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/tests/{id}/archive`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Archive one of my subjects' tests { reason }. 409 TEST_HAS_ANSWERS, TEST_ALREADY_ARCHIVED; 403 SCOPE_FORBIDDEN.
 
@@ -7151,7 +7151,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/tests/{id}/restore`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Restore one of my subjects' archived tests { reason? }. 409 TEST_NOT_ARCHIVED; 403 SCOPE_FORBIDDEN.
 
@@ -7171,7 +7171,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/me`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The current user's profile, division and school; `dateOfBirthRequired` true: PUT /me/date-of-birth first.
 
@@ -7181,7 +7181,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/me`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Body (JSON):
 
@@ -7229,7 +7229,7 @@ Returns `200` JSON with:
 
 ### PUT `/api/v1/me/avatar`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Set or replace the current user's profile picture (multipart field `file`: JPEG, PNG or WebP, at most
 2 MB, checked from the file's bytes). Returns the profile, whose avatarUrl is the new versioned link.
@@ -7239,7 +7239,7 @@ Returns `200` JSON.
 
 ### DELETE `/api/v1/me/avatar`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Remove the current user's profile picture (idempotent). Returns the profile.
 
@@ -7311,7 +7311,7 @@ Returns `200` JSON, an array of objects with:
 
 ### PUT `/api/v1/me/gender`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 A user without a gender (an account from before gender was asked at sign-up; `genderRequired` on GET /me) gives
 it once: { gender: FEMALE | MALE }. 400 VALIDATION_FAILED, 409 GENDER_ALREADY_SET (an Administrator corrects it).
@@ -7327,7 +7327,7 @@ Returns `200` JSON.
 
 ### GET `/api/v1/me/permissions`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 What the current user's role may do (for showing/hiding UI).
 
@@ -7429,7 +7429,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/me/teaching`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Course × division pairs the current coach (or Head Coach, H4) is assigned to.
 
@@ -7441,7 +7441,7 @@ Returns `200` JSON, an array of objects with:
 
 ### GET `/api/v1/mentor/reviews`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Submissions assigned to me (open reviews by default). Filters: status | group, q, courseId, divisionId, assignmentId, sort; `counts` totals (capability reviewQueueFilters).
 
@@ -7603,7 +7603,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/me/notification-preferences`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 E-mail preferences per category. ACCOUNT e-mails cannot be disabled.
 
@@ -7613,7 +7613,7 @@ Returns `200` JSON, an array of objects with:
 
 ### PUT `/api/v1/me/notification-preferences`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Returns `200` JSON, an array of objects with:
 
@@ -7621,7 +7621,7 @@ Returns `200` JSON, an array of objects with:
 
 ### GET `/api/v1/me/notification-settings`
 
-**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN
+**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN
 
 Returns `200` JSON with:
 
@@ -7629,7 +7629,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/me/notification-settings`
 
-**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN
+**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN
 
 Turn notifications on or off; only the switches you send change.
 
@@ -7639,7 +7639,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/me/notification-settings/reset`
 
-**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN
+**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN
 
 Back to the defaults: every notification on.
 
@@ -7649,7 +7649,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/notifications`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Returns `200` JSON with:
 
@@ -7657,7 +7657,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/notifications/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -7669,7 +7669,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/notifications/{id}/read`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -7681,7 +7681,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/notifications/{id}/unread`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -7693,7 +7693,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/notifications/read`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Mark up to 100 notifications read. Declared before :id routes.
 
@@ -7703,7 +7703,7 @@ Returns `200` JSON with:
 
 ### POST `/api/v1/notifications/read-all`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Returns `201` JSON with:
 
@@ -7711,7 +7711,7 @@ Returns `201` JSON with:
 
 ### GET `/api/v1/notifications/unread-count`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Returns `200` JSON with:
 
@@ -7721,7 +7721,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/admin/students/{id}/olympiad-level`
 
-**Access:** MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The level, whether it was set by hand, the grade's suggestion, and the history (newest first).
 
@@ -7733,7 +7733,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/admin/students/{id}/olympiad-level`
 
-**Access:** MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Set the level by hand ({ level, reason }) or follow the grade again ({ automatic: true, reason }). Audited.
 
@@ -7755,7 +7755,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/programmes`
 
-**Access:** STUDENT, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Returns `200` JSON, an array of objects with:
 
@@ -8149,7 +8149,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/students/{id}/overview`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Photo, name, username, country, school, grade, Olympiad level, subjects (account status for staff). 404 if not allowed.
 
@@ -8161,7 +8161,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/students/{id}/profile`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 A student's public profile as the caller may see it (Profile, Academic, Achievements, History). 404 if not allowed.
 
@@ -8284,7 +8284,7 @@ Returns `201` JSON with:
 
 ### GET `/api/v1/submissions/{id}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -8332,7 +8332,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/submissions/{id}/attachments/{attachmentId}/file`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 A specific submitted file (any revision).
 
@@ -8345,7 +8345,7 @@ Returns `200`: The file, streamed with its stored content type and a Content-Dis
 
 ### GET `/api/v1/submissions/{id}/feedback-file`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 First mentor feedback file (students: only after publication).
 
@@ -8357,7 +8357,7 @@ Returns `200`: The file, streamed with its stored content type and a Content-Dis
 
 ### GET `/api/v1/submissions/{id}/feedback-files/{attachmentId}`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 A specific mentor feedback file.
 
@@ -8370,7 +8370,7 @@ Returns `200`: The file, streamed with its stored content type and a Content-Dis
 
 ### GET `/api/v1/submissions/{id}/file`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 First file of the latest submitted version.
 
@@ -8382,7 +8382,7 @@ Returns `200`: The file, streamed with its stored content type and a Content-Dis
 
 ### GET `/api/v1/submissions/{id}/history`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Attempt history: every attempt (answer, files, timestamps) and every
 resubmission request. Students: own only. Mentors: assigned to them. Admins: any.
@@ -8397,7 +8397,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/submissions/{id}/mark`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Score + formal feedback; files in "feedbackFiles" (up to 10) or "feedbackFile".
 
@@ -8490,7 +8490,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/submissions/{id}/request-resubmission`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Ask the student for a new attempt, with a note and an optional due date
 (default: the assignment deadline or 7 days from now, whichever is later).
@@ -8527,7 +8527,7 @@ Returns `200` JSON with:
 
 ### DELETE `/api/v1/submissions/{id}/review/attachments/{attachmentId}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Remove a feedback file from your current review (before returning it).
 
@@ -8542,7 +8542,7 @@ Returns `200` JSON with:
 
 ### GET `/api/v1/submissions/{id}/reviews`
 
-**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN
+**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN
 
 Review history (all cycles with events). Admins: all; mentors: their own cycles.
 
@@ -8556,7 +8556,7 @@ Returns `200` JSON, an array of objects with:
 
 ### GET `/api/v1/submissions/{id}/revisions/{revisionNumber}/file`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 First file of a specific revision (1 = first submission).
 
@@ -8569,7 +8569,7 @@ Returns `200`: The file, streamed with its stored content type and a Content-Dis
 
 ### PATCH `/api/v1/submissions/{id}/start-review`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -8581,7 +8581,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/submissions/{id}/submit-to-admin`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Return the completed review to the administrators.
 
@@ -8595,7 +8595,7 @@ Returns `200` JSON with:
 
 ### PATCH `/api/v1/submissions/{id}/withdraw-resubmission-request`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Withdraw an open request; the review resumes on the current work.
 
@@ -8643,7 +8643,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/me/table-layouts/{table}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The effective layout (own, else organization, else built-in), its source, the organization default, every column.
 
@@ -8655,7 +8655,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/me/table-layouts/{table}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -8665,7 +8665,7 @@ Returns `200` with no body.
 
 ### DELETE `/api/v1/me/table-layouts/{table}`
 
-**Access:** HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 Back to the organization default.
 
@@ -8886,7 +8886,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/marks-reports/export`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Body (JSON):
 
@@ -8906,7 +8906,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/marks-reports/flags/{submissionId}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -8916,7 +8916,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/marking/marks-reports/flags/{submissionId}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -8934,7 +8934,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/marks-reports/mark-changes`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 My mark changes (?programmeId, ?submissionId).
 
@@ -8948,7 +8948,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/marks-reports/mark-changes`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Change one approved question mark (with a reason): applied at once, the old mark kept as history; audited.
 
@@ -8965,7 +8965,7 @@ Returns `201` with no body.
 
 ### GET `/api/v1/marking/marks-reports/options`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -8975,7 +8975,7 @@ Returns `200` JSON.
 
 ### GET `/api/v1/marking/marks-reports/papers/{testId}/{submissionId}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 The paper: every version, its pages and typed answer.
 
@@ -8988,7 +8988,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/marks-reports/papers/{testId}/{submissionId}/versions/{versionId}/pages/{page}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 One page of a version.
 
@@ -9004,7 +9004,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/marks-reports/report`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Body (JSON):
 
@@ -9022,7 +9022,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/marks-reports/templates`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -9032,7 +9032,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/marks-reports/templates`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Body (JSON):
 
@@ -9048,7 +9048,7 @@ Returns `201` with no body.
 
 ### PUT `/api/v1/marking/marks-reports/templates/{id}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -9068,7 +9068,7 @@ Returns `200` with no body.
 
 ### DELETE `/api/v1/marking/marks-reports/templates/{id}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
@@ -9078,7 +9078,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/papers/{code}/flags`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 The paper's two decisions and their history.
 
@@ -9090,7 +9090,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/marking/papers/{code}/flags`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Record or change them.
 
@@ -9110,7 +9110,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/queue`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 My marking queue: ?state=NOT_STARTED|IN_PROGRESS|MARKED, ?testId; counts and progress per test. Paginated.
 
@@ -9123,7 +9123,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/submissions/{code}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 One assigned submission by its code: the test, questions, the answer (pages under neutral names) and my marking.
 
@@ -9135,7 +9135,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/marking/submissions/{code}/marking`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Save my draft: { scores?: [{ questionId, marks?, comment? }], totalMarks?, comment?, expectedRevision? } — whole marks,
 never above the maxima. 400 MARKS_*, QUESTION_NOT_IN_TEST, TOTAL_NOT_ALLOWED, SCORES_NOT_ALLOWED; 409 MARKING_SUBMITTED,
@@ -9158,7 +9158,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/submissions/{code}/marking-guide`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 The marking guide (marking-guide.ext): the assigned marker may read it.
 
@@ -9171,7 +9171,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/submissions/{code}/marking/submit`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Submit my marking for approval (every question marked, or the total). 400 MARKS_INCOMPLETE; 409 MARKING_SUBMITTED.
 
@@ -9192,7 +9192,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/submissions/{code}/pages/{page}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 A page of the answer (page-N.ext; ?download=1 to save it).
 
@@ -9206,7 +9206,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/submissions/{code}/paper`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 The test paper (test-paper.ext).
 
@@ -9221,7 +9221,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tasks`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 My queue: ?view=TO_MARK|MINE|RETURNED|SUBMITTED|ALL, ?testId, ?question; counts per view; others' as "TAKEN".
 
@@ -9235,7 +9235,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tasks/{code}/{ref}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 The task: question, maximum, MY assessment, return reason, the answer's pages (neutral names).
 
@@ -9248,7 +9248,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/tasks/{code}/{ref}/claim`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Claim (atomic): 409 TASK_TAKEN, CLAIM_LIMIT, TASK_NOT_AVAILABLE, RESUBMISSION_PENDING; 403 QUESTION_NOT_ASSIGNED, MARKER_NOT_AUTHORIZED, FIRST_MARKER_EXCLUDED.
 
@@ -9261,7 +9261,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/tasks/{code}/{ref}/heartbeat`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Keep my claim alive (every 2 minutes while the workspace is visible). 409 CLAIM_LOST.
 
@@ -9274,7 +9274,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tasks/{code}/{ref}/marking-guide`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 The marking guide this assessment is made against (logged once per claim).
 
@@ -9288,7 +9288,7 @@ Returns `200` with no body.
 
 ### PUT `/api/v1/marking/tasks/{code}/{ref}/marks`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Save my draft for this question: { marks, comment, expectedRevision }. 400 MARKS_INVALID; 409 MARKING_CHANGED, CLAIM_LOST.
 
@@ -9309,7 +9309,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tasks/{code}/{ref}/move`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 A paper sent to the wrong test (owner 2026-11-29): where it can go, and whether it can move now.
 
@@ -9322,7 +9322,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/tasks/{code}/{ref}/move`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Move it before it is marked: { testId, level, reason }. 403 MOVE_NOT_ALLOWED; 409 PAPER_MARKING_STARTED, DUPLICATE_SUBMISSION.
 
@@ -9344,7 +9344,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tasks/{code}/{ref}/pages/{page}`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 One answer page (page-N.ext; identifying metadata removed). Logged once per claim and page.
 
@@ -9359,7 +9359,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/marking/tasks/{code}/{ref}/paper`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 The test's question paper.
 
@@ -9373,7 +9373,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/tasks/{code}/{ref}/release`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Give the task back (the draft is kept in the history for staff; the next claim starts empty).
 
@@ -9386,7 +9386,7 @@ Returns `200` with no body.
 
 ### POST `/api/v1/marking/tasks/{code}/{ref}/submit`
 
-**Access:** MENTOR, HEAD_COACH
+**Access:** MENTOR, HEAD_COACH, ROF_STAFF
 
 Submit this question only (the given marks saved first). 400 MARKS_INCOMPLETE; 409 CLAIM_LOST.
 
@@ -9666,7 +9666,7 @@ Returns `200` with no body.
 
 ### GET `/api/v1/users/{id}/avatar`
 
-**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN
+**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 The account's current profile picture, inline, with X-Content-Type-Options: nosniff (owner 2026-11-27): any
 signed-in user who may view the person's PROFILE sees the picture, by exactly the check of that profile. A student:

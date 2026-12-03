@@ -297,11 +297,15 @@ describe('permissions', () => {
         // Head Coach marking (owner 2026-11-29): the subjects they head, blind, never their own decision
         'tests.mark': 'markerAuthorization',
       },
+      // ROF Staff (owner 2026-12-03): "same as a Head Coach", in every programme (their memberships cover every programme).
+      ROF_STAFF: {} as Record<string, ScopeKind>,
       ADMIN: ADMIN_TABLE,
       SUPER_ADMIN: { ...ADMIN_TABLE, 'permissions.manageOverrides': G, 'settings.manageSystem': G, 'schools.syncDirectory': G, 'registrationData.manage': G },
     };
 
-    it('covers exactly the six roles', () => {
+    EXPECTED.ROF_STAFF = EXPECTED.HEAD_COACH;
+
+    it('covers exactly the roles', () => {
       expect(Object.keys(ROLE_GRANTS).sort()).toEqual([...APP_ROLES].sort());
       expect(Object.keys(ROLE_LABELS).sort()).toEqual([...APP_ROLES].sort());
     });
@@ -316,7 +320,7 @@ describe('permissions', () => {
 
     it('role labels', () => {
       expect(ROLE_LABELS).toEqual({
-        STUDENT: 'Student', TEACHER: 'Teacher', MENTOR: 'Coach', HEAD_COACH: 'Head Coach',
+        STUDENT: 'Student', TEACHER: 'Teacher', MENTOR: 'Coach', HEAD_COACH: 'Head Coach', ROF_STAFF: 'ROF Staff',
         ADMIN: 'Administrator', SUPER_ADMIN: 'Super Administrator',
       });
     });
@@ -351,7 +355,7 @@ describe('permissions', () => {
 
     it('Test Management (WS3, Phase 1): Administrators everywhere, Head Coaches in the subjects they head; no Coach, Teacher or Student; RS1 unchanged', () => {
       for (const p of ['tests.view', 'tests.manage', 'tests.manageMarkers'] as const) {
-        expect([p, APP_ROLES.filter((r) => p in ROLE_GRANTS[r])]).toEqual([p, ['HEAD_COACH', 'ADMIN', 'SUPER_ADMIN']]);
+        expect([p, APP_ROLES.filter((r) => p in ROLE_GRANTS[r])]).toEqual([p, ['HEAD_COACH', 'ROF_STAFF', 'ADMIN', 'SUPER_ADMIN']]);
         expect(ROLE_GRANTS.HEAD_COACH[p]).toBe('programme');
         expect(ADMIN_PROHIBITED).not.toContain(p);   // managing tests is not marking (G4: marks are never Administrators')
         expect(NEVER_GRANTABLE).not.toContain(p);
@@ -360,7 +364,7 @@ describe('permissions', () => {
 
     it('Test Management (WS3, Phase 2): extensions and tracking as Phase 1; Students submit their own; every Teacher submits for their school (G2), not a delegation', () => {
       for (const p of ['tests.extensions', 'tests.viewSubmissions'] as const) {
-        expect([p, APP_ROLES.filter((r) => p in ROLE_GRANTS[r])]).toEqual([p, ['HEAD_COACH', 'ADMIN', 'SUPER_ADMIN']]);
+        expect([p, APP_ROLES.filter((r) => p in ROLE_GRANTS[r])]).toEqual([p, ['HEAD_COACH', 'ROF_STAFF', 'ADMIN', 'SUPER_ADMIN']]);
         expect(ROLE_GRANTS.HEAD_COACH[p]).toBe('programme');
       }
       expect(APP_ROLES.filter((r) => 'tests.submit' in ROLE_GRANTS[r])).toEqual(['STUDENT']);
@@ -378,12 +382,12 @@ describe('permissions', () => {
 
     it('Test Management (WS3, Phase 3): distribution and review for Administrators and Head Coaches; choosing / adjusting marks for Head Coaches only (G4); marking for Coaches only', () => {
       for (const p of ['tests.distribute', 'tests.review'] as const) {
-        expect([p, APP_ROLES.filter((r) => p in ROLE_GRANTS[r])]).toEqual([p, ['HEAD_COACH', 'ADMIN', 'SUPER_ADMIN']]);
+        expect([p, APP_ROLES.filter((r) => p in ROLE_GRANTS[r])]).toEqual([p, ['HEAD_COACH', 'ROF_STAFF', 'ADMIN', 'SUPER_ADMIN']]);
         expect(ROLE_GRANTS.HEAD_COACH[p]).toBe('programme');
       }
-      expect(APP_ROLES.filter((r) => 'tests.adjustMarks' in ROLE_GRANTS[r])).toEqual(['HEAD_COACH']);
+      expect(APP_ROLES.filter((r) => 'tests.adjustMarks' in ROLE_GRANTS[r])).toEqual(['HEAD_COACH', 'ROF_STAFF']);
       // Head Coach marking (owner 2026-11-29): Coaches and Head Coaches mark; Administrators never do.
-      expect(APP_ROLES.filter((r) => 'tests.mark' in ROLE_GRANTS[r])).toEqual(['MENTOR', 'HEAD_COACH']);
+      expect(APP_ROLES.filter((r) => 'tests.mark' in ROLE_GRANTS[r])).toEqual(['MENTOR', 'HEAD_COACH', 'ROF_STAFF']);
       expect(ROLE_GRANTS.MENTOR['tests.mark']).toBe('markerAuthorization');
       expect(ROLE_GRANTS.HEAD_COACH['tests.mark']).toBe('markerAuthorization');
       for (const p of ['tests.mark', 'tests.adjustMarks'] as const) expect(ADMIN_PROHIBITED).toContain(p);
@@ -394,7 +398,7 @@ describe('permissions', () => {
 
     it('Test Management (WS3, Phase 4): publication for Administrators and Head Coaches; the override for Administrators only (never a Head Coach, never by individual grant); own results for Students, school results for Teachers; rankings never for Students or Teachers', () => {
       for (const p of ['tests.publishResults', 'tests.viewResults', 'tests.viewRankings'] as const) {
-        expect([p, APP_ROLES.filter((r) => p in ROLE_GRANTS[r])]).toEqual([p, ['HEAD_COACH', 'ADMIN', 'SUPER_ADMIN']]);
+        expect([p, APP_ROLES.filter((r) => p in ROLE_GRANTS[r])]).toEqual([p, ['HEAD_COACH', 'ROF_STAFF', 'ADMIN', 'SUPER_ADMIN']]);
         expect(ROLE_GRANTS.HEAD_COACH[p]).toBe('programme');
       }
       expect(APP_ROLES.filter((r) => 'tests.overridePublication' in ROLE_GRANTS[r])).toEqual(['ADMIN', 'SUPER_ADMIN']);
@@ -429,7 +433,7 @@ describe('permissions', () => {
     });
 
     it('only coaches and head coaches grade; only students submit', () => {
-      expect(APP_ROLES.filter((r) => 'reviews.grade' in ROLE_GRANTS[r])).toEqual(['MENTOR', 'HEAD_COACH']);
+      expect(APP_ROLES.filter((r) => 'reviews.grade' in ROLE_GRANTS[r])).toEqual(['MENTOR', 'HEAD_COACH', 'ROF_STAFF']);
       expect(APP_ROLES.filter((r) => 'submissions.submit' in ROLE_GRANTS[r])).toEqual(['STUDENT']);
     });
 

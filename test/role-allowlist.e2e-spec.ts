@@ -4,9 +4,9 @@
  */
 import { createTestApp, login, bearer, type TestContext } from './helpers.js';
 
-const NEW_ROLES = ['TEACHER', 'HEAD_COACH', 'SUPER_ADMIN'] as const;
+const NEW_ROLES = ['TEACHER', 'HEAD_COACH', 'ROF_STAFF', 'SUPER_ADMIN'] as const;
 const REFUSAL: Record<(typeof NEW_ROLES)[number], string> = {
-  TEACHER: 'TEACHERS_DISABLED', HEAD_COACH: 'HEAD_COACHES_DISABLED', SUPER_ADMIN: 'ROLE_NOT_ASSIGNABLE',
+  TEACHER: 'TEACHERS_DISABLED', HEAD_COACH: 'HEAD_COACHES_DISABLED', ROF_STAFF: 'HEAD_COACHES_DISABLED', SUPER_ADMIN: 'ROLE_NOT_ASSIGNABLE',
 };
 const person = (username: string, extra: Record<string, unknown> = {}) => ({
   firstName: 'Allow', lastName: 'List', username, email: `${username}@test.local`, ...extra,
@@ -31,7 +31,8 @@ describe('Role allow-list — flags off (default)', () => {
   it('M1: the database accepts the three new role values (inert: no account holds them)', async () => {
     const rows = await ctx.prisma.$queryRaw<Array<{ v: string }>>`
       SELECT e.enumlabel AS v FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'Role' ORDER BY e.enumsortorder`;
-    expect(rows.map((r) => r.v)).toEqual(['STUDENT', 'MENTOR', 'ADMIN', 'TEACHER', 'HEAD_COACH', 'SUPER_ADMIN']);
+    // ROF_STAFF: owner 2026-12-03 (behind HEAD_COACHES_ENABLED, as Head Coaches).
+    expect(rows.map((r) => r.v)).toEqual(['STUDENT', 'MENTOR', 'ADMIN', 'TEACHER', 'HEAD_COACH', 'SUPER_ADMIN', 'ROF_STAFF']);
     expect(await ctx.prisma.user.count({ where: { role: { in: [...NEW_ROLES] } } })).toBe(0);
   });
 

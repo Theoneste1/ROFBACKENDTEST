@@ -18,7 +18,7 @@ const ALWAYS = ['academicYearActivation', 'accountStates', 'adminActivateNow', '
  * (what it means), is a breaking change for clients: it requires raising
  * CAPABILITIES_SCHEMA_VERSION and a new frozen list — never an edit of this one.
  */
-const V1_FEATURES: Readonly<Record<string, 'always' | 'TEACHER' | 'HEAD_COACH' | 'env:QUESTION_MARKING_ENABLED' | 'env:GOOGLE_WORKSPACE_ENABLED'>> = {
+const V1_FEATURES: Readonly<Record<string, 'always' | 'TEACHER' | 'HEAD_COACH' | 'ROF_STAFF' | 'env:QUESTION_MARKING_ENABLED' | 'env:GOOGLE_WORKSPACE_ENABLED'>> = {
   googleWorkspace:         'env:GOOGLE_WORKSPACE_ENABLED', // appended 2027-01: Google Workspace integration (Shared Drive, Sheets), off until its flag
   questionMarking:        'env:QUESTION_MARKING_ENABLED', // appended 2027-01: question-level marking (design Rev 5.2), off until its flag
   sessionIdleTimeout:      'always',                       // appended 2026-11-28: sessions end after 60 minutes without activity
@@ -41,6 +41,7 @@ const V1_FEATURES: Readonly<Record<string, 'always' | 'TEACHER' | 'HEAD_COACH' |
   testResults:             'always',   // appended 2026-11-19: Test Management Phase 4 (publication, results, rankings, reports, dashboards)
   formAvailability:        'always',   // appended 2026-11-15: form availability (open, close, schedule, closed messages)
   headCoachAccounts:       'HEAD_COACH',
+  rofStaffAccounts:        'ROF_STAFF',  // appended 2026-12-03: ROF Staff, a Head Coach of every programme (HEAD_COACHES_ENABLED)
   notificationDeliveries:  'always',   // appended 2026-11-14: decision-notification delivery log (owner approval pending)
   profilePictures:         'always',   // appended 2026-11-15: profile pictures (upload, replace, remove, view)
   accountStates:           'always',   // appended 2026-11-16: account states, status history, no permanent deletion
@@ -99,9 +100,9 @@ describe('GET /api/v1 capabilities', () => {
 
     it('a role-gated feature is listed only while its flag is exactly "true"', () => {
       expect(capabilitiesOf(configOf({ TEACHERS_ENABLED: 'true' })).features).toEqual([...ALWAYS, 'teacherAccounts', 'teacherSelfRegistration'].sort());
-      expect(capabilitiesOf(configOf({ HEAD_COACHES_ENABLED: 'true' })).features).toEqual([...ALWAYS, 'headCoachAccounts'].sort());
+      expect(capabilitiesOf(configOf({ HEAD_COACHES_ENABLED: 'true' })).features).toEqual([...ALWAYS, 'headCoachAccounts', 'rofStaffAccounts'].sort());
       expect(capabilitiesOf(configOf({ TEACHERS_ENABLED: 'true', HEAD_COACHES_ENABLED: 'true' })).features)
-        .toEqual([...ALWAYS, 'headCoachAccounts', 'teacherAccounts', 'teacherSelfRegistration'].sort());
+        .toEqual([...ALWAYS, 'headCoachAccounts', 'rofStaffAccounts', 'teacherAccounts', 'teacherSelfRegistration'].sort());
       for (const v of ['false', 'TRUE', 'True', '1', 'yes', '', ' true']) {
         expect(capabilitiesOf(configOf({ TEACHERS_ENABLED: v, HEAD_COACHES_ENABLED: v })).features).toEqual(ALWAYS);
       }
@@ -110,10 +111,11 @@ describe('GET /api/v1 capabilities', () => {
     it('a flag-gated feature agrees with what the API enforces (the same check)', async () => {
       const permissions = new PermissionService({ mentorScopes: async () => [] } as never);
       const prisma = { user: { count: vi.fn().mockResolvedValue(0) } };
-      const cases: Array<[Record<string, string>, string, 'teacherAccounts' | 'teacherSelfRegistration' | 'headCoachAccounts']> = [
+      const cases: Array<[Record<string, string>, string, 'teacherAccounts' | 'teacherSelfRegistration' | 'headCoachAccounts' | 'rofStaffAccounts']> = [
         [{}, 'TEACHER', 'teacherAccounts'], [{ TEACHERS_ENABLED: 'true' }, 'TEACHER', 'teacherAccounts'],
         [{}, 'TEACHER', 'teacherSelfRegistration'], [{ TEACHERS_ENABLED: 'true' }, 'TEACHER', 'teacherSelfRegistration'],
         [{}, 'HEAD_COACH', 'headCoachAccounts'], [{ HEAD_COACHES_ENABLED: 'true' }, 'HEAD_COACH', 'headCoachAccounts'],
+        [{}, 'ROF_STAFF', 'rofStaffAccounts'], [{ HEAD_COACHES_ENABLED: 'true' }, 'ROF_STAFF', 'rofStaffAccounts'],
       ];
       for (const [env, role, feature] of cases) {
         const policy = new RoleAssignmentPolicy(permissions, configOf(env) as never, prisma as never);
@@ -182,7 +184,7 @@ describe('GET /api/v1 capabilities', () => {
       expect(service.getInfo().capabilities).toEqual({ schemaVersion: 1, roles: [...APP_ROLES], features: ALWAYS });
       env.TEACHERS_ENABLED = 'true';
       expect(service.getInfo().capabilities.features).toContain('teacherAccounts');
-      expect(APP_ROLES).toHaveLength(6);
+      expect(APP_ROLES).toHaveLength(7);
     });
 
     it('reads only the two role flags from the configuration, and returns no configuration value', () => {

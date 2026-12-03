@@ -19,6 +19,8 @@ export function welcomeNextStep(role: string | null | undefined): string {
       return 'You can now log in to prepare assignments, review your students\' work and mark tests. Your Head Coach gives you access to your courses.';
     case 'HEAD_COACH':
       return 'You can now log in to manage your programme: its students, coaches, tests and results.';
+    case 'ROF_STAFF':
+      return 'You can now log in to manage every Olympiad: its students, coaches, tests and results.';
     case 'TEACHER':
       return 'You can now log in to follow your students and submit test answers for them.';
     case 'ADMIN':

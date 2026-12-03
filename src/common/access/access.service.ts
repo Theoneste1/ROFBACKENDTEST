@@ -24,7 +24,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { AppError } from '../errors/app-error.js';
 import type { AuthUser } from '../auth-user.js';
 import type { CoachCapability, Prisma } from '../../generated/prisma/client.js';
-import { COURSE_WORK_ROLES, isAdmin, isCoach, isCourseWorker, isHeadCoach, isStudent, isTeacher, unsupportedRole } from './roles.js';
+import { COURSE_WORK_ROLES, isAdmin, isCoach, isCourseWorker, isHeadCoach, isStudent, isTeacher, unsupportedRole, isRofStaff } from './roles.js';
 
 export interface Scope {
   courseId:   string;
@@ -109,6 +109,7 @@ export class AccessService {
         return;
       case 'MENTOR':
       case 'HEAD_COACH':
+      case 'ROF_STAFF':
         if (await this.hasCourseScope(user, scope)) return;
         throw notAssigned();
       case 'STUDENT': {
@@ -174,6 +175,8 @@ export class AccessService {
    * makes a user a head (role changes to/from HEAD_COACH end memberships).
    */
   async headedProgrammes(user: AuthUser): Promise<string[]> {
+    // ROF Staff (owner 2026-12-03): every programme, including one added after the role was given.
+    if (isRofStaff(user)) return (await this.prisma.discipline.findMany({ select: { id: true }, orderBy: { id: 'asc' } })).map((d) => d.id);
     if (isHeadCoach(user)) return this.programmesOf(user.id);
     return [];
   }

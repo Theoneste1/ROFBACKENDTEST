@@ -442,7 +442,9 @@ const GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-0
 const TEACHER_HOMEWORK_REMOVED_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-02-teacher-homework-removed.json';
 /** Gender in the marks report (owner 2026-12-02): one more accepted column value on the eight report / template routes. Additive only. */
 const MARKS_REPORT_GENDER_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-02-marks-report-gender.json';
-const CURRENT_SNAPSHOT = MARKS_REPORT_GENDER_SNAPSHOT;
+/** ROF Staff (owner 2026-12-03): a new role, a Head Coach of every programme — accepted wherever a role is given or listed, and on every Head Coach route. Additive only. */
+const ROF_STAFF_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-03-rof-staff.json';
+const CURRENT_SNAPSHOT = ROF_STAFF_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2072,8 +2074,10 @@ describe('approved API contract history', () => {
     // they now list every role, as the guards admit every role there.
     const corrected = res.additive.filter((c) => c.endsWith(ROLES_ADDED)).map((c) => c.slice(0, -ROLES_ADDED.length));
     const doc = JSON.parse(readFileSync('docs/api/openapi.json', 'utf8'));
+    // Every role of today's contract (six then; ROF_STAFF added 2026-12-03).
+    const EVERY_ROLE = Math.max(...Object.values(doc.paths).flatMap((item) => Object.values(item).map((op) => op?.['x-roles']?.length ?? 0)));
     const anySignedIn = Object.entries(doc.paths).flatMap(([path, item]) => Object.entries(item)
-      .filter(([, op]) => op && op.operationId && !op['x-permission'] && op['x-roles']?.length === 6)
+      .filter(([, op]) => op && op.operationId && !op['x-permission'] && op['x-roles']?.length === EVERY_ROLE)
       .map(([method]) => `${method.toUpperCase()} ${path}`));
     assert.equal(corrected.length, 65);
     for (const key of corrected) assert.ok(anySignedIn.includes(key), `${key}: open to every signed-in role`);
@@ -2434,6 +2438,29 @@ describe('approved API contract history', () => {
       'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+    ]);
+  });
+
+  test('Gender in the marks report → ROF Staff (owner 2026-12-03): the role ROF_STAFF on every Head Coach route and wherever a role is given or filtered; nothing breaking or for review', () => {
+    for (const f of [MARKS_REPORT_GENDER_SNAPSHOT, ROF_STAFF_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(MARKS_REPORT_GENDER_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(ROF_STAFF_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    // Every change only adds the role: to a route's roles, or to an accepted role value.
+    const other = res.additive.filter((c) => !c.endsWith(': roles added: ROF_STAFF') && !c.endsWith(': enum values added: ROF_STAFF'));
+    assert.deepEqual(other, []);
+    assert.deepEqual(res.additive.filter((c) => c.endsWith(': enum values added: ROF_STAFF')), [
+      'GET /api/v1/admin/users › query parameter role: enum values added: ROF_STAFF',
+      'PATCH /api/v1/admin/users/{id} › request application/json.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users › request application/json.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/bulk › request application/json.params.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/bulk › request application/json.selection.filter.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/bulk/export › request application/json.selection.filter.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/bulk/preview › request application/json.params.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/bulk/preview › request application/json.selection.filter.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/invite › request application/json.role: enum values added: ROF_STAFF',
+      'PUT /api/v1/reports/{id}/grants › request application/json.grants[].role: enum values added: ROF_STAFF',
     ]);
   });
 

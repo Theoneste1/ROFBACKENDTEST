@@ -93,16 +93,8 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     reason: "Report headers (owner 2026-11-25): a protected column is marked hidden for anyone but SUPER_ADMIN (its cells are blank for them too: cells(..., false)); an unknown role gets the hidden marking.",
   },
   {
-    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U1', code: "viewer.role !== 'SUPER_ADMIN' || !usesProtected(d)",
-    reason: "Audit of personal data in reports (owner 2026-11-25): only a SUPER_ADMIN run can show protected fields, so only those runs are recorded; for any other role the protected cells are blank, nothing personal is shown.",
-  },
-  {
-    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: "cells(d, r, viewer.role === 'SUPER_ADMIN', this.seesFlags(viewer))",
-    reason: "Report cells (owner 2026-11-25): protected (personal) values only for SUPER_ADMIN; any other or unknown role gets them blank — the least-privileged result. Staff-only values (Suspected to Cheat / Coming to Camp, owner 2026-11-30) only where seesFlags is true.",
-  },
-  {
-    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: "cells(d, x, viewer.role === 'SUPER_ADMIN', this.seesFlags(viewer))",
-    reason: "Report download (owner 2026-11-25): protected (personal) values only for SUPER_ADMIN; any other or unknown role gets them blank — the least-privileged result. Staff-only values (Suspected to Cheat / Coming to Camp, owner 2026-11-30) only where seesFlags is true.",
+    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U4', code: '!a || (isAdmin(viewer) && !isSuperAdmin(a))',
+    reason: "Shared reports show what they contain (owner 2026-12-03): a viewer with a live grant reads the report with the reach of whoever last saved it; the default is the viewer's OWN reach (no author, or an Administrator reading a report not saved by the Super Admin, who already sees as much). Any other or unknown role never gains more than that saved report shows.",
   },
   {
     file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: 'return isAdmin(viewer) || isHeadCoach(viewer) || isCoach(viewer);',

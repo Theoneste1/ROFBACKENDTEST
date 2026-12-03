@@ -185,7 +185,7 @@ export class DecisionNotificationsService {
   }
 
   /** Roles told about permissions granted to them (owner-approved): Teachers, Coaches and Head Coaches. */
-  static readonly PERMISSION_NOTICE_ROLES: readonly string[] = ['TEACHER', 'MENTOR', 'HEAD_COACH'];
+  static readonly PERMISSION_NOTICE_ROLES: readonly string[] = ['TEACHER', 'MENTOR', 'HEAD_COACH', 'ROF_STAFF'];
 
   /**
    * permissions.granted for the GRANT overrides saved by ONE action (one notice listing all of them).

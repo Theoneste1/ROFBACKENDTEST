@@ -1723,6 +1723,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -1807,6 +1808,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -1866,6 +1868,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -1976,6 +1979,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -2033,6 +2037,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -2090,6 +2095,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -2138,6 +2144,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -2198,6 +2205,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -2265,6 +2273,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -2351,9 +2360,10 @@
           "ADMIN",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "SUPER_ADMIN"
         ],
-        "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN"
+        "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN"
       },
       "patch": {
         "operationId": "NotificationsController_updateSettings",
@@ -2445,9 +2455,10 @@
           "ADMIN",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "SUPER_ADMIN"
         ],
-        "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN"
+        "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN"
       }
     },
     "/api/v1/me/notification-settings/reset": {
@@ -2531,9 +2542,10 @@
           "ADMIN",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "SUPER_ADMIN"
         ],
-        "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN"
+        "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN"
       }
     },
     "/api/v1/divisions": {
@@ -2956,11 +2968,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "users.view",
-        "description": "**Access:** permission `users.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `users.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "put": {
         "operationId": "TableLayoutsController_saveMine",
@@ -3004,11 +3017,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "users.view",
-        "description": "**Access:** permission `users.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `users.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "delete": {
         "operationId": "TableLayoutsController_resetMine",
@@ -3043,11 +3057,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "users.view",
-        "description": "**Access:** permission `users.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `users.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/table-layouts/{table}": {
@@ -3765,6 +3780,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -5701,7 +5717,8 @@
                 "ADMIN",
                 "TEACHER",
                 "HEAD_COACH",
-                "SUPER_ADMIN"
+                "SUPER_ADMIN",
+                "ROF_STAFF"
               ]
             }
           },
@@ -8291,6 +8308,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -8483,6 +8501,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -8534,6 +8553,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -8621,6 +8641,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -8660,6 +8681,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -8799,6 +8821,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -8969,6 +8992,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -9010,11 +9034,12 @@
         "x-roles": [
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "students.classifyLevel",
-        "description": "**Access:** permission `students.classifyLevel` (MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `students.classifyLevel` (MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "put": {
         "operationId": "OlympiadLevelController_set",
@@ -9060,11 +9085,12 @@
         "x-roles": [
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "students.classifyLevel",
-        "description": "**Access:** permission `students.classifyLevel` (MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `students.classifyLevel` (MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/students/{id}/overview": {
@@ -9104,6 +9130,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -9733,6 +9760,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -9840,6 +9868,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -10200,6 +10229,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -10443,11 +10473,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "users.manageCoaches",
-        "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "put": {
         "operationId": "CoachAccessController_set",
@@ -10492,11 +10523,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "users.manageCoaches",
-        "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/reports/sources": {
@@ -10558,6 +10590,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -10699,6 +10732,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -10750,6 +10784,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -10791,6 +10826,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -10863,6 +10899,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -10925,6 +10962,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -10968,6 +11006,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -11011,6 +11050,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -11062,6 +11102,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -11118,6 +11159,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -11161,6 +11203,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -11212,6 +11255,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -11261,11 +11305,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/marks-reports/report": {
@@ -11303,11 +11348,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/marks-reports/export": {
@@ -11345,11 +11391,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/marks-reports/templates": {
@@ -11387,11 +11434,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "post": {
         "operationId": "MarksReportsController_createTemplate",
@@ -11427,11 +11475,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/marks-reports/templates/{id}": {
@@ -11478,11 +11527,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "delete": {
         "operationId": "MarksReportsController_deleteTemplate",
@@ -11517,11 +11567,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/marks-reports/flags/{submissionId}": {
@@ -11558,11 +11609,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "put": {
         "operationId": "MarksReportsController_setFlags",
@@ -11607,11 +11659,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/marks-reports/access": {
@@ -11649,11 +11702,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "put": {
         "operationId": "MarksReportsController_setAccess",
@@ -11689,11 +11743,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/marks-reports/mark-changes": {
@@ -11754,11 +11809,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/marks-reports/mark-changes/{id}/approve": {
@@ -11805,11 +11861,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/marks-reports/mark-changes/{id}/reject": {
@@ -11856,11 +11913,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/marking/papers/{code}/flags": {
@@ -11897,10 +11955,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       },
       "put": {
         "operationId": "MarkingPaperFlagsController_set",
@@ -11945,10 +12004,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/marks-reports/options": {
@@ -11993,10 +12053,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/marks-reports/report": {
@@ -12033,10 +12094,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/marks-reports/export": {
@@ -12073,10 +12135,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/marks-reports/templates": {
@@ -12113,10 +12176,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       },
       "post": {
         "operationId": "CoachMarksReportsController_createTemplate",
@@ -12151,10 +12215,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/marks-reports/templates/{id}": {
@@ -12200,10 +12265,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       },
       "delete": {
         "operationId": "CoachMarksReportsController_deleteTemplate",
@@ -12237,10 +12303,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/marks-reports/flags/{submissionId}": {
@@ -12276,10 +12343,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       },
       "put": {
         "operationId": "CoachMarksReportsController_setFlags",
@@ -12323,10 +12391,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/marks-reports/mark-changes": {
@@ -12387,10 +12456,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       },
       "post": {
         "operationId": "CoachMarksReportsController_change",
@@ -12426,10 +12496,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/admin/google-workspace": {
@@ -13492,11 +13563,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "put": {
         "operationId": "CampSelectionController_update",
@@ -13541,11 +13613,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/integrations/google-sheets/notice": {
@@ -16615,6 +16688,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -16700,6 +16774,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -17632,11 +17707,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "activity.view",
-        "description": "**Access:** permission `activity.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `activity.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/activity/summary": {
@@ -17730,11 +17806,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "activity.view",
-        "description": "**Access:** permission `activity.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `activity.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/users/{id}/permission-overrides": {
@@ -19045,11 +19122,12 @@
           "STUDENT",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "courses.view",
-        "description": "**Access:** permission `courses.view` (STUDENT, MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `courses.view` (STUDENT, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/programmes/{id}/heads": {
@@ -19440,11 +19518,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "programmes.manageMembers",
-        "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "post": {
         "operationId": "AdminProgrammesController_addMember",
@@ -19586,11 +19665,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "programmes.manageMembers",
-        "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/programmes/{id}/student-candidates": {
@@ -19643,11 +19723,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "programmes.manageMembers",
-        "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/programmes/{id}/coach-invitations": {
@@ -19699,11 +19780,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "users.manageCoaches",
-        "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `users.manageCoaches` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/programmes/{id}/members/{userId}": {
@@ -19846,11 +19928,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "programmes.manageMembers",
-        "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `programmes.manageMembers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/teacher-assignments": {
@@ -25662,6 +25745,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -25803,6 +25887,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -26395,6 +26480,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -26617,6 +26703,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -26975,6 +27062,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -27048,6 +27136,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -29004,6 +29093,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -29223,11 +29313,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "mentorAssignments.manage",
-        "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "post": {
         "operationId": "MentorAssignmentsController_assign",
@@ -29381,11 +29472,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "mentorAssignments.manage",
-        "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/mentor-assignments/bulk": {
@@ -29423,11 +29515,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "mentorAssignments.manage",
-        "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/mentor-assignments/{id}": {
@@ -29587,11 +29680,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "mentorAssignments.manage",
-        "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `mentorAssignments.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/me/teaching": {
@@ -29685,9 +29779,10 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
-        "description": "**Access:** MENTOR, HEAD_COACH"
+        "description": "**Access:** MENTOR, HEAD_COACH, ROF_STAFF"
       }
     },
     "/api/v1/assignments": {
@@ -29975,10 +30070,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "assignments.prepare",
-        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)"
       },
       "get": {
         "operationId": "AssignmentsController_findAll",
@@ -30408,6 +30504,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -30711,10 +30808,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "assignments.prepare",
-        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)"
       },
       "get": {
         "operationId": "AssignmentsController_findOne",
@@ -31035,6 +31133,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -31325,10 +31424,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "assignments.prepare",
-        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/assignments/{id}/attachments/{attachmentId}": {
@@ -31622,10 +31722,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "assignments.prepare",
-        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/assignments/{id}/submit": {
@@ -31914,10 +32015,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "assignments.prepare",
-        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/assignments/{id}/recall": {
@@ -32163,10 +32265,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "assignments.prepare",
-        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `assignments.prepare` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/assignments/{id}/corrections/preview": {
@@ -34241,10 +34344,11 @@
         "x-roles": [
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
-        "description": "**Access:** MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN"
+        "description": "**Access:** MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
       }
     },
     "/api/v1/assignments/{id}/file": {
@@ -34298,6 +34402,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -34363,6 +34468,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -36245,6 +36351,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -36446,6 +36553,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -36778,9 +36886,10 @@
           "ADMIN",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "SUPER_ADMIN"
         ],
-        "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, SUPER_ADMIN"
+        "description": "**Access:** ADMIN, MENTOR, HEAD_COACH, ROF_STAFF, SUPER_ADMIN"
       }
     },
     "/api/v1/submissions/{id}/file": {
@@ -36828,6 +36937,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -36887,6 +36997,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -36946,6 +37057,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -36997,6 +37109,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -37056,6 +37169,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -38416,10 +38530,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "reviews.grade",
-        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/submissions/{id}/mark": {
@@ -38869,10 +38984,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "reviews.grade",
-        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/submissions/{id}/review/attachments/{attachmentId}": {
@@ -39232,10 +39348,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "reviews.grade",
-        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/submissions/{id}/request-resubmission": {
@@ -39655,10 +39772,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "reviews.grade",
-        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/submissions/{id}/withdraw-resubmission-request": {
@@ -39968,10 +40086,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "reviews.grade",
-        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/submissions/{id}/submit-to-admin": {
@@ -40410,10 +40529,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "reviews.grade",
-        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/submissions/{id}/approve": {
@@ -44730,10 +44850,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "reviews.grade",
-        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `reviews.grade` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/admin/leaderboard/recompute": {
@@ -44928,6 +45049,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -45124,6 +45246,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -48043,6 +48166,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -48204,6 +48328,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -48416,6 +48541,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -48576,6 +48702,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -48736,6 +48863,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -48897,6 +49025,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -48963,6 +49092,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -49140,6 +49270,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -49286,6 +49417,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -49458,6 +49590,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -49613,6 +49746,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -49679,6 +49813,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -49751,6 +49886,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -49832,6 +49968,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -49913,6 +50050,7 @@
           "TEACHER",
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
@@ -51886,11 +52024,12 @@
         "x-roles": [
           "MENTOR",
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "analytics.course",
-        "description": "**Access:** permission `analytics.course` (MENTOR, HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `analytics.course` (MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/dashboard": {
@@ -52380,11 +52519,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "reports.view",
-        "description": "**Access:** permission `reports.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `reports.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/reports/overview": {
@@ -52835,11 +52975,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "reports.view",
-        "description": "**Access:** permission `reports.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `reports.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/reports/students.csv": {
@@ -53226,11 +53367,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "coaches.monitor",
-        "description": "**Access:** permission `coaches.monitor` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `coaches.monitor` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/reports/mentors.csv": {
@@ -53932,11 +54074,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "reports.view",
-        "description": "**Access:** permission `reports.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `reports.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/reports/course-participation.csv": {
@@ -55646,11 +55789,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "coaches.monitor",
-        "description": "**Access:** permission `coaches.monitor` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `coaches.monitor` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/reports/mentor-activity.csv": {
@@ -55955,11 +56099,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/corrections": {
@@ -56006,11 +56151,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/subjects": {
@@ -56038,11 +56184,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.view",
-        "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests": {
@@ -56123,11 +56270,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.view",
-        "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "post": {
         "operationId": "TestsController_create",
@@ -56163,11 +56311,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}": {
@@ -56204,11 +56353,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.view",
-        "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "patch": {
         "operationId": "TestsController_update",
@@ -56253,11 +56403,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "delete": {
         "operationId": "TestsController_remove",
@@ -56292,11 +56443,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/publish": {
@@ -56333,11 +56485,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/archive": {
@@ -56384,11 +56537,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/restore": {
@@ -56435,11 +56589,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/unpublish": {
@@ -56476,11 +56631,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/questions": {
@@ -56527,11 +56683,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "put": {
         "operationId": "TestsController_setQuestions",
@@ -56576,11 +56733,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/questions/order": {
@@ -56627,11 +56785,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/questions/{questionId}": {
@@ -56686,11 +56845,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "delete": {
         "operationId": "TestsController_removeQuestion",
@@ -56733,11 +56893,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/files/{kind}": {
@@ -56794,11 +56955,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "delete": {
         "operationId": "TestsController_removeFile",
@@ -56845,11 +57007,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "get": {
         "operationId": "TestsController_file",
@@ -56902,11 +57065,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.view",
-        "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/test-markers": {
@@ -56958,11 +57122,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manageMarkers",
-        "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "post": {
         "operationId": "TestMarkersController_grant",
@@ -56998,11 +57163,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manageMarkers",
-        "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/test-markers/candidates": {
@@ -57052,11 +57218,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manageMarkers",
-        "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/test-markers/{id}/revoke": {
@@ -57103,11 +57270,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manageMarkers",
-        "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manageMarkers` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/marking/tests": {
@@ -57154,10 +57322,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tests/{id}/archive": {
@@ -57204,10 +57373,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tests/{id}/restore": {
@@ -57254,10 +57424,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/admin/tests/{id}/extensions": {
@@ -57321,11 +57492,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.extensions",
-        "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       },
       "post": {
         "operationId": "AdminTestExtensionsController_create",
@@ -57370,11 +57542,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.extensions",
-        "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/extension-targets": {
@@ -57434,11 +57607,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.extensions",
-        "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/extensions/{extensionId}": {
@@ -57493,11 +57667,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.extensions",
-        "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/extensions/{extensionId}/cancel": {
@@ -57552,11 +57727,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.extensions",
-        "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.extensions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/submissions/{submissionId}/reassignment": {
@@ -57789,11 +57965,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewSubmissions",
-        "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/submissions/{submissionId}": {
@@ -57838,11 +58015,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewSubmissions",
-        "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/submissions/{submissionId}/versions/{versionId}/pages/{page}": {
@@ -57909,11 +58087,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewSubmissions",
-        "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewSubmissions` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/submissions/{submissionId}/resubmission": {
@@ -58057,11 +58236,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.view",
-        "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/test-submissions": {
@@ -59157,11 +59337,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.distribute",
-        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/marking/distribute": {
@@ -59208,11 +59389,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.distribute",
-        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/marking/assign": {
@@ -59259,11 +59441,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.distribute",
-        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/marking/submissions": {
@@ -59338,11 +59521,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}": {
@@ -59387,11 +59571,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/reassign": {
@@ -59446,11 +59631,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.distribute",
-        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/approve": {
@@ -59505,11 +59691,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/return": {
@@ -59564,11 +59751,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/second-marking": {
@@ -59623,11 +59811,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/choose": {
@@ -59681,10 +59870,11 @@
           "Admin · Test marking"
         ],
         "x-roles": [
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.adjustMarks",
-        "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH)"
+        "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/admin/tests/{id}/marking/submissions/{submissionId}/unlock": {
@@ -59739,11 +59929,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/marking/history": {
@@ -59810,11 +60001,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/marking/queue": {
@@ -59866,10 +60058,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/submissions/{code}": {
@@ -59906,10 +60099,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/submissions/{code}/pages/{page}": {
@@ -59960,10 +60154,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/submissions/{code}/paper": {
@@ -60006,10 +60201,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/submissions/{code}/marking-guide": {
@@ -60052,10 +60248,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/submissions/{code}/marking": {
@@ -60102,10 +60299,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/submissions/{code}/marking/submit": {
@@ -60152,10 +60350,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/admin/tests/{id}/results": {
@@ -60229,11 +60428,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/results/preview": {
@@ -60270,11 +60470,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.publishResults",
-        "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/results/publish": {
@@ -60321,11 +60522,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.publishResults",
-        "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/results/publish/override": {
@@ -60412,11 +60614,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.publishResults",
-        "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.publishResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/results/rankings": {
@@ -60495,11 +60698,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewRankings",
-        "description": "**Access:** permission `tests.viewRankings` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewRankings` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/results/report": {
@@ -60545,11 +60749,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/results/export.csv": {
@@ -60617,11 +60822,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/test-reports": {
@@ -60669,11 +60875,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.viewResults",
-        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.viewResults` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/test-dashboard": {
@@ -60701,11 +60908,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.view",
-        "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/me/test-results": {
@@ -61128,10 +61336,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/move": {
@@ -61176,10 +61385,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       },
       "post": {
         "operationId": "QuestionMarkingController_move",
@@ -61232,10 +61442,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tasks": {
@@ -61298,10 +61509,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/claim": {
@@ -61346,10 +61558,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}": {
@@ -61394,10 +61607,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/pages/{page}": {
@@ -61456,10 +61670,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/paper": {
@@ -61510,10 +61725,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/marking-guide": {
@@ -61564,10 +61780,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/heartbeat": {
@@ -61612,10 +61829,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/marks": {
@@ -61670,10 +61888,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/submit": {
@@ -61728,10 +61947,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/tasks/{code}/{ref}/release": {
@@ -61776,10 +61996,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking": {
@@ -61816,11 +62037,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.view",
-        "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/mode": {
@@ -61867,11 +62089,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/markers": {
@@ -61908,11 +62131,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.distribute",
-        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/questions/{questionId}/markers": {
@@ -61967,11 +62191,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.distribute",
-        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/generate": {
@@ -62008,11 +62233,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.distribute",
-        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks": {
@@ -62107,11 +62333,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}": {
@@ -62156,11 +62383,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/assign": {
@@ -62215,11 +62443,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.distribute",
-        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/release": {
@@ -62273,11 +62502,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.distribute",
-        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.distribute` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/review-hold": {
@@ -62321,11 +62551,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/approve-many": {
@@ -62372,11 +62603,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/approve": {
@@ -62430,11 +62662,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/return": {
@@ -62488,11 +62721,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/second-assessment": {
@@ -62546,11 +62780,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/cancel-second": {
@@ -62604,11 +62839,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/decide": {
@@ -62662,10 +62898,11 @@
           "Admin · Question marking"
         ],
         "x-roles": [
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.adjustMarks",
-        "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH)"
+        "description": "**Access:** permission `tests.adjustMarks` (HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/tasks/{taskId}/reopen": {
@@ -62720,11 +62957,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/progress": {
@@ -62760,11 +62998,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.view",
-        "description": "**Access:** permission `tests.view` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/history": {
@@ -62809,11 +63048,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/papers/{submissionId}/pages/{page}": {
@@ -62872,11 +63112,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.review",
-        "description": "**Access:** permission `tests.review` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.review` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/questions/{questionId}/wording-correction": {
@@ -62931,11 +63172,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/tests/{id}/question-marking/structure-correction": {
@@ -62982,11 +63224,12 @@
         ],
         "x-roles": [
           "HEAD_COACH",
+          "ROF_STAFF",
           "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "tests.manage",
-        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ADMIN, SUPER_ADMIN)"
+        "description": "**Access:** permission `tests.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/marking/marks-reports/papers/{testId}/{submissionId}": {
@@ -63031,10 +63274,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     },
     "/api/v1/marking/marks-reports/papers/{testId}/{submissionId}/versions/{versionId}/pages/{page}": {
@@ -63101,10 +63345,11 @@
         ],
         "x-roles": [
           "MENTOR",
-          "HEAD_COACH"
+          "HEAD_COACH",
+          "ROF_STAFF"
         ],
         "x-permission": "tests.mark",
-        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH)"
+        "description": "**Access:** permission `tests.mark` (MENTOR, HEAD_COACH, ROF_STAFF)"
       }
     }
   },
@@ -63701,7 +63946,8 @@
               "ADMIN",
               "TEACHER",
               "HEAD_COACH",
-              "SUPER_ADMIN"
+              "SUPER_ADMIN",
+              "ROF_STAFF"
             ]
           },
           "gradeLevel": {
@@ -63765,7 +64011,8 @@
               "ADMIN",
               "TEACHER",
               "HEAD_COACH",
-              "SUPER_ADMIN"
+              "SUPER_ADMIN",
+              "ROF_STAFF"
             ]
           },
           "divisionId": {
@@ -63992,7 +64239,8 @@
               "ADMIN",
               "TEACHER",
               "HEAD_COACH",
-              "SUPER_ADMIN"
+              "SUPER_ADMIN",
+              "ROF_STAFF"
             ]
           },
           "gradeLevel": {
@@ -64063,7 +64311,8 @@
               "ADMIN",
               "TEACHER",
               "HEAD_COACH",
-              "SUPER_ADMIN"
+              "SUPER_ADMIN",
+              "ROF_STAFF"
             ]
           },
           "gradeLevel": {
@@ -64163,7 +64412,8 @@
               "ADMIN",
               "TEACHER",
               "HEAD_COACH",
-              "SUPER_ADMIN"
+              "SUPER_ADMIN",
+              "ROF_STAFF"
             ]
           },
           "currentPassword": {
@@ -64918,7 +65168,8 @@
               "ADMIN",
               "TEACHER",
               "HEAD_COACH",
-              "SUPER_ADMIN"
+              "SUPER_ADMIN",
+              "ROF_STAFF"
             ]
           },
           "schoolId": {

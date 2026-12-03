@@ -448,6 +448,8 @@ export const FEATURES = {
   googleWorkspace: 'env:GOOGLE_WORKSPACE_ENABLED',
   /** As teacherAccounts, for the HEAD_COACH role (HEAD_COACHES_ENABLED; users.manageHeadCoaches). */
   headCoachAccounts: 'HEAD_COACH',
+  /** ROF Staff (owner 2026-12-03): a Head Coach of every programme; the same flag (HEAD_COACHES_ENABLED; users.manageHeadCoaches). */
+  rofStaffAccounts: 'ROF_STAFF',
 } as const satisfies Record<string, 'always' | AppRole | `env:${string}`>;
 
 export type Feature = keyof typeof FEATURES;
