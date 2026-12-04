@@ -185,7 +185,7 @@ describe('Submission reports (e2e)', () => {
     expect(exported.map((e) => (e.metadata as any).format).sort()).toEqual(['csv', 'pdf', 'xlsx']);
   });
 
-  it('scopes: a school grant gives that school\'s teachers their own students only; another school sees nothing; a Head Coach their subjects', async () => {
+  it('scopes: a school grant gives that school\'s teachers their own students only; another school sees nothing; a Head Coach all of it (shared)', async () => {
     await setGrants(admin, [{ schoolId: testSchool, canView: true, canDownload: false, canEdit: false }, { role: 'HEAD_COACH', canView: true, canDownload: true, canEdit: false }]).expect(200);
     const a = (await run(teacherA).expect(200)).body;
     expect(a.meta.total).toBe(2);   // student.j's two answers; never student.s (Other School)
@@ -194,29 +194,25 @@ describe('Submission reports (e2e)', () => {
     // View only: no download.
     const dl = await http().get(`${R}/${report}/export`).query({ format: 'pdf' }).set(bearer(teacherA));
     expect([dl.status, dl.body.code]).toEqual([403, 'REPORT_ACCESS_DENIED']);
-    // The Head Coach of Mathematics: Mathematics answers only.
+    // The Head Coach of Mathematics, given the report: all of it, as the Administrator who saved it (owner 2026-12-03).
     const hc = (await run(headCoach).expect(200)).body;
-    expect(rowsOf(hc).map((row) => row[col(hc, 'subject')])).toEqual(['Mathematics']);
+    expect(hc.meta.total).toBe((await run(admin).expect(200)).body.meta.total);
     await download(headCoach, 'xlsx').expect(200);
     // Teachers see the report in their list (through their school), Students never.
     expect((await http().get(R).set(bearer(teacherA)).expect(200)).body.map((x: any) => x.id)).toContain(report);
     expect((await http().get(R).set(bearer(teacherB)).expect(200)).body.map((x: any) => x.id)).not.toContain(report);
   });
 
-  it('owner 2026-11-29 (blind marking off): Coaches CAN be given a submission report (role or person) and see only the answers of their subjects; Students never', async () => {
+  it('owner 2026-11-29 (blind marking off): Coaches CAN be given a submission report (role or person) and see all of it (2026-12-03); Students never', async () => {
     for (const g of [{ role: 'MENTOR' }, { userId: coachId }]) {
       await setGrants(admin, [{ ...g, canView: true, canDownload: true, canEdit: false }]).expect(200);
       const c = (await run(coach).expect(200)).body;
       const all = (await run(admin).expect(200)).body;
-      expect(c.meta.total).toBeLessThanOrEqual(all.meta.total);
-      // Only answers of the subjects the coach belongs to or marks.
-      const mine = new Set([
-        ...(await p().programmeMembership.findMany({ where: { userId: coachId, isActive: true }, select: { disciplineId: true } })).map((m) => m.disciplineId),
-        ...(await p().markerAuthorization.findMany({ where: { coachId, revokedAt: null }, select: { disciplineId: true } })).map((m) => m.disciplineId),
-      ]);
-      const allowed = await p().testSubmission.count({ where: { test: { disciplineId: { in: [...mine] } } } });
-      expect(c.meta.total).toBeLessThanOrEqual(allowed);
+      // Shared reports show everything they contain (owner 2026-12-03): the same rows as the Administrator who saved it.
+      expect(c.meta.total).toBe(all.meta.total);
       await setGrants(admin, []).expect(200);
+      // No longer shared: nothing.
+      await run(coach).expect(404);
     }
     for (const g of [{ role: 'STUDENT' }, { userId: ctx.ids.studentJunior }]) {
       const r = await setGrants(admin, [{ ...g, canView: true, canDownload: false, canEdit: false }]);

@@ -432,7 +432,19 @@ const STUDENT_PROFILES_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-student
 const SUBMISSION_FLAGS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-submission-flags.json';
 /** Reports with all data (2026-11-30): a report may have up to 100 columns (was 40). Additive only. */
 const REPORT_COLUMNS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-11-30-report-columns.json';
-const CURRENT_SNAPSHOT = REPORT_COLUMNS_SNAPSHOT;
+/** Google Workspace integration, stage 1 (2026-12-01): connection, spreadsheets, collaborators (additive). */
+const GOOGLE_WORKSPACE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace.json';
+const GOOGLE_WORKSPACE_PAPERS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-papers.json';
+const GOOGLE_WORKSPACE_SYNC_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-sync.json';
+const GOOGLE_WORKSPACE_MARKS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-marks.json';
+const GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-01-google-workspace-students.json';
+/** Teacher course homework removed (owner 2026-12-02): two teacher routes and two delegation values. Deliberately breaking. */
+const TEACHER_HOMEWORK_REMOVED_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-02-teacher-homework-removed.json';
+/** Gender in the marks report (owner 2026-12-02): one more accepted column value on the eight report / template routes. Additive only. */
+const MARKS_REPORT_GENDER_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-02-marks-report-gender.json';
+/** ROF Staff (owner 2026-12-03): a new role, a Head Coach of every programme — accepted wherever a role is given or listed, and on every Head Coach route. Additive only. */
+const ROF_STAFF_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-03-rof-staff.json';
+const CURRENT_SNAPSHOT = ROF_STAFF_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2062,8 +2074,10 @@ describe('approved API contract history', () => {
     // they now list every role, as the guards admit every role there.
     const corrected = res.additive.filter((c) => c.endsWith(ROLES_ADDED)).map((c) => c.slice(0, -ROLES_ADDED.length));
     const doc = JSON.parse(readFileSync('docs/api/openapi.json', 'utf8'));
+    // Every role of today's contract (six then; ROF_STAFF added 2026-12-03).
+    const EVERY_ROLE = Math.max(...Object.values(doc.paths).flatMap((item) => Object.values(item).map((op) => op?.['x-roles']?.length ?? 0)));
     const anySignedIn = Object.entries(doc.paths).flatMap(([path, item]) => Object.entries(item)
-      .filter(([, op]) => op && op.operationId && !op['x-permission'] && op['x-roles']?.length === 6)
+      .filter(([, op]) => op && op.operationId && !op['x-permission'] && op['x-roles']?.length === EVERY_ROLE)
       .map(([method]) => `${method.toUpperCase()} ${path}`));
     assert.equal(corrected.length, 65);
     for (const key of corrected) assert.ok(anySignedIn.includes(key), `${key}: open to every signed-in role`);
@@ -2334,6 +2348,164 @@ describe('approved API contract history', () => {
       'schema MarksReportOptionsDto: added',
       'schema MarksReportRequestDto: added',
       'schema MarksReportTemplateDto: added',
+    ]);
+  });
+
+  test('Google Workspace stage 1 → stage 2 (2026-12-01): four paper-copy routes; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_SNAPSHOT, GOOGLE_WORKSPACE_PAPERS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_PAPERS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/google-workspace/sheets/{id}/papers: operation added',
+      'POST /api/v1/admin/google-workspace/papers/{copyId}/retry: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/papers/backfill: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/papers/reconcile: operation added',
+    ]);
+  });
+
+  test('Google Workspace stage 2 → stage 3 (2026-12-01): synchronisation, camp selection and the signed change notice; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_PAPERS_SNAPSHOT, GOOGLE_WORKSPACE_SYNC_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_PAPERS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_SYNC_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/camp-selection/{submissionId}: operation added',
+      'GET /api/v1/admin/google-workspace/sync/changes: operation added',
+      'GET /api/v1/admin/google-workspace/sync/runs: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/sync: operation added',
+      'POST /api/v1/admin/google-workspace/sync/changes/{changeId}/resolve: operation added',
+      'POST /api/v1/admin/google-workspace/sync/reconcile: operation added',
+      'POST /api/v1/integrations/google-sheets/notice: operation added',
+      'PUT /api/v1/admin/camp-selection/{submissionId}: operation added',
+      'schema CampSelectionDto: added',
+      'schema ResolveSyncChangeDto: added',
+      'schema SheetNoticeDto: added',
+    ]);
+  });
+
+  test('Google Workspace stage 3 → stage 4 (2026-12-01): approve / reject spreadsheet mark-change requests; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_SYNC_SNAPSHOT, GOOGLE_WORKSPACE_MARKS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_SYNC_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_MARKS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'POST /api/v1/admin/marks-reports/mark-changes/{id}/approve: operation added',
+      'POST /api/v1/admin/marks-reports/mark-changes/{id}/reject: operation added',
+      'schema ApproveMarkChangeDto: added',
+      'schema RejectMarkChangeDto: added',
+    ]);
+  });
+
+  test('Google Workspace stage 4 → stage 5 (2026-12-01): the student change request queue; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_WORKSPACE_MARKS_SNAPSHOT, GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_MARKS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/student-change-requests: operation added',
+      'POST /api/v1/admin/student-change-requests/{id}/approve: operation added',
+      'POST /api/v1/admin/student-change-requests/{id}/reject: operation added',
+      'schema ApproveStudentChangeDto: added',
+      'schema RejectStudentChangeDto: added',
+    ]);
+  });
+
+  test('teacher course homework removed → Gender in the marks report (owner 2026-12-02): the column value gender and one more column on the eight report / template routes; nothing breaking or for review', () => {
+    for (const f of [TEACHER_HOMEWORK_REMOVED_SNAPSHOT, MARKS_REPORT_GENDER_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(TEACHER_HOMEWORK_REMOVED_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(MARKS_REPORT_GENDER_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'POST /api/v1/admin/marks-reports/export › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/admin/marks-reports/export › request application/json.columns[]: enum values added: gender',
+      'POST /api/v1/admin/marks-reports/report › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/admin/marks-reports/report › request application/json.columns[]: enum values added: gender',
+      'POST /api/v1/admin/marks-reports/templates › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/admin/marks-reports/templates › request application/json.columns[]: enum values added: gender',
+      'POST /api/v1/marking/marks-reports/export › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/marking/marks-reports/export › request application/json.columns[]: enum values added: gender',
+      'POST /api/v1/marking/marks-reports/report › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/marking/marks-reports/report › request application/json.columns[]: enum values added: gender',
+      'POST /api/v1/marking/marks-reports/templates › request application/json.columns: maxItems 17 → 18',
+      'POST /api/v1/marking/marks-reports/templates › request application/json.columns[]: enum values added: gender',
+      'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
+      'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+      'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
+      'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+    ]);
+  });
+
+  test('Gender in the marks report → ROF Staff (owner 2026-12-03): the role ROF_STAFF on every Head Coach route and wherever a role is given or filtered; nothing breaking or for review', () => {
+    for (const f of [MARKS_REPORT_GENDER_SNAPSHOT, ROF_STAFF_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(MARKS_REPORT_GENDER_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(ROF_STAFF_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    // Every change only adds the role: to a route's roles, or to an accepted role value.
+    const other = res.additive.filter((c) => !c.endsWith(': roles added: ROF_STAFF') && !c.endsWith(': enum values added: ROF_STAFF'));
+    assert.deepEqual(other, []);
+    assert.deepEqual(res.additive.filter((c) => c.endsWith(': enum values added: ROF_STAFF')), [
+      'GET /api/v1/admin/users › query parameter role: enum values added: ROF_STAFF',
+      'PATCH /api/v1/admin/users/{id} › request application/json.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users › request application/json.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/bulk › request application/json.params.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/bulk › request application/json.selection.filter.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/bulk/export › request application/json.selection.filter.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/bulk/preview › request application/json.params.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/bulk/preview › request application/json.selection.filter.role: enum values added: ROF_STAFF',
+      'POST /api/v1/admin/users/invite › request application/json.role: enum values added: ROF_STAFF',
+      'PUT /api/v1/reports/{id}/grants › request application/json.grants[].role: enum values added: ROF_STAFF',
+    ]);
+  });
+
+  test('Google Workspace stage 5 → teacher course homework removed (owner 2026-12-02): exactly the two routes and the two delegation values; nothing else', () => {
+    for (const f of [GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT, TEACHER_HOMEWORK_REMOVED_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_WORKSPACE_STUDENTS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(TEACHER_HOMEWORK_REMOVED_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, [
+      'GET /api/v1/teacher/students/{id}/progress: operation removed',
+      'POST /api/v1/admin/teachers/{id}/delegations › request application/json.permission: enum values removed: students.viewProgress, submissions.submitOnBehalf',
+      'POST /api/v1/admin/users/bulk › request application/json.params.permission: enum values removed: students.viewProgress, submissions.submitOnBehalf',
+      'POST /api/v1/admin/users/bulk/preview › request application/json.params.permission: enum values removed: students.viewProgress, submissions.submitOnBehalf',
+      'POST /api/v1/teacher/students/{id}/submissions: operation removed',
+    ]);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, []);
+  });
+
+  test('reports with all data → Google Workspace stage 1 (2026-12-01): fourteen Super Administrator routes and six DTOs; nothing breaking or for review', () => {
+    for (const f of [REPORT_COLUMNS_SNAPSHOT, GOOGLE_WORKSPACE_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(REPORT_COLUMNS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_WORKSPACE_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'DELETE /api/v1/admin/google-workspace/connection: operation added',
+      'DELETE /api/v1/admin/google-workspace/sheets/{id}/collaborators/{collaboratorId}: operation added',
+      'GET /api/v1/admin/google-workspace/sheets/{id}/collaborators: operation added',
+      'GET /api/v1/admin/google-workspace/sheets/{id}: operation added',
+      'GET /api/v1/admin/google-workspace/sheets: operation added',
+      'GET /api/v1/admin/google-workspace/tests: operation added',
+      'GET /api/v1/admin/google-workspace: operation added',
+      'PATCH /api/v1/admin/google-workspace/sheets/{id}/collaborators/{collaboratorId}: operation added',
+      'PATCH /api/v1/admin/google-workspace/sheets/{id}/status: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/collaborators: operation added',
+      'POST /api/v1/admin/google-workspace/sheets/{id}/regenerate: operation added',
+      'POST /api/v1/admin/google-workspace/sheets: operation added',
+      'PUT /api/v1/admin/google-workspace/connection: operation added',
+      'PUT /api/v1/admin/google-workspace/sheets/{id}/columns: operation added',
+      'schema AddCollaboratorDto: added',
+      'schema ConnectGoogleWorkspaceDto: added',
+      'schema CreateSheetDto: added',
+      'schema EditableGroupsDto: added',
+      'schema SheetStatusDto: added',
+      'schema UpdateCollaboratorDto: added',
     ]);
   });
 

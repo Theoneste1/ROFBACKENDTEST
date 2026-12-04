@@ -15,9 +15,10 @@ import { ROLE_LABELS, type AppRole } from '../permissions.js';
 
 /** The roles each role may view (a positive list: a role not named here views nobody). */
 export const VIEWABLE_ROLES: Readonly<Partial<Record<AppRole, readonly AppRole[]>>> = {
-  SUPER_ADMIN: ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ADMIN'],
-  ADMIN:       ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH'],
+  SUPER_ADMIN: ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ROF_STAFF', 'ADMIN'],
+  ADMIN:       ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ROF_STAFF'],
   HEAD_COACH:  ['STUDENT', 'TEACHER', 'MENTOR'],
+  ROF_STAFF:   ['STUDENT', 'TEACHER', 'MENTOR'],
 };
 
 const labelOf = (role: string): string => (Object.hasOwn(ROLE_LABELS, role) ? ROLE_LABELS[role as AppRole] : 'user');

@@ -90,7 +90,7 @@ export interface FieldDef {
 const SUBJECTS = ['MATHEMATICS', 'PHYSICS', 'COMPUTING'] as const;
 const STATUSES = ['ACTIVE', 'DEACTIVATED', 'SUSPENDED', 'ARCHIVED'] as const;
 const GRADES = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'] as const;
-const ROLES = ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ADMIN', 'SUPER_ADMIN'] as const;
+const ROLES = ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ROF_STAFF', 'ADMIN', 'SUPER_ADMIN'] as const;
 
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === 'string' ? [v] : []);
 const asDate = (v: unknown): Date | null => {
@@ -407,12 +407,12 @@ const C = {
     (op, v) => { const c = textMatch(op, v); return c ? { title: c } : null; }),
   // Coaches and Head Coaches.
   programmesHeaded: { key: 'programmesHeaded', label: 'Programmes headed', type: 'text',
-    value: (r: Row) => (r.role === 'HEAD_COACH' ? joined(r.programmeMemberships.map((m) => m.discipline.name)) : null),
+    value: (r: Row) => (r.role === 'HEAD_COACH' || r.role === 'ROF_STAFF' ? joined(r.programmeMemberships.map((m) => m.discipline.name)) : null),
     where: (op: FilterOp, v: unknown) => {
-      if (op === 'isEmpty') return { OR: [{ role: { not: 'HEAD_COACH' } }, { programmeMemberships: { none: { isActive: true } } }] };
-      if (op === 'isNotEmpty') return { role: 'HEAD_COACH', programmeMemberships: { some: { isActive: true } } };
+      if (op === 'isEmpty') return { OR: [{ role: { notIn: ['HEAD_COACH', 'ROF_STAFF'] } }, { programmeMemberships: { none: { isActive: true } } }] };
+      if (op === 'isNotEmpty') return { role: { in: ['HEAD_COACH', 'ROF_STAFF'] }, programmeMemberships: { some: { isActive: true } } };
       const m = disciplineMatch(op, v);
-      return m ? { role: 'HEAD_COACH', programmeMemberships: { some: { isActive: true, ...m } } } : null;
+      return m ? { role: { in: ['HEAD_COACH', 'ROF_STAFF'] }, programmeMemberships: { some: { isActive: true, ...m } } } : null;
     } } satisfies FieldDef,
   markingSubjects: related('markingSubjects', 'Subjects authorised to mark', (r) => joined(r.markerAuthorizations.map((m) => m.discipline.name)),
     'markerAuthorizations', { revokedAt: null }, disciplineMatch),
@@ -497,7 +497,7 @@ export const SOURCES: Readonly<Record<string, SourceDef>> = {
     [...COMMON, ...OWN_SCHOOL, C.schoolMembership, C.schoolPrimaryTeacher, C.schoolTeachers, C.assignedTeachers, F.grade, F.olympiadLevel, F.subjects,
       C.testSubmissions, C.latestTest, C.latestTestSubject, C.latestTestStatus, C.latestTestSubmittedAt, C.assignmentSubmissions, C.coursesOpened,
       C.points, C.problemsSolved, C.achievements, ...PERSONAL, P.guardianPhone]),
-  COACHES: people('COACHES', 'Coaches and Head Coaches', { role: { in: ['MENTOR', 'HEAD_COACH'] } },
+  COACHES: people('COACHES', 'Coaches and Head Coaches', { role: { in: ['MENTOR', 'HEAD_COACH', 'ROF_STAFF'] } },
     [...COMMON, F.role, C.programmesHeaded, F.subjects, C.markingSubjects, C.marksReportSubjects, C.restrictions, F.coachCourses, F.coachAssignments,
       C.papersToMark, C.papersMarked, C.questionsToMark, C.occupation, C.educationLevel, C.affiliation, C.coachExperience, C.expertise, ...PERSONAL, ...BANK]),
   TEACHERS: people('TEACHERS', 'Teachers', { role: 'TEACHER' }, [

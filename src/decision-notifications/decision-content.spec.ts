@@ -77,18 +77,18 @@ describe('decision notification content', () => {
       activated: true,
       permissions: [
         { permission: 'students.viewProfile', label: 'View student profiles', description: 'You can open profiles.' },
-        { permission: 'students.viewProgress', label: 'View student progress', description: 'You can see progress.' },
+        { permission: 'users.impersonate', label: 'View the platform as another user', description: 'You can view as.' },
       ],
     };
     const mail = decisionEmail(DecisionEvents.PermissionsGranted, 'Grace', payload, APP);
     expect(mail.greeting).toBe('Dear Grace,');
     expect(mail.body).toContain('• View student profiles: You can open profiles.');
-    expect(mail.body).toContain('• View student progress: You can see progress.');
+    expect(mail.body).toContain('• View the platform as another user: You can view as.');
     expect(mail.body).not.toContain('students.view');
     expect(mail.subject).toBe('You have been given new permissions');
     const inApp = decisionInApp(DecisionEvents.PermissionsGranted, payload);
     expect(inApp.body).toContain('View student profiles');
-    expect(inApp.body).toContain('View student progress');
+    expect(inApp.body).toContain('View the platform as another user');
   });
 
   it('school.request.verified for a school without an official code: no claim that it was added to the official directory (L4)', () => {

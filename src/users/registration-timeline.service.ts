@@ -88,7 +88,7 @@ export class RegistrationTimelineService {
     const teacherApp = await this.prisma.teacherApplication.findFirst({ where: { userId }, select: { id: true } });
     // A coach application has no account link: the approved application with this username (usernames are unique
     // among accounts and an application only becomes an account on approval).
-    const coachApp = user.role === 'MENTOR' || user.role === 'HEAD_COACH'
+    const coachApp = user.role === 'MENTOR' || user.role === 'HEAD_COACH' || user.role === 'ROF_STAFF'
       ? await this.prisma.mentorRequest.findFirst({ where: { username: user.username, status: 'APPROVED' }, select: { id: true }, orderBy: { updatedAt: 'desc' } })
       : null;
     const claimIds = user.schoolAffiliations.map((a) => a.id);

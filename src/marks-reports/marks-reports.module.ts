@@ -10,5 +10,7 @@ import { SubmissionFlagsService } from './submission-flags.service.js';
   imports: [AuthModule],
   controllers: [MarksReportsController, MarkingPaperFlagsController, CoachMarksReportsController],
   providers: [MarksReportsService, SubmissionFlagsService, MarksReportAccessService],
+  // The Google Workspace integration reads the same report rows (sheet generation) and decides mark changes.
+  exports: [MarksReportsService, SubmissionFlagsService, MarksReportAccessService],
 })
 export class MarksReportsModule {}

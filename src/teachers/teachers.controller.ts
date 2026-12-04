@@ -1,14 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
-import { FileFieldsInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiConsumes, ApiExtension, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiExtension, ApiTags } from '@nestjs/swagger';
 
 import { RequirePermission } from '../auth/decorators/require-permission.decorator.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
-import { ATTACHMENT_FIELDS, filesFrom, type UploadedAttachmentFiles } from '../common/storage/attachments.js';
-import { uploadOptions } from '../common/storage/upload-options.js';
 import { PermissionOverridesService } from '../permission-overrides/permission-overrides.service.js';
-import { CreateSubmissionDto } from '../submissions/dto/create-submission.dto.js';
 import {
   AssignTeacherStudentsDto, CreateDelegationDto, CreateTeacherSchoolDto, DelegationStudentsDto, ListTeacherSchoolsDto,
   ListTeacherStudentAssignmentsDto, ListTeacherStudentsDto, ReassignTeacherStudentsDto, SchoolAccessStudentsDto, SetTeacherTestSubmissionDto,
@@ -59,8 +55,7 @@ export class TeacherSchoolsController {
 
 /**
  * Teacher delegations (users.manageTeachers): Administrators (and Super Admins)
- * grant or revoke students.viewProfile, students.viewProgress and
- * submissions.submitOnBehalf for an individual Teacher — never anything else,
+ * grant or revoke students.viewProfile for an individual Teacher — never anything else,
  * never on their own account. Revocation applies on the teacher's next request.
  */
 @ApiTags('Admin · Teachers')
@@ -249,30 +244,6 @@ export class TeacherStudentsController {
   @RequirePermission('students.viewProfile')
   profile(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
     return this.service.profile(user, id);
-  }
-
-  /** A student of your assigned schools: assignment availability and submission history, no scores or feedback. Needs the students.viewProgress delegation. */
-  @Get(':id/progress')
-  @RequirePermission('students.viewProgress')
-  progress(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
-    return this.service.progress(user, id);
-  }
-
-  /**
-   * Submit for a student of your assigned schools (multipart, as POST /submissions). Needs the
-   * submissions.submitOnBehalf delegation. The student stays the owner; you are recorded as the submitter.
-   */
-  @Post(':id/submissions')
-  @RequirePermission('submissions.submitOnBehalf')
-  @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileFieldsInterceptor(ATTACHMENT_FIELDS, uploadOptions('SUBMISSION')))
-  submit(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: CreateSubmissionDto,
-    @UploadedFiles() upload: UploadedAttachmentFiles | undefined,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.service.submit(user, id, body, filesFrom(upload));
   }
 }
 

@@ -13,7 +13,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 type Db = Pick<Prisma.TransactionClient, 'user'>;
 
 /** The roles that mark: Coaches, and Head Coaches in the subjects they head (owner 2026-11-29). Mirrors can_mark_subject. */
-export const MARKER_ROLES = ['MENTOR', 'HEAD_COACH'] as const;
+export const MARKER_ROLES = ['MENTOR', 'HEAD_COACH', 'ROF_STAFF'] as const;
 export type MarkerRole = (typeof MARKER_ROLES)[number];
 
 /** `User` filter: coaches who may mark this subject. */

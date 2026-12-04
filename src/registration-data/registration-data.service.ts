@@ -63,7 +63,7 @@ const OWN_ACTION: Readonly<Record<string, string>> = {
 
 export function categoryOfRole(role: string): CategoryKey {
   return role === 'STUDENT' ? 'STUDENTS' : role === 'TEACHER' ? 'TEACHERS' : role === 'MENTOR' ? 'COACHES'
-    : role === 'HEAD_COACH' ? 'HEAD_COACHES' : role === 'ADMIN' || role === 'SUPER_ADMIN' ? 'ADMINS' : 'ALL';
+    : role === 'HEAD_COACH' || role === 'ROF_STAFF' ? 'HEAD_COACHES' : role === 'ADMIN' || role === 'SUPER_ADMIN' ? 'ADMINS' : 'ALL';
 }
 
 export interface QueryInput { category: CategoryKey; columns: string[]; filter?: FilterGroup | null; sort?: SortSpec[]; search?: string }

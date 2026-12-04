@@ -6,7 +6,7 @@ const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? val
 
 /** The student information columns a report may show (only fields the LMS already stores; never contact details). */
 export const STUDENT_COLUMNS = [
-  'fullName', 'firstName', 'lastName', 'username', 'paperCode', 'schoolName', 'schoolCode', 'district', 'province', 'sector',
+  'fullName', 'firstName', 'lastName', 'gender', 'username', 'paperCode', 'schoolName', 'schoolCode', 'district', 'province', 'sector',
   'schoolLocation', 'programme', 'level', 'grade', 'test', 'submittedAt', 'markingProgress',
 ] as const;
 export type StudentColumn = (typeof STUDENT_COLUMNS)[number];
@@ -185,6 +185,18 @@ export class MarkChangesQueryDto {
 
   @IsOptional() @IsUUID()
   submissionId?: string;
+}
+
+/** POST /admin/marks-reports/mark-changes/:id/approve (Google Workspace stage 4): an optional note. */
+export class ApproveMarkChangeDto {
+  @IsOptional() @IsString() @Transform(trim) @Length(0, 500)
+  note?: string;
+}
+
+/** POST /admin/marks-reports/mark-changes/:id/reject: the reason is required. */
+export class RejectMarkChangeDto {
+  @IsString() @Transform(trim) @Length(3, 500)
+  note!: string;
 }
 
 /** POST /marking/marks-reports/mark-changes: a Coach with access changes one approved question mark (applied at once). */

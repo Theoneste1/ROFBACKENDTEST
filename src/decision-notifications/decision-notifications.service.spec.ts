@@ -125,7 +125,7 @@ describe('DecisionNotificationsService', () => {
     const user = (role: string, extra: Record<string, unknown> = {}) =>
       ({ id: 'u1', role, email: 'u@x.rw', firstName: 'Grace', isActive: true, activatedAt: new Date(), ...extra });
     const grants = [
-      { id: 'ov2', permission: 'students.viewProgress', effect: 'GRANT' },
+      { id: 'ov2', permission: 'users.impersonate', effect: 'GRANT' },
       { id: 'ov1', permission: 'students.viewProfile', effect: 'GRANT' },
     ];
 
@@ -136,7 +136,7 @@ describe('DecisionNotificationsService', () => {
         expect(prisma.notificationOutbox.createManyAndReturn).toHaveBeenCalledOnce();
         const data = prisma.notificationOutbox.createManyAndReturn.mock.calls[0][0].data[0];
         expect(data.dedupeKey).toBe('permissions.granted:ov1,ov2');
-        expect(data.payload.permissions.map((p: { label: string }) => p.label)).toEqual(['View student profiles', 'View student progress']);
+        expect(data.payload.permissions.map((p: { label: string }) => p.label)).toEqual(['View student profiles', 'View the platform as another user']);
       }
     });
 

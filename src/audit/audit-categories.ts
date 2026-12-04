@@ -24,7 +24,7 @@ export const AUDIT_CATEGORIES = {
     // A teacher's test submission for students, revoked / restored by an Administrator (owner 2026-11-21)
     'TEACHER_TEST_SUBMISSION_REVOKED', 'TEACHER_TEST_SUBMISSION_RESTORED',
   ],
-  PROGRAMMES: ['PROGRAMME_MEMBERSHIP_BACKFILL', 'PROGRAMME_HEADS_SET', 'PROGRAMME_MEMBER_ADD', 'PROGRAMME_MEMBER_END', 'PROGRAMME_MEMBERSHIPS_ENDED'],
+  PROGRAMMES: ['PROGRAMME_MEMBERSHIP_BACKFILL', 'PROGRAMME_HEADS_SET', 'PROGRAMME_MEMBER_ADD', 'PROGRAMME_MEMBER_END', 'PROGRAMME_MEMBERSHIPS_ENDED', 'PROGRAMME_MEMBERSHIPS_ADDED'],
   SCHOOL_AFFILIATIONS: [
     'SCHOOL_AFFILIATION_CREATED', 'SCHOOL_AFFILIATION_SUPERSEDED', 'SCHOOL_AFFILIATION_VERIFIED',
     'SCHOOL_AFFILIATION_REJECTED', 'SCHOOL_AFFILIATION_REVOKED', 'SCHOOL_AFFILIATION_BACKFILL',
@@ -82,6 +82,8 @@ export const AUDIT_CATEGORIES = {
     'SUBMISSION_FLAG_CHANGED',
     // Owner 2026-11-30: a Coach's marks report access (Head Coach / Administrator), and the marks Coaches change there.
     'MARKS_REPORT_ACCESS_GRANTED', 'MARKS_REPORT_ACCESS_REVOKED', 'MARK_CHANGED_FROM_REPORT',
+    // Google Workspace stage 4 (owner decision 2, 2026-12-01): a mark change proposed in a spreadsheet, and its decision
+    'MARK_CHANGE_REQUESTED', 'MARK_CHANGE_APPROVED', 'MARK_CHANGE_REJECTED',
     // Phase 2: extensions, answer pages and submissions (the actor: Administrator, Head Coach, student or teacher)
     'TEST_EXTENSION_GRANTED', 'TEST_EXTENSION_UPDATED', 'TEST_EXTENSION_CANCELLED',
     'TEST_ANSWER_PAGE_UPLOADED', 'TEST_ANSWER_PAGE_REMOVED', 'TEST_SUBMITTED', 'TEST_SUBMISSION_REPLACED',
@@ -129,6 +131,21 @@ export const AUDIT_CATEGORIES = {
   STUDY_GROUPS: [
     'CREATE_STUDY_GROUP', 'UPDATE_STUDY_GROUP', 'ADD_GROUP_MEMBER', 'READD_GROUP_MEMBER', 'UPDATE_GROUP_MEMBER_ROLE',
     'REMOVE_GROUP_MEMBER',
+  ],
+  // Google Workspace integration (2027-01; owner decisions 2026-12-01): the Shared Drive connection, spreadsheets per
+  // examination / year / round, their editable columns and their collaborators (who acted: the Super Administrator).
+  GOOGLE_WORKSPACE: [
+    'GOOGLE_WORKSPACE_CONNECTED', 'GOOGLE_WORKSPACE_DISCONNECTED',
+    'GOOGLE_SHEET_CREATED', 'GOOGLE_SHEET_GENERATED', 'GOOGLE_SHEET_REGENERATE', 'GOOGLE_SHEET_COLUMNS_CHANGED',
+    'GOOGLE_SHEET_PAUSED', 'GOOGLE_SHEET_RESUMED',
+    'GOOGLE_SHEET_COLLABORATOR_ADDED', 'GOOGLE_SHEET_COLLABORATOR_CHANGED', 'GOOGLE_SHEET_COLLABORATOR_REMOVED',
+    // Stage 2: paper copies in Drive (the copy itself by the system worker; backfill, retry and reconcile by the Super Administrator)
+    'GOOGLE_PAPER_COPIED', 'GOOGLE_PAPERS_BACKFILL', 'GOOGLE_PAPER_COPY_RETRIED', 'GOOGLE_PAPERS_RECONCILED',
+    // Stage 3: synchronisation (a run started by hand, reconcile-all, a conflict resolved) and the six-stage camp selection
+    // (changed in the LMS or from a spreadsheet; who when verifiable)
+    'GOOGLE_SHEET_SYNCED', 'GOOGLE_WORKSPACE_RECONCILE', 'GOOGLE_SYNC_CHANGE_RESOLVED', 'CAMP_SELECTION_CHANGED',
+    // Stage 5: student details and new students proposed in a spreadsheet, and the Administrator's decision
+    'STUDENT_CHANGE_REQUESTED', 'STUDENT_CHANGE_APPROVED', 'STUDENT_CHANGE_REJECTED',
   ],
 } as const satisfies Record<string, readonly string[]>;
 

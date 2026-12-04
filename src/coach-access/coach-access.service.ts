@@ -10,6 +10,7 @@
  * coach in that programme, with a reason, and gives it back (CoachProgrammeRestriction; audited; history kept).
  * Homework grading distribution keeps using the explicit course × level assignments.
  */
+import { isHeadCoachRole } from '../common/access/roles.js';
 import { lockCoaches } from '../test-management/question/question-store.js';
 import { endQuestionWorkForSubject } from '../test-management/question/question-withdraw.js';
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
@@ -35,7 +36,7 @@ const PERSON = { select: { id: true, firstName: true, lastName: true } } as cons
 
 /** What can be taken away per programme: everything for a Coach; for a Head Coach only marking (owner 2026-11-29). */
 export function capabilitiesOf(role: string): readonly CoachCapability[] {
-  return role === 'HEAD_COACH' ? ['MARKING'] : COACH_CAPABILITIES;
+  return isHeadCoachRole(role) ? ['MARKING'] : COACH_CAPABILITIES;
 }
 
 @Injectable()
@@ -85,10 +86,10 @@ export class CoachAccessService {
       where: { id: coachId },
       select: { id: true, role: true, firstName: true, lastName: true, programmeMemberships: { where: { isActive: true }, select: { disciplineId: true } } },
     });
-    if (!coach || (coach.role !== 'MENTOR' && coach.role !== 'HEAD_COACH')) throw new NotFoundException('Coach not found.');
+    if (!coach || (coach.role !== 'MENTOR' && !isHeadCoachRole(coach.role))) throw new NotFoundException('Coach not found.');
     const scope = await this.access.programmeScope(actor);
     // Head Coach marking (owner 2026-11-29): only an Administrator takes marking away from a Head Coach (never a peer).
-    if (coach.role === 'HEAD_COACH' && scope !== 'all') throw new NotFoundException('Coach not found.');
+    if (isHeadCoachRole(coach.role) && scope !== 'all') throw new NotFoundException('Coach not found.');
     const memberOf = coach.programmeMemberships.map((m) => m.disciplineId);
     const managed = scope === 'all' ? memberOf : memberOf.filter((d) => scope.includes(d));
     // A Head Coach sees a coach only through a programme they head.

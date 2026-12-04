@@ -17,6 +17,7 @@ The permission layer added in P1-04 ([Phase 1 plan](PHASE-1-PLAN.md) v5.2 §4–
 | `TEACHER` | Teacher | after M1 (P1-05) | Students of the teacher's assigned schools (P1-11, school scope): list by default; profile, assignment progress (no grades) and submitting on a student's behalf only by an individual delegation from an Administrator or Super Admin. No grading, no student account or password changes. No course, resource, assignment or discussion access (the unused course × division grants were removed on 2026-11-14). |
 | `MENTOR` | Coach | in use | Assigned course × division: manage resources, prepare assignments, **grade**, course analytics, discussions; leaderboard. |
 | `HEAD_COACH` | Head Coach | after M1 (P1-05) | Own programme(s): view, analytics, reports, scoped student and user info, manage student membership and coaches (invite → approval), assign coaches, monitor coaches, activity. Grades and prepares **only** through a course × division assignment an Administrator created (H4). No discussion moderation (H7). |
+| `ROF_STAFF` | ROF Staff | owner decision 2026-12-03 | Exactly a Head Coach's permissions, in **every** programme (Olympiad): their programme memberships cover every programme, kept in step when the role is given; a programme added later counts at once. Assigned and managed like Head Coaches (`users.manageHeadCoaches`, behind `HEAD_COACHES_ENABLED`). |
 | `ADMIN` | Administrator | in use | Everything administrative: today's 25 permissions plus the new granular administrative names, including managing Head Coaches (accounts, programme heads and members, coach monitoring — owner decision D-5, 2026-11-14). **Never grades or prepares assignments** (RS1). Never gives or manages `SUPER_ADMIN`. Keeps `users.manageAdmins` until the Super Admin boundary (P1-08, A7). |
 | `SUPER_ADMIN` | Super Administrator | after M1 (P1-05) | Everything an Administrator holds, written out separately (no inheritance), plus `permissions.manageOverrides` and `settings.manageSystem`. **Never grades or prepares assignments** (RS1). |
 
@@ -33,93 +34,91 @@ permission guard.
 
 <!-- The table below is checked against ROLE_GRANTS by src/auth/permissions.spec.ts. -->
 
-| Permission | Student (`STUDENT`) | Teacher (`TEACHER`) | Coach (`MENTOR`) | Head Coach (`HEAD_COACH`) | Administrator (`ADMIN`) | Super Administrator (`SUPER_ADMIN`) |
-|---|---|---|---|---|---|---|
-| `courses.view` | division | — | course × division | programme | all | all |
-| `courses.complete` | own | — | — | — | — | — |
-| `resources.view` | division | — | course × division | programme | all | all |
-| `resources.manage` | — | — | course × division | — | all | all |
-| `assignments.view` | division | — | course × division | programme | all | all |
-| `assignments.prepare` | — | — | course × division | course × division | — | — |
-| `assignments.publish` | — | — | — | — | all | all |
-| `submissions.submit` | own | — | — | — | — | — |
-| `submissions.viewOwn` | own | — | — | — | — | — |
-| `submissions.distribute` | — | — | — | — | all | all |
-| `reviews.grade` | — | — | course × division | course × division | — | — |
-| `results.approve` | — | — | — | — | all | all |
-| `results.publish` | — | — | — | — | all | all |
-| `discussions.participate` | division | — | course × division | programme | all | all |
-| `discussions.report` | division | — | course × division | programme | all | all |
-| `discussions.moderate` | — | — | — | — | all | all |
-| `analytics.course` | — | — | course × division | programme | all | all |
-| `leaderboard.view` | all | all | all | all | all | all |
-| `reports.export` | — | — | — | — | all | all |
-| `users.manage` | — | — | — | — | all | all |
-| `academicYears.manage` | — | — | — | — | all | all |
-| `enrollments.manage` | — | — | — | — | all | all |
-| `divisions.manage` | — | — | — | — | all | all |
-| `courses.manage` | — | — | — | — | all | all |
-| `mentorAssignments.manage` | — | — | — | programme | all | all |
-| `mentorRequests.decide` | — | — | — | — | all | all |
-| `settings.manage` | — | — | — | — | all | all |
-| `email.bulkSend` | — | — | — | — | all | all |
-| `audit.view` | — | — | — | — | all | all |
-| `activity.view` | — | — | — | programme | all | all |
-| `reports.view` | — | — | — | programme | all | all |
-| `students.viewScoped` | — | school | — | programme | all | all |
-| `users.view` | — | — | — | programme | all | all |
-| `users.manageStudents` | — | — | — | programme | all | all |
-| `users.manageCoaches` | — | — | — | programme | all | all |
-| `users.manageTeachers` | — | — | — | — | all | all |
-| `users.manageHeadCoaches` | — | — | — | — | all | all |
-| `users.manageAdmins` | — | — | — | — | all | all |
-| `programmes.manageHeads` | — | — | — | — | all | all |
-| `programmes.manageMembers` | — | — | — | programme | all | all |
-| `coaches.monitor` | — | — | — | programme | all | all |
-| `settings.manageSystem` | — | — | — | — | — | all |
-| `permissions.view` | — | — | — | — | all | all |
-| `permissions.manageOverrides` | — | — | — | — | — | all |
-| `students.viewProfile` | — | — | — | — | — | — |
-| `students.viewProgress` | — | — | — | — | — | — |
-| `submissions.submitOnBehalf` | — | — | — | — | — | — |
-| `schools.manage` | — | — | — | — | all | all |
-| `schools.syncDirectory` | — | — | — | — | — | all |
-| `users.viewStatusHistory` | — | — | — | — | all | all |
-| `users.changeStatus` | — | — | — | — | all | all |
-| `users.suspend` | — | — | — | — | all | all |
-| `users.archive` | — | — | — | — | all | all |
-| `users.bulkManage` | — | — | — | — | all | all |
-| `users.export` | — | — | — | — | all | all |
-| `forms.view` | — | — | — | — | all | all |
-| `forms.manageAvailability` | — | — | — | — | all | all |
-| `forms.editMessages` | — | — | — | — | all | all |
-| `reference.manage` | — | — | — | — | all | all |
-| `tests.view` | — | — | — | programme | all | all |
-| `tests.manage` | — | — | — | programme | all | all |
-| `tests.manageMarkers` | — | — | — | programme | all | all |
-| `tests.extensions` | — | — | — | programme | all | all |
-| `tests.viewSubmissions` | — | — | — | programme | all | all |
-| `tests.authorizeResubmission` | — | — | — | — | all | all |
-| `tests.reassignSubmission` | — | — | — | — | all | all |
-| `tests.submit` | own | — | — | — | — | — |
-| `tests.submitForStudents` | — | school | — | — | — | — |
-| `tests.distribute` | — | — | — | programme | all | all |
-| `tests.review` | — | — | — | programme | all | all |
-| `tests.adjustMarks` | — | — | — | programme | — | — |
-| `tests.mark` | — | — | authorised subjects (assigned) | authorised subjects (assigned) | — | — |
-| `tests.publishResults` | — | — | — | programme | all | all |
-| `tests.overridePublication` | — | — | — | — | all | all |
-| `tests.viewResults` | — | — | — | programme | all | all |
-| `tests.viewRankings` | — | — | — | programme | all | all |
-| `tests.viewOwnResults` | own | — | — | — | — | — |
-| `tests.viewSchoolResults` | — | school | — | — | — | — |
-| `students.classifyLevel` | — | — | programme | programme | all | all |
-| `reports.build` | — | — | — | — | all | all |
-| `registrationData.manage` | — | — | — | — | — | all |
-| `students.viewProgramme` | — | — | programme | — | — | — |
-| `tests.viewProgrammeResults` | — | — | programme | — | — | — |
-| `subscribers.manage` | — | — | — | — | all | all |
-| `users.impersonate` | — | — | — | — | all | all |
+| Permission | Student (`STUDENT`) | Teacher (`TEACHER`) | Coach (`MENTOR`) | Head Coach (`HEAD_COACH`) | ROF Staff (`ROF_STAFF`) | Administrator (`ADMIN`) | Super Administrator (`SUPER_ADMIN`) |
+|---|---|---|---|---|---|---|---|
+| `courses.view` | division | — | course × division | programme | programme | all | all |
+| `courses.complete` | own | — | — | — | — | — | — |
+| `resources.view` | division | — | course × division | programme | programme | all | all |
+| `resources.manage` | — | — | course × division | — | — | all | all |
+| `assignments.view` | division | — | course × division | programme | programme | all | all |
+| `assignments.prepare` | — | — | course × division | course × division | course × division | — | — |
+| `assignments.publish` | — | — | — | — | — | all | all |
+| `submissions.submit` | own | — | — | — | — | — | — |
+| `submissions.viewOwn` | own | — | — | — | — | — | — |
+| `submissions.distribute` | — | — | — | — | — | all | all |
+| `reviews.grade` | — | — | course × division | course × division | course × division | — | — |
+| `results.approve` | — | — | — | — | — | all | all |
+| `results.publish` | — | — | — | — | — | all | all |
+| `discussions.participate` | division | — | course × division | programme | programme | all | all |
+| `discussions.report` | division | — | course × division | programme | programme | all | all |
+| `discussions.moderate` | — | — | — | — | — | all | all |
+| `analytics.course` | — | — | course × division | programme | programme | all | all |
+| `leaderboard.view` | all | all | all | all | all | all | all |
+| `reports.export` | — | — | — | — | — | all | all |
+| `users.manage` | — | — | — | — | — | all | all |
+| `academicYears.manage` | — | — | — | — | — | all | all |
+| `enrollments.manage` | — | — | — | — | — | all | all |
+| `divisions.manage` | — | — | — | — | — | all | all |
+| `courses.manage` | — | — | — | — | — | all | all |
+| `mentorAssignments.manage` | — | — | — | programme | programme | all | all |
+| `mentorRequests.decide` | — | — | — | — | — | all | all |
+| `settings.manage` | — | — | — | — | — | all | all |
+| `email.bulkSend` | — | — | — | — | — | all | all |
+| `audit.view` | — | — | — | — | — | all | all |
+| `activity.view` | — | — | — | programme | programme | all | all |
+| `reports.view` | — | — | — | programme | programme | all | all |
+| `students.viewScoped` | — | school | — | programme | programme | all | all |
+| `users.view` | — | — | — | programme | programme | all | all |
+| `users.manageStudents` | — | — | — | programme | programme | all | all |
+| `users.manageCoaches` | — | — | — | programme | programme | all | all |
+| `users.manageTeachers` | — | — | — | — | — | all | all |
+| `users.manageHeadCoaches` | — | — | — | — | — | all | all |
+| `users.manageAdmins` | — | — | — | — | — | all | all |
+| `programmes.manageHeads` | — | — | — | — | — | all | all |
+| `programmes.manageMembers` | — | — | — | programme | programme | all | all |
+| `coaches.monitor` | — | — | — | programme | programme | all | all |
+| `settings.manageSystem` | — | — | — | — | — | — | all |
+| `permissions.view` | — | — | — | — | — | all | all |
+| `permissions.manageOverrides` | — | — | — | — | — | — | all |
+| `students.viewProfile` | — | — | — | — | — | — | — |
+| `schools.manage` | — | — | — | — | — | all | all |
+| `schools.syncDirectory` | — | — | — | — | — | — | all |
+| `users.viewStatusHistory` | — | — | — | — | — | all | all |
+| `users.changeStatus` | — | — | — | — | — | all | all |
+| `users.suspend` | — | — | — | — | — | all | all |
+| `users.archive` | — | — | — | — | — | all | all |
+| `users.bulkManage` | — | — | — | — | — | all | all |
+| `users.export` | — | — | — | — | — | all | all |
+| `forms.view` | — | — | — | — | — | all | all |
+| `forms.manageAvailability` | — | — | — | — | — | all | all |
+| `forms.editMessages` | — | — | — | — | — | all | all |
+| `reference.manage` | — | — | — | — | — | all | all |
+| `tests.view` | — | — | — | programme | programme | all | all |
+| `tests.manage` | — | — | — | programme | programme | all | all |
+| `tests.manageMarkers` | — | — | — | programme | programme | all | all |
+| `tests.extensions` | — | — | — | programme | programme | all | all |
+| `tests.viewSubmissions` | — | — | — | programme | programme | all | all |
+| `tests.authorizeResubmission` | — | — | — | — | — | all | all |
+| `tests.reassignSubmission` | — | — | — | — | — | all | all |
+| `tests.submit` | own | — | — | — | — | — | — |
+| `tests.submitForStudents` | — | school | — | — | — | — | — |
+| `tests.distribute` | — | — | — | programme | programme | all | all |
+| `tests.review` | — | — | — | programme | programme | all | all |
+| `tests.adjustMarks` | — | — | — | programme | programme | — | — |
+| `tests.mark` | — | — | authorised subjects (assigned) | authorised subjects (assigned) | authorised subjects (assigned) | — | — |
+| `tests.publishResults` | — | — | — | programme | programme | all | all |
+| `tests.overridePublication` | — | — | — | — | — | all | all |
+| `tests.viewResults` | — | — | — | programme | programme | all | all |
+| `tests.viewRankings` | — | — | — | programme | programme | all | all |
+| `tests.viewOwnResults` | own | — | — | — | — | — | — |
+| `tests.viewSchoolResults` | — | school | — | — | — | — | — |
+| `students.classifyLevel` | — | — | programme | programme | programme | all | all |
+| `reports.build` | — | — | — | — | — | all | all |
+| `registrationData.manage` | — | — | — | — | — | — | all |
+| `students.viewProgramme` | — | — | programme | — | — | — | — |
+| `tests.viewProgrammeResults` | — | — | programme | — | — | — | — |
+| `subscribers.manage` | — | — | — | — | — | all | all |
+| `users.impersonate` | — | — | — | — | — | all | all |
 
 ## Test Management (WS3, Phase 1; owner-approved plan 2026-11-19)
 
@@ -140,8 +139,8 @@ change is audited in the TESTS category, in the same transaction. Appended to th
   Appended to the frozen STUDENT list additively, so the student portal shows My tests.
 - `tests.submitForStudents` (school; owner decision G2): every Teacher of a school, primary or secondary, by default —
   only for the VERIFIED students of their own ACTIVE schools whose account is active (another student: 403
-  `STUDENT_NOT_IN_SCOPE`). The course-assignment delegation `submissions.submitOnBehalf` is separate and unchanged
-  (individual GRANT only).
+  `STUDENT_NOT_IN_SCOPE`). (Teacher course homework — `students.viewProgress`, `submissions.submitOnBehalf` — was
+  removed on 2026-12-02, owner.)
 - Deadlines come from one service, in database time; a student or teacher sees the deadline that applies to them, never
   an "extended" mark (Administrators and Head Coaches only — never markers). All new; none is in `ADMIN_PROHIBITED` or
   `NEVER_GRANTABLE`; like every default, each can be denied to an individual.

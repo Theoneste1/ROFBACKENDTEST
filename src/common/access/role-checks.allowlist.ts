@@ -93,16 +93,8 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     reason: "Report headers (owner 2026-11-25): a protected column is marked hidden for anyone but SUPER_ADMIN (its cells are blank for them too: cells(..., false)); an unknown role gets the hidden marking.",
   },
   {
-    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U1', code: "viewer.role !== 'SUPER_ADMIN' || !usesProtected(d)",
-    reason: "Audit of personal data in reports (owner 2026-11-25): only a SUPER_ADMIN run can show protected fields, so only those runs are recorded; for any other role the protected cells are blank, nothing personal is shown.",
-  },
-  {
-    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: "cells(d, r, viewer.role === 'SUPER_ADMIN', this.seesFlags(viewer))",
-    reason: "Report cells (owner 2026-11-25): protected (personal) values only for SUPER_ADMIN; any other or unknown role gets them blank — the least-privileged result. Staff-only values (Suspected to Cheat / Coming to Camp, owner 2026-11-30) only where seesFlags is true.",
-  },
-  {
-    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: "cells(d, x, viewer.role === 'SUPER_ADMIN', this.seesFlags(viewer))",
-    reason: "Report download (owner 2026-11-25): protected (personal) values only for SUPER_ADMIN; any other or unknown role gets them blank — the least-privileged result. Staff-only values (Suspected to Cheat / Coming to Camp, owner 2026-11-30) only where seesFlags is true.",
+    file: 'src/custom-reports/custom-reports.service.ts', rule: 'U4', code: '!a || (isAdmin(viewer) && !isSuperAdmin(a))',
+    reason: "Shared reports show what they contain (owner 2026-12-03): a viewer with a live grant reads the report with the reach of whoever last saved it; the default is the viewer's OWN reach (no author, or an Administrator reading a report not saved by the Super Admin, who already sees as much). Any other or unknown role never gains more than that saved report shows.",
   },
   {
     file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: 'return isAdmin(viewer) || isHeadCoach(viewer) || isCoach(viewer);',
@@ -195,14 +187,6 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
   {
     file: 'src/custom-reports/custom-reports.service.ts', rule: 'U6', code: 'viewer.role as Role',
     reason: "list(): finds the reports granted to the caller's own role (or to them, or created by them); an unknown role matches no role grant; levels() then decides every report again.",
-  },
-  {
-    file: 'src/submissions/submissions.service.ts', rule: 'U6', code: 'submittedByRole: actor.role',
-    reason: 'submit(): records WHO submitted on a student\'s behalf (P1-11) in the activity metadata — attribution data, not an access decision.',
-  },
-  {
-    file: 'src/teachers/teacher-students.service.ts', rule: 'U6', code: 'role: user.role',
-    reason: "submit(): returns the submitting teacher's own role in submittedBy (P1-11) — attribution data echoed to the caller, not an access decision.",
   },
   // ── Administrator request audit (P1-08) ────────────────────────────────────
   {
@@ -364,5 +348,17 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
   {
     file: 'src/programmes/programmes.service.ts', rule: 'U6', code: "role: actor.role",
     reason: 'Head Coach marking (owner 2026-11-29): the role of whoever replaced the programme heads is only recorded in the task events of the question claims it ended; it grants nothing.',
+  },
+  {
+    file: 'src/google-workspace/camp-selection.service.ts', rule: 'U6', code: 'role: user.role',
+    reason: 'Camp selection (Google Workspace, 2027-01): the role of the staff member who changed it is only recorded on the audit entry; who may change it was decided before (SubmissionFlagsService.mayFlag); it grants nothing.',
+  },
+  {
+    file: 'src/google-workspace/sheet-sync.service.ts', rule: 'U6', code: 'role: user.role',
+    reason: 'Google Workspace conflict resolution (2027-01): the Super Administrator\'s role is only recorded on the camp-selection audit entry; the route already requires settings.manageSystem; it grants nothing.',
+  },
+  {
+    file: 'src/google-workspace/student-change.service.ts', rule: 'U6', code: 'role: user.role',
+    reason: 'Student change requests (Google Workspace, 2027-01): the role of the deciding Administrator is only passed on as the caller of UsersService / UserProvisioningService (which apply their own role rules) and recorded in the audit; assertAdmin decided access first; it grants nothing.',
   },
 ];

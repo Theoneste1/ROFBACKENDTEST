@@ -51,7 +51,7 @@ export class MentorAssignmentsController {
 
 @ApiTags('Me')
 @Controller('me/teaching')
-@Roles('MENTOR', 'HEAD_COACH')
+@Roles('MENTOR', 'HEAD_COACH', 'ROF_STAFF')
 export class MyTeachingController {
   constructor(private readonly service: MentorAssignmentsService) {}
 

@@ -288,7 +288,7 @@ export class TestResultViewsService {
       // Coaches and Head Coaches who may mark each subject (marker-reach.ts): authorised or members of its programme, ACTIVE, not restricted.
       this.prisma.$queryRaw<Array<{ disciplineId: string; n: number }>>`
         SELECT d."id" AS "disciplineId", count(DISTINCT u."id")::int AS "n"
-          FROM "Discipline" d JOIN "User" u ON u."role" IN ('MENTOR', 'HEAD_COACH') AND u."accountStatus" = 'ACTIVE'
+          FROM "Discipline" d JOIN "User" u ON u."role" IN ('MENTOR', 'HEAD_COACH', 'ROF_STAFF') AND u."accountStatus" = 'ACTIVE'
          WHERE (${subjectIds}::text[] IS NULL OR d."id" = ANY(${subjectIds}::text[]))
            AND (EXISTS (SELECT 1 FROM "MarkerAuthorization" a WHERE a."coachId" = u."id" AND a."disciplineId" = d."id" AND a."revokedAt" IS NULL)
              OR EXISTS (SELECT 1 FROM "ProgrammeMembership" pm WHERE pm."userId" = u."id" AND pm."disciplineId" = d."id" AND pm."isActive"))
@@ -296,7 +296,7 @@ export class TestResultViewsService {
          GROUP BY d."id"`,
       this.prisma.$queryRaw<Array<{ disciplineId: string; n: number }>>`
         SELECT m."disciplineId", count(DISTINCT m."userId")::int AS "n" FROM "ProgrammeMembership" m JOIN "User" u ON u."id" = m."userId"
-         WHERE m."isActive" AND u."role" = 'HEAD_COACH' AND (${subjectIds}::text[] IS NULL OR m."disciplineId" = ANY(${subjectIds}::text[]))
+         WHERE m."isActive" AND u."role" IN ('HEAD_COACH', 'ROF_STAFF') AND (${subjectIds}::text[] IS NULL OR m."disciplineId" = ANY(${subjectIds}::text[]))
          GROUP BY m."disciplineId"`,
       this.prisma.$queryRaw<Array<{ coachId: string; firstName: string; lastName: string; assigned: number; notStarted: number; inProgress: number; marked: number; returned: number }>>`
         SELECT a."coachId", u."firstName", u."lastName", count(*)::int AS "assigned",

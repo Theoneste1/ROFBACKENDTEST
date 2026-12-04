@@ -4,13 +4,14 @@ import { PermissionService } from './permission.service.js';
 import { APP_ROLES, NEVER_GRANTABLE, PERMISSIONS, ROLE_GRANTS } from './permissions.js';
 
 describe('approved override list (plan §6.3)', () => {
-  it('GRANT: the three P1-11 teacher delegations for TEACHER (assignments.prepare removed 2026-11-14); users.impersonate for HEAD_COACH only (view as, 2026-11-23)', () => {
-    const TEACHER_GRANTS = ['students.viewProfile', 'students.viewProgress', 'submissions.submitOnBehalf'];
+  it('GRANT: the P1-11 teacher delegation students.viewProfile for TEACHER (assignments.prepare removed 2026-11-14; course homework removed 2026-12-02); users.impersonate for HEAD_COACH only (view as, 2026-11-23)', () => {
+    const TEACHER_GRANTS = ['students.viewProfile'];
     const HEAD_COACH_GRANTS = ['users.impersonate'];
-    expect(GRANTABLE).toEqual({ TEACHER: TEACHER_GRANTS, HEAD_COACH: HEAD_COACH_GRANTS });
+    // ROF Staff (owner 2026-12-03): as a Head Coach.
+    expect(GRANTABLE).toEqual({ TEACHER: TEACHER_GRANTS, HEAD_COACH: HEAD_COACH_GRANTS, ROF_STAFF: HEAD_COACH_GRANTS });
     for (const role of APP_ROLES) {
       for (const p of PERMISSIONS) {
-        const ok = (role === 'TEACHER' && TEACHER_GRANTS.includes(p)) || (role === 'HEAD_COACH' && HEAD_COACH_GRANTS.includes(p));
+        const ok = (role === 'TEACHER' && TEACHER_GRANTS.includes(p)) || ((role === 'HEAD_COACH' || role === 'ROF_STAFF') && HEAD_COACH_GRANTS.includes(p));
         expect([role, p, overrideRefusal(role, p, 'GRANT') === null]).toEqual([role, p, ok]);
       }
     }
@@ -27,7 +28,7 @@ describe('approved override list (plan §6.3)', () => {
   });
 
   it('DENY: any default permission of TEACHER, STUDENT, COACH, HEAD_COACH, ADMIN — nothing for SUPER_ADMIN', () => {
-    expect([...DENIABLE_ROLES].sort()).toEqual(['ADMIN', 'HEAD_COACH', 'MENTOR', 'STUDENT', 'TEACHER']);
+    expect([...DENIABLE_ROLES].sort()).toEqual(['ADMIN', 'HEAD_COACH', 'MENTOR', 'ROF_STAFF', 'STUDENT', 'TEACHER']);
     for (const role of APP_ROLES) {
       for (const p of PERMISSIONS) {
         const ok = role !== 'SUPER_ADMIN' && p in ROLE_GRANTS[role];

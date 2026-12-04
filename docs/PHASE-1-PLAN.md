@@ -249,7 +249,7 @@ Proven by: unit tests (STUDENT/MENTOR sets equal today's; ADMIN ⊇ today's); ge
 ### 6.3 Approved override list (OV — approved 2026-11-09)
 | Target role | GRANT allowed | DENY allowed |
 |---|---|---|
-| TEACHER | ~~`assignments.prepare`, only for a course × division where the teacher already has an active `TeacherAssignment`~~ (removed 2026-11-14, T-C); the P1-11 teacher delegations `students.viewProfile`, `students.viewProgress`, `submissions.submitOnBehalf` (school scope) | any default permission |
+| TEACHER | ~~`assignments.prepare`, only for a course × division where the teacher already has an active `TeacherAssignment`~~ (removed 2026-11-14, T-C); the P1-11 teacher delegation `students.viewProfile` (school scope; ~~`students.viewProgress`, `submissions.submitOnBehalf`~~ removed 2026-12-02, teacher course homework) | any default permission |
 | STUDENT, COACH, HEAD_COACH | none | any default permission |
 | ADMIN | none | any default permission |
 | SUPER_ADMIN | none | none |
