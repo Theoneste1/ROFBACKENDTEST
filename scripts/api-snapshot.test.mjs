@@ -444,7 +444,9 @@ const TEACHER_HOMEWORK_REMOVED_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-02
 const MARKS_REPORT_GENDER_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-02-marks-report-gender.json';
 /** ROF Staff (owner 2026-12-03): a new role, a Head Coach of every programme — accepted wherever a role is given or listed, and on every Head Coach route. Additive only. */
 const ROF_STAFF_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-03-rof-staff.json';
-/** Olympiad Camp Invitations (owner 2026-12-06): 25 routes (template, letterhead, camps, who may send, sending, the student's private link). Additive only. */
+/** Sidebar Menu Management (owner 2026-12-06): one's own hidden sidebar menus, and their management per role. Additive only. */
+const SIDEBAR_VISIBILITY_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-06-sidebar-visibility.json';
+/** Olympiad Camp Invitations (owner 2026-12-06): 25 routes (template, letterhead, camps, who may send, sending, the student's private link). Additive only; after Sidebar Menu Management. */
 const CAMP_INVITATIONS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-06-camp-invitations.json';
 const CURRENT_SNAPSHOT = CAMP_INVITATIONS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
@@ -2443,9 +2445,9 @@ describe('approved API contract history', () => {
     ]);
   });
 
-  test('ROF Staff → Olympiad Camp Invitations (owner 2026-12-06): exactly the 25 routes and their 8 request bodies (the link code in a body, SEC-05); nothing breaking or for review', () => {
-    for (const f of [ROF_STAFF_SNAPSHOT, CAMP_INVITATIONS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
-    const res = compare(JSON.parse(readFileSync(ROF_STAFF_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(CAMP_INVITATIONS_SNAPSHOT, 'utf8')));
+  test('Sidebar Menu Management → Olympiad Camp Invitations (owner 2026-12-06): exactly the 25 routes and their 8 request bodies (the link code in a body, SEC-05); nothing breaking or for review', () => {
+    for (const f of [SIDEBAR_VISIBILITY_SNAPSHOT, CAMP_INVITATIONS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(SIDEBAR_VISIBILITY_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(CAMP_INVITATIONS_SNAPSHOT, 'utf8')));
     assert.equal(res.versionMismatch, false);
     assert.deepEqual(res.breaking, []);
     assert.deepEqual(res.review, []);
@@ -2483,6 +2485,21 @@ describe('approved API contract history', () => {
       'schema SaveCampDto: added',
       'schema SaveCampTemplateDto: added',
       'schema SendCampInvitationsDto: added',
+    ]);
+  });
+
+  test('ROF Staff → Sidebar Menu Management (owner 2026-12-06): exactly the four routes and their request body; nothing breaking or for review', () => {
+    for (const f of [ROF_STAFF_SNAPSHOT, SIDEBAR_VISIBILITY_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(ROF_STAFF_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(SIDEBAR_VISIBILITY_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'DELETE /api/v1/admin/sidebar-visibility/{role}: operation added',
+      'GET /api/v1/admin/sidebar-visibility: operation added',
+      'GET /api/v1/me/sidebar: operation added',
+      'PUT /api/v1/admin/sidebar-visibility/{role}: operation added',
+      'schema SaveSidebarVisibilityDto: added',
     ]);
   });
 

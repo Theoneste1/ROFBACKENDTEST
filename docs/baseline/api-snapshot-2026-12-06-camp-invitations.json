@@ -6,11 +6,11 @@
     "openapi": "3.0.0"
   },
   "counts": {
-    "operations": 637,
-    "paths": 542,
-    "schemas": 247
+    "operations": 641,
+    "paths": 545,
+    "schemas": 248
   },
-  "fingerprint": "5f07647d285d783abe97110f810f84479aad61f3683e904ca8357745a2b68608",
+  "fingerprint": "261dd7f021dc155a848106b52621f6026be3a5b74232d5936a87a2d1a06be3a9",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -16036,6 +16036,109 @@
                 }
               }
             }
+          }
+        },
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/sidebar-visibility",
+      "operationId": "SidebarVisibilityController_list",
+      "tags": [
+        "sidebar-visibility"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "DELETE /api/v1/admin/sidebar-visibility/{role}",
+      "operationId": "SidebarVisibilityController_reset",
+      "tags": [
+        "sidebar-visibility"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "role",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "application/json": {
+            "type": "object",
+            "required": [],
+            "properties": {}
+          }
+        },
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "PUT /api/v1/admin/sidebar-visibility/{role}",
+      "operationId": "SidebarVisibilityController_save",
+      "tags": [
+        "sidebar-visibility"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "role",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "SaveSidebarVisibilityDto"
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "application/json": {
+            "type": "object",
+            "required": [],
+            "properties": {}
           }
         },
         "default": {
@@ -43069,6 +43172,33 @@
       }
     },
     {
+      "key": "GET /api/v1/me/sidebar",
+      "operationId": "SidebarVisibilityController_mine",
+      "tags": [
+        "sidebar-visibility"
+      ],
+      "roles": [
+        "ADMIN",
+        "HEAD_COACH",
+        "MENTOR",
+        "ROF_STAFF",
+        "STUDENT",
+        "SUPER_ADMIN",
+        "TEACHER"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
       "key": "GET /api/v1/me/submissions",
       "operationId": "MySubmissionsController_findMine",
       "tags": [
@@ -61564,6 +61694,11 @@
           "maxLength": 30
         }
       }
+    },
+    "SaveSidebarVisibilityDto": {
+      "type": "object",
+      "required": [],
+      "properties": {}
     },
     "SaveTableLayoutDto": {
       "type": "object",
