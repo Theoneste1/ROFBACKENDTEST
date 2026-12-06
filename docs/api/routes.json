@@ -3454,6 +3454,206 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/camps",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/camp-invitations/camps/{disciplineId}",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/candidates",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/invitations",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/invitations.csv",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/invitations/{id}/letter.pdf",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/camp-invitations/invitations/{id}/resend",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/camp-invitations/invitations/{id}/retry",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/letterhead",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/camp-invitations/letterhead",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/camp-invitations/letterhead",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/preview",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/preview.pdf",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/camp-invitations/send",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/senders",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/camp-invitations/senders",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/camp-invitations/senders/{overrideId}",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/subjects",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/template",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/camp-invitations/template",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/camp-invitations/template",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/camp-invitations/template/preview",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/camp-invitations/respond/answer",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/camp-invitations/respond/letter",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/camp-invitations/respond/view",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/coach/students",
     "roles": [
       "MENTOR"
@@ -5005,6 +5205,47 @@
       "PUBLIC"
     ],
     "tag": "Schools"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/sidebar-visibility",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "sidebar-visibility"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/sidebar-visibility/{role}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "sidebar-visibility"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/sidebar-visibility/{role}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "sidebar-visibility"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/sidebar",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "sidebar-visibility"
   },
   {
     "method": "GET",

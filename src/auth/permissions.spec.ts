@@ -300,7 +300,9 @@ describe('permissions', () => {
       // ROF Staff (owner 2026-12-03): "same as a Head Coach", in every programme (their memberships cover every programme).
       ROF_STAFF: {} as Record<string, ScopeKind>,
       ADMIN: ADMIN_TABLE,
-      SUPER_ADMIN: { ...ADMIN_TABLE, 'permissions.manageOverrides': G, 'settings.manageSystem': G, 'schools.syncDirectory': G, 'registrationData.manage': G },
+      SUPER_ADMIN: { ...ADMIN_TABLE, 'permissions.manageOverrides': G, 'settings.manageSystem': G, 'schools.syncDirectory': G, 'registrationData.manage': G,
+        // Camp invitations (owner 2026-12-06): the Super Admin by default; others by individual grant only.
+        'campInvitations.manage': G, 'campInvitations.send': G },
     };
 
     EXPECTED.ROF_STAFF = EXPECTED.HEAD_COACH;

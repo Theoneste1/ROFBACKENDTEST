@@ -93,6 +93,10 @@ export const ROLE_CHECK_ALLOWLIST: readonly AllowlistEntry[] = [
     reason: "Report headers (owner 2026-11-25): a protected column is marked hidden for anyone but SUPER_ADMIN (its cells are blank for them too: cells(..., false)); an unknown role gets the hidden marking.",
   },
   {
+    file: 'src/sidebar-visibility/sidebar-visibility.service.ts', rule: 'U6', code: 'own = caller.role',
+    reason: "Sidebar Menu Management (owner 2026-12-06): the caller's own role only selects the sidebar menus hidden for that role (GET /me/sidebar). It grants nothing: an unknown role reads no rows, so every menu shows as before, and page access stays with the existing authorization.",
+  },
+  {
     file: 'src/custom-reports/custom-reports.service.ts', rule: 'U4', code: '!a || (isAdmin(viewer) && !isSuperAdmin(a))',
     reason: "Shared reports show what they contain (owner 2026-12-03): a viewer with a live grant reads the report with the reach of whoever last saved it; the default is the viewer's OWN reach (no author, or an Administrator reading a report not saved by the Super Admin, who already sees as much). Any other or unknown role never gains more than that saved report shows.",
   },

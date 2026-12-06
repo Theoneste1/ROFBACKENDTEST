@@ -648,6 +648,7 @@ model User {
   markChangesRequested MarkChangeRequest[]        @relation("MarkChangeRequestedBy")
   markChangesDecided   MarkChangeRequest[]        @relation("MarkChangeDecidedBy")
   profileCorrections   ProfileCorrectionRequest[] @relation("ProfileCorrectionStudent")
+  campInvitations                   CampInvitation[]                @relation("CampInvitationStudent")
 }
 
 model RefreshToken {
@@ -1400,6 +1401,8 @@ model Discipline {
   tests                Test[]
   markerAuthorizations MarkerAuthorization[]
   studentAchievements StudentAchievement[] @relation("StudentAchievementDiscipline")
+  campInvitationCamp CampInvitationCamp?
+  campInvitations    CampInvitation[]
 }
 
 /// An academic year (e.g. "2026-2027"). Assignments belong to a year;
@@ -3567,6 +3570,18 @@ model TableLayout {
   @@unique([owner, table])
 }
 
+/// A sidebar menu hidden for one role (Sidebar Menu Management, owner 2026-12-06). Only hidden menus are stored: no rows
+/// means every menu shows as before. `menuHref` is the menu's link in that role's portal (e.g. "/mentor/marking"); a
+/// portal's home and Platform settings can never be hidden. Navigation only: permissions and page access are unchanged.
+model SidebarMenuVisibility {
+  role        Role
+  menuHref    String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@id([role, menuHref])
+}
+
 /// A saved custom report (owner 2026-11-22): a data source, its columns in order, filters and sort — run on live
 /// records within the viewer's own data scope; sensitive fields are never available.
 model CustomReport {
@@ -4380,6 +4395,90 @@ model SubmissionCampSelection {
   updatedAt        DateTime            @updatedAt
 
   @@index([status])
+}
+
+/// Olympiad Camp Invitations (owner 2026-12-06): how a selected student answered their camp invitation.
+enum CampInvitationResponse {
+  PENDING
+  ATTENDING
+  DECLINED
+}
+
+/// The one official camp invitation template (id "default"): the e-mail subject and the letter body, with
+/// {{placeholders}}. The letter is drawn on the official ROF letterhead: the default one is built in; a replacement
+/// uploaded by a manager is kept here. No row = the built-in template and letterhead.
+model CampInvitationTemplate {
+  id                    String    @id
+  subject               String
+  body                  String
+  /// A replacement letterhead (one-page PDF), null = the official built-in one.
+  letterheadPdf         Bytes?
+  letterheadName        String?
+  letterheadUpdatedAt   DateTime?
+  letterheadUpdatedById String?
+  createdById           String?
+  createdAt             DateTime  @default(now())
+  updatedById           String?
+  updatedAt             DateTime  @updatedAt
+}
+
+/// The camp of one subject (Olympiad discipline) for a year: what the letters say about it, and the confirmation
+/// deadline after which answers are closed.
+model CampInvitationCamp {
+  disciplineId         String     @id
+  discipline           Discipline @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
+  year                 Int
+  campName             String
+  campDates            String
+  venue                String
+  reportingDate        String
+  reportingTime        String
+  confirmationDeadline DateTime
+  referencePrefix      String     @default("ROF/CAMP")
+  updatedById          String?
+  updatedAt            DateTime   @updatedAt
+}
+
+/// One student's invitation to one subject's camp in one year (never two: @@unique). The letter is the template and
+/// the values captured at sending, rendered again on demand; the private confirmation link is stored only as a hash.
+model CampInvitation {
+  id                 String                 @id @default(uuid())
+  studentId          String
+  student            User                   @relation("CampInvitationStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  disciplineId       String
+  discipline         Discipline             @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
+  year               Int
+  /// The selected paper whose camp selection this invitation follows (SubmissionCampSelection).
+  submissionId       String
+  referenceNumber    String                 @unique
+  tokenHash          String                 @unique
+  templateSubject    String
+  templateBody       String
+  /// The placeholder values at sending (names, school, camp details; never the link).
+  values             Json
+  studentEmail       String
+  teacherEmails      String[]
+  studentDeliveryId  String?
+  teacherDeliveryIds String[]
+  sentById           String?
+  sentAt             DateTime               @default(now())
+  resendCount        Int                    @default(0)
+  response           CampInvitationResponse @default(PENDING)
+  arrivalDate        String?
+  arrivalTime        String?
+  contactPhone       String?
+  guardianName       String?
+  guardianPhone      String?
+  notes              String?
+  respondedAt        DateTime?
+  responseCount      Int                    @default(0)
+  /// True while this invitation's "I will attend" set the camp selection to CONFIRMED.
+  confirmedSelection Boolean                @default(false)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@unique([studentId, disciplineId, year])
+  @@index([disciplineId, year])
 }
 
 enum GooglePaperCopyStatus {

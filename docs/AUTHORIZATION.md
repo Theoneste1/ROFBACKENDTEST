@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 612 endpoints — 32 public, 274 administrator-only (Admin and / or Super Admin).
+Totals: 641 endpoints — 35 public, 299 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -558,6 +558,36 @@ Totals: 612 endpoints — 32 public, 274 administrator-only (Admin and / or Supe
 | POST | `/api/v1/auth/view-as/end` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | POST | `/api/v1/auth/view-as/exchange` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
+## camp-invitations
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/camp-invitations/camps` |  |  |  |  |  |  | ✓ |
+| PUT | `/api/v1/admin/camp-invitations/camps/{disciplineId}` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/camp-invitations/candidates` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/camp-invitations/invitations` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/camp-invitations/invitations.csv` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/camp-invitations/invitations/{id}/letter.pdf` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/camp-invitations/invitations/{id}/resend` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/camp-invitations/invitations/{id}/retry` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/camp-invitations/letterhead` |  |  |  |  |  |  | ✓ |
+| PUT | `/api/v1/admin/camp-invitations/letterhead` |  |  |  |  |  |  | ✓ |
+| DELETE | `/api/v1/admin/camp-invitations/letterhead` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/camp-invitations/preview` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/camp-invitations/preview.pdf` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/camp-invitations/send` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/camp-invitations/senders` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/camp-invitations/senders` |  |  |  |  |  |  | ✓ |
+| DELETE | `/api/v1/admin/camp-invitations/senders/{overrideId}` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/camp-invitations/subjects` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/camp-invitations/template` |  |  |  |  |  |  | ✓ |
+| PUT | `/api/v1/admin/camp-invitations/template` |  |  |  |  |  |  | ✓ |
+| DELETE | `/api/v1/admin/camp-invitations/template` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/camp-invitations/template/preview` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/camp-invitations/respond/answer` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/camp-invitations/respond/letter` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/camp-invitations/respond/view` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
 ## Coach
 
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
@@ -817,6 +847,15 @@ Totals: 612 endpoints — 32 public, 274 administrator-only (Admin and / or Supe
 | GET | `/api/v1/schools/{id}` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/schools/locations` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/schools/search` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+## sidebar-visibility
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/sidebar-visibility` |  |  |  |  |  | ✓ | ✓ |
+| PUT | `/api/v1/admin/sidebar-visibility/{role}` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/sidebar-visibility/{role}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/me/sidebar` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## Students
 

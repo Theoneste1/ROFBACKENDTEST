@@ -108,10 +108,21 @@ export class PermissionService {
     };
   }
 
-  /** Legacy list where one exists (A1); otherwise the effective grants (empty for an unknown role). */
+  /**
+   * Legacy list where one exists (A1), plus any individually GRANTED global permission (camp invitations, 2026-12-06:
+   * an Administrator given campInvitations.manage / .send — the legacy list cannot know them; nothing changes for
+   * anyone without such a grant); otherwise the effective grants (empty for an unknown role).
+   */
   private listFor(user: AuthUser): readonly Permission[] {
     const role = this.roleOf(user);
-    if (Object.hasOwn(ROLE_PERMISSIONS, role)) return permissionsFor(role as never);
+    if (Object.hasOwn(ROLE_PERMISSIONS, role)) {
+      const legacy = permissionsFor(role as never);
+      const granted = activeOverrides(user, new Date())
+        .filter((o) => o.effect === 'GRANT' && grantScopeOf(o.permission) === 'global' && overrideRefusal(role, o.permission, 'GRANT') === null)
+        .map((o) => o.permission as Permission)
+        .filter((p) => !legacy.includes(p));
+      return granted.length ? [...legacy, ...new Set(granted)] : legacy;
+    }
     const held = this.effective(user);
     return PERMISSIONS.filter((p) => held.has(p));
   }

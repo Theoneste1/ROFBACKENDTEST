@@ -13797,6 +13797,710 @@
       ]
     },
     {
+      "name": "camp-invitations",
+      "item": [
+        {
+          "name": "GET /admin/camp-invitations/camps",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/camps",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "camps"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/camp-invitations/camps/{disciplineId}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/camps/:disciplineId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "camps",
+                ":disciplineId"
+              ],
+              "variable": [
+                {
+                  "key": "disciplineId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/candidates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/candidates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "candidates"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/invitations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "invitations"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/invitations.csv",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/invitations.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "invitations.csv"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/invitations/{id}/letter.pdf",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/invitations/:id/letter.pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "invitations",
+                ":id",
+                "letter.pdf"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/camp-invitations/invitations/{id}/resend",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/invitations/:id/resend",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "invitations",
+                ":id",
+                "resend"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /admin/camp-invitations/invitations/{id}/retry",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/invitations/:id/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "invitations",
+                ":id",
+                "retry"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/letterhead",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/letterhead",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "letterhead"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/camp-invitations/letterhead",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/letterhead",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "letterhead"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "DELETE /admin/camp-invitations/letterhead",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/letterhead",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "letterhead"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/preview",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "preview"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/preview.pdf",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/preview.pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "preview.pdf"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/camp-invitations/send",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/send",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "send"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/senders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/senders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "senders"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/camp-invitations/senders",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/senders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "senders"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /admin/camp-invitations/senders/{overrideId}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/senders/:overrideId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "senders",
+                ":overrideId"
+              ],
+              "variable": [
+                {
+                  "key": "overrideId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/subjects",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/subjects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "subjects"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/template",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/template",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "template"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/camp-invitations/template",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/template",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "template"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /admin/camp-invitations/template",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/template",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "template"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/camp-invitations/template/preview",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/template/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "template",
+                "preview"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /camp-invitations/respond/answer",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/camp-invitations/respond/answer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "camp-invitations",
+                "respond",
+                "answer"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /camp-invitations/respond/letter",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/camp-invitations/respond/letter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "camp-invitations",
+                "respond",
+                "letter"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /camp-invitations/respond/view",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/camp-invitations/respond/view",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "camp-invitations",
+                "respond",
+                "view"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Coach",
       "item": [
         {
@@ -18741,6 +19445,119 @@
               "query": []
             },
             "description": "**Access:** Public (no token)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sidebar-visibility",
+      "item": [
+        {
+          "name": "GET /admin/sidebar-visibility",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sidebar-visibility",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sidebar-visibility"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manage` (ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/sidebar-visibility/{role}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sidebar-visibility/:role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sidebar-visibility",
+                ":role"
+              ],
+              "variable": [
+                {
+                  "key": "role",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manage` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /admin/sidebar-visibility/{role}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sidebar-visibility/:role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sidebar-visibility",
+                ":role"
+              ],
+              "variable": [
+                {
+                  "key": "role",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `settings.manage` (ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /me/sidebar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/sidebar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "sidebar"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** Any signed-in user"
           }
         }
       ]

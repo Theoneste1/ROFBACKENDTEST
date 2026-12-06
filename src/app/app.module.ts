@@ -29,6 +29,8 @@ import { ReferenceDataModule } from '../reference-data/reference-data.module.js'
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { DivisionsModule } from '../divisions/divisions.module.js';
 import { TableLayoutsModule } from '../table-layouts/table-layouts.module.js';
+import { SidebarVisibilityModule } from '../sidebar-visibility/sidebar-visibility.module.js';
+import { CampInvitationsModule } from '../camp-invitations/camp-invitations.module.js';
 import { RegistrationDataModule } from '../registration-data/registration-data.module.js';
 import { CoachAccessModule } from '../coach-access/coach-access.module.js';
 import { CustomReportsModule } from '../custom-reports/custom-reports.module.js';
@@ -115,6 +117,8 @@ import { BankingDetailsGuard } from '../auth/guards/banking-details.guard.js';
     NotificationsModule,
     DivisionsModule,
     TableLayoutsModule,
+    SidebarVisibilityModule,
+    CampInvitationsModule,
     RegistrationDataModule,
     CoachAccessModule,
     CustomReportsModule,
