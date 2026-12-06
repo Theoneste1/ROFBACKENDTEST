@@ -11,7 +11,7 @@ import { checkLetterhead, letterPdf } from './letter-pdf.js';
 const values = {
   student_name: 'Aline Uwase', student_first_name: 'Aline', school_name: 'GS Kigali', subject: 'Mathematics', teacher_name: 'Jean Habimana',
   camp_name: 'Mathematics Olympiad Camp 2026', camp_dates: '8–20 December 2026', venue: 'Kigali', reporting_date: 'Monday, 7 December 2026',
-  reporting_time: '14:00', confirmation_link: 'https://lms.rwandaolympiadfoundation.org/camp/confirm/abc', confirmation_deadline: 'Friday, 4 December 2026',
+  reporting_time: '14:00', confirmation_link: 'https://lms.rwandaolympiadfoundation.org/camp/confirm#token=abc', confirmation_deadline: 'Friday, 4 December 2026',
   reference_number: 'ROF/CAMP/2026/MATH/0001', letter_date: 'Sunday, 6 December 2026',
 };
 

@@ -574,8 +574,9 @@ export class CampInvitationsService {
 
   private link(token: string): string {
     const app = (this.config.get<string>('APP_URL') ?? 'https://lms.rwandaolympiadfoundation.org').replace(/\/+$/, '');
-    // The page carries the code in its query; the page then sends it to the API in request bodies only (SEC-05).
-    return `${app}/camp/confirm?token=${encodeURIComponent(token)}`;
+    // The code is in the URL FRAGMENT: browsers never send "#…" to any server (no hosting or proxy log, no Referer). The
+    // page reads it, removes it from the address, and sends it to the API in request bodies only (SEC-05).
+    return `${app}/camp/confirm#token=${encodeURIComponent(token)}`;
   }
 
   // ── The student's answer (public, private link) ────────────────────────────────────────────────────────────────
@@ -604,9 +605,10 @@ export class CampInvitationsService {
       confirmationDeadline: inv.discipline.campInvitationCamp?.confirmationDeadline ?? null,
       deadlineText: v.confirmation_deadline,
       open: this.isOpen(inv),
+      // Only what identifies the answer: attendance and the expected arrival. Phone numbers, the guardian's name and the
+      // notes are never returned on the private link (staff see them; a leaked link must not reveal them).
       answer: inv.response === 'PENDING' ? null : {
-        response: inv.response, arrivalDate: inv.arrivalDate, arrivalTime: inv.arrivalTime, contactPhone: inv.contactPhone,
-        guardianName: inv.guardianName, guardianPhone: inv.guardianPhone, notes: inv.notes, respondedAt: inv.respondedAt,
+        response: inv.response, arrivalDate: inv.arrivalDate, arrivalTime: inv.arrivalTime, respondedAt: inv.respondedAt,
       },
     };
   }

@@ -27,7 +27,8 @@ describe('Olympiad Camp Invitations (e2e)', () => {
   const code = async (r: any) => { const res = await r; return [res.status, res.body?.code]; };
   const tokenFromDelivery = async (deliveryId: string) => {
     const d = await p().emailDelivery.findUniqueOrThrow({ where: { id: deliveryId } });
-    const m = /\/camp\/confirm\?token=([A-Za-z0-9_-]{43})/.exec(d.body ?? '');
+    // The code is in the link's fragment (#token=…), which browsers never send to a server.
+    const m = /\/camp\/confirm#token=([A-Za-z0-9_-]{43})/.exec(d.body ?? '');
     if (!m) throw new Error('no confirmation link in the e-mail');
     return m[1];
   };
@@ -205,7 +206,14 @@ describe('Olympiad Camp Invitations (e2e)', () => {
 
     expect(await code(answer(token, { attending: true }))).toEqual([400, 'INVALID_RESPONSE']);
     const yes = (await answer(token, { attending: true, arrivalDate: '2026-12-07', arrivalTime: '13:30', contactPhone: '+250788000001', guardianName: 'Marie' }).expect(201)).body;
+    // The private link shows only the attendance and the arrival: never the phone numbers, the guardian or the notes ...
+    expect(Object.keys(yes.answer).sort()).toEqual(['arrivalDate', 'arrivalTime', 'respondedAt', 'response']);
     expect(yes.answer).toMatchObject({ response: 'ATTENDING', arrivalDate: '2026-12-07', arrivalTime: '13:30' });
+    expect(JSON.stringify((await view(token).expect(200)).body)).not.toMatch(/\+250788000001|Marie|contactPhone|guardian/);
+    // ... which are kept for the staff (the answer still requires a phone number to reach).
+    expect(await p().campInvitation.findUniqueOrThrow({ where: { id: inv.id } })).toMatchObject({ contactPhone: '+250788000001', guardianName: 'Marie' });
+    const staff = (await http().get(`${A}/invitations`).query({ disciplineId: maths }).set(bearer(sa)).expect(200)).body.invitations;
+    expect(staff.find((i: any) => i.id === inv.id)).toMatchObject({ contactPhone: '+250788000001', guardianName: 'Marie' });
     expect((await p().submissionCampSelection.findUniqueOrThrow({ where: { submissionId: subs[ctx.ids.studentJunior] } })).status).toBe('CONFIRMED');
     // The same student's Physics selection, and other students, are untouched.
     expect((await p().submissionCampSelection.findUniqueOrThrow({ where: { submissionId: physicsSubJ } })).status).toBe('SELECTED');
