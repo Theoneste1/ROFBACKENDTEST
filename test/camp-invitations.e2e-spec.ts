@@ -154,6 +154,10 @@ describe('Olympiad Camp Invitations (e2e)', () => {
     expect(list).toEqual([expect.objectContaining({ reason: 'December camp invitations', user: expect.objectContaining({ id: ctx.ids.admin }) })]);
     admin = await login(ctx, 'admin');
     await http().get(`${A}/candidates`).query({ disciplineId: maths }).set(bearer(admin)).expect(200);
+    // GET /me/permissions reports the grant (the frontend shows the menu from it); nothing else is added.
+    const perms = (await http().get('/api/v1/me/permissions').set(bearer(admin)).expect(200)).body.permissions;
+    expect(perms).toContain('campInvitations.send');
+    expect(perms).not.toContain('campInvitations.manage');
     expect((await http().get(`${A}/template`).set(bearer(admin))).status).toBe(403);
     expect((await http().get(`${A}/senders`).set(bearer(admin))).status).toBe(403);
   });
@@ -256,6 +260,7 @@ describe('Olympiad Camp Invitations (e2e)', () => {
     expect((await http().delete(`${A}/senders/${grant.overrideId}`).set(bearer(sa)).expect(200)).body).toEqual([]);
     admin = await login(ctx, 'admin');
     expect((await http().get(`${A}/candidates`).query({ disciplineId: maths }).set(bearer(admin))).status).toBe(403);
+    expect((await http().get('/api/v1/me/permissions').set(bearer(admin)).expect(200)).body.permissions).not.toContain('campInvitations.send');
     expect((await http().get(`${A}/camps`).set(bearer(sa)).expect(200)).body.map((c: any) => c.discipline.subject)).toEqual(expect.arrayContaining(['Mathematics', 'Physics']));
     await http().get(`${A}/subjects`).set(bearer(sa)).expect(200);
     await http().post(`${A}/template/preview`).set(bearer(sa)).send({ disciplineId: physics }).expect(201);
