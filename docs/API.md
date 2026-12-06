@@ -6110,33 +6110,27 @@ A sample letter (PDF) of the saved template, or of a draft given in the body, fo
 
 Returns `201` with no body.
 
-### GET `/api/v1/camp-invitations/respond/{token}`
+### POST `/api/v1/camp-invitations/respond/answer`
 
 **Access:** Public
 
-| Parameter | In | Type | Required | Notes |
-|---|---|---|:-:|---|
-| `token` | path | string | ✓ |  |
-
-Returns `200` with no body.
-
-### POST `/api/v1/camp-invitations/respond/{token}`
-
-**Access:** Public
-
-| Parameter | In | Type | Required | Notes |
-|---|---|---|:-:|---|
-| `token` | path | string | ✓ |  |
+The student's answer (the link code in the body with it).
 
 Returns `201` with no body.
 
-### GET `/api/v1/camp-invitations/respond/{token}/letter.pdf`
+### POST `/api/v1/camp-invitations/respond/letter`
 
 **Access:** Public
 
-| Parameter | In | Type | Required | Notes |
-|---|---|---|:-:|---|
-| `token` | path | string | ✓ |  |
+The official letter (PDF) behind a link code (in the body).
+
+Returns `200` with no body.
+
+### POST `/api/v1/camp-invitations/respond/view`
+
+**Access:** Public
+
+The invitation behind a link code (in the body).
 
 Returns `200` with no body.
 

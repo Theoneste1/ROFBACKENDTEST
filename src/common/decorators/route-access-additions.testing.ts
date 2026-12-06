@@ -555,7 +555,8 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/admin/student-change-requests/:id/reject  StudentChangeController.reject':                      ADMINISTRATORS,
   // Olympiad Camp Invitations (owner 2026-12-06): campInvitations.manage / campInvitations.send are the Super Admin's by default;
   // Administrators, ROF Staff and Head Coaches only by an individual grant (so of the baseline callers: none). The student's
-  // private confirmation link is @Public (a 43-character code, looked up by its hash, rate-limited).
+  // private confirmation link is @Public (a 43-character code in the request BODY, never the URL — SEC-05; looked up by its
+  // hash, rate-limited).
   'GET /api/v1/admin/camp-invitations/template  CampInvitationsController.template':                             SUPER_ADMIN_ONLY,
   'PUT /api/v1/admin/camp-invitations/template  CampInvitationsController.saveTemplate':                         SUPER_ADMIN_ONLY,
   'DELETE /api/v1/admin/camp-invitations/template  CampInvitationsController.restoreTemplate':                   SUPER_ADMIN_ONLY,
@@ -578,7 +579,7 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/admin/camp-invitations/invitations/:id/letter.pdf  CampInvitationsController.invitationPdf':      SUPER_ADMIN_ONLY,
   'POST /api/v1/admin/camp-invitations/invitations/:id/retry  CampInvitationsController.retry':                  SUPER_ADMIN_ONLY,
   'POST /api/v1/admin/camp-invitations/invitations/:id/resend  CampInvitationsController.resend':                SUPER_ADMIN_ONLY,
-  'GET /api/v1/camp-invitations/respond/:token  CampInvitationResponseController.view':                          PUBLIC,
-  'GET /api/v1/camp-invitations/respond/:token/letter.pdf  CampInvitationResponseController.letter':             PUBLIC,
-  'POST /api/v1/camp-invitations/respond/:token  CampInvitationResponseController.respond':                      PUBLIC,
+  'POST /api/v1/camp-invitations/respond/view  CampInvitationResponseController.view':                           PUBLIC,
+  'POST /api/v1/camp-invitations/respond/letter  CampInvitationResponseController.letter':                       PUBLIC,
+  'POST /api/v1/camp-invitations/respond/answer  CampInvitationResponseController.respond':                      PUBLIC,
 };

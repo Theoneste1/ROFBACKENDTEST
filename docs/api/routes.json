@@ -3629,8 +3629,8 @@
     "tag": "camp-invitations"
   },
   {
-    "method": "GET",
-    "path": "/api/v1/camp-invitations/respond/{token}",
+    "method": "POST",
+    "path": "/api/v1/camp-invitations/respond/answer",
     "roles": [
       "PUBLIC"
     ],
@@ -3638,15 +3638,15 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/camp-invitations/respond/{token}",
+    "path": "/api/v1/camp-invitations/respond/letter",
     "roles": [
       "PUBLIC"
     ],
     "tag": "camp-invitations"
   },
   {
-    "method": "GET",
-    "path": "/api/v1/camp-invitations/respond/{token}/letter.pdf",
+    "method": "POST",
+    "path": "/api/v1/camp-invitations/respond/view",
     "roles": [
       "PUBLIC"
     ],

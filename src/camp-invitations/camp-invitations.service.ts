@@ -574,7 +574,8 @@ export class CampInvitationsService {
 
   private link(token: string): string {
     const app = (this.config.get<string>('APP_URL') ?? 'https://lms.rwandaolympiadfoundation.org').replace(/\/+$/, '');
-    return `${app}/camp/confirm/${token}`;
+    // The page carries the code in its query; the page then sends it to the API in request bodies only (SEC-05).
+    return `${app}/camp/confirm?token=${encodeURIComponent(token)}`;
   }
 
   // ── The student's answer (public, private link) ────────────────────────────────────────────────────────────────

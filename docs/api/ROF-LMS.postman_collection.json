@@ -14385,37 +14385,7 @@
           }
         },
         {
-          "name": "GET /camp-invitations/respond/{token}",
-          "request": {
-            "method": "GET",
-            "auth": {
-              "type": "noauth"
-            },
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/camp-invitations/respond/:token",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "camp-invitations",
-                "respond",
-                ":token"
-              ],
-              "variable": [
-                {
-                  "key": "token",
-                  "value": "",
-                  "description": ""
-                }
-              ],
-              "query": []
-            },
-            "description": "**Access:** Public (no token)"
-          }
-        },
-        {
-          "name": "POST /camp-invitations/respond/{token}",
+          "name": "POST /camp-invitations/respond/answer",
           "request": {
             "method": "POST",
             "auth": {
@@ -14428,22 +14398,16 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/camp-invitations/respond/:token",
+              "raw": "{{baseUrl}}/camp-invitations/respond/answer",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "camp-invitations",
                 "respond",
-                ":token"
+                "answer"
               ],
-              "variable": [
-                {
-                  "key": "token",
-                  "value": "",
-                  "description": ""
-                }
-              ],
+              "variable": [],
               "query": []
             },
             "description": "**Access:** Public (no token)",
@@ -14459,34 +14423,79 @@
           }
         },
         {
-          "name": "GET /camp-invitations/respond/{token}/letter.pdf",
+          "name": "POST /camp-invitations/respond/letter",
           "request": {
-            "method": "GET",
+            "method": "POST",
             "auth": {
               "type": "noauth"
             },
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "{{baseUrl}}/camp-invitations/respond/:token/letter.pdf",
+              "raw": "{{baseUrl}}/camp-invitations/respond/letter",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "camp-invitations",
                 "respond",
-                ":token",
-                "letter.pdf"
+                "letter"
               ],
-              "variable": [
-                {
-                  "key": "token",
-                  "value": "",
-                  "description": ""
-                }
-              ],
+              "variable": [],
               "query": []
             },
-            "description": "**Access:** Public (no token)"
+            "description": "**Access:** Public (no token)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /camp-invitations/respond/view",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/camp-invitations/respond/view",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "camp-invitations",
+                "respond",
+                "view"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]

@@ -584,9 +584,9 @@ Totals: 637 endpoints — 35 public, 296 administrator-only (Admin and / or Supe
 | PUT | `/api/v1/admin/camp-invitations/template` |  |  |  |  |  |  | ✓ |
 | DELETE | `/api/v1/admin/camp-invitations/template` |  |  |  |  |  |  | ✓ |
 | POST | `/api/v1/admin/camp-invitations/template/preview` |  |  |  |  |  |  | ✓ |
-| GET | `/api/v1/camp-invitations/respond/{token}` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| POST | `/api/v1/camp-invitations/respond/{token}` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| GET | `/api/v1/camp-invitations/respond/{token}/letter.pdf` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/camp-invitations/respond/answer` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/camp-invitations/respond/letter` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/camp-invitations/respond/view` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## Coach
 

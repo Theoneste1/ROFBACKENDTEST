@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { ApiTags } from '@nestjs/swagger';
@@ -62,7 +62,16 @@ export class ResendCampInvitationDto {
   @IsString() @Length(3, 500) reason: string;
 }
 
-export class CampResponseDto {
+/**
+ * The student's private link code. It travels in the request body, never in a URL (SEC-05: URLs end up in server and
+ * proxy logs), as for the applicants' "more information" link.
+ */
+export class CampTokenDto {
+  @IsString() @Length(1, 100) token: string;
+}
+
+/** POST /camp-invitations/respond/answer: the link code (body) and the answer. */
+export class CampResponseDto extends CampTokenDto {
   @IsBoolean() attending: boolean;
   @IsOptional() @IsString() @MaxLength(10) arrivalDate?: string;
   @IsOptional() @IsString() @MaxLength(5) arrivalTime?: string;
@@ -245,25 +254,31 @@ export class CampInvitationsController {
 export class CampInvitationResponseController {
   constructor(private readonly service: CampInvitationsService) {}
 
-  @Get(':token')
+  /** The invitation behind a link code (in the body). */
+  @Post('view')
+  @HttpCode(200)
   @Public()
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  view(@Param('token') token: string) {
-    return this.service.publicView(token);
+  view(@Body() body: CampTokenDto) {
+    return this.service.publicView(body.token);
   }
 
-  @Get(':token/letter.pdf')
+  /** The official letter (PDF) behind a link code (in the body). */
+  @Post('letter')
+  @HttpCode(200)
   @Public()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  async letter(@Param('token') token: string, @Res() res: Response) {
-    const { pdf, fileName } = await this.service.publicPdf(token);
+  async letter(@Body() body: CampTokenDto, @Res() res: Response) {
+    const { pdf, fileName } = await this.service.publicPdf(body.token);
     sendPdf(res, pdf, fileName);
   }
 
-  @Post(':token')
+  /** The student's answer (the link code in the body with it). */
+  @Post('answer')
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  respond(@Param('token') token: string, @Body() body: CampResponseDto) {
-    return this.service.respond(token, body);
+  respond(@Body() body: CampResponseDto) {
+    const { token, ...answer } = body;
+    return this.service.respond(token, answer);
   }
 }

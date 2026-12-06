@@ -2443,7 +2443,7 @@ describe('approved API contract history', () => {
     ]);
   });
 
-  test('ROF Staff → Olympiad Camp Invitations (owner 2026-12-06): exactly the 25 routes and their 7 request bodies; nothing breaking or for review', () => {
+  test('ROF Staff → Olympiad Camp Invitations (owner 2026-12-06): exactly the 25 routes and their 8 request bodies (the link code in a body, SEC-05); nothing breaking or for review', () => {
     for (const f of [ROF_STAFF_SNAPSHOT, CAMP_INVITATIONS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
     const res = compare(JSON.parse(readFileSync(ROF_STAFF_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(CAMP_INVITATIONS_SNAPSHOT, 'utf8')));
     assert.equal(res.versionMismatch, false);
@@ -2464,19 +2464,20 @@ describe('approved API contract history', () => {
       'GET /api/v1/admin/camp-invitations/senders: operation added',
       'GET /api/v1/admin/camp-invitations/subjects: operation added',
       'GET /api/v1/admin/camp-invitations/template: operation added',
-      'GET /api/v1/camp-invitations/respond/{token}/letter.pdf: operation added',
-      'GET /api/v1/camp-invitations/respond/{token}: operation added',
       'POST /api/v1/admin/camp-invitations/invitations/{id}/resend: operation added',
       'POST /api/v1/admin/camp-invitations/invitations/{id}/retry: operation added',
       'POST /api/v1/admin/camp-invitations/send: operation added',
       'POST /api/v1/admin/camp-invitations/senders: operation added',
       'POST /api/v1/admin/camp-invitations/template/preview: operation added',
-      'POST /api/v1/camp-invitations/respond/{token}: operation added',
+      'POST /api/v1/camp-invitations/respond/answer: operation added',
+      'POST /api/v1/camp-invitations/respond/letter: operation added',
+      'POST /api/v1/camp-invitations/respond/view: operation added',
       'PUT /api/v1/admin/camp-invitations/camps/{disciplineId}: operation added',
       'PUT /api/v1/admin/camp-invitations/letterhead: operation added',
       'PUT /api/v1/admin/camp-invitations/template: operation added',
       'schema CampResponseDto: added',
       'schema CampTemplatePreviewDto: added',
+      'schema CampTokenDto: added',
       'schema GrantSenderDto: added',
       'schema ResendCampInvitationDto: added',
       'schema SaveCampDto: added',

@@ -7,10 +7,10 @@
   },
   "counts": {
     "operations": 637,
-    "paths": 541,
-    "schemas": 246
+    "paths": 542,
+    "schemas": 247
   },
-  "fingerprint": "f3ff146524a13a14edf8c6cb0e5b078e384b2bd1db49990aac07097eb3413d39",
+  "fingerprint": "5f07647d285d783abe97110f810f84479aad61f3683e904ca8357745a2b68608",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -34389,37 +34389,7 @@
       }
     },
     {
-      "key": "GET /api/v1/camp-invitations/respond/{token}",
-      "operationId": "CampInvitationResponseController_view",
-      "tags": [
-        "camp-invitations"
-      ],
-      "roles": [
-        "PUBLIC"
-      ],
-      "public": true,
-      "parameters": [
-        {
-          "name": "token",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "requestBody": null,
-      "responses": {
-        "200": null,
-        "default": {
-          "application/json": {
-            "ref": "Error"
-          }
-        }
-      }
-    },
-    {
-      "key": "POST /api/v1/camp-invitations/respond/{token}",
+      "key": "POST /api/v1/camp-invitations/respond/answer",
       "operationId": "CampInvitationResponseController_respond",
       "tags": [
         "camp-invitations"
@@ -34428,16 +34398,7 @@
         "PUBLIC"
       ],
       "public": true,
-      "parameters": [
-        {
-          "name": "token",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
+      "parameters": [],
       "requestBody": {
         "required": true,
         "content": {
@@ -34456,7 +34417,7 @@
       }
     },
     {
-      "key": "GET /api/v1/camp-invitations/respond/{token}/letter.pdf",
+      "key": "POST /api/v1/camp-invitations/respond/letter",
       "operationId": "CampInvitationResponseController_letter",
       "tags": [
         "camp-invitations"
@@ -34465,17 +34426,43 @@
         "PUBLIC"
       ],
       "public": true,
-      "parameters": [
-        {
-          "name": "token",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "CampTokenDto"
           }
         }
+      },
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/camp-invitations/respond/view",
+      "operationId": "CampInvitationResponseController_view",
+      "tags": [
+        "camp-invitations"
       ],
-      "requestBody": null,
+      "roles": [
+        "PUBLIC"
+      ],
+      "public": true,
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "CampTokenDto"
+          }
+        }
+      },
       "responses": {
         "200": null,
         "default": {
@@ -57840,6 +57827,11 @@
       }
     },
     "CampTemplatePreviewDto": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
+    "CampTokenDto": {
       "type": "object",
       "required": [],
       "properties": {}

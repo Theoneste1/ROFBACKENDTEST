@@ -3898,19 +3898,20 @@
         "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
       }
     },
-    "/api/v1/camp-invitations/respond/{token}": {
-      "get": {
+    "/api/v1/camp-invitations/respond/view": {
+      "post": {
         "operationId": "CampInvitationResponseController_view",
-        "parameters": [
-          {
-            "name": "token",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampTokenDto"
+              }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
             "description": ""
@@ -3926,6 +3927,7 @@
             }
           }
         },
+        "summary": "The invitation behind a link code (in the body).",
         "tags": [
           "camp-invitations"
         ],
@@ -3934,19 +3936,52 @@
         ],
         "description": "**Access:** Public (no token)",
         "security": []
-      },
+      }
+    },
+    "/api/v1/camp-invitations/respond/letter": {
       "post": {
-        "operationId": "CampInvitationResponseController_respond",
-        "parameters": [
-          {
-            "name": "token",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
+        "operationId": "CampInvitationResponseController_letter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampTokenDto"
+              }
             }
           }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The official letter (PDF) behind a link code (in the body).",
+        "tags": [
+          "camp-invitations"
         ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
+    "/api/v1/camp-invitations/respond/answer": {
+      "post": {
+        "operationId": "CampInvitationResponseController_respond",
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -3972,44 +4007,7 @@
             }
           }
         },
-        "tags": [
-          "camp-invitations"
-        ],
-        "x-roles": [
-          "PUBLIC"
-        ],
-        "description": "**Access:** Public (no token)",
-        "security": []
-      }
-    },
-    "/api/v1/camp-invitations/respond/{token}/letter.pdf": {
-      "get": {
-        "operationId": "CampInvitationResponseController_letter",
-        "parameters": [
-          {
-            "name": "token",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
+        "summary": "The student's answer (the link code in the body with it).",
         "tags": [
           "camp-invitations"
         ],
@@ -64453,6 +64451,10 @@
         "properties": {}
       },
       "ResendCampInvitationDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CampTokenDto": {
         "type": "object",
         "properties": {}
       },
