@@ -5008,6 +5008,47 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/sidebar-visibility",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "sidebar-visibility"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/sidebar-visibility/{role}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "sidebar-visibility"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/sidebar-visibility/{role}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "sidebar-visibility"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/sidebar",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "sidebar-visibility"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/profile",
     "roles": [
       "STUDENT"

@@ -3567,6 +3567,18 @@ model TableLayout {
   @@unique([owner, table])
 }
 
+/// A sidebar menu hidden for one role (Sidebar Menu Management, owner 2026-12-06). Only hidden menus are stored: no rows
+/// means every menu shows as before. `menuHref` is the menu's link in that role's portal (e.g. "/mentor/marking"); a
+/// portal's home and Platform settings can never be hidden. Navigation only: permissions and page access are unchanged.
+model SidebarMenuVisibility {
+  role        Role
+  menuHref    String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@id([role, menuHref])
+}
+
 /// A saved custom report (owner 2026-11-22): a data source, its columns in order, filters and sort — run on live
 /// records within the viewer's own data scope; sensitive fields are never available.
 model CustomReport {

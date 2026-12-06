@@ -553,4 +553,10 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/admin/student-change-requests  StudentChangeController.list':                                    ADMINISTRATORS,
   'POST /api/v1/admin/student-change-requests/:id/approve  StudentChangeController.approve':                    ADMINISTRATORS,
   'POST /api/v1/admin/student-change-requests/:id/reject  StudentChangeController.reject':                      ADMINISTRATORS,
+  // Sidebar Menu Management (owner 2026-12-06): one's own hidden menus (any signed-in user); managing them — settings.manage
+  // (the service keeps the Super Administrator's sidebar to the Super Administrator). Navigation only.
+  'GET /api/v1/me/sidebar  SidebarVisibilityController.mine':                                                   SIGNED_IN,
+  'GET /api/v1/admin/sidebar-visibility  SidebarVisibilityController.list':                                     ADMINISTRATORS,
+  'PUT /api/v1/admin/sidebar-visibility/:role  SidebarVisibilityController.save':                               ADMINISTRATORS,
+  'DELETE /api/v1/admin/sidebar-visibility/:role  SidebarVisibilityController.reset':                           ADMINISTRATORS,
 };

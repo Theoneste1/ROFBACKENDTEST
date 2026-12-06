@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 612 endpoints — 32 public, 274 administrator-only (Admin and / or Super Admin).
+Totals: 616 endpoints — 32 public, 277 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -817,6 +817,15 @@ Totals: 612 endpoints — 32 public, 274 administrator-only (Admin and / or Supe
 | GET | `/api/v1/schools/{id}` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/schools/locations` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/schools/search` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+## sidebar-visibility
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/sidebar-visibility` |  |  |  |  |  | ✓ | ✓ |
+| PUT | `/api/v1/admin/sidebar-visibility/{role}` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/sidebar-visibility/{role}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/me/sidebar` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## Students
 
