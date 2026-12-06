@@ -336,6 +336,12 @@ export const FEATURES = {
   /** Table layouts (owner 2026-11-22): /me/table-layouts/:table and /admin/table-layouts/:table; GET /admin/users ?sort&order. */
   tableLayouts: 'always',
   /**
+   * Olympiad Camp Invitations (owner 2026-12-06): /admin/camp-invitations (campInvitations.manage: template, letterhead,
+   * camp details, who may send; campInvitations.send: preview, send, follow, retry, resend) and the students' private
+   * confirmation link /camp-invitations/respond/:token.
+   */
+  campInvitations: 'always',
+  /**
    * Teachers and their assigned students in Test Management (owner 2026-11-23): a teacher submits answers for, and follows
    * the results and extensions of, the students of their schools AND the students assigned to them (another school's
    * too); /teacher/tests lists them; ?schoolId may name an assigned student's school.
