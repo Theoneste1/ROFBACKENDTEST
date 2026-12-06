@@ -3152,6 +3152,173 @@
         "description": "**Access:** permission `settings.manage` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/me/sidebar": {
+      "get": {
+        "operationId": "SidebarVisibilityController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The sidebar menus hidden for the caller's role (empty = every menu shows).",
+        "tags": [
+          "sidebar-visibility"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** Any signed-in user"
+      }
+    },
+    "/api/v1/admin/sidebar-visibility": {
+      "get": {
+        "operationId": "SidebarVisibilityController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every role the caller may manage: its portal, hidden menus and the menus that can never be hidden.",
+        "tags": [
+          "sidebar-visibility"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manage",
+        "description": "**Access:** permission `settings.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/sidebar-visibility/{role}": {
+      "put": {
+        "operationId": "SidebarVisibilityController_save",
+        "parameters": [
+          {
+            "name": "role",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSidebarVisibilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "sidebar-visibility"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manage",
+        "description": "**Access:** permission `settings.manage` (ADMIN, SUPER_ADMIN)"
+      },
+      "delete": {
+        "operationId": "SidebarVisibilityController_reset",
+        "parameters": [
+          {
+            "name": "role",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A role's sidebar back to its defaults: every menu shows.",
+        "tags": [
+          "sidebar-visibility"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manage",
+        "description": "**Access:** permission `settings.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/registration-data/fields": {
       "get": {
         "operationId": "RegistrationDataController_fields",
@@ -63561,6 +63728,10 @@
         }
       },
       "SaveTableLayoutDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "SaveSidebarVisibilityDto": {
         "type": "object",
         "properties": {}
       },
