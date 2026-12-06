@@ -43,6 +43,7 @@ import { MeController, UserAvatarController } from '../src/users/users.controlle
 import { StudentOverviewController } from '../src/users/student-overview.controller.js';
 import { StudentProfilesController } from '../src/users/student-profiles/student-profiles.controller.js';
 import { CustomReportsController } from '../src/custom-reports/custom-reports.controller.js';
+import { SidebarVisibilityController } from '../src/sidebar-visibility/sidebar-visibility.controller.js';
 
 // ── Outcomes and fakes ───────────────────────────────────────────────────────
 
@@ -125,6 +126,7 @@ describe('unknown / unsupported caller roles (P1-03)', () => {
     disciplines: DisciplinesController; discussions: DiscussionsController; leaderboard: LeaderboardController;
     notifications: NotificationsController; submissions: SubmissionsController; me: MeController;
     avatars: UserAvatarController; overview: StudentOverviewController; profiles: StudentProfilesController; reports: CustomReportsController;
+    sidebar: SidebarVisibilityController;
   };
   const f = {} as {
     assignmentId: string; resourceId: string; resourceAttachmentId: string; courseThreadId: string; courseCommentId: string;
@@ -142,6 +144,7 @@ describe('unknown / unsupported caller roles (P1-03)', () => {
       leaderboard: ctx.app.get(LeaderboardController), notifications: ctx.app.get(NotificationsController),
       submissions: ctx.app.get(SubmissionsController), me: ctx.app.get(MeController),
       avatars: ctx.app.get(UserAvatarController), overview: ctx.app.get(StudentOverviewController), profiles: ctx.app.get(StudentProfilesController), reports: ctx.app.get(CustomReportsController),
+      sidebar: ctx.app.get(SidebarVisibilityController),
     };
     const [mentorJ, studentJ] = await Promise.all(['mentor.j', 'student.j'].map((u) => login(ctx, u)));
 
@@ -308,6 +311,8 @@ describe('unknown / unsupported caller roles (P1-03)', () => {
     { id: 'UR-69', route: 'GET /api/v1/reports/:id/access-log', kind: '404', run: (u) => c.reports.accessLog(randomUUID(), u) },
     { id: 'UR-70', route: 'POST /api/v1/reports/:id/grants/:grantId/revoke', kind: '404', run: (u) => c.reports.revokeGrant(randomUUID(), randomUUID(), u) },
     { id: 'UR-71', route: 'GET /api/v1/students/:id/profile', kind: '404', run: (u) => c.profiles.profile(ctx.ids.studentJunior, u) },
+    // Sidebar Menu Management (owner 2026-12-06): an unsupported role reads no hidden menus — its sidebar shows everything it would anyway.
+    { id: 'UR-72', route: 'GET /api/v1/me/sidebar', kind: 'same', run: (u) => c.sidebar.mine(u) },
   ];
   /** Read-only role-independent cases: the unsupported caller must get exactly the same value. */
   const READ_ONLY = new Set(['UR-35', 'UR-36', 'UR-40', 'UR-41', 'UR-43', 'UR-46', 'UR-47', 'UR-52', 'UR-55', 'UR-58']);
@@ -315,11 +320,11 @@ describe('unknown / unsupported caller roles (P1-03)', () => {
   /** Ids of cases whose route is no longer @Authenticated; never reused. */
   const RETIRED = new Set(['UR-37']);   // POST /auth/logout → @Public (H1)
 
-  it('the UR cases cover exactly the registered @Authenticated routes (70), numbered UR-01…UR-71 without the retired UR-37', async () => {
+  it('the UR cases cover exactly the registered @Authenticated routes (71), numbered UR-01…UR-72 without the retired UR-37', async () => {
     expect(CASES.map((x) => x.id)).toEqual(
-      Array.from({ length: 71 }, (_, i) => `UR-${String(i + 1).padStart(2, '0')}`).filter((id) => !RETIRED.has(id)),
+      Array.from({ length: 72 }, (_, i) => `UR-${String(i + 1).padStart(2, '0')}`).filter((id) => !RETIRED.has(id)),
     );
-    expect(CASES).toHaveLength(70);
+    expect(CASES).toHaveLength(71);
     expect(CASES.map((x) => x.route).sort()).toEqual(await registeredAuthenticatedRoutes());
   });
 
@@ -345,6 +350,12 @@ describe('unknown / unsupported caller roles (P1-03)', () => {
           ok: true,
           value: { role: 'UNKNOWN_ROLE', roleLabel: null, permissions: [], scopes: { courseDivisions: [], programmes: [] }, overrides: [] },
         });
+        return;
+      }
+      if (cs.id === 'UR-72') {
+        // Nothing is hidden for an unsupported role (no rows can match it): the same as a role with its defaults.
+        expect(unknown).toEqual({ ok: true, value: { role: 'UNKNOWN_ROLE', hidden: [] } });
+        expect(known).toEqual({ ok: true, value: { role: 'MENTOR', hidden: [] } });
         return;
       }
       expect(unknown.ok).toBe(known.ok);
