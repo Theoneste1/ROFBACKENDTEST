@@ -133,7 +133,8 @@ export class UsersService {
     }
 
     const [users, total] = await this.prisma.$transaction([
-      this.prisma.user.findMany({ where, select: SAFE_SELECT, orderBy: userListOrder(q), skip, take }),
+      // The list also shows the school's district (Users Directory, owner design 2026-12-06).
+      this.prisma.user.findMany({ where, select: { ...SAFE_SELECT, school: { select: { id: true, name: true, location: true, district: true } } }, orderBy: userListOrder(q), skip, take }),
       this.prisma.user.count({ where }),
     ]);
 
@@ -160,12 +161,12 @@ export class UsersService {
     // A teacher's school is a TeacherSchoolAssignment, not User.schoolId (owner 2026-11-22: the list showed "—"). Each
     // TEACHER row's `school` is its active primary school, else its earliest active secondary one; `schoolCount` is how
     // many active schools it has. One query per page.
-    const teacherSchools = new Map<string, { school: { id: string; name: string; location: string | null }; count: number }>();
+    const teacherSchools = new Map<string, { school: { id: string; name: string; location: string | null; district: string | null }; count: number }>();
     if (teacherIds.length > 0) {
       const links = await this.prisma.teacherSchoolAssignment.findMany({
         where: { teacherId: { in: teacherIds }, isActive: true },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        select: { teacherId: true, role: true, school: { select: { id: true, name: true, location: true } } },
+        select: { teacherId: true, role: true, school: { select: { id: true, name: true, location: true, district: true } } },
       });
       for (const l of links) {
         const seen = teacherSchools.get(l.teacherId);
