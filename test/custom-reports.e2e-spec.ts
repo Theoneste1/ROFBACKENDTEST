@@ -168,6 +168,13 @@ describe('Custom reports, table layouts and sorting (e2e)', () => {
       expect(def).toMatchObject({ source: 'DEFAULT' });
       expect(def.columns.find((c: any) => c.key === 'username')).toEqual({ key: 'username', visible: false });
       expect(def.columns.find((c: any) => c.key === 'lastLoginAt')).toEqual({ key: 'lastLoginAt', visible: true });
+      // Users Directory (owner design 2026-12-06): Division and District exist, hidden until chosen under Columns.
+      const all = (await http().get(T('users.all')).set(bearer(admin)).expect(200)).body;
+      for (const key of ['schoolRole', 'district']) expect(all.columns.find((c: any) => c.key === key)).toEqual({ key, visible: false });
+      expect(all.available.find((c: any) => c.key === 'schoolRole').label).toBe('Division');
+      const teachers = (await http().get(T('users.teachers')).set(bearer(admin)).expect(200)).body;
+      expect(teachers.columns.map((c: any) => c.key)).toEqual(expect.arrayContaining(['schoolRole', 'district']));
+      expect((await http().get(T('users.students')).set(bearer(admin)).expect(200)).body.columns.map((c: any) => c.key)).toContain('district');
       const mine = [{ key: 'lastLoginAt', visible: true }, { key: 'name', visible: true }, { key: 'email', visible: false }];
       const saved = (await http().put(T('users.students')).set(bearer(admin)).send({ columns: mine }).expect(200)).body;
       expect(saved.source).toBe('USER');
@@ -207,6 +214,10 @@ describe('Custom reports, table layouts and sorting (e2e)', () => {
       const dates = byDate.map((u: any) => new Date(u.createdAt).getTime());
       expect(dates).toEqual([...dates].sort((a, b) => b - a));
       await http().get('/api/v1/admin/users').query({ sort: 'password' }).set(bearer(admin)).expect(400);
+      // Each row's school carries its district (the Users Directory's District column).
+      const withSchool = (await list({})).filter((u: any) => u.school);
+      expect(withSchool.length).toBeGreaterThan(0);
+      for (const u of withSchool) expect(Object.keys(u.school)).toEqual(expect.arrayContaining(['id', 'name', 'district']));
     });
   });
 });
