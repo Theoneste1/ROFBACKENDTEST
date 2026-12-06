@@ -446,7 +446,9 @@ const MARKS_REPORT_GENDER_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-02-mark
 const ROF_STAFF_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-03-rof-staff.json';
 /** Sidebar Menu Management (owner 2026-12-06): one's own hidden sidebar menus, and their management per role. Additive only. */
 const SIDEBAR_VISIBILITY_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-06-sidebar-visibility.json';
-const CURRENT_SNAPSHOT = SIDEBAR_VISIBILITY_SNAPSHOT;
+/** Olympiad Camp Invitations (owner 2026-12-06): 25 routes (template, letterhead, camps, who may send, sending, the student's private link). Additive only; after Sidebar Menu Management. */
+const CAMP_INVITATIONS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-06-camp-invitations.json';
+const CURRENT_SNAPSHOT = CAMP_INVITATIONS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2440,6 +2442,49 @@ describe('approved API contract history', () => {
       'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+    ]);
+  });
+
+  test('Sidebar Menu Management → Olympiad Camp Invitations (owner 2026-12-06): exactly the 25 routes and their 8 request bodies (the link code in a body, SEC-05); nothing breaking or for review', () => {
+    for (const f of [SIDEBAR_VISIBILITY_SNAPSHOT, CAMP_INVITATIONS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(SIDEBAR_VISIBILITY_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(CAMP_INVITATIONS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'DELETE /api/v1/admin/camp-invitations/letterhead: operation added',
+      'DELETE /api/v1/admin/camp-invitations/senders/{overrideId}: operation added',
+      'DELETE /api/v1/admin/camp-invitations/template: operation added',
+      'GET /api/v1/admin/camp-invitations/camps: operation added',
+      'GET /api/v1/admin/camp-invitations/candidates: operation added',
+      'GET /api/v1/admin/camp-invitations/invitations.csv: operation added',
+      'GET /api/v1/admin/camp-invitations/invitations/{id}/letter.pdf: operation added',
+      'GET /api/v1/admin/camp-invitations/invitations: operation added',
+      'GET /api/v1/admin/camp-invitations/letterhead: operation added',
+      'GET /api/v1/admin/camp-invitations/preview.pdf: operation added',
+      'GET /api/v1/admin/camp-invitations/preview: operation added',
+      'GET /api/v1/admin/camp-invitations/senders: operation added',
+      'GET /api/v1/admin/camp-invitations/subjects: operation added',
+      'GET /api/v1/admin/camp-invitations/template: operation added',
+      'POST /api/v1/admin/camp-invitations/invitations/{id}/resend: operation added',
+      'POST /api/v1/admin/camp-invitations/invitations/{id}/retry: operation added',
+      'POST /api/v1/admin/camp-invitations/send: operation added',
+      'POST /api/v1/admin/camp-invitations/senders: operation added',
+      'POST /api/v1/admin/camp-invitations/template/preview: operation added',
+      'POST /api/v1/camp-invitations/respond/answer: operation added',
+      'POST /api/v1/camp-invitations/respond/letter: operation added',
+      'POST /api/v1/camp-invitations/respond/view: operation added',
+      'PUT /api/v1/admin/camp-invitations/camps/{disciplineId}: operation added',
+      'PUT /api/v1/admin/camp-invitations/letterhead: operation added',
+      'PUT /api/v1/admin/camp-invitations/template: operation added',
+      'schema CampResponseDto: added',
+      'schema CampTemplatePreviewDto: added',
+      'schema CampTokenDto: added',
+      'schema GrantSenderDto: added',
+      'schema ResendCampInvitationDto: added',
+      'schema SaveCampDto: added',
+      'schema SaveCampTemplateDto: added',
+      'schema SendCampInvitationsDto: added',
     ]);
   });
 

@@ -29,12 +29,15 @@ export type OverrideEffectValue = 'GRANT' | 'DENY';
 export const GRANTABLE: Readonly<Partial<Record<AppRole, readonly Permission[]>>> = {
   TEACHER: ['students.viewProfile'],
   // View as, read only (owner 2026-11-23): never to Students, Teachers or Coaches.
-  HEAD_COACH: ['users.impersonate'],
-  ROF_STAFF: ['users.impersonate'],
+  // Camp invitations (owner 2026-12-06): sending to chosen ROF Staff and Head Coaches; managing (template, letterhead,
+  // camps, who may send) and sending to chosen Administrators. Never to everyone in a role.
+  HEAD_COACH: ['users.impersonate', 'campInvitations.send'],
+  ROF_STAFF: ['users.impersonate', 'campInvitations.send'],
+  ADMIN: ['campInvitations.manage', 'campInvitations.send'],
 };
 
 /** GRANTs that apply everywhere (no course × division, no school): limited by their own rules instead. */
-export const GLOBAL_GRANTS: readonly Permission[] = ['users.impersonate'];
+export const GLOBAL_GRANTS: readonly Permission[] = ['users.impersonate', 'campInvitations.manage', 'campInvitations.send'];
 
 /**
  * Teacher delegations (P1-11): the GRANTs an Administrator may also give or revoke

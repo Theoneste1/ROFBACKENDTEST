@@ -144,6 +144,11 @@ export const PERMISSIONS = [
   'users.impersonate',           // view the platform exactly as a LOWER-ranked user sees it, READ ONLY (src/auth/view-as):
                                  // Administrators and Super Admins by default; grantable to a Head Coach by an individual
                                  // override (then Students, Teachers and Coaches only); removable per user (DENY)
+  // ── Olympiad Camp Invitations (owner 2026-12-06) ──
+  'campInvitations.manage',      // the official camp invitation template, the letterhead, each subject's camp details, and who
+                                 // may send: the Super Admin by default; grantable to an individual Administrator (override)
+  'campInvitations.send',        // preview and send camp invitations to selected students, see their answers (no editing):
+                                 // the Super Admin by default; grantable to an individual Administrator, ROF Staff or Head Coach
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -308,6 +313,7 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     'users.manageHeadCoaches': 'global', 'users.manageAdmins': 'global',
     'programmes.manageHeads': 'global', 'programmes.manageMembers': 'global', 'coaches.monitor': 'global',
     'permissions.view': 'global', 'permissions.manageOverrides': 'global', 'settings.manageSystem': 'global',
+    'campInvitations.manage': 'global', 'campInvitations.send': 'global',
     'schools.manage': 'global', 'schools.syncDirectory': 'global',
     'users.viewStatusHistory': 'global', 'users.changeStatus': 'global', 'users.suspend': 'global', 'users.archive': 'global',
     'users.bulkManage': 'global', 'users.export': 'global',

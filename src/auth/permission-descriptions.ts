@@ -25,6 +25,14 @@ export const GRANTED_PERMISSION_DESCRIPTIONS: Readonly<Partial<Record<Permission
     label:       'View the platform as another user',
     description: 'You can open a read-only view of the platform exactly as a student, teacher or coach sees it, where nothing can be changed.',
   },
+  'campInvitations.manage': {
+    label:       'Manage Olympiad camp invitations',
+    description: 'You can edit the official camp invitation template, letterhead and camp details, and choose who may send invitations.',
+  },
+  'campInvitations.send': {
+    label:       'Send Olympiad camp invitations',
+    description: 'You can preview and send the official camp invitations to selected students and see their answers, without editing the template.',
+  },
 };
 
 /** Every permission that can be granted to someone (any role on the GRANT list). */

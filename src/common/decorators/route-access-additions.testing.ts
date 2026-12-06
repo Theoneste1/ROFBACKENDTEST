@@ -559,4 +559,33 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/admin/sidebar-visibility  SidebarVisibilityController.list':                                     ADMINISTRATORS,
   'PUT /api/v1/admin/sidebar-visibility/:role  SidebarVisibilityController.save':                               ADMINISTRATORS,
   'DELETE /api/v1/admin/sidebar-visibility/:role  SidebarVisibilityController.reset':                           ADMINISTRATORS,
+  // Olympiad Camp Invitations (owner 2026-12-06): campInvitations.manage / campInvitations.send are the Super Admin's by default;
+  // Administrators, ROF Staff and Head Coaches only by an individual grant (so of the baseline callers: none). The student's
+  // private confirmation link is @Public (a 43-character code in the request BODY, never the URL — SEC-05; looked up by its
+  // hash, rate-limited).
+  'GET /api/v1/admin/camp-invitations/template  CampInvitationsController.template':                             SUPER_ADMIN_ONLY,
+  'PUT /api/v1/admin/camp-invitations/template  CampInvitationsController.saveTemplate':                         SUPER_ADMIN_ONLY,
+  'DELETE /api/v1/admin/camp-invitations/template  CampInvitationsController.restoreTemplate':                   SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/camp-invitations/template/preview  CampInvitationsController.templatePreview':             SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/camp-invitations/letterhead  CampInvitationsController.letterhead':                         SUPER_ADMIN_ONLY,
+  'PUT /api/v1/admin/camp-invitations/letterhead  CampInvitationsController.replaceLetterhead':                  SUPER_ADMIN_ONLY,
+  'DELETE /api/v1/admin/camp-invitations/letterhead  CampInvitationsController.restoreLetterhead':               SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/camp-invitations/camps  CampInvitationsController.camps':                                   SUPER_ADMIN_ONLY,
+  'PUT /api/v1/admin/camp-invitations/camps/:disciplineId  CampInvitationsController.saveCamp':                  SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/camp-invitations/senders  CampInvitationsController.senders':                               SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/camp-invitations/senders  CampInvitationsController.grantSender':                          SUPER_ADMIN_ONLY,
+  'DELETE /api/v1/admin/camp-invitations/senders/:overrideId  CampInvitationsController.revokeSender':           SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/camp-invitations/subjects  CampInvitationsController.subjects':                             SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/camp-invitations/candidates  CampInvitationsController.candidates':                         SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/camp-invitations/preview  CampInvitationsController.preview':                               SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/camp-invitations/preview.pdf  CampInvitationsController.previewPdf':                        SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/camp-invitations/send  CampInvitationsController.send':                                    SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/camp-invitations/invitations  CampInvitationsController.invitations':                       SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/camp-invitations/invitations.csv  CampInvitationsController.invitationsCsv':                SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/camp-invitations/invitations/:id/letter.pdf  CampInvitationsController.invitationPdf':      SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/camp-invitations/invitations/:id/retry  CampInvitationsController.retry':                  SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/camp-invitations/invitations/:id/resend  CampInvitationsController.resend':                SUPER_ADMIN_ONLY,
+  'POST /api/v1/camp-invitations/respond/view  CampInvitationResponseController.view':                           PUBLIC,
+  'POST /api/v1/camp-invitations/respond/letter  CampInvitationResponseController.letter':                       PUBLIC,
+  'POST /api/v1/camp-invitations/respond/answer  CampInvitationResponseController.respond':                      PUBLIC,
 };
