@@ -95,7 +95,7 @@ describe('Competitions: school registration (e2e)', () => {
     ]));
     expect(banks).toHaveLength(12);
     const facts = (await http().get(`${P}/schools/${gasabo}/facts`).expect(200)).body;
-    expect(facts).toEqual({ id: gasabo, name: 'GS Remera', code: '110101', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', ownership: 'PUBLIC', levels: ['AL', 'OL'] });
+    expect(facts).toEqual({ id: gasabo, name: 'GS Remera', code: '110101', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', ownership: 'PUBLIC', levels: ['AL', 'OL'], primaryTeacher: null });
     expect((await http().get(`${P}/schools/${inactive}/facts`).expect(404)).body.code).toBe('SCHOOL_NOT_FOUND');
   });
 
@@ -216,6 +216,55 @@ describe('Competitions: school registration (e2e)', () => {
     const nlist = (await http().get(`${A}/registrations`).set(as('ADMIN')).query({ editionId: edition, flag: 'SCHOOL_NOT_LISTED' }).expect(200)).body;
     expect(nlist.data).toHaveLength(1);
     expect(nlist.data[0]).toMatchObject({ notListed: true, school: { id: null, code: '987654' }, flags: ['SCHOOL_NOT_LISTED'] });
+  });
+
+  it('"Use our records": the facts show the primary teacher MASKED; the server fills the coordinator from the account', async () => {
+    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash!;
+    const sch = (code: string, name: string) => p().school.create({ data: { code, name, location: 'Gasabo', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', ownership: 'PUBLIC', source: 'OFFICIAL_LIST' } });
+    const withTeacher = (await sch('660606', 'GS Records')).id;
+    const noPhone = (await sch('660707', 'GS No Phone')).id;
+    const noTeacher = (await sch('660808', 'GS No Teacher')).id;
+    const teacher = async (username: string, phone: string | null, schoolId: string, role: 'PRIMARY' | 'SECONDARY') => {
+      const u = await p().user.create({ data: { username, firstName: 'Clarisse', lastName: 'Ingabire', email: `${username}@school.rw`, phone, role: 'TEACHER', passwordHash: hash, activatedAt: new Date() } });
+      await p().teacherSchoolAssignment.create({ data: { teacherId: u.id, schoolId, role, isActive: true } });
+      return u.id;
+    };
+    const primary = await teacher('rec.primary', '+250788445566', withTeacher, 'PRIMARY');
+    await teacher('rec.secondary', '+250788999000', withTeacher, 'SECONDARY');
+    await teacher('rec.nophone', null, noPhone, 'PRIMARY');
+
+    // The public facts: a masked summary only — never the full name, e-mail or phone.
+    const facts = (await http().get(`${P}/schools/${withTeacher}/facts`).expect(200)).body;
+    expect(facts.primaryTeacher).toEqual({ name: 'C. Ingabire', email: 'r***y@school.rw', phone: '+250••••••566', hasPhone: true });
+    const text = JSON.stringify(facts);
+    for (const v of ['rec.primary@school.rw', '788445566', 'Clarisse', '788999000']) expect(text).not.toContain(v);
+    expect((await http().get(`${P}/schools/${noTeacher}/facts`).expect(200)).body.primaryTeacher).toBeNull();
+    expect((await http().get(`${P}/schools/${noPhone}/facts`).expect(200)).body.primaryTeacher).toMatchObject({ phone: null, hasPhone: false });
+
+    await openOnly(edition2);
+    try {
+      const rec = (schoolId: string, coordinator: object) => submit(form({ editionId: edition2, school: { schoolId }, coordinator }));
+      const ok = (await rec(withTeacher, { useSchoolRecord: true }).expect(201)).body.registration;
+      const row = await p().competitionRegistration.findUniqueOrThrow({ where: { id: ok.id } });
+      expect(row).toMatchObject({
+        coordinatorUserId: primary, coordinatorFirstName: 'Clarisse', coordinatorLastName: 'Ingabire', coordinatorEmail: 'rec.primary@school.rw',
+        coordinatorPhone: '+250788445566', coordinatorTestDeliveryEmail: 'rec.primary@school.rw',
+      });
+      const detail = (await http().get(`${A}/registrations/${ok.id}`).set(as('ADMIN')).expect(200)).body;
+      expect(detail.coordinator).toMatchObject({ firstName: 'Clarisse', email: 'rec.primary@school.rw', fromLmsAccount: true });
+      // No primary teacher; a not-listed school; an account without a phone (then a typed phone is used).
+      expect((await rec(noTeacher, { useSchoolRecord: true }).expect(422)).body.errors).toEqual({ 'coordinator.useSchoolRecord': expect.stringMatching(/no primary teacher/) });
+      const nl = form({ editionId: edition2, school: { notListed: { name: 'Lycee Records', code: '660909', province: 'Kigali City', district: 'Gasabo', sector: 'Remera' } }, coordinator: { useSchoolRecord: true } });
+      expect((await submit(nl).expect(422)).body.errors).toEqual({ 'coordinator.useSchoolRecord': expect.stringMatching(/chosen from the list/) });
+      expect((await rec(noPhone, { useSchoolRecord: true }).expect(422)).body.errors).toEqual({ 'coordinator.phone': expect.stringMatching(/no phone/) });
+      const typed = (await rec(noPhone, { useSchoolRecord: true, phone: '0733111222', testDeliveryEmail: 'exams@school.rw' }).expect(201)).body.registration;
+      expect(await p().competitionRegistration.findUniqueOrThrow({ where: { id: typed.id } })).toMatchObject({ coordinatorPhone: '+250733111222', coordinatorTestDeliveryEmail: 'exams@school.rw' });
+      // Typed details stay typed (no account link); a correction by hand removes the link.
+      const corr = await http().patch(`${A}/registrations/${ok.id}`).set(as('ADMIN')).send({ reason: 'Another teacher', coordinator: { firstName: 'Eric', lastName: 'Habimana', email: 'coord@example.rw', phone: '+250722000222', testDeliveryEmail: 'tests@example.rw' } }).expect(200);
+      expect(corr.body.coordinator.fromLmsAccount).toBe(false);
+    } finally {
+      await openOnly(edition);
+    }
   });
 
   it('closed, not yet open, draft and unknown editions', async () => {

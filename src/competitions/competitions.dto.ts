@@ -57,6 +57,16 @@ export class RegistrationContactDoc extends RegistrationPersonDoc {
 export class RegistrationCoordinatorDoc extends RegistrationPersonDoc {
   testDeliveryEmail: string;
 }
+/**
+ * The public form's coordinator: the typed details above, OR "Use our records" (owner 2026-12-08):
+ * `{ useSchoolRecord: true, phone?, testDeliveryEmail? }` — the chosen directory school's primary teacher; the server
+ * fills the name, e-mail and phone from the account (422 coordinator.useSchoolRecord when there is none; 422
+ * coordinator.phone when the account has no phone and none is given). Tests go to the teacher's e-mail unless another
+ * is given.
+ */
+export class RegistrationPublicCoordinatorDoc extends RegistrationCoordinatorDoc {
+  useSchoolRecord?: boolean;
+}
 export class RegistrationNotListedDoc {
   name: string;
   /** Exactly 6 digits; refused (422 SCHOOL_IN_DIRECTORY) when a directory school has it. */
@@ -89,7 +99,7 @@ export class CompetitionRegistrationBodyDoc {
   school: RegistrationSchoolDoc;
   @ApiProperty({ enum: SCHOOL_TYPES }) schoolType: string;
   headTeacher: RegistrationPersonDoc;
-  coordinator: RegistrationCoordinatorDoc;
+  coordinator: RegistrationPublicCoordinatorDoc;
   schoolBank?: RegistrationBankDoc;
   coordinatorBank?: RegistrationBankDoc;
   studentCounts: RegistrationCountsDoc;

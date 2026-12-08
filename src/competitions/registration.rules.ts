@@ -46,13 +46,25 @@ export const MESSAGES = {
   bankName:     'Choose a bank from the list.',
   uuid:         'Choose an item from the list (the reference sent is not valid).',
   reason:       'Give a reason (3 to 500 characters).',
+  useRecord:    'Our records have no primary teacher for this school now. Enter the coordinating teacher\'s details.',
+  recordListed: 'Our records can only be used for a school chosen from the list.',
+  recordPhone:  'Our records have no phone number for this teacher: enter one.',
 } as const;
 
 export type FieldErrors = Record<string, string>;
 
 export interface Person { firstName: string; lastName: string; email: string; phone: string }
 export interface Contact extends Person { role: ContactRole; roleOther: string | null }
-export interface Coordinator extends Person { testDeliveryEmail: string }
+/** `userId`: the LMS teacher account the details came from ("Use our records"), or null when typed. */
+export interface Coordinator extends Person { testDeliveryEmail: string; userId?: string | null }
+/**
+ * "Use our records" (owner 2026-12-08): the coordinator is the chosen directory school's PRIMARY teacher; the server
+ * reads the name, e-mail and phone from the account (never sent to the browser). The form may add a phone (when the
+ * account has none) and another e-mail for the tests (else the teacher's own).
+ */
+export interface CoordinatorFromRecord { fromRecord: true; phone: string | null; testDeliveryEmail: string | null }
+/** The public form's input before the server fills a coordinator "from our records". */
+export type PublicRegistrationInput = Omit<RegistrationInput, 'coordinator'> & { coordinator: Coordinator | CoordinatorFromRecord };
 export interface Bank { bankName: string; accountNumber: string }
 export interface Counts { primaryP5P6: number; juniorS1S3: number; seniorS4S5: number }
 export interface NotListedSchool { name: string; code: string; province: string; district: string; sector: string; cell: string | null }
@@ -181,6 +193,18 @@ class Reader {
     return { ...person, role: role as ContactRole, roleOther };
   }
 
+  /** The public form's coordinator: typed details, or `{ useSchoolRecord: true, phone?, testDeliveryEmail? }`. */
+  coordinatorOrRecord(body: Record<string, unknown>): Coordinator | CoordinatorFromRecord | null {
+    const o = body.coordinator;
+    if (!isObject(o) || o.useSchoolRecord === undefined) return this.coordinator(body);
+    this.only(o, ['useSchoolRecord', 'phone', 'testDeliveryEmail'], 'coordinator');
+    if (o.useSchoolRecord !== true) this.fail('coordinator.useSchoolRecord', MESSAGES.unknownField);
+    const blank = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+    const phone = blank(o.phone) ? null : this.phone(o, 'phone', 'coordinator');
+    const testDeliveryEmail = blank(o.testDeliveryEmail) ? null : this.email(o, 'testDeliveryEmail', 'coordinator');
+    return { fromRecord: true, phone: phone || null, testDeliveryEmail: testDeliveryEmail || null };
+  }
+
   coordinator(body: Record<string, unknown>): Coordinator | null {
     const p = this.person(body, 'coordinator', ['testDeliveryEmail']);
     if (!p) return null;
@@ -282,19 +306,19 @@ const REGISTRATION_KEYS = [
 ] as const;
 
 /** The public form: every field checked; `errors` empty means `value` is complete and normalised. */
-export function readRegistration(body: unknown, banks: readonly BankOption[]): { value: RegistrationInput | null; errors: FieldErrors } {
+export function readRegistration(body: unknown, banks: readonly BankOption[]): { value: PublicRegistrationInput | null; errors: FieldErrors } {
   const r = new Reader();
   if (!isObject(body)) { r.fail('body', MESSAGES.required); return { value: null, errors: r.errors }; }
   r.only(body, REGISTRATION_KEYS, '');
   const editionId = typeof body.editionId === 'string' && UUID.test(body.editionId) ? body.editionId.toLowerCase() : '';
   if (!editionId) r.fail('editionId', MESSAGES.uuid);
-  const value: RegistrationInput = {
+  const value: PublicRegistrationInput = {
     editionId,
     contact: r.contact(body)!,
     school: r.school(body)!,
     schoolType: r.schoolType(body),
     headTeacher: r.headTeacher(body)!,
-    coordinator: r.coordinator(body)!,
+    coordinator: r.coordinatorOrRecord(body)!,
     schoolBank: r.bank(body, 'schoolBank', banks),
     coordinatorBank: r.bank(body, 'coordinatorBank', banks),
     studentCounts: r.counts(body)!,

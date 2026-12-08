@@ -8,9 +8,9 @@
   "counts": {
     "operations": 675,
     "paths": 572,
-    "schemas": 263
+    "schemas": 264
   },
-  "fingerprint": "a1e270ae2862edff45c2dc07d987c3b1062447d59649acad90c197ed0c20b2e6",
+  "fingerprint": "49581c77f7ea95d3ef16bdc2e612348500bef7690fa5d034f413f6713d0abd1a",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -59692,7 +59692,7 @@
           "ref": "RegistrationContactDoc"
         },
         "coordinator": {
-          "ref": "RegistrationCoordinatorDoc"
+          "ref": "RegistrationPublicCoordinatorDoc"
         },
         "coordinatorBank": {
           "ref": "RegistrationBankDoc"
@@ -62755,6 +62755,36 @@
         },
         "phone": {
           "type": "string"
+        }
+      }
+    },
+    "RegistrationPublicCoordinatorDoc": {
+      "type": "object",
+      "required": [
+        "email",
+        "firstName",
+        "lastName",
+        "phone",
+        "testDeliveryEmail"
+      ],
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "firstName": {
+          "type": "string"
+        },
+        "lastName": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "testDeliveryEmail": {
+          "type": "string"
+        },
+        "useSchoolRecord": {
+          "type": "boolean"
         }
       }
     },

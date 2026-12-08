@@ -54,6 +54,17 @@ describe('competition registration rules', () => {
     });
   });
 
+  it('"Use our records": { useSchoolRecord: true } with an optional phone and tests e-mail; nothing else', () => {
+    const rec = (c: object) => readRegistration({ ...valid(), coordinator: c }, BANKS);
+    expect(rec({ useSchoolRecord: true }).value!.coordinator).toEqual({ fromRecord: true, phone: null, testDeliveryEmail: null });
+    expect(rec({ useSchoolRecord: true, phone: '0788 123 456', testDeliveryEmail: 'Tests@School.RW' }).value!.coordinator)
+      .toEqual({ fromRecord: true, phone: '+250788123456', testDeliveryEmail: 'tests@school.rw' });
+    expect(rec({ useSchoolRecord: true, phone: '', testDeliveryEmail: '' }).value!.coordinator).toEqual({ fromRecord: true, phone: null, testDeliveryEmail: null });
+    expect(rec({ useSchoolRecord: true, phone: '12' }).errors).toEqual({ 'coordinator.phone': MESSAGES.phone });
+    expect(rec({ useSchoolRecord: false }).errors).toEqual({ 'coordinator.useSchoolRecord': MESSAGES.unknownField });
+    expect(Object.keys(rec({ useSchoolRecord: true, email: 'x@y.rw' }).errors)).toEqual(['coordinator.email']);
+  });
+
   it('at least one student; OTHER needs roleOther', () => {
     expect(readRegistration({ ...valid(), studentCounts: { primaryP5P6: 0, juniorS1S3: 0, seniorS4S5: 0 } }, BANKS).errors).toEqual({ studentCounts: MESSAGES.noStudents });
     expect(readRegistration({ ...valid(), contact: { ...valid().contact, role: 'OTHER' } }, BANKS).errors).toEqual({ 'contact.roleOther': MESSAGES.roleOther });

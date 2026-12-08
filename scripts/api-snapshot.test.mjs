@@ -2500,6 +2500,7 @@ describe('approved API contract history', () => {
       'schema RegistrationCountsDoc: added',
       'schema RegistrationNotListedDoc: added',
       'schema RegistrationPersonDoc: added',
+      'schema RegistrationPublicCoordinatorDoc: added',
       'schema RegistrationSchoolDoc: added',
       'schema UpdateCompetitionEditionDto: added',
       'schema UpdateCompetitionResourceDto: added',

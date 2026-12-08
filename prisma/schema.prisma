@@ -649,6 +649,7 @@ model User {
   marksReportAccess    MarksReportAccess[]        @relation("MarksReportAccessCoach")
   marksReportGrants    MarksReportAccess[]        @relation("MarksReportAccessGrantedBy")
   markChangesRequested MarkChangeRequest[]        @relation("MarkChangeRequestedBy")
+  competitionCoordinations CompetitionRegistration[] @relation("CompetitionCoordinator")
   markChangesDecided   MarkChangeRequest[]        @relation("MarkChangeDecidedBy")
   profileCorrections   ProfileCorrectionRequest[] @relation("ProfileCorrectionStudent")
   campInvitations                   CampInvitation[]                @relation("CampInvitationStudent")
@@ -4795,6 +4796,10 @@ model CompetitionRegistration {
   coordinatorEmail             String
   coordinatorPhone             String
   coordinatorTestDeliveryEmail String
+  /// "Use our records" (owner 2026-12-08): the LMS teacher account the coordinator's details came from (the school's
+  /// PRIMARY teacher); null when typed or corrected by hand.
+  coordinatorUserId            String?
+  coordinatorUser              User?                         @relation("CompetitionCoordinator", fields: [coordinatorUserId], references: [id], onDelete: SetNull)
   schoolBankName               String?
   schoolAccountNumber          String?
   coordinatorBankName          String?
@@ -4825,6 +4830,7 @@ model CompetitionRegistration {
   @@index([schoolId])
   @@index([schoolCode])
   @@index([proposedSchoolCode])
+  @@index([coordinatorUserId])
 }
 
 /// The history of a registration's status (written in the same transaction as the change).

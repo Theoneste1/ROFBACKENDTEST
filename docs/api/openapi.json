@@ -68589,7 +68589,7 @@
           "phone"
         ]
       },
-      "RegistrationCoordinatorDoc": {
+      "RegistrationPublicCoordinatorDoc": {
         "type": "object",
         "properties": {
           "firstName": {
@@ -68604,6 +68604,9 @@
           "phone": {
             "type": "string",
             "description": "07XXXXXXXX, 2507…, +2507… or +<country><number>; stored as E.164."
+          },
+          "useSchoolRecord": {
+            "type": "boolean"
           },
           "testDeliveryEmail": {
             "type": "string"
@@ -68677,7 +68680,7 @@
             "$ref": "#/components/schemas/RegistrationPersonDoc"
           },
           "coordinator": {
-            "$ref": "#/components/schemas/RegistrationCoordinatorDoc"
+            "$ref": "#/components/schemas/RegistrationPublicCoordinatorDoc"
           },
           "schoolBank": {
             "$ref": "#/components/schemas/RegistrationBankDoc"
@@ -68804,6 +68807,34 @@
         },
         "required": [
           "toStatus"
+        ]
+      },
+      "RegistrationCoordinatorDoc": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "description": "07XXXXXXXX, 2507…, +2507… or +<country><number>; stored as E.164."
+          },
+          "testDeliveryEmail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "phone",
+          "testDeliveryEmail"
         ]
       },
       "CompetitionRegistrationCorrectionDoc": {

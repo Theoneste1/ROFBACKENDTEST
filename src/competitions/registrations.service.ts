@@ -34,8 +34,9 @@ import { maskPhone } from '../users/contact-masking.js';
 import {
   canonicalJson, COUNT_LEVELS, editionMessage, MESSAGES, readCorrection, readRegistration, REGISTRATION_STATUSES,
   registrationFlags, registrationReference, registrationState, SCHOOL_TYPES, schoolKeyOf, statusChangeProblem,
-  type Counts, type FieldErrors, type RegistrationInput, type RegistrationStatus,
+  type Coordinator, type Counts, type FieldErrors, type PublicRegistrationInput, type RegistrationInput, type RegistrationStatus,
 } from './registration.rules.js';
+import { normalisePhone } from '../schools/directory/school-contacts.js';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -121,7 +122,14 @@ export class CompetitionRegistrationsService {
       select: { id: true, name: true, code: true, province: true, district: true, sector: true, ownership: true, levels: { select: { levelCode: true } } },
     });
     if (!s) throw new AppError(HttpStatus.NOT_FOUND, 'SCHOOL_NOT_FOUND', 'This school is not in the directory. Choose it again from the list.');
-    return { ...s, levels: s.levels.map((l) => l.levelCode).sort() };
+    // "Use our records" (owner 2026-12-08): a MASKED summary of the school's primary teacher only — the form offers
+    // to use them; the full name, e-mail and phone never leave the server (filled in on submission).
+    const t = await this.primaryTeacher(s.id);
+    const tPhone = t?.phone ? normalisePhone(t.phone) : null;
+    const primaryTeacher = t
+      ? { name: `${t.firstName.trim().charAt(0).toUpperCase()}. ${t.lastName.trim()}`, email: maskEmail(t.email), phone: maskPhone(tPhone), hasPhone: !!tPhone }
+      : null;
+    return { ...s, levels: s.levels.map((l) => l.levelCode).sort(), primaryTeacher };
   }
 
   /**
@@ -197,17 +205,19 @@ export class CompetitionRegistrationsService {
     const replay = await this.replay(key, requestHash);
     if (replay) return replay;
 
-    const { value, errors } = readRegistration(body, await this.banking.banks());
-    if (!value) throw fieldErrors(errors);
+    const { value: input, errors } = readRegistration(body, await this.banking.banks());
+    if (!input) throw fieldErrors(errors);
 
-    const edition = await this.prisma.competitionEdition.findUnique({ where: { id: value.editionId } });
+    const edition = await this.prisma.competitionEdition.findUnique({ where: { id: input.editionId } });
     if (!edition || edition.status === 'DRAFT') throw new AppError(HttpStatus.NOT_FOUND, 'EDITION_NOT_FOUND', 'This competition edition does not exist. Refresh the page and try again.');
     const state = registrationState(edition);
     if (state !== 'OPEN') {
       throw new AppError(HttpStatus.CONFLICT, 'REGISTRATION_CLOSED', editionMessage(edition) ?? 'Registration is closed.', { registrationState: state });
     }
 
-    const school = await this.resolveSchool(value, edition);
+    const school = await this.resolveSchool(input, edition);
+    // "Use our records": the chosen school's PRIMARY teacher, read here (never from the browser).
+    const value: RegistrationInput = { ...input, coordinator: await this.resolveCoordinator(input.coordinator, school.schoolId) };
     const counts = value.studentCounts;
     const submittedAt = new Date();
 
@@ -270,8 +280,29 @@ export class CompetitionRegistrationsService {
     return { status: 200, body: { ...(prior.response as Record<string, unknown>), replayed: true } };
   }
 
+  /** A directory school's active PRIMARY teacher (an active Teacher account), the earliest if the data has several. */
+  private primaryTeacher(schoolId: string) {
+    return this.prisma.teacherSchoolAssignment.findFirst({
+      where: { schoolId, role: 'PRIMARY', isActive: true, teacher: { role: 'TEACHER', accountStatus: 'ACTIVE' } },
+      orderBy: { createdAt: 'asc' },
+      select: { teacher: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } } },
+    }).then((a) => a?.teacher ?? null);
+  }
+
+  /** Typed details stay as they are; "Use our records" becomes the primary teacher's details (with the account's id). */
+  private async resolveCoordinator(c: PublicRegistrationInput['coordinator'], schoolId: string | null): Promise<Coordinator> {
+    if (!('fromRecord' in c)) return { ...c, userId: null };
+    if (!schoolId) throw fieldErrors({ 'coordinator.useSchoolRecord': MESSAGES.recordListed });
+    const t = await this.primaryTeacher(schoolId);
+    if (!t) throw fieldErrors({ 'coordinator.useSchoolRecord': MESSAGES.useRecord });
+    const phone = c.phone ?? (t.phone ? normalisePhone(t.phone) : null);
+    if (!phone) throw fieldErrors({ 'coordinator.phone': MESSAGES.recordPhone });
+    const email = t.email.trim().toLowerCase();
+    return { firstName: t.firstName.trim(), lastName: t.lastName.trim(), email, phone, testDeliveryEmail: c.testDeliveryEmail ?? email, userId: t.id };
+  }
+
   /** The school as registered: a directory school's own values (never the client's), or the proposed school. */
-  private async resolveSchool(value: RegistrationInput, edition: { id: string; name: string }) {
+  private async resolveSchool(value: Pick<RegistrationInput, 'school'>, edition: { id: string; name: string }) {
     if ('schoolId' in value.school) {
       const s = await this.prisma.school.findFirst({
         where: { id: value.school.schoolId, ...PUBLIC_SCHOOL_WHERE },
@@ -523,6 +554,8 @@ export class CompetitionRegistrationsService {
       coordinator: {
         firstName: r.coordinatorFirstName, lastName: r.coordinatorLastName, email: email(r.coordinatorEmail), phone: phone(r.coordinatorPhone),
         testDeliveryEmail: email(r.coordinatorTestDeliveryEmail),
+        // Filled from the school's primary teacher's LMS account ("Use our records").
+        fromLmsAccount: !!r.coordinatorUserId,
       },
       schoolBank: r.schoolBankName ? { bankName: r.schoolBankName, accountNumber: account(r.schoolAccountNumber) } : null,
       coordinatorBank: r.coordinatorBankName ? { bankName: r.coordinatorBankName, accountNumber: account(r.coordinatorAccountNumber) } : null,
@@ -694,4 +727,6 @@ const headTeacherData = (h: RegistrationInput['headTeacher']) => ({
 const coordinatorData = (c: RegistrationInput['coordinator']) => ({
   coordinatorFirstName: c.firstName, coordinatorLastName: c.lastName, coordinatorEmail: c.email, coordinatorPhone: c.phone,
   coordinatorTestDeliveryEmail: c.testDeliveryEmail,
+  // The LMS account the details came from ("Use our records"); a typed or corrected coordinator has none.
+  coordinatorUserId: c.userId ?? null,
 });
