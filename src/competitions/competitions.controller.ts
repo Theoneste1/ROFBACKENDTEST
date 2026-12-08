@@ -51,7 +51,11 @@ export class CompetitionsPublicController {
     return this.registrations.banks();
   }
 
-  /** A directory school's public facts: place, ownership and education levels (the form prefills and warns). */
+  /**
+   * A directory school's public facts: place, ownership and education levels (the form prefills and warns), plus a
+   * masked hint of its primary teacher (initial and last name, masked e-mail and phone; null when there is none) for
+   * "Use our records". Never the full name, e-mail or phone.
+   */
   @Public()
   @Throttle({ default: { limit: 30, ttl: MINUTE } })
   @Get('schools/:id/facts')

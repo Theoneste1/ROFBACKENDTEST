@@ -14757,7 +14757,7 @@
             }
           }
         },
-        "summary": "A directory school's public facts: place, ownership and education levels (the form prefills and warns).",
+        "summary": "A directory school's public facts: place, ownership and education levels (the form prefills and warns), plus a\nmasked hint of its primary teacher (initial and last name, masked e-mail and phone; null when there is none) for\n\"Use our records\". Never the full name, e-mail or phone.",
         "tags": [
           "competitions"
         ],
