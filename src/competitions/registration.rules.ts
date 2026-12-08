@@ -370,7 +370,7 @@ export function registrationFlags(r: {
 }): RegistrationFlag[] {
   const flags: RegistrationFlag[] = [];
   if (!r.schoolId) flags.push('SCHOOL_NOT_LISTED');
-  if (r.schoolId && levelMismatch(r.counts, r.levels)) flags.push('LEVEL_MISMATCH');
+  // Owner 2026-12-08: no LEVEL_MISMATCH flag — a school may teach levels the directory does not list.
   if (r.headTeacher.email === r.coordinator.email || r.headTeacher.phone === r.coordinator.phone) flags.push('SAME_PERSON_CONTACTS');
   return flags;
 }

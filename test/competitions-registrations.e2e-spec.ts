@@ -213,7 +213,7 @@ describe('Competitions: school registration (e2e)', () => {
     expect(res.body.errors).toEqual({ 'school.notListed.code': res.body.message });
   });
 
-  it('a not-listed school is registered (flag SCHOOL_NOT_LISTED); LEVEL_MISMATCH is a flag, not a refusal', async () => {
+  it('a not-listed school is registered (flag SCHOOL_NOT_LISTED); counts at levels the directory does not list are accepted, unflagged', async () => {
     const nl = await submit(form({
       school: { notListed: { name: 'Lycee Nouveau', code: '987654', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', cell: 'Rukiri' } },
       contact: { firstName: 'Anne', lastName: 'Other', email: 'anne@example.rw', phone: '0788999000', role: 'OTHER', roleOther: 'Bursar' },
@@ -222,7 +222,7 @@ describe('Competitions: school registration (e2e)', () => {
     await submit(form({ school: { schoolId: primaryOnly }, studentCounts: { primaryP5P6: 10, juniorS1S3: 5, seniorS4S5: 0 } })).expect(201);
     const list = (await http().get(`${A}/registrations`).set(as('ADMIN')).query({ editionId: edition, flag: 'LEVEL_MISMATCH' }).expect(200)).body;
     expect(list.data.map((r: any) => r.school.name)).toEqual(['EP Musanze']);
-    expect(list.data[0].flags).toContain('LEVEL_MISMATCH');
+    expect(list.data[0].flags).not.toContain('LEVEL_MISMATCH');   // owner 2026-12-08: no level flag (the directory may be incomplete)
     const nlist = (await http().get(`${A}/registrations`).set(as('ADMIN')).query({ editionId: edition, flag: 'SCHOOL_NOT_LISTED' }).expect(200)).body;
     expect(nlist.data).toHaveLength(1);
     expect(nlist.data[0]).toMatchObject({ notListed: true, school: { id: null, code: '987654' }, flags: ['SCHOOL_NOT_LISTED'] });
