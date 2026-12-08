@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 
 import {
-  AdminCompetitionRegistrationsController, AdminCompetitionResourcesController, CompetitionResourcesController, CompetitionsPublicController,
+  AdminCompetitionRegistrationsController, AdminCompetitionResourcesController, CompetitionPublicResourcesController, CompetitionResourcesController,
+  CompetitionsPublicController,
 } from './competitions.controller.js';
 import { CompetitionRegistrationsService } from './registrations.service.js';
 import { CompetitionResourcesService } from './resources.service.js';
@@ -11,7 +12,10 @@ import { CompetitionResourcesService } from './resources.service.js';
  * resources. Prisma, audit, storage, banking, notifications and permissions come from global modules.
  */
 @Module({
-  controllers: [CompetitionsPublicController, AdminCompetitionRegistrationsController, CompetitionResourcesController, AdminCompetitionResourcesController],
+  controllers: [
+    CompetitionsPublicController, AdminCompetitionRegistrationsController, CompetitionResourcesController, CompetitionPublicResourcesController,
+    AdminCompetitionResourcesController,
+  ],
   providers: [CompetitionRegistrationsService, CompetitionResourcesService],
 })
 export class CompetitionsModule {}

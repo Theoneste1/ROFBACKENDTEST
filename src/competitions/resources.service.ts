@@ -77,6 +77,22 @@ export class CompetitionResourcesService {
   }
 
   viewerList(f: ResourceFilters) { return this.list(f, true); }
+
+  /**
+   * Anyone, without signing in (owner 2026-12-08): the same PUBLISHED resources as viewerList, without who created
+   * or updated them (no staff names or ids) and without the status fields (always published here).
+   */
+  async publicList(f: ResourceFilters) {
+    const page = await this.list(f, true);
+    return {
+      ...page,
+      data: page.data.map((r) => ({
+        id: r.id, title: r.title, description: r.description, category: r.category, subject: r.subject, type: r.type,
+        academicYear: r.academicYear, edition: r.edition, questionPaper: r.questionPaper, markingGuide: r.markingGuide,
+        publishedAt: r.publishedAt, updatedAt: r.updatedAt,
+      })),
+    };
+  }
   adminList(f: ResourceFilters) { return this.list(f, false); }
 
   /** The years, subjects and types that have PUBLISHED resources (in a category). */
