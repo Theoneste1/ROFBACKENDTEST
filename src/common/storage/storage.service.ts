@@ -236,6 +236,10 @@ export class StorageService implements OnModuleInit {
         mentorRequestAvatarOf:      { is: null },
         testFiles:                  { none: {} },   // a test's paper or marking guide (Test Management)
         testAnswerPage:             { is: null },   // a page of a test answer, pending or submitted (Test Management)
+        // Competitions (owner 2026-12-08): a resource's current question paper / marking guide, and every replaced version.
+        competitionQuestionPaperOf: { none: {} },
+        competitionMarkingGuideOf:  { none: {} },
+        competitionFileVersions:    { none: {} },
       },
       select: { id: true, storageKey: true },
       take:   500,

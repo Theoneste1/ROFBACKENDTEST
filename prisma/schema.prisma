@@ -394,6 +394,9 @@ enum FilePurpose {
   /// Test Management (WS3): a test's marking guide / answer key (PDF or images, at most 20 MB; private: only
   /// Administrators, the subject's Head Coaches and, from Phase 3, its authorised markers).
   MARKING_GUIDE
+  /// Competitions (owner 2026-12-08): a competition resource's question paper or marking guide (PDF, Word, PowerPoint
+  /// or PNG/JPEG images, at most 25 MB; private, served only through authorised routes).
+  COMPETITION_RESOURCE
 }
 
 /// Notification categories. Users may opt out of e-mail per category
@@ -1252,6 +1255,7 @@ model School {
   teacherApplications         TeacherApplication[]       @relation("TeacherApplicationSchool")
   teacherApplicationsAssigned TeacherApplication[]       @relation("TeacherApplicationAssignedSchool")
   customReportGrants          CustomReportGrant[]
+  competitionRegistrations    CompetitionRegistration[]
 
   @@index([name])
   @@index([nameKey])
@@ -1556,6 +1560,10 @@ model FileObject {
   qmAssessmentGuides         TestQuestionAssessment[]
   /// A page of a student's test answer (Test Management Phase 2); keeps the file from orphan cleanup.
   testAnswerPage             TestAnswerPage?
+  /// Competitions (owner 2026-12-08): a resource's current files and its stored earlier versions (kept from orphan cleanup).
+  competitionQuestionPaperOf CompetitionResource[]            @relation("CompetitionQuestionPaper")
+  competitionMarkingGuideOf  CompetitionResource[]            @relation("CompetitionMarkingGuide")
+  competitionFileVersions    CompetitionResourceFileVersion[] @relation("CompetitionResourceFileVersion")
 
   @@index([purpose])
   @@index([createdAt])
@@ -4651,4 +4659,230 @@ model StudentChangeRequest {
 
   @@index([status, createdAt])
   @@index([studentId, kind, status])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Competitions (owner 2026-12-08): school registration per edition, and competition resources
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/// A competition edition's state. Registration is accepted only while OPEN and between its opening and closing times.
+enum CompetitionEditionStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  ARCHIVED
+}
+
+enum CompetitionRegistrationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  NEEDS_CORRECTION
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+/// The role of the person who fills in the registration (OTHER: roleOther says which).
+enum CompetitionContactRole {
+  TEACHER
+  HEAD_TEACHER
+  DEPUTY_HEAD_TEACHER
+  DIRECTOR_OF_STUDIES
+  OTHER
+}
+
+enum CompetitionSchoolType {
+  PUBLIC
+  GOVERNMENT_AIDED
+  PRIVATE
+}
+
+/// Resource categories (Primary School, Juniors, Seniors): independent of grades and of Division codes.
+enum CompetitionCategory {
+  PRIMARY
+  JUNIOR
+  SENIOR
+}
+
+enum CompetitionSubject {
+  MATHEMATICS
+  PHYSICS
+  COMPUTING
+}
+
+enum CompetitionResourceType {
+  MODEL_QUESTIONS
+  PAST_PAPER
+  OTHER
+}
+
+enum CompetitionResourceStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// Which file of a resource a stored version was.
+enum CompetitionResourceFileKind {
+  QUESTION_PAPER
+  MARKING_GUIDE
+}
+
+/// One competition edition (one per year). Never deleted while it has registrations or resources (Restrict).
+model CompetitionEdition {
+  id                   String                   @id @default(uuid())
+  year                 Int                      @unique
+  name                 String
+  status               CompetitionEditionStatus @default(DRAFT)
+  registrationOpensAt  DateTime
+  registrationClosesAt DateTime
+  /// Shown to the public while registration is closed (optional).
+  closedMessage        String?
+  /// The last registration sequence number given in this edition; incremented under the row lock.
+  lastSequence         Int                      @default(0)
+  createdById          String?
+  updatedById          String?
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+
+  registrations CompetitionRegistration[]
+  resources     CompetitionResource[]
+
+  @@index([status])
+}
+
+/// A school's registration for an edition (public form, no account). One per school per edition: schoolKey is
+/// id:<schoolId> for a directory school or code:<code> for a school not listed, unique within the edition.
+model CompetitionRegistration {
+  id                           String                        @id @default(uuid())
+  editionId                    String
+  edition                      CompetitionEdition            @relation(fields: [editionId], references: [id], onDelete: Restrict)
+  /// ROC<yy>-<6-digit sequence>, e.g. ROC27-000123.
+  reference                    String                        @unique
+  sequence                     Int
+  /// The directory school (null: not listed, until an Administrator links it).
+  schoolId                     String?
+  school                       School?                       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  schoolKey                    String
+  /// The school as registered: the directory's values (authoritative) or, when not listed, the proposed ones.
+  schoolName                   String
+  schoolCode                   String?
+  schoolProvince               String
+  schoolDistrict               String
+  schoolSector                 String
+  schoolCell                   String?
+  /// What the registrant proposed for a school not listed (kept after linking, for history).
+  proposedSchoolName           String?
+  proposedSchoolCode           String?
+  proposedProvince             String?
+  proposedDistrict             String?
+  proposedSector               String?
+  proposedCell                 String?
+  schoolType                   CompetitionSchoolType
+  contactFirstName             String
+  contactLastName              String
+  contactEmail                 String
+  contactPhone                 String
+  contactRole                  CompetitionContactRole
+  contactRoleOther             String?
+  headTeacherFirstName         String
+  headTeacherLastName          String
+  headTeacherEmail             String
+  headTeacherPhone             String
+  coordinatorFirstName         String
+  coordinatorLastName          String
+  coordinatorEmail             String
+  coordinatorPhone             String
+  coordinatorTestDeliveryEmail String
+  schoolBankName               String?
+  schoolAccountNumber          String?
+  coordinatorBankName          String?
+  coordinatorAccountNumber     String?
+  /// Estimated numbers of students (CHECK: each 0 or more; totalStudents is their sum and more than 0).
+  primaryP5P6                  Int
+  juniorS1S3                   Int
+  seniorS4S5                   Int
+  totalStudents                Int
+  comments                     String?
+  additionalInfo               String?
+  status                       CompetitionRegistrationStatus @default(SUBMITTED)
+  submittedAt                  DateTime                      @default(now())
+  /// The submission's Idempotency-Key, the SHA-256 of its body and the response given (replayed for a retry).
+  idempotencyKey               String                        @unique
+  requestHash                  String
+  response                     Json
+  createdAt                    DateTime                      @default(now())
+  updatedAt                    DateTime                      @updatedAt
+
+  statusChanges CompetitionRegistrationStatusChange[]
+
+  @@unique([editionId, schoolKey])
+  @@unique([editionId, sequence])
+  @@index([editionId, status])
+  @@index([editionId, submittedAt])
+  @@index([editionId, schoolProvince, schoolDistrict])
+  @@index([schoolId])
+  @@index([schoolCode])
+  @@index([proposedSchoolCode])
+}
+
+/// The history of a registration's status (written in the same transaction as the change).
+model CompetitionRegistrationStatusChange {
+  id             String                         @id @default(uuid())
+  registrationId String
+  registration   CompetitionRegistration        @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  fromStatus     CompetitionRegistrationStatus?
+  toStatus       CompetitionRegistrationStatus
+  reason         String?
+  changedById    String?
+  createdAt      DateTime                       @default(now())
+
+  @@index([registrationId, createdAt])
+}
+
+/// A competition resource (model questions, past paper, other): a question paper and an optional marking guide.
+model CompetitionResource {
+  id              String                    @id @default(uuid())
+  title           String
+  description     String                    @default("")
+  category        CompetitionCategory
+  subject         CompetitionSubject
+  type            CompetitionResourceType
+  academicYear    Int
+  /// Optional: the edition the resource belongs to (academicYear then equals the edition's year).
+  editionId       String?
+  edition         CompetitionEdition?       @relation(fields: [editionId], references: [id], onDelete: Restrict)
+  status          CompetitionResourceStatus @default(DRAFT)
+  questionPaperId String
+  questionPaper   FileObject                @relation("CompetitionQuestionPaper", fields: [questionPaperId], references: [id], onDelete: Restrict)
+  markingGuideId  String?
+  markingGuide    FileObject?               @relation("CompetitionMarkingGuide", fields: [markingGuideId], references: [id], onDelete: Restrict)
+  createdById     String
+  updatedById     String?
+  publishedAt     DateTime?
+  archivedAt      DateTime?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  versions CompetitionResourceFileVersion[]
+
+  @@index([status, category, subject, academicYear])
+  @@index([editionId])
+  @@index([questionPaperId])
+  @@index([markingGuideId])
+}
+
+/// A replaced or removed file of a resource. Never deleted; keeps its FileObject from orphan cleanup.
+model CompetitionResourceFileVersion {
+  id           String                      @id @default(uuid())
+  resourceId   String
+  resource     CompetitionResource         @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  kind         CompetitionResourceFileKind
+  fileId       String
+  file         FileObject                  @relation("CompetitionResourceFileVersion", fields: [fileId], references: [id], onDelete: Restrict)
+  replacedAt   DateTime                    @default(now())
+  replacedById String?
+
+  @@index([resourceId, kind, replacedAt])
+  @@index([fileId])
 }
