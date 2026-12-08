@@ -3708,6 +3708,354 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/competitions/editions",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/competitions/editions",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/competitions/editions/{id}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/competitions/registrations",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/competitions/registrations/{id}",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/competitions/registrations/{id}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/competitions/registrations/{id}/link-school",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/competitions/registrations/{id}/status",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/competitions/registrations/export",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/competitions/registrations/stats",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/competitions/resources",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/competitions/resources",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/competitions/resources/{id}",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/competitions/resources/{id}",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/competitions/resources/{id}/archive",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/competitions/resources/{id}/marking-guide",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/competitions/resources/{id}/marking-guide",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/competitions/resources/{id}/marking-guide",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/competitions/resources/{id}/publish",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/competitions/resources/{id}/question-paper",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/competitions/resources/{id}/question-paper",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/competitions/resources/{id}/restore",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/competitions/resources/{id}/unpublish",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/competitions/resources/{id}/versions/{versionId}/file",
+    "roles": [
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/competitions/banks",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/competitions/editions/current",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/competitions/registrations",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/competitions/registrations/check",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/competitions/resources",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/competitions/resources/{id}/marking-guide",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/competitions/resources/{id}/question-paper",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/competitions/resources/filters",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/competitions/schools/{id}/facts",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/countries",
     "roles": [
       "PUBLIC"

@@ -14726,6 +14726,1237 @@
       ]
     },
     {
+      "name": "competitions",
+      "item": [
+        {
+          "name": "GET /admin/competitions/editions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/editions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "editions"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.registrations.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/competitions/editions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/editions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "editions"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"year\": 2020,\n  \"name\": \"name\",\n  \"status\": \"DRAFT\",\n  \"registrationOpensAt\": \"registrationOpensAt\",\n  \"registrationClosesAt\": \"registrationClosesAt\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /admin/competitions/editions/{id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/editions/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "editions",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"year\": 2020,\n  \"name\": \"name\",\n  \"status\": \"DRAFT\",\n  \"registrationOpensAt\": \"registrationOpensAt\",\n  \"registrationClosesAt\": \"registrationClosesAt\",\n  \"closedMessage\": \"closedMessage\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /admin/competitions/registrations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "registrations"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "editionId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "q",
+                  "value": "q",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "SUBMITTED",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "province",
+                  "value": "province",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "district",
+                  "value": "district",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "schoolType",
+                  "value": "PUBLIC",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "flag",
+                  "value": "SCHOOL_NOT_LISTED",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort",
+                  "value": "submittedAt",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `competitions.registrations.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/competitions/registrations/{id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/registrations/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "registrations",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.registrations.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PATCH /admin/competitions/registrations/{id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/registrations/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "registrations",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"reason\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /admin/competitions/registrations/{id}/link-school",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/registrations/:id/link-school",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "registrations",
+                ":id",
+                "link-school"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"schoolId\": \"00000000-0000-4000-8000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /admin/competitions/registrations/{id}/status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/registrations/:id/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "registrations",
+                ":id",
+                "status"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toStatus\": \"SUBMITTED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /admin/competitions/registrations/export",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/registrations/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "registrations",
+                "export"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "csv",
+                  "disabled": false,
+                  "description": ""
+                },
+                {
+                  "key": "editionId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "q",
+                  "value": "q",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "SUBMITTED",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "province",
+                  "value": "province",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "district",
+                  "value": "district",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "schoolType",
+                  "value": "PUBLIC",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "flag",
+                  "value": "SCHOOL_NOT_LISTED",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/competitions/registrations/stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/registrations/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "registrations",
+                "stats"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "editionId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `competitions.registrations.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/competitions/resources",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "PRIMARY",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "subject",
+                  "value": "MATHEMATICS",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "type",
+                  "value": "MODEL_QUESTIONS",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "academicYear",
+                  "value": "2000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "editionId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "q",
+                  "value": "q",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "DRAFT",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/competitions/resources",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "type": "text",
+                  "value": "title"
+                },
+                {
+                  "key": "description",
+                  "type": "text",
+                  "value": "description"
+                },
+                {
+                  "key": "category",
+                  "type": "text",
+                  "value": "PRIMARY"
+                },
+                {
+                  "key": "subject",
+                  "type": "text",
+                  "value": "MATHEMATICS"
+                },
+                {
+                  "key": "type",
+                  "type": "text",
+                  "value": "MODEL_QUESTIONS"
+                },
+                {
+                  "key": "academicYear",
+                  "type": "text",
+                  "value": "2000"
+                },
+                {
+                  "key": "editionId",
+                  "type": "text",
+                  "value": "00000000-0000-4000-8000-000000000000"
+                },
+                {
+                  "key": "status",
+                  "type": "text",
+                  "value": "DRAFT"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /admin/competitions/resources/{id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PATCH /admin/competitions/resources/{id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"title\",\n  \"description\": \"description\",\n  \"category\": \"PRIMARY\",\n  \"subject\": \"MATHEMATICS\",\n  \"type\": \"MODEL_QUESTIONS\",\n  \"academicYear\": 2000,\n  \"editionId\": \"00000000-0000-4000-8000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /admin/competitions/resources/{id}/archive",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id/archive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id",
+                "archive"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/competitions/resources/{id}/marking-guide",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id/marking-guide",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id",
+                "marking-guide"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/competitions/resources/{id}/marking-guide",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id/marking-guide",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id",
+                "marking-guide"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "DELETE /admin/competitions/resources/{id}/marking-guide",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id/marking-guide",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id",
+                "marking-guide"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/competitions/resources/{id}/publish",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id",
+                "publish"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/competitions/resources/{id}/question-paper",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id/question-paper",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id",
+                "question-paper"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PUT /admin/competitions/resources/{id}/question-paper",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id/question-paper",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id",
+                "question-paper"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/competitions/resources/{id}/restore",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id/restore",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id",
+                "restore"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/competitions/resources/{id}/unpublish",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id/unpublish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id",
+                "unpublish"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/competitions/resources/{id}/versions/{versionId}/file",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/competitions/resources/:id/versions/:versionId/file",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "competitions",
+                "resources",
+                ":id",
+                "versions",
+                ":versionId",
+                "file"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "versionId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /competitions/banks",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/banks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "banks"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)"
+          }
+        },
+        {
+          "name": "GET /competitions/editions/current",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/editions/current",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "editions",
+                "current"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)"
+          }
+        },
+        {
+          "name": "POST /competitions/registrations",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/registrations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "registrations"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"schoolType\": \"PUBLIC\",\n  \"editionId\": \"00000000-0000-4000-8000-000000000000\",\n  \"contact\": {\n    \"role\": \"TEACHER\",\n    \"firstName\": \"firstName\",\n    \"lastName\": \"lastName\",\n    \"email\": \"name@example.org\",\n    \"phone\": \"phone\"\n  },\n  \"school\": {\n    \"schoolId\": \"00000000-0000-4000-8000-000000000000\",\n    \"notListed\": {\n      \"name\": \"name\",\n      \"code\": \"code\",\n      \"province\": \"province\",\n      \"district\": \"district\",\n      \"sector\": \"sector\"\n    }\n  },\n  \"headTeacher\": {\n    \"firstName\": \"firstName\",\n    \"lastName\": \"lastName\",\n    \"email\": \"name@example.org\",\n    \"phone\": \"phone\"\n  },\n  \"coordinator\": {\n    \"firstName\": \"firstName\",\n    \"lastName\": \"lastName\",\n    \"email\": \"name@example.org\",\n    \"phone\": \"phone\",\n    \"testDeliveryEmail\": \"name@example.org\"\n  },\n  \"studentCounts\": {\n    \"primaryP5P6\": 1,\n    \"juniorS1S3\": 1,\n    \"seniorS4S5\": 1\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /competitions/registrations/check",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/registrations/check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "registrations",
+                "check"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "schoolId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "schoolCode",
+                  "value": "schoolCode",
+                  "disabled": true,
+                  "description": "Exactly 6 digits (no partial match)."
+                },
+                {
+                  "key": "editionId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** Public (no token)"
+          }
+        },
+        {
+          "name": "GET /competitions/resources",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/resources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "resources"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "PRIMARY",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "subject",
+                  "value": "MATHEMATICS",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "type",
+                  "value": "MODEL_QUESTIONS",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "academicYear",
+                  "value": "2000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "editionId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "q",
+                  "value": "q",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `competitions.resources.view` (STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /competitions/resources/{id}/marking-guide",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/resources/:id/marking-guide",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "resources",
+                ":id",
+                "marking-guide"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.view` (STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /competitions/resources/{id}/question-paper",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/resources/:id/question-paper",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "resources",
+                ":id",
+                "question-paper"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `competitions.resources.view` (STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /competitions/resources/filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/resources/filters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "resources",
+                "filters"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "PRIMARY",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `competitions.resources.view` (STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /competitions/schools/{id}/facts",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/schools/:id/facts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "schools",
+                ":id",
+                "facts"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)"
+          }
+        }
+      ]
+    },
+    {
       "name": "Countries",
       "item": [
         {

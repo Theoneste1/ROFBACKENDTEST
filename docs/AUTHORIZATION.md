@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 641 endpoints — 35 public, 299 administrator-only (Admin and / or Super Admin).
+Totals: 674 endpoints — 40 public, 305 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -603,6 +603,44 @@ Totals: 641 endpoints — 35 public, 299 administrator-only (Admin and / or Supe
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | GET | `/api/v1/admin/coaches/{id}/programme-access` |  |  |  |  | ✓ | ✓ | ✓ |
 | PUT | `/api/v1/admin/coaches/{id}/programme-access` |  |  |  |  | ✓ | ✓ | ✓ |
+
+## competitions
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/competitions/editions` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/competitions/editions` |  |  |  |  |  | ✓ | ✓ |
+| PATCH | `/api/v1/admin/competitions/editions/{id}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/competitions/registrations` |  |  |  |  | ✓ | ✓ | ✓ |
+| GET | `/api/v1/admin/competitions/registrations/{id}` |  |  |  |  | ✓ | ✓ | ✓ |
+| PATCH | `/api/v1/admin/competitions/registrations/{id}` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/competitions/registrations/{id}/link-school` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/competitions/registrations/{id}/status` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/competitions/registrations/export` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/competitions/registrations/stats` |  |  |  |  | ✓ | ✓ | ✓ |
+| GET | `/api/v1/admin/competitions/resources` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/competitions/resources` |  |  |  |  | ✓ | ✓ | ✓ |
+| GET | `/api/v1/admin/competitions/resources/{id}` |  |  |  |  | ✓ | ✓ | ✓ |
+| PATCH | `/api/v1/admin/competitions/resources/{id}` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/competitions/resources/{id}/archive` |  |  |  |  | ✓ | ✓ | ✓ |
+| GET | `/api/v1/admin/competitions/resources/{id}/marking-guide` |  |  |  |  | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/admin/competitions/resources/{id}/marking-guide` |  |  |  |  | ✓ | ✓ | ✓ |
+| DELETE | `/api/v1/admin/competitions/resources/{id}/marking-guide` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/competitions/resources/{id}/publish` |  |  |  |  | ✓ | ✓ | ✓ |
+| GET | `/api/v1/admin/competitions/resources/{id}/question-paper` |  |  |  |  | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/admin/competitions/resources/{id}/question-paper` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/competitions/resources/{id}/restore` |  |  |  |  | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/competitions/resources/{id}/unpublish` |  |  |  |  | ✓ | ✓ | ✓ |
+| GET | `/api/v1/admin/competitions/resources/{id}/versions/{versionId}/file` |  |  |  |  | ✓ | ✓ | ✓ |
+| GET | `/api/v1/competitions/banks` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/competitions/editions/current` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/competitions/registrations` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/competitions/registrations/check` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/competitions/resources` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/competitions/resources/{id}/marking-guide` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/competitions/resources/{id}/question-paper` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/competitions/resources/filters` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/competitions/schools/{id}/facts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## Countries
 
