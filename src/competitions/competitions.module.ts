@@ -1,0 +1,17 @@
+import { Module } from '@nestjs/common';
+
+import {
+  AdminCompetitionRegistrationsController, AdminCompetitionResourcesController, CompetitionResourcesController, CompetitionsPublicController,
+} from './competitions.controller.js';
+import { CompetitionRegistrationsService } from './registrations.service.js';
+import { CompetitionResourcesService } from './resources.service.js';
+
+/**
+ * Competitions (owner 2026-12-08): public school registration per edition, its review by staff, and competition
+ * resources. Prisma, audit, storage, banking, notifications and permissions come from global modules.
+ */
+@Module({
+  controllers: [CompetitionsPublicController, AdminCompetitionRegistrationsController, CompetitionResourcesController, AdminCompetitionResourcesController],
+  providers: [CompetitionRegistrationsService, CompetitionResourcesService],
+})
+export class CompetitionsModule {}

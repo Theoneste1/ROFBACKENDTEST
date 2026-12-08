@@ -7,6 +7,7 @@
  *     "code":       "INVALID_STATE_TRANSITION",
  *     "message":    "Only SUBMITTED submissions can be assigned.",
  *     "details":    [...],              // optional (validation errors, etc.)
+ *     "errors":     { "a.b": "…" },     // optional: field problems keyed by dotted path (competitions form, 422)
  *     "requestId":  "b2c1…",
  *     "path":       "/api/v1/submissions/…/assign",
  *     "timestamp":  "2026-11-03T10:00:00.000Z"
@@ -72,6 +73,8 @@ interface ErrorBody {
   code:       string;
   message:    string;
   details?:   unknown;
+  /** Field problems keyed by dotted path ("headTeacher.phone"), when the error carries them (competitions, 2026-12-08). */
+  errors?:    Record<string, string>;
 }
 
 const STATUS_CODES: Record<number, string> = {
@@ -211,6 +214,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       code:    code ?? plain?.code ?? base.code,
       message: plain?.message ?? message,
       ...(r['details'] !== undefined && { details: r['details'] }),
+      ...(r['errors'] !== undefined && { errors: r['errors'] as Record<string, string> }),
     };
   }
 

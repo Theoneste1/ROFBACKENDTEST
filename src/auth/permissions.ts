@@ -149,6 +149,14 @@ export const PERMISSIONS = [
                                  // may send: the Super Admin by default; grantable to an individual Administrator (override)
   'campInvitations.send',        // preview and send camp invitations to selected students, see their answers (no editing):
                                  // the Super Admin by default; grantable to an individual Administrator, ROF Staff or Head Coach
+  // ── Competitions (owner 2026-12-08): school registrations per edition and competition resources ──
+  'competitions.registrations.view',    // the registrations list, statistics and detail (contacts and bank accounts MASKED):
+                                        // Administrators, Super Admins, Head Coaches and ROF Staff
+  'competitions.registrations.manage',  // full detail, status changes, corrections, linking a school, export, editions:
+                                        // Administrators and Super Admins
+  'competitions.resources.view',        // PUBLISHED competition resources and their files: every role
+  'competitions.resources.manage',      // create, edit, replace files, publish / unpublish / archive / restore, preview any
+                                        // status: Administrators, Super Admins, Head Coaches and ROF Staff
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -221,6 +229,9 @@ const ADMIN_GRANTS: Grants = {
   'subscribers.manage': 'global',
   // View as, read only (owner 2026-11-23): lower-ranked users only (view-as.rules.ts).
   'users.impersonate': 'global',
+  // Competitions (owner 2026-12-08): registrations (full) and resources.
+  'competitions.registrations.view': 'global', 'competitions.registrations.manage': 'global',
+  'competitions.resources.view': 'global', 'competitions.resources.manage': 'global',
 };
 
 /**
@@ -251,6 +262,8 @@ const HEAD_COACH_GRANTS: Grants = {
   // Head Coach marking (owner 2026-11-29): by default they mark the subjects they head, exactly as a coach (blind, only
   // what is assigned or claimed; removable per subject); they never decide on their own marking (403 OWN_MARKING).
   'tests.mark': 'markerAuthorization',
+  // Competitions (owner 2026-12-08): every registration, view only (contacts and bank accounts masked); resources managed.
+  'competitions.registrations.view': 'global', 'competitions.resources.view': 'global', 'competitions.resources.manage': 'global',
 };
 
 export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
@@ -263,6 +276,8 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     'tests.submit': 'own',
     // Test Management, Phase 4 (2026-11-19): their own PUBLISHED results (never a rank)
     'tests.viewOwnResults': 'own',
+    // Competitions (owner 2026-12-08): published competition resources.
+    'competitions.resources.view': 'global',
   },
   TEACHER: {
     // No course access (owner decision 2026-11-14): teachers are scoped by school (P1-11) and no
@@ -280,6 +295,8 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     'tests.submitForStudents': 'school',
     // Test Management, Phase 4 (2026-11-19): published results of the verified students of their own schools (no ranks)
     'tests.viewSchoolResults': 'school',
+    // Competitions (owner 2026-12-08): published competition resources.
+    'competitions.resources.view': 'global',
   },
   MENTOR: {
     'courses.view': 'courseDivision', 'resources.view': 'courseDivision', 'resources.manage': 'courseDivision',
@@ -293,6 +310,8 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     'students.classifyLevel': 'programme',
     // Owner 2026-11-23: by default, everything of their programmes at every level (each removable per programme).
     'students.viewProgramme': 'programme', 'tests.viewProgrammeResults': 'programme',
+    // Competitions (owner 2026-12-08): published competition resources.
+    'competitions.resources.view': 'global',
   },
   HEAD_COACH: HEAD_COACH_GRANTS,
   // ROF Staff (owner 2026-12-03): exactly a Head Coach's permissions; their programmes are every programme.
@@ -329,6 +348,8 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     'registrationData.manage': 'global',
     'subscribers.manage': 'global',
     'users.impersonate': 'global',
+    'competitions.registrations.view': 'global', 'competitions.registrations.manage': 'global',
+    'competitions.resources.view': 'global', 'competitions.resources.manage': 'global',
   },
 };
 
@@ -371,6 +392,8 @@ export const ROLE_PERMISSIONS: Record<LegacyRole, readonly Permission[]> = {
     'tests.submit',
     // Appended (additive, Test Management Phase 4, 2026-11-19): their own published results (the /me/test-results routes).
     'tests.viewOwnResults',
+    // Appended (additive, competitions, owner 2026-12-08): published competition resources.
+    'competitions.resources.view',
   ],
   MENTOR: [
     'courses.view', 'resources.view', 'resources.manage',
@@ -385,6 +408,8 @@ export const ROLE_PERMISSIONS: Record<LegacyRole, readonly Permission[]> = {
     // Appended (additive, owner 2026-11-23): coaches hold them (their programmes, every level); listed so the coach portal
     // shows the Students and Test results pages.
     'students.viewProgramme', 'tests.viewProgrammeResults',
+    // Appended (additive, competitions, owner 2026-12-08): published competition resources.
+    'competitions.resources.view',
   ],
   ADMIN: [
     'courses.view', 'resources.view', 'resources.manage',
@@ -439,6 +464,8 @@ export const ROLE_PERMISSIONS: Record<LegacyRole, readonly Permission[]> = {
     'users.impersonate',
     // appended 2026-11-28 (owner): reassign a submitted answer to the correct test and/or level
     'tests.reassignSubmission',
+    // appended 2026-12-08 (owner): competitions — registrations and resources
+    'competitions.registrations.view', 'competitions.registrations.manage', 'competitions.resources.view', 'competitions.resources.manage',
   ],
 };
 

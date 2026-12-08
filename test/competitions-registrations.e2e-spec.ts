@@ -1,0 +1,446 @@
+/**
+ * Competitions (owner 2026-12-08), school registration, end to end. No real e-mail: confirmations are only queued.
+ *
+ *  - Public: the current edition and its notice, the bank list, a directory school's facts, the check (status and date
+ *    only, never a reference or personal data; rate-limited), the form (422 field problems keyed by path).
+ *  - One registration per school per edition (database unique; concurrent submissions; a second edition is separate).
+ *  - Idempotency-Key: a retry replays the stored answer; the key with another body is refused.
+ *  - Staff: list, search, filters, statistics, detail (masked for view-only holders), status history, corrections,
+ *    linking a not-listed school, export (CSV and Excel), editions; the permission matrix for every role.
+ */
+import { randomUUID } from 'crypto';
+
+import { bearer, createTestApp, login, type TestContext } from './helpers.js';
+
+const P = '/api/v1/competitions';
+const A = '/api/v1/admin/competitions';
+
+describe('Competitions: school registration (e2e)', () => {
+  let ctx: TestContext;
+  const http = () => ctx.http();
+  const p = () => ctx.prisma;
+  const tokens: Record<string, string> = {};
+  let edition: string, edition2: string, futureEdition: string, closedEdition: string, draftEdition: string;
+  let gasabo: string, huye: string, primaryOnly: string, other: string, inactive: string;
+
+  const days = (d: number) => new Date(Date.now() + d * 86_400_000);
+  const form = (over: Record<string, unknown> = {}) => ({
+    editionId: edition,
+    contact: { firstName: 'Jean', lastName: 'Uwase', email: 'jean.contact@example.rw', phone: '0788123456', role: 'TEACHER' },
+    school: { schoolId: gasabo },
+    schoolType: 'PUBLIC',
+    headTeacher: { firstName: 'Marie', lastName: 'Mukamana', email: 'head@example.rw', phone: '0788000111' },
+    coordinator: { firstName: 'Eric', lastName: 'Habimana', email: 'coord@example.rw', phone: '+250722000222', testDeliveryEmail: 'tests@example.rw' },
+    studentCounts: { primaryP5P6: 0, juniorS1S3: 20, seniorS4S5: 10 },
+    ...over,
+  });
+  const submit = (body: unknown, key: string | null = randomUUID()) => {
+    const r = http().post(`${P}/registrations`);
+    if (key) r.set('Idempotency-Key', key);
+    return r.send(body as object);
+  };
+  const as = (who: string) => bearer(tokens[who]);
+
+  beforeAll(async () => {
+    process.env.HEAD_COACHES_ENABLED = 'true';
+    process.env.TEACHERS_ENABLED = 'true';
+    ctx = await createTestApp();
+    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash!;
+    for (const [username, role] of [['co.sa', 'SUPER_ADMIN'], ['co.hc', 'HEAD_COACH'], ['co.rof', 'ROF_STAFF'], ['co.teacher', 'TEACHER']] as const) {
+      await p().user.create({ data: { username, firstName: 'Co', lastName: role, email: `${username}@test.local`, role, passwordHash: hash, activatedAt: new Date() } });
+    }
+    for (const [who, username] of [['SUPER_ADMIN', 'co.sa'], ['ADMIN', 'admin'], ['HEAD_COACH', 'co.hc'], ['ROF_STAFF', 'co.rof'], ['MENTOR', 'mentor.j'], ['TEACHER', 'co.teacher'], ['STUDENT', 'student.j']]) {
+      tokens[who] = await login(ctx, username);
+    }
+    const school = (code: string, name: string, province: string, district: string, sector: string, extra: object = {}) =>
+      p().school.create({ data: { code, name, location: district, province, district, sector, ownership: 'PUBLIC', source: 'OFFICIAL_LIST', ...extra } });
+    gasabo = (await school('110101', 'GS Remera', 'Kigali City', 'Gasabo', 'Remera')).id;
+    huye = (await school('220202', 'GS Huye', 'Southern Province', 'Huye', 'Ngoma', { ownership: 'PRIVATE' })).id;
+    primaryOnly = (await school('330303', 'EP Musanze', 'Northern Province', 'Musanze', 'Muhoza')).id;
+    other = (await school('440404', 'GS Kicukiro', 'Kigali City', 'Kicukiro', 'Niboye')).id;
+    inactive = (await school('550505', 'Closed School', 'Kigali City', 'Gasabo', 'Kimironko', { isActive: false })).id;
+    await p().schoolEducationLevel.createMany({ data: [
+      { schoolId: gasabo, levelCode: 'OL' }, { schoolId: gasabo, levelCode: 'AL' }, { schoolId: primaryOnly, levelCode: 'PR' },
+    ] });
+    const ed = (year: number, status: string, opens: Date, closes: Date) =>
+      p().competitionEdition.create({ data: { year, name: `Rwanda Olympiad Competition ${year}`, status: status as never, registrationOpensAt: opens, registrationClosesAt: closes } });
+    edition = (await ed(2027, 'OPEN', days(-5), days(30))).id;
+    edition2 = (await ed(2028, 'OPEN', days(-5), days(30))).id;
+    futureEdition = (await ed(2029, 'OPEN', days(5), days(30))).id;
+    closedEdition = (await ed(2026, 'CLOSED', days(-60), days(-30))).id;
+    draftEdition = (await ed(2030, 'DRAFT', days(-5), days(30))).id;
+  }, 120_000);
+  afterAll(async () => {
+    delete process.env.HEAD_COACHES_ENABLED;
+    delete process.env.TEACHERS_ENABLED;
+    process.env.THROTTLE_DISABLED = 'true';
+    await ctx?.app.close();
+  });
+
+  // ── Public ─────────────────────────────────────────────────────────────────
+
+  it('the current edition (the latest OPEN), the bank list and a school\'s facts', async () => {
+    const cur = (await http().get(`${P}/editions/current`).expect(200)).body;
+    expect(cur.edition).toMatchObject({ id: edition2, year: 2028, status: 'OPEN', registrationState: 'OPEN', message: null });
+    const banks = (await http().get(`${P}/banks`).expect(200)).body.banks;
+    expect(banks).toEqual(expect.arrayContaining([
+      { name: 'Umwalimu SACCO', minDigits: 12, maxDigits: 12, instruction: expect.stringMatching(/12 digits/) },
+      { name: 'Bank of Kigali Plc', minDigits: null, maxDigits: null, instruction: expect.any(String) },
+    ]));
+    expect(banks).toHaveLength(12);
+    const facts = (await http().get(`${P}/schools/${gasabo}/facts`).expect(200)).body;
+    expect(facts).toEqual({ id: gasabo, name: 'GS Remera', code: '110101', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', ownership: 'PUBLIC', levels: ['AL', 'OL'] });
+    expect((await http().get(`${P}/schools/${inactive}/facts`).expect(404)).body.code).toBe('SCHOOL_NOT_FOUND');
+  });
+
+  it('a valid registration: 201 with the reference; the directory school\'s own values; e-mails queued; audited without personal data', async () => {
+    const body = form({ school: { schoolId: gasabo }, schoolBank: { bankName: 'Umwalimu SACCO', accountNumber: '1234 5678 9012' } });
+    const res = await submit(body).expect(201);
+    expect(res.body).toEqual({
+      registration: { id: expect.any(String), reference: 'ROC27-000001', status: 'SUBMITTED', schoolName: 'GS Remera', editionName: 'Rwanda Olympiad Competition 2027', submittedAt: expect.any(String) },
+      replayed: false,
+    });
+    const row = await p().competitionRegistration.findUniqueOrThrow({ where: { id: res.body.registration.id } });
+    expect(row).toMatchObject({ schoolKey: `id:${gasabo}`, schoolDistrict: 'Gasabo', contactPhone: '+250788123456', schoolAccountNumber: '123456789012', totalStudents: 30 });
+    const mails = await p().emailDelivery.findMany({ where: { recipientEmail: { in: ['jean.contact@example.rw', 'coord@example.rw'] } } });
+    expect(mails.map((m) => m.recipientEmail).sort()).toEqual(['coord@example.rw', 'jean.contact@example.rw']);
+    for (const m of mails) {
+      expect(m.body).toContain('ROC27-000001');
+      expect(m.body).toContain('GS Remera');
+      expect(m.body).not.toContain('123456789012');
+    }
+    const audit = await p().auditLog.findFirstOrThrow({ where: { action: 'COMPETITION_REGISTRATION_SUBMITTED' } });
+    expect(audit.metadata).toEqual({ reference: 'ROC27-000001', editionId: edition, schoolId: gasabo, notListed: false });
+  });
+
+  it('the same school again in the same edition: 409 ALREADY_REGISTERED with the date only (no reference)', async () => {
+    const res = await submit(form()).expect(409);
+    expect(res.body.code).toBe('ALREADY_REGISTERED');
+    expect(res.body.details).toEqual({ submittedAt: expect.any(String) });
+    expect(JSON.stringify(res.body)).not.toContain('ROC27');
+  });
+
+  it('the same school in ANOTHER edition is a separate registration; the database refuses a duplicate (editionId, schoolKey)', async () => {
+    await submit(form({ editionId: edition2 })).expect(201);
+    expect(await p().competitionRegistration.count({ where: { schoolId: gasabo } })).toBe(2);
+    const copy = await p().competitionRegistration.findFirstOrThrow({ where: { editionId: edition2 } });
+    const { id: _id, reference: _r, idempotencyKey: _k, sequence: _s, createdAt: _c, updatedAt: _u, response, ...rest } = copy;
+    await expect(p().competitionRegistration.create({
+      data: { ...rest, response: response as object, reference: 'ROC28-999999', sequence: 999_999, idempotencyKey: randomUUID() },
+    })).rejects.toMatchObject({ code: 'P2002' });
+  });
+
+  it('concurrent submissions for one school with different keys: exactly one is created', async () => {
+    const results = await Promise.all(Array.from({ length: 5 }, () => submit(form({ school: { schoolId: huye }, schoolType: 'PRIVATE' }))));
+    const statuses = results.map((r) => r.status).sort();
+    expect(statuses).toEqual([201, 409, 409, 409, 409]);
+    for (const r of results.filter((x) => x.status === 409)) expect(r.body.code).toBe('ALREADY_REGISTERED');
+    expect(await p().competitionRegistration.count({ where: { editionId: edition, schoolId: huye } })).toBe(1);
+  });
+
+  it('Idempotency-Key: required; a retry replays (200, replayed: true, same reference); another body with it is 409', async () => {
+    expect((await submit(form({ school: { schoolId: other } }), null).expect(400)).body.code).toBe('IDEMPOTENCY_KEY_REQUIRED');
+    expect((await submit(form({ school: { schoolId: other } }), 'not-a-uuid').expect(400)).body.code).toBe('IDEMPOTENCY_KEY_REQUIRED');
+    const key = randomUUID();
+    const body = form({ school: { schoolId: other } });
+    const first = await submit(body, key).expect(201);
+    const again = await submit(body, key).expect(200);
+    expect(again.body.replayed).toBe(true);
+    expect(again.body.registration).toEqual(first.body.registration);
+    expect((await submit({ ...body, comments: 'changed' }, key).expect(409)).body.code).toBe('IDEMPOTENCY_KEY_REUSED');
+    expect(await p().competitionRegistration.count({ where: { schoolId: other } })).toBe(1);
+  });
+
+  it('field problems: 422 keyed by path (missing fields, names with digits, e-mails, phones, codes, counts, unknown fields)', async () => {
+    const bad = async (body: unknown) => {
+      const r = await submit(body).expect(422);
+      expect(r.body.code).toBe('VALIDATION_FAILED');
+      return r.body.errors as Record<string, string>;
+    };
+    const missing = await bad({ editionId: edition });
+    expect(Object.keys(missing)).toEqual(expect.arrayContaining(['contact', 'school', 'schoolType', 'headTeacher', 'coordinator', 'studentCounts']));
+    const errors = await bad(form({
+      contact: { firstName: 'Jean2', lastName: '', email: 'nope', phone: '12345', role: 'TEACHER' },
+      headTeacher: { firstName: 'Marie', lastName: 'M', email: 'head@example', phone: '0788000111' },
+      extra: true,
+    }));
+    expect(errors).toMatchObject({
+      'contact.firstName': 'Use letters only (no numbers or symbols).', 'contact.lastName': 'Enter a last name.',
+      'contact.email': expect.any(String), 'contact.phone': 'Enter a Rwanda number like 0788123456, or an international number starting with +.',
+      'headTeacher.email': expect.any(String), extra: expect.any(String),
+    });
+    expect(await bad(form({ studentCounts: { primaryP5P6: 0, juniorS1S3: 0, seniorS4S5: 0 } }))).toEqual({ studentCounts: 'Enter at least one student.' });
+    expect(Object.keys(await bad(form({ studentCounts: { primaryP5P6: -1, juniorS1S3: 2.5, seniorS4S5: 5001 } })))).toEqual(['studentCounts.primaryP5P6', 'studentCounts.juniorS1S3', 'studentCounts.seniorS4S5']);
+    expect(await bad(form({ school: { notListed: { name: 'New School', code: '12AB56', province: 'Kigali City', district: 'Gasabo', sector: 'Remera' } } })))
+      .toEqual({ 'school.notListed.code': 'A school code has exactly 6 digits.' });
+    expect(Object.keys(await bad(form({ school: { schoolId: inactive } })))).toEqual(['school.schoolId']);
+    expect(await bad(form({ school: { notListed: { name: 'New School', code: '999999', province: 'Kigali City', district: 'Gasabo', sector: 'Nowhere' } } })))
+      .toEqual({ 'school.notListed.sector': expect.any(String) });
+  });
+
+  it('banks: a bank not in the list, an account number against the bank\'s rule, one field without the other', async () => {
+    const errs = async (over: object) => (await submit(form({ school: { schoolId: primaryOnly }, ...over })).expect(422)).body.errors;
+    expect(await errs({ schoolBank: { bankName: 'Imaginary Bank', accountNumber: '123456' } })).toEqual({ 'schoolBank.bankName': 'Choose a bank from the list.' });
+    expect(await errs({ coordinatorBank: { bankName: 'Umwalimu SACCO', accountNumber: '12345' } })).toEqual({ 'coordinatorBank.accountNumber': 'Umwalimu SACCO account numbers must contain exactly 12 digits.' });
+    expect(await errs({ schoolBank: { bankName: 'Bank of Kigali Plc', accountNumber: '' } })).toEqual({ 'schoolBank.accountNumber': 'Give both the bank and the account number, or neither.' });
+  });
+
+  it('a not-listed school whose code is in the directory: 422 SCHOOL_IN_DIRECTORY naming the school', async () => {
+    const res = await submit(form({ school: { notListed: { name: 'Copy', code: '330303', province: 'Kigali City', district: 'Gasabo', sector: 'Remera' } } })).expect(422);
+    expect(res.body.code).toBe('SCHOOL_IN_DIRECTORY');
+    expect(res.body.message).toBe('This code belongs to EP Musanze in Musanze. Choose it from the list instead.');
+    expect(res.body.errors).toEqual({ 'school.notListed.code': res.body.message });
+  });
+
+  it('a not-listed school is registered (flag SCHOOL_NOT_LISTED); LEVEL_MISMATCH is a flag, not a refusal', async () => {
+    const nl = await submit(form({
+      school: { notListed: { name: 'Lycee Nouveau', code: '987654', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', cell: 'Rukiri' } },
+      contact: { firstName: 'Anne', lastName: 'Other', email: 'anne@example.rw', phone: '0788999000', role: 'OTHER', roleOther: 'Bursar' },
+    })).expect(201);
+    expect(nl.body.registration.schoolName).toBe('Lycee Nouveau');
+    await submit(form({ school: { schoolId: primaryOnly }, studentCounts: { primaryP5P6: 10, juniorS1S3: 5, seniorS4S5: 0 } })).expect(201);
+    const list = (await http().get(`${A}/registrations`).set(as('ADMIN')).query({ editionId: edition, flag: 'LEVEL_MISMATCH' }).expect(200)).body;
+    expect(list.data.map((r: any) => r.school.name)).toEqual(['EP Musanze']);
+    expect(list.data[0].flags).toContain('LEVEL_MISMATCH');
+    const nlist = (await http().get(`${A}/registrations`).set(as('ADMIN')).query({ editionId: edition, flag: 'SCHOOL_NOT_LISTED' }).expect(200)).body;
+    expect(nlist.data).toHaveLength(1);
+    expect(nlist.data[0]).toMatchObject({ notListed: true, school: { id: null, code: '987654' }, flags: ['SCHOOL_NOT_LISTED'] });
+  });
+
+  it('closed, not yet open, draft and unknown editions', async () => {
+    const res = await submit(form({ editionId: futureEdition })).expect(409);
+    expect(res.body).toMatchObject({ code: 'REGISTRATION_CLOSED', details: { registrationState: 'NOT_YET_OPEN' } });
+    expect((await submit(form({ editionId: closedEdition })).expect(409)).body.details).toEqual({ registrationState: 'CLOSED' });
+    expect((await submit(form({ editionId: draftEdition })).expect(404)).body.code).toBe('EDITION_NOT_FOUND');
+    expect((await submit(form({ editionId: randomUUID() })).expect(404)).body.code).toBe('EDITION_NOT_FOUND');
+  });
+
+  // ── The public check ────────────────────────────────────────────────────────
+
+  describe('the check: status and date only', () => {
+    const ALLOWED = ['edition', 'edition.id', 'edition.name', 'edition.year', 'registered', 'registration', 'registration.status', 'registration.submittedAt',
+      'school', 'school.code', 'school.district', 'school.id', 'school.name'];
+    const keysOf = (v: unknown, prefix = ''): string[] => (v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.entries(v).flatMap(([k, x]) => [prefix + k, ...keysOf(x, `${prefix}${k}.`)]) : []);
+    const PII = ['jean.contact@example.rw', 'coord@example.rw', 'head@example.rw', 'tests@example.rw', '788123456', '788000111', '722000222', 'Uwase', 'Habimana', 'Mukamana', '123456789012', 'ROC27'];
+    const check = (query: object) => http().get(`${P}/registrations/check`).query(query);
+    const clean = (body: unknown) => {
+      for (const k of keysOf(body)) expect(ALLOWED).toContain(k);
+      const text = JSON.stringify(body);
+      for (const v of PII) expect(text).not.toContain(v);
+    };
+
+    it('registered (by id and by code), not registered, not-listed, unknown: the same shape, no personal data', async () => {
+      const byId = await check({ schoolId: gasabo, editionId: edition }).expect(200);
+      expect(byId.headers['cache-control']).toBe('no-store');
+      expect(byId.body).toEqual({
+        edition: { id: edition, year: 2027, name: 'Rwanda Olympiad Competition 2027' },
+        school: { id: gasabo, name: 'GS Remera', code: '110101', district: 'Gasabo' },
+        registered: true, registration: { status: 'SUBMITTED', submittedAt: expect.any(String) },
+      });
+      clean(byId.body);
+      // Current edition (2028): the same school is registered there too.
+      clean((await check({ schoolCode: '110101' }).expect(200)).body);
+      const notRegistered = (await check({ schoolCode: '550505', editionId: edition }).expect(200)).body;
+      expect(notRegistered).toEqual({ edition: expect.any(Object), school: null, registered: false, registration: null });   // inactive: not in the public directory
+      const nl = (await check({ schoolCode: '987654', editionId: edition }).expect(200)).body;
+      expect(nl).toEqual({ edition: expect.any(Object), school: { id: null, name: 'Lycee Nouveau', code: '987654', district: 'Gasabo' }, registered: true, registration: { status: 'SUBMITTED', submittedAt: expect.any(String) } });
+      clean(nl);
+      const unknown = (await check({ schoolCode: '000000', editionId: edition }).expect(200)).body;
+      expect(unknown).toEqual({ edition: expect.any(Object), school: null, registered: false, registration: null });
+      clean(unknown);
+      const unregistered = (await check({ schoolId: randomUUID() }).expect(200)).body;
+      expect(Object.keys(unregistered).sort()).toEqual(['edition', 'registered', 'registration', 'school']);
+    });
+
+    it('exactly one of schoolId (uuid) and schoolCode (6 digits); no partial codes', async () => {
+      await check({}).expect(400);
+      await check({ schoolId: gasabo, schoolCode: '110101' }).expect(400);
+      await check({ schoolCode: '1101' }).expect(400);
+      await check({ schoolCode: '11010a' }).expect(400);
+      await check({ schoolId: 'abc' }).expect(400);
+      await check({ schoolCode: '110101', q: 'x' }).expect(400);
+    });
+  });
+
+  // ── Staff ──────────────────────────────────────────────────────────────────
+
+  it('list: search, filters, sort and pagination', async () => {
+    const get = (q: object) => http().get(`${A}/registrations`).set(as('ADMIN')).query(q).expect(200).then((r) => r.body);
+    const all = await get({ editionId: edition, limit: 100 });
+    expect(all.meta.total).toBe(5);
+    expect(all.data[0]).toEqual({
+      id: expect.any(String), reference: expect.stringMatching(/^ROC27-\d{6}$/), status: 'SUBMITTED', edition: { id: edition, year: 2027, name: 'Rwanda Olympiad Competition 2027' },
+      school: expect.objectContaining({ name: expect.any(String) }), notListed: expect.any(Boolean), schoolType: expect.any(String),
+      contactName: expect.any(String), coordinatorName: expect.any(String), studentCounts: expect.any(Object), totalStudents: expect.any(Number),
+      flags: expect.any(Array), submittedAt: expect.any(String), updatedAt: expect.any(String),
+    });
+    expect((await get({ editionId: edition, q: 'ROC27-000001' })).data.map((r: any) => r.school.name)).toEqual(['GS Remera']);
+    expect((await get({ editionId: edition, q: 'anne@example' })).data.map((r: any) => r.school.name)).toEqual(['Lycee Nouveau']);
+    expect((await get({ editionId: edition, q: '2202' })).data.map((r: any) => r.school.name)).toEqual(['GS Huye']);
+    expect((await get({ editionId: edition, q: 'Eric Habimana' })).meta.total).toBe(5);
+    expect((await get({ editionId: edition, province: 'Southern Province' })).meta.total).toBe(1);
+    expect((await get({ editionId: edition, district: 'Gasabo' })).meta.total).toBe(2);
+    expect((await get({ editionId: edition, schoolType: 'PRIVATE' })).meta.total).toBe(1);
+    expect((await get({ editionId: edition, status: 'APPROVED' })).meta.total).toBe(0);
+    expect((await get({ editionId: edition, sort: 'reference', order: 'asc', limit: 2, page: 2 })).data.map((r: any) => r.reference)).toEqual(['ROC27-000003', 'ROC27-000004']);
+    const byTotal = (await get({ editionId: edition, sort: 'total', order: 'desc' })).data.map((r: any) => r.totalStudents);
+    expect(byTotal).toEqual([...byTotal].sort((a: number, b: number) => b - a));
+    expect((await get({ editionId: edition, sort: 'schoolName' })).data[0].school.name).toBe('EP Musanze');
+    await http().get(`${A}/registrations`).set(as('ADMIN')).query({ limit: 101 }).expect(400);
+  });
+
+  it('statistics', async () => {
+    const s = (await http().get(`${A}/registrations/stats`).set(as('HEAD_COACH')).query({ editionId: edition }).expect(200)).body;
+    expect(s).toMatchObject({
+      total: 5, byStatus: { SUBMITTED: 5, UNDER_REVIEW: 0, NEEDS_CORRECTION: 0, APPROVED: 0, REJECTED: 0, WITHDRAWN: 0 },
+      bySchoolType: { PUBLIC: 4, PRIVATE: 1, GOVERNMENT_AIDED: 0 }, notListed: 1, levelMismatch: 1,
+      students: { primaryP5P6: 10, juniorS1S3: 85, seniorS4S5: 40, total: 135 },
+    });
+    expect(s.byProvince).toEqual(expect.arrayContaining([{ province: 'Kigali City', count: 3, students: 90 }]));
+    expect(s.byDistrict).toEqual(expect.arrayContaining([{ province: 'Kigali City', district: 'Gasabo', count: 2, students: 60 }]));
+  });
+
+  it('detail: full for managers (audited), masked for view-only holders', async () => {
+    const id = (await p().competitionRegistration.findFirstOrThrow({ where: { editionId: edition, schoolId: gasabo } })).id;
+    const full = (await http().get(`${A}/registrations/${id}`).set(as('ADMIN')).expect(200)).body;
+    expect(full).toMatchObject({
+      masked: false, contact: { email: 'jean.contact@example.rw', phone: '+250788123456' }, schoolBank: { bankName: 'Umwalimu SACCO', accountNumber: '123456789012' },
+      school: { levels: ['AL', 'OL'] }, history: [{ fromStatus: null, toStatus: 'SUBMITTED', reason: null, changedBy: null, at: expect.any(String) }],
+    });
+    expect(await p().auditLog.count({ where: { action: 'COMPETITION_REGISTRATION_VIEWED', entityId: id } })).toBe(1);
+    for (const who of ['HEAD_COACH', 'ROF_STAFF']) {
+      const masked = (await http().get(`${A}/registrations/${id}`).set(as(who)).expect(200)).body;
+      expect(masked.masked).toBe(true);
+      expect(masked.contact.email).toBe('j***t@example.rw');
+      expect(masked.contact.phone).toMatch(/^\+250•+456$/);
+      expect(masked.coordinator.testDeliveryEmail).not.toBe('tests@example.rw');
+      expect(masked.schoolBank).toEqual({ bankName: 'Umwalimu SACCO', accountNumber: '•••• 9012' });
+      expect(JSON.stringify(masked)).not.toContain('123456789012');
+    }
+    expect(await p().auditLog.count({ where: { action: 'COMPETITION_REGISTRATION_VIEWED', entityId: id } })).toBe(1);
+    await http().get(`${A}/registrations/${randomUUID()}`).set(as('ADMIN')).expect(404);
+  });
+
+  it('status changes: a reason when needed, never the same status, history in order, view-only holders refused', async () => {
+    const id = (await p().competitionRegistration.findFirstOrThrow({ where: { editionId: edition, schoolId: gasabo } })).id;
+    const url = `${A}/registrations/${id}/status`;
+    await http().post(url).set(as('ADMIN')).send({ toStatus: 'UNDER_REVIEW' }).expect(200);
+    expect((await http().post(url).set(as('ADMIN')).send({ toStatus: 'UNDER_REVIEW' }).expect(409)).body.code).toBe('STATUS_UNCHANGED');
+    expect((await http().post(url).set(as('ADMIN')).send({ toStatus: 'NEEDS_CORRECTION' }).expect(422)).body.errors).toEqual({ reason: expect.any(String) });
+    const done = (await http().post(url).set(as('ADMIN')).send({ toStatus: 'NEEDS_CORRECTION', reason: 'Check the student numbers' }).expect(200)).body;
+    expect(done.status).toBe('NEEDS_CORRECTION');
+    expect(done.history.map((h: any) => [h.fromStatus, h.toStatus, h.reason])).toEqual([
+      [null, 'SUBMITTED', null], ['SUBMITTED', 'UNDER_REVIEW', null], ['UNDER_REVIEW', 'NEEDS_CORRECTION', 'Check the student numbers'],
+    ]);
+    expect(done.history[2].changedBy).toEqual({ id: ctx.ids.admin, name: 'admin Test' });
+    await http().post(url).set(as('HEAD_COACH')).send({ toStatus: 'APPROVED' }).expect(403);
+  });
+
+  it('a correction: the same rules as the form, a reason, audited with field names only', async () => {
+    const id = (await p().competitionRegistration.findFirstOrThrow({ where: { editionId: edition, schoolId: gasabo } })).id;
+    const url = `${A}/registrations/${id}`;
+    expect((await http().patch(url).set(as('ADMIN')).send({ studentCounts: { primaryP5P6: 0, juniorS1S3: 25, seniorS4S5: 10 } }).expect(422)).body.errors).toEqual({ reason: expect.any(String) });
+    expect((await http().patch(url).set(as('ADMIN')).send({ reason: 'Fix', headTeacher: { firstName: 'M4rie', lastName: 'X', email: 'h@example.rw', phone: '0788000111' } }).expect(422)).body.errors)
+      .toEqual({ 'headTeacher.firstName': 'Use letters only (no numbers or symbols).' });
+    expect((await http().patch(url).set(as('ADMIN')).send({ reason: 'Fix', editionId: edition2 }).expect(422)).body.errors).toEqual({ editionId: expect.any(String) });
+    const out = (await http().patch(url).set(as('ADMIN')).send({ reason: 'Phone call with the school', studentCounts: { primaryP5P6: 0, juniorS1S3: 25, seniorS4S5: 10 }, schoolBank: null }).expect(200)).body;
+    expect(out).toMatchObject({ totalStudents: 35, schoolBank: null });
+    const audit = await p().auditLog.findFirstOrThrow({ where: { action: 'COMPETITION_REGISTRATION_CORRECTED', entityId: id } });
+    expect(audit.metadata).toEqual({ reference: 'ROC27-000001', fields: ['juniorS1S3', 'schoolAccountNumber', 'schoolBankName', 'totalStudents'] });
+    expect((await http().patch(url).set(as('ADMIN')).send({ reason: 'Again', studentCounts: { primaryP5P6: 0, juniorS1S3: 25, seniorS4S5: 10 } }).expect(400)).body.code).toBe('NO_CHANGES');
+    await http().patch(url).set(as('ROF_STAFF')).send({ reason: 'x', comments: 'y' }).expect(403);
+  });
+
+  it('linking a not-listed registration to a directory school (proposed values kept; 409 when that school is registered)', async () => {
+    const nl = await p().competitionRegistration.findFirstOrThrow({ where: { editionId: edition, schoolId: null } });
+    const url = `${A}/registrations/${nl.id}/link-school`;
+    expect((await http().post(url).set(as('ADMIN')).send({ schoolId: gasabo }).expect(409)).body.code).toBe('ALREADY_REGISTERED');
+    const fresh = (await p().school.create({ data: { code: '987654', name: 'Lycee Nouveau (official)', location: 'Gasabo', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', source: 'OFFICIAL_LIST' } })).id;
+    const out = (await http().post(url).set(as('ADMIN')).send({ schoolId: fresh }).expect(200)).body;
+    expect(out).toMatchObject({ notListed: false, school: { id: fresh, name: 'Lycee Nouveau (official)' }, proposedSchool: { name: 'Lycee Nouveau', code: '987654', cell: 'Rukiri' } });
+    expect(out.flags).not.toContain('SCHOOL_NOT_LISTED');
+    expect((await p().competitionRegistration.findUniqueOrThrow({ where: { id: nl.id } })).schoolKey).toBe(`id:${fresh}`);
+    expect((await http().post(url).set(as('ADMIN')).send({ schoolId: fresh }).expect(409)).body.code).toBe('SCHOOL_ALREADY_LINKED');
+    // The directory school is now registered: a new submission for it is refused.
+    expect((await submit(form({ school: { schoolId: fresh } })).expect(409)).body.code).toBe('ALREADY_REGISTERED');
+  });
+
+  it('export: CSV and Excel with full values (managers only), audited with filters and row count', async () => {
+    const csv = await http().get(`${A}/registrations/export`).set(as('ADMIN')).query({ format: 'csv', editionId: edition }).expect(200);
+    expect(csv.headers['content-disposition']).toBe('attachment; filename="competition-registrations-2027.csv"');
+    expect(csv.text).toContain('Reference,Edition,Status');
+    expect(csv.text).toContain('jean.contact@example.rw');
+    expect(csv.text.trim().split('\r\n')).toHaveLength(6);
+    const xlsx = await http().get(`${A}/registrations/export`).set(as('SUPER_ADMIN')).query({ format: 'xlsx', editionId: edition, district: 'Gasabo' })
+      .buffer(true).parse((res, cb) => { const c: Buffer[] = []; res.on('data', (d: Buffer) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); }).expect(200);
+    expect(xlsx.headers['content-disposition']).toBe('attachment; filename="competition-registrations-2027.xlsx"');
+    expect((xlsx.body as Buffer).subarray(0, 2).toString()).toBe('PK');
+    const audits = await p().auditLog.findMany({ where: { action: 'COMPETITION_REGISTRATIONS_EXPORTED' }, orderBy: { createdAt: 'asc' } });
+    expect(audits.map((a) => a.metadata)).toEqual([
+      { format: 'csv', filters: { editionId: edition }, rows: 5 },
+      { format: 'xlsx', filters: { editionId: edition, district: 'Gasabo' }, rows: 2 },
+    ]);
+    await http().get(`${A}/registrations/export`).set(as('HEAD_COACH')).query({ format: 'csv' }).expect(403);
+    await http().get(`${A}/registrations/export`).set(as('ADMIN')).query({ format: 'pdf' }).expect(400);
+  });
+
+  it('editions: list (view), create and change (manage), closes after it opens, one per year, audited', async () => {
+    const list = (await http().get(`${A}/editions`).set(as('HEAD_COACH')).expect(200)).body.editions;
+    expect(list.map((e: any) => e.year)).toEqual([2030, 2029, 2028, 2027, 2026]);
+    expect(list.find((e: any) => e.year === 2027)).toMatchObject({ registrations: 5, registrationState: 'OPEN' });
+    const body = { year: 2031, name: 'ROC 2031', status: 'DRAFT', registrationOpensAt: days(100).toISOString(), registrationClosesAt: days(130).toISOString() };
+    await http().post(`${A}/editions`).set(as('HEAD_COACH')).send(body).expect(403);
+    const created = (await http().post(`${A}/editions`).set(as('ADMIN')).send(body).expect(201)).body;
+    expect(created).toMatchObject({ year: 2031, status: 'DRAFT', registrationState: 'CLOSED' });
+    expect((await http().post(`${A}/editions`).set(as('ADMIN')).send(body).expect(409)).body.code).toBe('EDITION_YEAR_TAKEN');
+    expect((await http().post(`${A}/editions`).set(as('ADMIN')).send({ ...body, year: 2032, registrationClosesAt: days(90).toISOString() }).expect(422)).body.errors)
+      .toEqual({ registrationClosesAt: expect.any(String) });
+    await http().post(`${A}/editions`).set(as('ADMIN')).send({ ...body, year: 2019 }).expect(400);
+    const changed = (await http().patch(`${A}/editions/${created.id}`).set(as('ADMIN')).send({ status: 'CLOSED', closedMessage: 'See you next year.' }).expect(200)).body;
+    expect(changed).toMatchObject({ status: 'CLOSED', message: 'See you next year.' });
+    await http().patch(`${A}/editions/${created.id}`).set(as('ROF_STAFF')).send({ status: 'OPEN' }).expect(403);
+    expect(await p().auditLog.count({ where: { action: { in: ['COMPETITION_EDITION_CREATED', 'COMPETITION_EDITION_UPDATED'] }, entityId: created.id } })).toBe(2);
+    // An edition with registrations cannot be deleted (Restrict).
+    await expect(p().competitionEdition.delete({ where: { id: edition } })).rejects.toBeTruthy();
+  });
+
+  // ── Permissions ─────────────────────────────────────────────────────────────
+
+  it('the permission matrix: every role and anonymous on each class of competitions route', async () => {
+    const reg = (await p().competitionRegistration.findFirstOrThrow({ where: { editionId: edition } })).id;
+    const ROLES = ['SUPER_ADMIN', 'ADMIN', 'HEAD_COACH', 'ROF_STAFF', 'MENTOR', 'TEACHER', 'STUDENT', 'anonymous'] as const;
+    const classes: Array<[string, () => any, Record<(typeof ROLES)[number], number>]> = [
+      ['public check', () => http().get(`${P}/registrations/check`).query({ schoolCode: '110101' }),
+        { SUPER_ADMIN: 200, ADMIN: 200, HEAD_COACH: 200, ROF_STAFF: 200, MENTOR: 200, TEACHER: 200, STUDENT: 200, anonymous: 200 }],
+      ['registrations.view', () => http().get(`${A}/registrations/${reg}`),
+        { SUPER_ADMIN: 200, ADMIN: 200, HEAD_COACH: 200, ROF_STAFF: 200, MENTOR: 403, TEACHER: 403, STUDENT: 403, anonymous: 401 }],
+      ['registrations.manage', () => http().get(`${A}/registrations/export`).query({ format: 'csv' }),
+        { SUPER_ADMIN: 200, ADMIN: 200, HEAD_COACH: 403, ROF_STAFF: 403, MENTOR: 403, TEACHER: 403, STUDENT: 403, anonymous: 401 }],
+      ['resources.view', () => http().get(`${P}/resources`),
+        { SUPER_ADMIN: 200, ADMIN: 200, HEAD_COACH: 200, ROF_STAFF: 200, MENTOR: 200, TEACHER: 200, STUDENT: 200, anonymous: 401 }],
+      ['resources.manage', () => http().get(`${A}/resources`),
+        { SUPER_ADMIN: 200, ADMIN: 200, HEAD_COACH: 200, ROF_STAFF: 200, MENTOR: 403, TEACHER: 403, STUDENT: 403, anonymous: 401 }],
+    ];
+    const got: Record<string, Record<string, number>> = {};
+    const want: Record<string, Record<string, number>> = {};
+    for (const [name, req, expected] of classes) {
+      got[name] = {};
+      want[name] = expected;
+      for (const role of ROLES) got[name][role] = (await (role === 'anonymous' ? req() : req().set(as(role)))).status;
+    }
+    expect(got).toEqual(want);
+  });
+
+  it('the check is rate-limited (429 after 20 a minute from one address)', async () => {
+    process.env.THROTTLE_DISABLED = 'false';
+    try {
+      const statuses: number[] = [];
+      for (let i = 0; i < 22; i++) statuses.push((await http().get(`${P}/registrations/check`).query({ schoolCode: '110101' })).status);
+      expect(statuses.slice(0, 20).every((s) => s === 200)).toBe(true);
+      expect(statuses.slice(20)).toEqual([429, 429]);
+    } finally {
+      process.env.THROTTLE_DISABLED = 'true';
+    }
+  });
+});

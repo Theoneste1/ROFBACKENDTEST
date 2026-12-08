@@ -121,7 +121,8 @@ describe('PermissionService', () => {
       const { service: svc } = make();
       const { permissions } = await svc.describe(user('TEACHER'));
       // + tests.submitForStudents (Test Management Phase 2, G2: a default, school scope); + tests.viewSchoolResults (Phase 4)
-      expect(permissions).toEqual(['leaderboard.view', 'students.viewScoped', 'tests.submitForStudents', 'tests.viewSchoolResults']);
+      // + competitions.resources.view (competitions, owner 2026-12-08: published competition resources)
+      expect(permissions).toEqual(['leaderboard.view', 'students.viewScoped', 'tests.submitForStudents', 'tests.viewSchoolResults', 'competitions.resources.view']);
     });
 
     it('SUPER_ADMIN keeps its full effective list, including schools.manage and schools.syncDirectory', async () => {
