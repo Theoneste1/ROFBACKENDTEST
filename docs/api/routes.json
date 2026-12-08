@@ -3975,6 +3975,30 @@
     "tag": "competitions"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/competitions/public/resources",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/competitions/public/resources/{id}/question-paper",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/competitions/public/resources/filters",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "competitions"
+  },
+  {
     "method": "POST",
     "path": "/api/v1/competitions/registrations",
     "roles": [

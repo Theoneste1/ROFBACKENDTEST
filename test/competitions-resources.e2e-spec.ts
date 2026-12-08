@@ -100,6 +100,25 @@ describe('Competitions: resources (e2e)', () => {
     await http().get(V).expect(401);
   });
 
+  it('anyone, without signing in, sees published resources and downloads their question papers; no staff names; marking guides need a sign-in', async () => {
+    const P = '/api/v1/competitions/public/resources';
+    const list = (await http().get(P).expect(200)).body;
+    expect(list.data.map((r: any) => r.id)).toEqual([published]);
+    expect(Object.keys(list.data[0]).sort()).toEqual(['academicYear', 'category', 'description', 'edition', 'id', 'markingGuide', 'publishedAt', 'questionPaper', 'subject', 'title', 'type', 'updatedAt']);
+    expect(JSON.stringify(list)).not.toMatch(/createdBy|updatedBy|admin Test|Cr HEAD_COACH/);
+    expect(list.data[0]).toMatchObject({ category: 'SENIOR', subject: 'PHYSICS', questionPaper: { name: 'paper.pdf' }, markingGuide: null });
+    expect((await http().get(P).query({ category: 'primary' }).expect(200)).body.data).toEqual([]);
+    expect((await http().get(P).query({ category: 'SENIOR', subject: 'PHYSICS', type: 'PAST_PAPER', academicYear: 2025, q: 'past' }).expect(200)).body.meta.total).toBe(1);
+    expect((await http().get(`${P}/filters`).query({ category: 'seniors' }).expect(200)).body).toEqual({ years: [2025], subjects: ['PHYSICS'], types: ['PAST_PAPER'] });
+    const dl = await bin(http().get(`${P}/${published}/question-paper`)).expect(200);
+    expect((dl.body as Buffer).equals(PDF)).toBe(true);
+    await http().get(`${P}/${draft}/question-paper`).expect(404);                     // a draft (with a marking guide) is never public
+    await http().get(`${P}/${randomUUID()}/question-paper`).expect(404);
+    await http().get(`${P}/${draft}/marking-guide`).expect(404);                      // no public route for marking guides
+    await http().get(`${V}/${draft}/marking-guide`).expect(401);                      // the signed-in route still needs a sign-in
+    expect((await http().get(P).set(bearer(t.STUDENT)).expect(200)).body.data.map((r: any) => r.id)).toEqual([published]);   // a token changes nothing
+  });
+
   it('managers list every status with filters, preview any file, edit metadata (audited)', async () => {
     const all = (await http().get(M).set(bearer(t.ROF_STAFF)).expect(200)).body;
     expect(all.meta.total).toBe(2);

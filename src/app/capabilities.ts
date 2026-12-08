@@ -355,6 +355,11 @@ export const FEATURES = {
    */
   competitions: 'always',
   /**
+   * Public competition resources (owner 2026-12-08): published resources, their filters and their question papers for
+   * anyone without signing in (/competitions/public/resources); marking guides still need a sign-in.
+   */
+  competitionPublicResources: 'always',
+  /**
    * Teachers and their assigned students in Test Management (owner 2026-11-23): a teacher submits answers for, and follows
    * the results and extensions of, the students of their schools AND the students assigned to them (another school's
    * too); /teacher/tests lists them; ?schoolId may name an assigned student's school.
