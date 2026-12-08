@@ -196,11 +196,12 @@ export class CompetitionResourcesService {
     const r = await this.load(id);
     const stored = await this.storage.store(file, 'COMPETITION_RESOURCE', actor.id);
     const old = kind === 'QUESTION_PAPER' ? r.questionPaperId : r.markingGuideId;
+    const field = kind === 'QUESTION_PAPER' ? 'questionPaperId' : 'markingGuideId';
     await this.prisma.$transaction(async (tx) => {
+      // Compare-and-set: a concurrent replacement must not drop the file it replaced from the history.
+      const done = await tx.competitionResource.updateMany({ where: { id, [field]: old }, data: { [field]: stored.id, updatedById: actor.id } });
+      if (done.count !== 1) throw invalidState('The file was changed by someone else. Refresh and try again.');
       if (old) await tx.competitionResourceFileVersion.create({ data: { resourceId: id, kind, fileId: old, replacedById: actor.id } });
-      await tx.competitionResource.update({
-        where: { id }, data: { ...(kind === 'QUESTION_PAPER' ? { questionPaperId: stored.id } : { markingGuideId: stored.id }), updatedById: actor.id },
-      });
       await this.log(tx, actor, 'COMPETITION_RESOURCE_FILE_REPLACED', id, { kind, replaced: !!old });
     });
     return this.get(id);
@@ -210,8 +211,9 @@ export class CompetitionResourcesService {
     const r = await this.load(id);
     if (!r.markingGuideId) throw new AppError(HttpStatus.NOT_FOUND, 'MARKING_GUIDE_NOT_FOUND', 'This resource has no marking guide.');
     await this.prisma.$transaction(async (tx) => {
+      const done = await tx.competitionResource.updateMany({ where: { id, markingGuideId: r.markingGuideId }, data: { markingGuideId: null, updatedById: actor.id } });
+      if (done.count !== 1) throw invalidState('The marking guide was changed by someone else. Refresh and try again.');
       await tx.competitionResourceFileVersion.create({ data: { resourceId: id, kind: 'MARKING_GUIDE', fileId: r.markingGuideId!, replacedById: actor.id } });
-      await tx.competitionResource.update({ where: { id }, data: { markingGuideId: null, updatedById: actor.id } });
       await this.log(tx, actor, 'COMPETITION_RESOURCE_MARKING_GUIDE_REMOVED', id, {});
     });
     return this.get(id);

@@ -158,6 +158,17 @@ describe('Competitions: resources (e2e)', () => {
     expect(await p().auditLog.count({ where: { action: 'COMPETITION_RESOURCE_MARKING_GUIDE_REMOVED', entityId: draft } })).toBe(1);
   });
 
+  it('concurrent replacements never lose a file: every replaced paper stays in the history or is current', async () => {
+    const id = (await create('ADMIN', { ...base, title: 'Concurrent replace' }).expect(201)).body.id;
+    const results = await Promise.all([1, 2, 3, 4].map((n) => http().put(`${M}/${id}/question-paper`).set(bearer(t.ADMIN)).attach('file', PDF, `paper-c${n}.pdf`)));
+    const ok = results.filter((r) => r.status === 200).length;
+    expect(ok).toBeGreaterThanOrEqual(1);
+    for (const r of results.filter((x) => x.status !== 200)) expect(r.status).toBe(409);
+    // Each successful replacement moved exactly one earlier file into the history; nothing was dropped.
+    const versions = await p().competitionResourceFileVersion.count({ where: { resourceId: id, kind: 'QUESTION_PAPER' } });
+    expect(versions).toBe(ok);
+  });
+
   it('publish, unpublish, archive, restore: only from the right status; viewers follow; old versions never reach viewers', async () => {
     const act = (id: string, a: string, code = 200) => http().post(`${M}/${id}/${a}`).set(bearer(t.ADMIN)).expect(code);
     expect((await act(draft, 'unpublish', 409)).body.code).toBe('INVALID_STATE_TRANSITION');
