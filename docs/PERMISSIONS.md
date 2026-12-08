@@ -121,6 +121,22 @@ permission guard.
 | `users.impersonate` | — | — | — | — | — | all | all |
 | `campInvitations.manage` | — | — | — | — | — | — | all |
 | `campInvitations.send` | — | — | — | — | — | — | all |
+| `competitions.registrations.view` | — | — | — | all | all | all | all |
+| `competitions.registrations.manage` | — | — | — | — | — | all | all |
+| `competitions.resources.view` | all | all | all | all | all | all | all |
+| `competitions.resources.manage` | — | — | — | all | all | all | all |
+
+## Competitions (owner 2026-12-08)
+
+- `competitions.registrations.view`: the registrations list, statistics and detail of every school's registration.
+  Holders without `.manage` (Head Coaches, ROF Staff) see contacts' e-mails and phones and bank accounts **masked**.
+- `competitions.registrations.manage`: full detail (audited as `COMPETITION_REGISTRATION_VIEWED`), status changes,
+  corrections, linking a not-listed registration to a directory school, export (CSV / Excel) and editions.
+- `competitions.resources.view`: every role; PUBLISHED resources and their current files only (anything else is 404).
+- `competitions.resources.manage`: create, edit, replace or remove files (earlier files kept as versions), publish,
+  unpublish, archive, restore, and preview any status.
+- The public registration form, the edition notice, the bank list and the registration check are `@Public` (rate-limited).
+- None of the four is grantable by an individual override (GRANTABLE unchanged); a DENY override removes one as usual.
 
 ## Test Management (WS3, Phase 1; owner-approved plan 2026-11-19)
 

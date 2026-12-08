@@ -27,6 +27,8 @@ const ADMINS_AND_COACHES: AddedRouteDecisions = { anonymous: '401', STUDENT: '40
 /** @Authenticated: every signed-in caller, whatever the role (own data only, or data shown to every member). */
 const SIGNED_IN:        AddedRouteDecisions = { anonymous: '401', STUDENT: 'allow', MENTOR: 'allow', ADMIN: 'allow', UNKNOWN_ROLE: 'allow' };
 /** @Roles('TEACHER', 'MENTOR', 'HEAD_COACH') (banking information): of the baseline callers, coaches only. */
+/** competitions.resources.view (2026-12-08): every known role; an unknown role holds nothing. */
+const EVERY_ROLE:       AddedRouteDecisions = { anonymous: '401', STUDENT: 'allow', MENTOR: 'allow', ADMIN: 'allow', UNKNOWN_ROLE: '403' };
 const BANKING_ROLES_ONLY: AddedRouteDecisions = { anonymous: '401', STUDENT: '403', MENTOR: 'allow', ADMIN: '403', UNKNOWN_ROLE: '403' };
 
 export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>> = {
@@ -588,4 +590,42 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/camp-invitations/respond/view  CampInvitationResponseController.view':                           PUBLIC,
   'POST /api/v1/camp-invitations/respond/letter  CampInvitationResponseController.letter':                       PUBLIC,
   'POST /api/v1/camp-invitations/respond/answer  CampInvitationResponseController.respond':                      PUBLIC,
+  // Competitions (owner 2026-12-08). Public form, notice, bank list, school facts and check: @Public (rate-limited; the check
+  // shows only status and date). competitions.registrations.view: Administrators, Super Admins, Head Coaches, ROF Staff
+  // (of the baseline callers: ADMIN); .manage: Administrators and Super Admins. competitions.resources.view: every role;
+  // .manage: Administrators, Super Admins, Head Coaches, ROF Staff (of the baseline callers: ADMIN).
+  'GET /api/v1/competitions/editions/current  CompetitionsPublicController.currentEdition':                            PUBLIC,
+  'GET /api/v1/competitions/banks  CompetitionsPublicController.banks':                                                PUBLIC,
+  'GET /api/v1/competitions/schools/:id/facts  CompetitionsPublicController.schoolFacts':                              PUBLIC,
+  'GET /api/v1/competitions/registrations/check  CompetitionsPublicController.check':                                  PUBLIC,
+  'GET /api/v1/competitions/registrations/registered-schools  CompetitionsPublicController.registeredSchools':          PUBLIC,
+  'POST /api/v1/competitions/registrations  CompetitionsPublicController.register':                                    PUBLIC,
+  'GET /api/v1/admin/competitions/editions  AdminCompetitionRegistrationsController.editions':                         ADMINISTRATORS,
+  'POST /api/v1/admin/competitions/editions  AdminCompetitionRegistrationsController.createEdition':                   ADMINISTRATORS,
+  'PATCH /api/v1/admin/competitions/editions/:id  AdminCompetitionRegistrationsController.updateEdition':              ADMINISTRATORS,
+  'GET /api/v1/admin/competitions/registrations  AdminCompetitionRegistrationsController.list':                        ADMINISTRATORS,
+  'GET /api/v1/admin/competitions/registrations/stats  AdminCompetitionRegistrationsController.stats':                 ADMINISTRATORS,
+  'GET /api/v1/admin/competitions/registrations/export  AdminCompetitionRegistrationsController.export':               ADMINISTRATORS,
+  'GET /api/v1/admin/competitions/registrations/:id  AdminCompetitionRegistrationsController.detail':                  ADMINISTRATORS,
+  'POST /api/v1/admin/competitions/registrations/:id/status  AdminCompetitionRegistrationsController.changeStatus':    ADMINISTRATORS,
+  'PATCH /api/v1/admin/competitions/registrations/:id  AdminCompetitionRegistrationsController.correct':               ADMINISTRATORS,
+  'POST /api/v1/admin/competitions/registrations/:id/link-school  AdminCompetitionRegistrationsController.linkSchool': ADMINISTRATORS,
+  'GET /api/v1/competitions/resources  CompetitionResourcesController.list':                                           EVERY_ROLE,
+  'GET /api/v1/competitions/resources/filters  CompetitionResourcesController.filters':                                EVERY_ROLE,
+  'GET /api/v1/competitions/resources/:id/question-paper  CompetitionResourcesController.questionPaper':               EVERY_ROLE,
+  'GET /api/v1/competitions/resources/:id/marking-guide  CompetitionResourcesController.markingGuide':                 EVERY_ROLE,
+  'GET /api/v1/admin/competitions/resources  AdminCompetitionResourcesController.list':                                ADMINISTRATORS,
+  'POST /api/v1/admin/competitions/resources  AdminCompetitionResourcesController.create':                             ADMINISTRATORS,
+  'GET /api/v1/admin/competitions/resources/:id  AdminCompetitionResourcesController.get':                             ADMINISTRATORS,
+  'PATCH /api/v1/admin/competitions/resources/:id  AdminCompetitionResourcesController.update':                        ADMINISTRATORS,
+  'PUT /api/v1/admin/competitions/resources/:id/question-paper  AdminCompetitionResourcesController.replaceQuestionPaper': ADMINISTRATORS,
+  'PUT /api/v1/admin/competitions/resources/:id/marking-guide  AdminCompetitionResourcesController.replaceMarkingGuide': ADMINISTRATORS,
+  'DELETE /api/v1/admin/competitions/resources/:id/marking-guide  AdminCompetitionResourcesController.removeMarkingGuide': ADMINISTRATORS,
+  'POST /api/v1/admin/competitions/resources/:id/publish  AdminCompetitionResourcesController.publish':                ADMINISTRATORS,
+  'POST /api/v1/admin/competitions/resources/:id/unpublish  AdminCompetitionResourcesController.unpublish':            ADMINISTRATORS,
+  'POST /api/v1/admin/competitions/resources/:id/archive  AdminCompetitionResourcesController.archive':                ADMINISTRATORS,
+  'POST /api/v1/admin/competitions/resources/:id/restore  AdminCompetitionResourcesController.restore':                ADMINISTRATORS,
+  'GET /api/v1/admin/competitions/resources/:id/question-paper  AdminCompetitionResourcesController.questionPaper':    ADMINISTRATORS,
+  'GET /api/v1/admin/competitions/resources/:id/marking-guide  AdminCompetitionResourcesController.markingGuide':      ADMINISTRATORS,
+  'GET /api/v1/admin/competitions/resources/:id/versions/:versionId/file  AdminCompetitionResourcesController.versionFile': ADMINISTRATORS,
 };

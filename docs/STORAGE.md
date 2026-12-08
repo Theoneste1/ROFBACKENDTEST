@@ -11,6 +11,7 @@ All uploads and downloads go through `StorageService`
 | `FEEDBACK` | the reviewing mentor | PDF, images, DOC/DOCX, plain text | 10 MB |
 | `ASSIGNMENT_BRIEF` | the mentor preparing the assignment | PDF, images, DOC/DOCX, ZIP, plain text | 20 MB |
 | `RESOURCE` | mentors (own scopes) and admins | the above + PPT/PPTX, EPUB | 50 MB |
+| `COMPETITION_RESOURCE` | competition resource managers (`competitions.resources.manage`) | PDF, DOC/DOCX, PPTX, PNG, JPEG | 25 MB |
 
 At most 10 files per upload request (`files`, or one `file`), and a whole
 request is capped at `MAX_UPLOAD_REQUEST_MB` (default 100 MB). Requests over
@@ -75,6 +76,11 @@ upload and byte-identical download against the real bucket, see
 - Removing an attachment, or deleting a resource, unlinks the file. A nightly
   job (03:00) deletes stored files that nothing references and that are older
   than 24 hours, up to 500 per run.
+- Competition resources (2026-12-08) keep every replaced or removed question
+  paper and marking guide as a `CompetitionResourceFileVersion`; the current
+  files and every version are referenced, so the nightly job never deletes
+  them. Viewers download only a PUBLISHED resource's current files; versions
+  are downloadable by resource managers only (`/admin/competitions/...`).
 - Back up the bucket (enable versioning) or the `UPLOAD_DIR` volume together
   with the database. A database restore without the matching files leaves
   attachments that can't be downloaded.

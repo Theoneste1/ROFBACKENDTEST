@@ -14662,6 +14662,1809 @@
         "description": "**Access:** permission `permissions.view` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/competitions/editions/current": {
+      "get": {
+        "operationId": "CompetitionsPublicController_currentEdition",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The edition the public form is for (null when none is open or closed), with its registration state and notice.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
+    "/api/v1/competitions/banks": {
+      "get": {
+        "operationId": "CompetitionsPublicController_banks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The managed bank list (active banks) with each bank's account-number rule.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
+    "/api/v1/competitions/schools/{id}/facts": {
+      "get": {
+        "operationId": "CompetitionsPublicController_schoolFacts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A directory school's public facts: place, ownership and education levels (the form prefills and warns), plus a\nmasked hint of its primary teacher (initial and last name, masked e-mail and phone; null when there is none) for\n\"Use our records\". Never the full name, e-mail or phone.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
+    "/api/v1/competitions/registrations/check": {
+      "get": {
+        "operationId": "CompetitionsPublicController_check",
+        "parameters": [
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolCode",
+            "required": false,
+            "in": "query",
+            "description": "Exactly 6 digits (no partial match).",
+            "schema": {
+              "pattern": "^\\d{6}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "editionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Is a school registered for the (current) edition? Exactly one of schoolId or schoolCode (6 digits). Status and\ndate only: never a reference or personal data. 20 a minute and 200 a day per address.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
+    "/api/v1/competitions/registrations/registered-schools": {
+      "get": {
+        "operationId": "CompetitionsPublicController_registeredSchools",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "School name (contains, any case) or code (starts with); 2–80 characters.",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "name": "editionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The registered schools of the (current) edition, like the reference site's public list (owner 2026-12-08): school\nname, code, place, status and date only. Search by name or code; 30 a minute per address.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
+    "/api/v1/competitions/registrations": {
+      "post": {
+        "operationId": "CompetitionsPublicController_register",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID v4, the same for every retry of one form.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompetitionRegistrationBodyDoc"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register a school (201), or replay the stored answer for a retry with the same Idempotency-Key and body (200,\nreplayed: true). 5 a minute and 30 an hour per address.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
+    "/api/v1/admin/competitions/editions": {
+      "get": {
+        "operationId": "AdminCompetitionRegistrationsController_editions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.registrations.view",
+        "description": "**Access:** permission `competitions.registrations.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      },
+      "post": {
+        "operationId": "AdminCompetitionRegistrationsController_createEdition",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCompetitionEditionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.registrations.manage",
+        "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/editions/{id}": {
+      "patch": {
+        "operationId": "AdminCompetitionRegistrationsController_updateEdition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCompetitionEditionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.registrations.manage",
+        "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/registrations": {
+      "get": {
+        "operationId": "AdminCompetitionRegistrationsController_list",
+        "parameters": [
+          {
+            "name": "editionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SUBMITTED",
+                "UNDER_REVIEW",
+                "NEEDS_CORRECTION",
+                "APPROVED",
+                "REJECTED",
+                "WITHDRAWN"
+              ]
+            }
+          },
+          {
+            "name": "province",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PUBLIC",
+                "GOVERNMENT_AIDED",
+                "PRIVATE"
+              ]
+            }
+          },
+          {
+            "name": "flag",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SCHOOL_NOT_LISTED",
+                "LEVEL_MISMATCH"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "submittedAt",
+                "schoolName",
+                "reference",
+                "total"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.registrations.view",
+        "description": "**Access:** permission `competitions.registrations.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/registrations/stats": {
+      "get": {
+        "operationId": "AdminCompetitionRegistrationsController_stats",
+        "parameters": [
+          {
+            "name": "editionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.registrations.view",
+        "description": "**Access:** permission `competitions.registrations.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/registrations/export": {
+      "get": {
+        "operationId": "AdminCompetitionRegistrationsController_export",
+        "parameters": [
+          {
+            "name": "format",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "xlsx"
+              ]
+            }
+          },
+          {
+            "name": "editionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SUBMITTED",
+                "UNDER_REVIEW",
+                "NEEDS_CORRECTION",
+                "APPROVED",
+                "REJECTED",
+                "WITHDRAWN"
+              ]
+            }
+          },
+          {
+            "name": "province",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PUBLIC",
+                "GOVERNMENT_AIDED",
+                "PRIVATE"
+              ]
+            }
+          },
+          {
+            "name": "flag",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SCHOOL_NOT_LISTED",
+                "LEVEL_MISMATCH"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "competition-registrations-<year>.csv / .xlsx (full values).",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.registrations.manage",
+        "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/registrations/{id}": {
+      "get": {
+        "operationId": "AdminCompetitionRegistrationsController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The full record and its history; contacts and bank accounts masked without competitions.registrations.manage.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.registrations.view",
+        "description": "**Access:** permission `competitions.registrations.view` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      },
+      "patch": {
+        "operationId": "AdminCompetitionRegistrationsController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompetitionRegistrationCorrectionDoc"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A correction with a reason: the same rules as the public form (422 field problems); not the edition or the school.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.registrations.manage",
+        "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/registrations/{id}/status": {
+      "post": {
+        "operationId": "AdminCompetitionRegistrationsController_changeStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCompetitionRegistrationStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.registrations.manage",
+        "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/registrations/{id}/link-school": {
+      "post": {
+        "operationId": "AdminCompetitionRegistrationsController_linkSchool",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkCompetitionSchoolDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.registrations.manage",
+        "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/competitions/resources": {
+      "get": {
+        "operationId": "CompetitionResourcesController_list",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PRIMARY",
+                "JUNIOR",
+                "SENIOR"
+              ]
+            }
+          },
+          {
+            "name": "subject",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MATHEMATICS",
+                "PHYSICS",
+                "COMPUTING"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MODEL_QUESTIONS",
+                "PAST_PAPER",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "academicYear",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "editionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.view",
+        "description": "**Access:** permission `competitions.resources.view` (STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/competitions/resources/filters": {
+      "get": {
+        "operationId": "CompetitionResourcesController_filters",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PRIMARY",
+                "JUNIOR",
+                "SENIOR"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The years, subjects and types that have published resources (in a category).",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.view",
+        "description": "**Access:** permission `competitions.resources.view` (STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/competitions/resources/{id}/question-paper": {
+      "get": {
+        "operationId": "CompetitionResourcesController_questionPaper",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.view",
+        "description": "**Access:** permission `competitions.resources.view` (STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/competitions/resources/{id}/marking-guide": {
+      "get": {
+        "operationId": "CompetitionResourcesController_markingGuide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.view",
+        "description": "**Access:** permission `competitions.resources.view` (STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/resources": {
+      "get": {
+        "operationId": "AdminCompetitionResourcesController_list",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PRIMARY",
+                "JUNIOR",
+                "SENIOR"
+              ]
+            }
+          },
+          {
+            "name": "subject",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MATHEMATICS",
+                "PHYSICS",
+                "COMPUTING"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MODEL_QUESTIONS",
+                "PAST_PAPER",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "academicYear",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "editionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "PUBLISHED",
+                "ARCHIVED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      },
+      "post": {
+        "operationId": "AdminCompetitionResourcesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCompetitionResourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Multipart: the fields, `questionPaper` (required) and `markingGuide` (optional); PDF, Word, PowerPoint, PNG or JPEG, 25 MB.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/resources/{id}": {
+      "get": {
+        "operationId": "AdminCompetitionResourcesController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The resource and its stored earlier files (versions).",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      },
+      "patch": {
+        "operationId": "AdminCompetitionResourcesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCompetitionResourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/resources/{id}/question-paper": {
+      "put": {
+        "operationId": "AdminCompetitionResourcesController_replaceQuestionPaper",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Multipart `file`: the new question paper (the old one is kept as a version).",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      },
+      "get": {
+        "operationId": "AdminCompetitionResourcesController_questionPaper",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview the current question paper, whatever the status.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/resources/{id}/marking-guide": {
+      "put": {
+        "operationId": "AdminCompetitionResourcesController_replaceMarkingGuide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Multipart `file`: the marking guide, added or replaced (the old one is kept as a version).",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      },
+      "delete": {
+        "operationId": "AdminCompetitionResourcesController_removeMarkingGuide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove the marking guide (kept as a version).",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      },
+      "get": {
+        "operationId": "AdminCompetitionResourcesController_markingGuide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview the current marking guide, whatever the status.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/resources/{id}/publish": {
+      "post": {
+        "operationId": "AdminCompetitionResourcesController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/resources/{id}/unpublish": {
+      "post": {
+        "operationId": "AdminCompetitionResourcesController_unpublish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Back to DRAFT.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/resources/{id}/archive": {
+      "post": {
+        "operationId": "AdminCompetitionResourcesController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/resources/{id}/restore": {
+      "post": {
+        "operationId": "AdminCompetitionResourcesController_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Back to DRAFT.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/competitions/resources/{id}/versions/{versionId}/file": {
+      "get": {
+        "operationId": "AdminCompetitionResourcesController_versionFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file, streamed with its stored content type and a Content-Disposition header.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Download a stored earlier file (managers only; viewers never see versions).",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.resources.manage",
+        "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/registration-data/fields": {
       "get": {
         "operationId": "RegistrationDataController_fields",
@@ -66679,6 +68482,541 @@
           "effect",
           "reason"
         ]
+      },
+      "RegistrationContactDoc": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "TEACHER",
+              "HEAD_TEACHER",
+              "DEPUTY_HEAD_TEACHER",
+              "DIRECTOR_OF_STUDIES",
+              "OTHER"
+            ]
+          },
+          "roleOther": {
+            "type": "string",
+            "description": "Required when role is OTHER (2–60 characters)."
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "description": "07XXXXXXXX, 2507…, +2507… or +<country><number>; stored as E.164."
+          }
+        },
+        "required": [
+          "role",
+          "firstName",
+          "lastName",
+          "email",
+          "phone"
+        ]
+      },
+      "RegistrationNotListedDoc": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "Exactly 6 digits; refused (422 SCHOOL_IN_DIRECTORY) when a directory school has it."
+          },
+          "province": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "sector": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "code",
+          "province",
+          "district",
+          "sector"
+        ]
+      },
+      "RegistrationSchoolDoc": {
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "description": "A directory school (exactly one of schoolId and notListed)."
+          },
+          "notListed": {
+            "$ref": "#/components/schemas/RegistrationNotListedDoc"
+          }
+        }
+      },
+      "RegistrationPersonDoc": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "description": "07XXXXXXXX, 2507…, +2507… or +<country><number>; stored as E.164."
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "phone"
+        ]
+      },
+      "RegistrationPublicCoordinatorDoc": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "description": "07XXXXXXXX, 2507…, +2507… or +<country><number>; stored as E.164."
+          },
+          "useSchoolRecord": {
+            "type": "boolean"
+          },
+          "testDeliveryEmail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "phone",
+          "testDeliveryEmail"
+        ]
+      },
+      "RegistrationBankDoc": {
+        "type": "object",
+        "properties": {
+          "bankName": {
+            "type": "string",
+            "description": "An active bank of the managed list (GET /competitions/banks)."
+          },
+          "accountNumber": {
+            "type": "string",
+            "description": "Spaces and hyphens are removed, then the bank's digits rule applies."
+          }
+        },
+        "required": [
+          "bankName",
+          "accountNumber"
+        ]
+      },
+      "RegistrationCountsDoc": {
+        "type": "object",
+        "properties": {
+          "primaryP5P6": {
+            "type": "number"
+          },
+          "juniorS1S3": {
+            "type": "number"
+          },
+          "seniorS4S5": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "primaryP5P6",
+          "juniorS1S3",
+          "seniorS4S5"
+        ]
+      },
+      "CompetitionRegistrationBodyDoc": {
+        "type": "object",
+        "properties": {
+          "schoolType": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "GOVERNMENT_AIDED",
+              "PRIVATE"
+            ]
+          },
+          "editionId": {
+            "type": "string"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/RegistrationContactDoc"
+          },
+          "school": {
+            "$ref": "#/components/schemas/RegistrationSchoolDoc"
+          },
+          "headTeacher": {
+            "$ref": "#/components/schemas/RegistrationPersonDoc"
+          },
+          "coordinator": {
+            "$ref": "#/components/schemas/RegistrationPublicCoordinatorDoc"
+          },
+          "schoolBank": {
+            "$ref": "#/components/schemas/RegistrationBankDoc"
+          },
+          "coordinatorBank": {
+            "$ref": "#/components/schemas/RegistrationBankDoc"
+          },
+          "studentCounts": {
+            "$ref": "#/components/schemas/RegistrationCountsDoc"
+          },
+          "comments": {
+            "type": "string"
+          },
+          "additionalInfo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolType",
+          "editionId",
+          "contact",
+          "school",
+          "headTeacher",
+          "coordinator",
+          "studentCounts"
+        ]
+      },
+      "CreateCompetitionEditionDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "minimum": 2020,
+            "maximum": 2100
+          },
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "OPEN",
+              "CLOSED",
+              "ARCHIVED"
+            ]
+          },
+          "registrationOpensAt": {
+            "type": "string"
+          },
+          "registrationClosesAt": {
+            "type": "string"
+          },
+          "closedMessage": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "year",
+          "name",
+          "status",
+          "registrationOpensAt",
+          "registrationClosesAt"
+        ]
+      },
+      "UpdateCompetitionEditionDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "minimum": 2020,
+            "maximum": 2100
+          },
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "OPEN",
+              "CLOSED",
+              "ARCHIVED"
+            ]
+          },
+          "registrationOpensAt": {
+            "type": "string"
+          },
+          "registrationClosesAt": {
+            "type": "string"
+          },
+          "closedMessage": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          }
+        }
+      },
+      "ChangeCompetitionRegistrationStatusDto": {
+        "type": "object",
+        "properties": {
+          "toStatus": {
+            "type": "string",
+            "enum": [
+              "SUBMITTED",
+              "UNDER_REVIEW",
+              "NEEDS_CORRECTION",
+              "APPROVED",
+              "REJECTED",
+              "WITHDRAWN"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Required (3–500) except to UNDER_REVIEW or APPROVED.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "toStatus"
+        ]
+      },
+      "RegistrationCoordinatorDoc": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "description": "07XXXXXXXX, 2507…, +2507… or +<country><number>; stored as E.164."
+          },
+          "testDeliveryEmail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "phone",
+          "testDeliveryEmail"
+        ]
+      },
+      "CompetitionRegistrationCorrectionDoc": {
+        "type": "object",
+        "properties": {
+          "schoolType": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "GOVERNMENT_AIDED",
+              "PRIVATE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "3–500 characters."
+          },
+          "contact": {
+            "$ref": "#/components/schemas/RegistrationContactDoc"
+          },
+          "headTeacher": {
+            "$ref": "#/components/schemas/RegistrationPersonDoc"
+          },
+          "coordinator": {
+            "$ref": "#/components/schemas/RegistrationCoordinatorDoc"
+          },
+          "schoolBank": {
+            "nullable": true,
+            "description": "null removes the bank details.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RegistrationBankDoc"
+              }
+            ]
+          },
+          "coordinatorBank": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RegistrationBankDoc"
+              }
+            ]
+          },
+          "studentCounts": {
+            "$ref": "#/components/schemas/RegistrationCountsDoc"
+          },
+          "comments": {
+            "type": "string",
+            "nullable": true
+          },
+          "additionalInfo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "LinkCompetitionSchoolDto": {
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "schoolId"
+        ]
+      },
+      "CreateCompetitionResourceDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 150
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "PRIMARY",
+              "JUNIOR",
+              "SENIOR"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "MATHEMATICS",
+              "PHYSICS",
+              "COMPUTING"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MODEL_QUESTIONS",
+              "PAST_PAPER",
+              "OTHER"
+            ]
+          },
+          "academicYear": {
+            "type": "number",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "editionId": {
+            "type": "string",
+            "description": "Optional: the edition (academicYear must then be its year).",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "subject",
+          "type",
+          "academicYear"
+        ]
+      },
+      "UpdateCompetitionResourceDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 150
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "PRIMARY",
+              "JUNIOR",
+              "SENIOR"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "MATHEMATICS",
+              "PHYSICS",
+              "COMPUTING"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MODEL_QUESTIONS",
+              "PAST_PAPER",
+              "OTHER"
+            ]
+          },
+          "academicYear": {
+            "type": "number",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "editionId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        }
       },
       "RegistrationSortDto": {
         "type": "object",
