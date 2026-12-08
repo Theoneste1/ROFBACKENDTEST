@@ -132,6 +132,10 @@ export class CreateCompetitionEditionDto {
   @IsDateString() registrationOpensAt: string;
   @IsDateString() registrationClosesAt: string;
   @IsOptional() @IsString() @MaxLength(500) closedMessage?: string | null;
+  /** Owner 2026-12-08: the competition day (the confirmation e-mail gives it; tests are e-mailed 2 days before). */
+  @IsOptional() @IsDateString() competitionDate?: string | null;
+  /** Owner 2026-12-08: information for registered schools, in the confirmation e-mail. */
+  @IsOptional() @IsString() @MaxLength(4000) schoolInformation?: string | null;
 }
 
 export class UpdateCompetitionEditionDto {
@@ -141,6 +145,10 @@ export class UpdateCompetitionEditionDto {
   @IsOptional() @IsDateString() registrationOpensAt?: string;
   @IsOptional() @IsDateString() registrationClosesAt?: string;
   @IsOptional() @ValidateIf((o: UpdateCompetitionEditionDto) => o.closedMessage !== null) @IsString() @MaxLength(500) closedMessage?: string | null;
+  /** The competition day; null clears it. */
+  @IsOptional() @ValidateIf((o: UpdateCompetitionEditionDto) => o.competitionDate !== null) @IsDateString() competitionDate?: string | null;
+  /** Information for registered schools; null clears it. */
+  @IsOptional() @ValidateIf((o: UpdateCompetitionEditionDto) => o.schoolInformation !== null) @IsString() @MaxLength(4000) schoolInformation?: string | null;
 }
 
 // ── Registrations (administrators) ────────────────────────────────────────────

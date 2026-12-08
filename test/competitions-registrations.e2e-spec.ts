@@ -100,6 +100,8 @@ describe('Competitions: school registration (e2e)', () => {
   });
 
   it('a valid registration: 201 with the reference; the directory school\'s own values; e-mails queued; audited without personal data', async () => {
+    // Owner 2026-12-08: the e-mail gives the competition day, the tests 2 days before, the information and the resource links.
+    await p().competitionEdition.update({ where: { id: edition }, data: { competitionDate: new Date('2027-03-14T08:00:00Z'), schoolInformation: 'Venue: your school.' } });
     const body = form({ school: { schoolId: gasabo }, schoolBank: { bankName: 'Umwalimu SACCO', accountNumber: '1234 5678 9012' } });
     const res = await submit(body).expect(201);
     expect(res.body).toEqual({
@@ -114,6 +116,14 @@ describe('Competitions: school registration (e2e)', () => {
       expect(m.body).toContain('ROC27-000001');
       expect(m.body).toContain('GS Remera');
       expect(m.body).not.toContain('123456789012');
+      expect(m.body).toContain('Competition date: 14 March 2027.');
+      expect(m.body).toContain('2 days before the competition, on 12 March 2027.');
+      expect(m.body).toContain('Venue: your school.');
+      expect(m.body).toContain('Please share them with your students:');
+      for (const slug of ['primary', 'juniors', 'seniors']) expect(m.body).toContain(`http://localhost:5173/competitions/resources/${slug}`);
+      expect(m.body).not.toContain('Test papers will be sent to');
+      expect(m.html).toContain('href="http://localhost:5173/competitions/resources/primary"');   // the button
+      expect(m.html).toContain('Open the competition resources');
     }
     const audit = await p().auditLog.findFirstOrThrow({ where: { action: 'COMPETITION_REGISTRATION_SUBMITTED' } });
     expect(audit.metadata).toEqual({ reference: 'ROC27-000001', editionId: edition, schoolId: gasabo, notListed: false });
@@ -203,7 +213,7 @@ describe('Competitions: school registration (e2e)', () => {
     expect(res.body.errors).toEqual({ 'school.notListed.code': res.body.message });
   });
 
-  it('a not-listed school is registered (flag SCHOOL_NOT_LISTED); LEVEL_MISMATCH is a flag, not a refusal', async () => {
+  it('a not-listed school is registered (flag SCHOOL_NOT_LISTED); counts at levels the directory does not list are accepted, unflagged', async () => {
     const nl = await submit(form({
       school: { notListed: { name: 'Lycee Nouveau', code: '987654', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', cell: 'Rukiri' } },
       contact: { firstName: 'Anne', lastName: 'Other', email: 'anne@example.rw', phone: '0788999000', role: 'OTHER', roleOther: 'Bursar' },
@@ -212,7 +222,7 @@ describe('Competitions: school registration (e2e)', () => {
     await submit(form({ school: { schoolId: primaryOnly }, studentCounts: { primaryP5P6: 10, juniorS1S3: 5, seniorS4S5: 0 } })).expect(201);
     const list = (await http().get(`${A}/registrations`).set(as('ADMIN')).query({ editionId: edition, flag: 'LEVEL_MISMATCH' }).expect(200)).body;
     expect(list.data.map((r: any) => r.school.name)).toEqual(['EP Musanze']);
-    expect(list.data[0].flags).toContain('LEVEL_MISMATCH');
+    expect(list.data[0].flags).not.toContain('LEVEL_MISMATCH');   // owner 2026-12-08: no level flag (the directory may be incomplete)
     const nlist = (await http().get(`${A}/registrations`).set(as('ADMIN')).query({ editionId: edition, flag: 'SCHOOL_NOT_LISTED' }).expect(200)).body;
     expect(nlist.data).toHaveLength(1);
     expect(nlist.data[0]).toMatchObject({ notListed: true, school: { id: null, code: '987654' }, flags: ['SCHOOL_NOT_LISTED'] });
@@ -485,10 +495,19 @@ describe('Competitions: school registration (e2e)', () => {
     expect((await http().post(`${A}/editions`).set(as('ADMIN')).send({ ...body, year: 2032, registrationClosesAt: days(90).toISOString() }).expect(422)).body.errors)
       .toEqual({ registrationClosesAt: expect.any(String) });
     await http().post(`${A}/editions`).set(as('ADMIN')).send({ ...body, year: 2019 }).expect(400);
+    // The competition day and the information for schools (owner 2026-12-08): optional; the day must follow the opening.
+    expect((await http().post(`${A}/editions`).set(as('ADMIN')).send({ ...body, year: 2034, competitionDate: days(50).toISOString() }).expect(422)).body.errors)
+      .toEqual({ competitionDate: expect.any(String) });
+    await http().post(`${A}/editions`).set(as('ADMIN')).send({ ...body, year: 2034, schoolInformation: 'x'.repeat(4001) }).expect(400);
+    const day = days(140).toISOString();
+    const details = (await http().patch(`${A}/editions/${created.id}`).set(as('ADMIN')).send({ competitionDate: day, schoolInformation: '  Bring a pencil.  ' }).expect(200)).body;
+    expect(details).toMatchObject({ competitionDate: day, schoolInformation: 'Bring a pencil.' });
+    expect((await http().patch(`${A}/editions/${created.id}`).set(as('ADMIN')).send({ competitionDate: null, schoolInformation: null }).expect(200)).body)
+      .toMatchObject({ competitionDate: null, schoolInformation: null });
     const changed = (await http().patch(`${A}/editions/${created.id}`).set(as('ADMIN')).send({ status: 'CLOSED', closedMessage: 'See you next year.' }).expect(200)).body;
     expect(changed).toMatchObject({ status: 'CLOSED', message: 'See you next year.' });
     await http().patch(`${A}/editions/${created.id}`).set(as('ROF_STAFF')).send({ status: 'OPEN' }).expect(403);
-    expect(await p().auditLog.count({ where: { action: { in: ['COMPETITION_EDITION_CREATED', 'COMPETITION_EDITION_UPDATED'] }, entityId: created.id } })).toBe(2);
+    expect(await p().auditLog.count({ where: { action: { in: ['COMPETITION_EDITION_CREATED', 'COMPETITION_EDITION_UPDATED'] }, entityId: created.id } })).toBe(4);
     // At most one OPEN edition: the API says which one is open; the database index refuses a second one too.
     const second = (await http().patch(`${A}/editions/${created.id}`).set(as('ADMIN')).send({ status: 'OPEN' }).expect(409)).body;
     expect(second).toMatchObject({ code: 'ANOTHER_EDITION_OPEN', message: expect.stringContaining('Rwanda Olympiad Competition 2027') });

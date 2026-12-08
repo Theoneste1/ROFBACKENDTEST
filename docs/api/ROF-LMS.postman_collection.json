@@ -14817,7 +14817,7 @@
             "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"year\": 2020,\n  \"name\": \"name\",\n  \"status\": \"DRAFT\",\n  \"registrationOpensAt\": \"registrationOpensAt\",\n  \"registrationClosesAt\": \"registrationClosesAt\",\n  \"closedMessage\": \"closedMessage\"\n}",
+              "raw": "{\n  \"year\": 2020,\n  \"name\": \"name\",\n  \"status\": \"DRAFT\",\n  \"registrationOpensAt\": \"registrationOpensAt\",\n  \"registrationClosesAt\": \"registrationClosesAt\",\n  \"closedMessage\": \"closedMessage\",\n  \"competitionDate\": \"competitionDate\",\n  \"schoolInformation\": \"schoolInformation\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

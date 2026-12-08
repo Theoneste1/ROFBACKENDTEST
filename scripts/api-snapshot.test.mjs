@@ -452,7 +452,9 @@ const CAMP_INVITATIONS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-06-camp-in
 const COMPETITIONS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-08-competitions.json';
 /** Public competition resources (owner 2026-12-08): published resources, filters and question papers without signing in (3 routes). Additive only. */
 const COMPETITION_PUBLIC_RESOURCES_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-08-competition-public-resources.json';
-const CURRENT_SNAPSHOT = COMPETITION_PUBLIC_RESOURCES_SNAPSHOT;
+/** Competition edition details (owner 2026-12-08): the competition date and information for schools on an edition (2 optional fields). Additive only. */
+const COMPETITION_EDITION_DETAILS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-08-competition-edition-details.json';
+const CURRENT_SNAPSHOT = COMPETITION_EDITION_DETAILS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2446,6 +2448,20 @@ describe('approved API contract history', () => {
       'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+    ]);
+  });
+
+  test('Public competition resources → edition details (owner 2026-12-08): exactly the 2 optional edition fields; nothing breaking or for review', () => {
+    for (const f of [COMPETITION_PUBLIC_RESOURCES_SNAPSHOT, COMPETITION_EDITION_DETAILS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(COMPETITION_PUBLIC_RESOURCES_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(COMPETITION_EDITION_DETAILS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'PATCH /api/v1/admin/competitions/editions/{id} › request application/json.competitionDate: new optional field',
+      'PATCH /api/v1/admin/competitions/editions/{id} › request application/json.schoolInformation: new optional field',
+      'POST /api/v1/admin/competitions/editions › request application/json.competitionDate: new optional field',
+      'POST /api/v1/admin/competitions/editions › request application/json.schoolInformation: new optional field',
     ]);
   });
 

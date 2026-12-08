@@ -14,6 +14,7 @@
  *  - Audit metadata never contains personal data (reference, ids, field NAMES, filters, counts).
  */
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { createHash, randomUUID } from 'crypto';
 
 import { AuditService } from '../audit/audit.service.js';
@@ -25,6 +26,7 @@ import type { AuthUser } from '../common/auth-user.js';
 import { AppError } from '../common/errors/app-error.js';
 import { pageArgs, paginated } from '../common/pagination.js';
 import { renderXlsx } from '../custom-reports/report-documents.js';
+import { emailSiteUrl } from '../email/email-brand.js';
 import { Prisma, type CompetitionRegistration } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -32,7 +34,7 @@ import { toCsv } from '../reports/csv.js';
 import { PUBLIC_SCHOOL_WHERE, publicDirectoryHasPlace } from '../schools/school-directory.js';
 import { maskPhone } from '../users/contact-masking.js';
 import {
-  canonicalJson, COUNT_LEVELS, editionMessage, MESSAGES, readCorrection, readRegistration, REGISTRATION_STATUSES,
+  canonicalJson, confirmationEmail, COUNT_LEVELS, RESOURCES_LINK, editionMessage, MESSAGES, readCorrection, readRegistration, REGISTRATION_STATUSES,
   registrationFlags, registrationReference, registrationState, SCHOOL_TYPES, schoolKeyOf, statusChangeProblem,
   type Coordinator, type Counts, type FieldErrors, type PublicRegistrationInput, type RegistrationInput, type RegistrationStatus,
 } from './registration.rules.js';
@@ -50,6 +52,8 @@ export interface ListQuery extends RegistrationFilters {
 export interface EditionInput {
   year?: number; name?: string; status?: 'DRAFT' | 'OPEN' | 'CLOSED' | 'ARCHIVED';
   registrationOpensAt?: string; registrationClosesAt?: string; closedMessage?: string | null;
+  /** Owner 2026-12-08: the competition day and the information for registered schools (both optional; null clears). */
+  competitionDate?: string | null; schoolInformation?: string | null;
 }
 
 /** 422 with the problems keyed by field path (the `errors` of the error response). */
@@ -79,6 +83,7 @@ export class CompetitionRegistrationsService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly permissions: PermissionService,
+    private readonly config: ConfigService,
   ) {}
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -256,7 +261,7 @@ export class CompetitionRegistrationsService {
         }, tx);
         return { reference, response };
       });
-      await this.confirmationEmails(value, created.reference, school.name, edition.name).catch((e) => this.logger.error(`confirmation e-mail not queued: ${(e as Error).message}`));
+      await this.confirmationEmails(value, created.reference, school.name, edition).catch((e) => this.logger.error(`confirmation e-mail not queued: ${(e as Error).message}`));
       return { status: 201, body: created.response };
     } catch (e) {
       if (!isP2002(e)) throw e;
@@ -341,23 +346,24 @@ export class CompetitionRegistrationsService {
   }
 
   /** The confirmation to the contact and the coordinator (one e-mail when they share an address), through the outbox. */
-  private async confirmationEmails(v: RegistrationInput, reference: string, schoolName: string, editionName: string) {
-    const c = v.studentCounts;
-    const body = [
-      `Thank you. ${schoolName} is registered for ${editionName}.`,
-      '',
-      `Reference: ${reference}`,
-      `School: ${schoolName}`,
-      `Coordinating teacher: ${v.coordinator.firstName} ${v.coordinator.lastName}`,
-      `Students (estimated): P5–P6 ${c.primaryP5P6}, S1–S3 ${c.juniorS1S3}, S4–S5 ${c.seniorS4S5} (total ${total(c)})`,
-      `Test papers will be sent to: ${v.coordinator.testDeliveryEmail}`,
-      '',
-      'Keep this reference. To change any detail, contact the Rwanda Olympiad Foundation and give the reference.',
-    ].join('\n');
-    const title = `Registration received: ${editionName} (${reference})`;
+  private async confirmationEmails(
+    v: RegistrationInput, reference: string, schoolName: string,
+    edition: { name: string; competitionDate: Date | null; schoolInformation: string | null },
+  ) {
+    // Owner 2026-12-08: the competition information, the tests 2 days before, and the public resource links to share.
+    const { title, body } = confirmationEmail({
+      schoolName, editionName: edition.name, reference,
+      coordinatorName: `${v.coordinator.firstName} ${v.coordinator.lastName}`,
+      counts: v.studentCounts, testDeliveryEmail: v.coordinator.testDeliveryEmail,
+      competitionDate: edition.competitionDate, schoolInformation: edition.schoolInformation,
+      siteUrl: emailSiteUrl(this.config.get<string>('APP_URL')),
+    });
     const to = new Map<string, string>([[v.contact.email, v.contact.firstName]]);
     if (!to.has(v.coordinator.email)) to.set(v.coordinator.email, v.coordinator.firstName);
-    for (const [email, firstName] of to) await this.notifications.queueEmail(email, title, body, { firstName });
+    // A button to the public resources (the template makes only the button a link; the text lists all three).
+    for (const [email, firstName] of to) {
+      await this.notifications.queueEmail(email, title, body, { firstName, link: RESOURCES_LINK, actionLabel: 'Open the competition resources' });
+    }
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -369,24 +375,34 @@ export class CompetitionRegistrationsService {
     return { editions: rows.map((e) => this.editionOut(e, e._count.registrations)) };
   }
 
-  private editionOut(e: { id: string; year: number; name: string; status: string; registrationOpensAt: Date; registrationClosesAt: Date; closedMessage: string | null; createdAt: Date; updatedAt: Date }, registrations?: number) {
+  private editionOut(e: {
+    id: string; year: number; name: string; status: string; registrationOpensAt: Date; registrationClosesAt: Date; closedMessage: string | null;
+    competitionDate: Date | null; schoolInformation: string | null; createdAt: Date; updatedAt: Date;
+  }, registrations?: number) {
     return {
       id: e.id, year: e.year, name: e.name, status: e.status, registrationOpensAt: e.registrationOpensAt, registrationClosesAt: e.registrationClosesAt,
-      closedMessage: e.closedMessage, registrationState: registrationState(e), message: editionMessage(e),
+      closedMessage: e.closedMessage, competitionDate: e.competitionDate, schoolInformation: e.schoolInformation,
+      registrationState: registrationState(e), message: editionMessage(e),
       ...(registrations !== undefined && { registrations }), createdAt: e.createdAt, updatedAt: e.updatedAt,
     };
   }
 
-  async createEdition(dto: Required<Omit<EditionInput, 'closedMessage'>> & { closedMessage?: string | null }, actor: AuthUser) {
+  async createEdition(
+    dto: Required<Omit<EditionInput, 'closedMessage' | 'competitionDate' | 'schoolInformation'>> & Pick<EditionInput, 'closedMessage' | 'competitionDate' | 'schoolInformation'>,
+    actor: AuthUser,
+  ) {
     const opens = new Date(dto.registrationOpensAt), closes = new Date(dto.registrationClosesAt);
     if (!(closes > opens)) throw fieldErrors({ registrationClosesAt: 'Registration must close after it opens.' });
+    const competitionDate = dto.competitionDate ? new Date(dto.competitionDate) : null;
+    if (competitionDate && !(competitionDate > opens)) throw fieldErrors({ competitionDate: 'The competition must be after registration opens.' });
     if (dto.status === 'OPEN') await this.assertNoOtherOpen(null);
     try {
       return await this.prisma.$transaction(async (tx) => {
         const e = await tx.competitionEdition.create({
           data: {
             year: dto.year, name: dto.name.trim(), status: dto.status, registrationOpensAt: opens, registrationClosesAt: closes,
-            closedMessage: dto.closedMessage?.trim() || null, createdById: actor.id,
+            closedMessage: dto.closedMessage?.trim() || null, competitionDate, schoolInformation: dto.schoolInformation?.trim() || null,
+            createdById: actor.id,
           },
         });
         await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'COMPETITION_EDITION_CREATED', entity: 'CompetitionEdition', entityId: e.id, metadata: { year: e.year, status: e.status } }, tx);
@@ -420,10 +436,14 @@ export class CompetitionRegistrationsService {
     const opens = dto.registrationOpensAt ? new Date(dto.registrationOpensAt) : before.registrationOpensAt;
     const closes = dto.registrationClosesAt ? new Date(dto.registrationClosesAt) : before.registrationClosesAt;
     if (!(closes > opens)) throw fieldErrors({ registrationClosesAt: 'Registration must close after it opens.' });
+    const competitionDate = dto.competitionDate === undefined ? before.competitionDate : dto.competitionDate ? new Date(dto.competitionDate) : null;
+    if (competitionDate && !(competitionDate > opens)) throw fieldErrors({ competitionDate: 'The competition must be after registration opens.' });
     const data = {
       ...(dto.year !== undefined && { year: dto.year }), ...(dto.name !== undefined && { name: dto.name.trim() }),
       ...(dto.status !== undefined && { status: dto.status }), registrationOpensAt: opens, registrationClosesAt: closes,
-      ...(dto.closedMessage !== undefined && { closedMessage: dto.closedMessage?.trim() || null }), updatedById: actor.id,
+      ...(dto.closedMessage !== undefined && { closedMessage: dto.closedMessage?.trim() || null }),
+      ...(dto.competitionDate !== undefined && { competitionDate }),
+      ...(dto.schoolInformation !== undefined && { schoolInformation: dto.schoolInformation?.trim() || null }), updatedById: actor.id,
     };
     const changed = Object.keys(dto).filter((k) => (dto as Record<string, unknown>)[k] !== undefined);
     if (dto.status === 'OPEN' && before.status !== 'OPEN') await this.assertNoOtherOpen(id);
@@ -667,7 +687,7 @@ export class CompetitionRegistrationsService {
       'Head teacher first name', 'Head teacher last name', 'Head teacher e-mail', 'Head teacher phone',
       'Coordinator first name', 'Coordinator last name', 'Coordinator e-mail', 'Coordinator phone', 'Test delivery e-mail',
       'School bank', 'School account number', 'Coordinator bank', 'Coordinator account number',
-      'Estimated students P5–P6', 'Estimated students S1–S3', 'Estimated students S4–S5', 'Estimated total students', 'Flags', 'Comments', 'Additional information',
+      'Estimated students P4–P6', 'Estimated students S1–S3', 'Estimated students S4–S5', 'Estimated total students', 'Flags', 'Comments', 'Additional information',
     ];
     const data = rows.map((r) => [
       r.reference, r.edition.name, r.status, r.submittedAt, r.schoolName, r.schoolCode, !r.schoolId ? 'Yes' : 'No',

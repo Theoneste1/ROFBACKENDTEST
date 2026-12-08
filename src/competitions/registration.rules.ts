@@ -355,7 +355,7 @@ export function readCorrection(body: unknown, banks: readonly BankOption[]): { v
 export type RegistrationFlag = 'SCHOOL_NOT_LISTED' | 'LEVEL_MISMATCH' | 'SAME_PERSON_CONTACTS';
 export const FILTERABLE_FLAGS = ['SCHOOL_NOT_LISTED', 'LEVEL_MISMATCH'] as const;
 
-/** The directory's education level for each counted group: P5–P6 primary (PR), S1–S3 O-level (OL), S4–S5 A-level (AL). */
+/** The directory's education level for each counted group: P4–P6 primary (PR), S1–S3 O-level (OL), S4–S5 A-level (AL). */
 export const COUNT_LEVELS: Readonly<Record<keyof Counts, string>> = { primaryP5P6: 'PR', juniorS1S3: 'OL', seniorS4S5: 'AL' };
 
 /** LEVEL_MISMATCH: a count above 0 for a level the directory school does not list (only when its levels are known). */
@@ -370,7 +370,7 @@ export function registrationFlags(r: {
 }): RegistrationFlag[] {
   const flags: RegistrationFlag[] = [];
   if (!r.schoolId) flags.push('SCHOOL_NOT_LISTED');
-  if (r.schoolId && levelMismatch(r.counts, r.levels)) flags.push('LEVEL_MISMATCH');
+  // Owner 2026-12-08: no LEVEL_MISMATCH flag — a school may teach levels the directory does not list.
   if (r.headTeacher.email === r.coordinator.email || r.headTeacher.phone === r.coordinator.phone) flags.push('SAME_PERSON_CONTACTS');
   return flags;
 }
@@ -422,4 +422,63 @@ export function canonicalJson(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonicalJson).join(',')}]`;
   if (isObject(v)) return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(v[k])}`).join(',')}}`;
   return JSON.stringify(v ?? null);
+}
+
+// ─── Confirmation e-mail (owner 2026-12-08) ──────────────────────────────────
+
+export interface ConfirmationFacts {
+  schoolName: string; editionName: string; reference: string; coordinatorName: string;
+  counts: { primaryP5P6: number; juniorS1S3: number; seniorS4S5: number };
+  testDeliveryEmail: string;
+  /** The edition's competition day, when the administrators have set it. */
+  competitionDate: Date | null;
+  /** The edition's information for registered schools, when set. */
+  schoolInformation: string | null;
+  /** The LMS address for the resource links (APP_URL, or the official site); null leaves the links out. */
+  siteUrl: string | null;
+}
+
+const RESOURCE_LINKS = [['Primary School', 'primary'], ['Juniors', 'juniors'], ['Seniors', 'seniors']] as const;
+/** The confirmation e-mail's button: the public library (its category tabs lead to Juniors and Seniors). */
+export const RESOURCES_LINK = '/competitions/resources/primary';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** "14 March 2027" in Kigali time. */
+export function kigaliDay(d: Date): string {
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Kigali' });
+}
+
+/**
+ * The confirmation to the school's contact and the coordinating teacher. Owner 2026-12-08: the tests are e-mailed
+ * 2 days before the competition (not after registering); the e-mail gives the competition information and the public
+ * resource links (as on the home page), and asks the school to share the resources with its students.
+ */
+export function confirmationEmail(f: ConfirmationFacts): { title: string; body: string } {
+  const c = f.counts;
+  const lines = [
+    `Thank you. ${f.schoolName} is registered for ${f.editionName}.`,
+    '',
+    `Reference: ${f.reference}`,
+    `School: ${f.schoolName}`,
+    `Coordinating teacher: ${f.coordinatorName}`,
+    `Students (estimated): P4–P6 ${c.primaryP5P6}, S1–S3 ${c.juniorS1S3}, S4–S5 ${c.seniorS4S5} (total ${c.primaryP5P6 + c.juniorS1S3 + c.seniorS4S5})`,
+    '',
+    'About the competition',
+    'Subjects: Mathematics, Physics and Computing.',
+    ...(f.competitionDate ? [`Competition date: ${kigaliDay(f.competitionDate)}.`] : []),
+    f.competitionDate
+      ? `The competition tests will be e-mailed to ${f.testDeliveryEmail} 2 days before the competition, on ${kigaliDay(new Date(f.competitionDate.getTime() - 2 * DAY_MS))}.`
+      : `The competition tests will be e-mailed to ${f.testDeliveryEmail} 2 days before the competition.`,
+    ...(f.schoolInformation?.trim() ? ['', f.schoolInformation.trim()] : []),
+  ];
+  if (f.siteUrl) {
+    const site = f.siteUrl.replace(/\/+$/, '');
+    lines.push(
+      '',
+      'Competition resources (model questions and past papers). Please share them with your students:',
+      ...RESOURCE_LINKS.map(([label, slug]) => `- ${label}: ${site}/competitions/resources/${slug}`),
+    );
+  }
+  lines.push('', 'Keep this reference. To change any detail, contact the Rwanda Olympiad Foundation and give the reference.');
+  return { title: `Registration received: ${f.editionName} (${f.reference})`, body: lines.join('\n') };
 }
