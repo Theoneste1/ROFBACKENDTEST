@@ -436,6 +436,8 @@ export interface ConfirmationFacts {
   schoolInformation: string | null;
   /** The LMS address for the resource links (APP_URL, or the official site); null leaves the links out. */
   siteUrl: string | null;
+  /** Owner 2026-12-08: a Teacher account was just created for the coordinator (an invitation e-mail follows). */
+  coordinatorAccountCreated?: boolean;
 }
 
 const RESOURCE_LINKS = [['Primary School', 'primary'], ['Juniors', 'juniors'], ['Seniors', 'seniors']] as const;
@@ -470,6 +472,9 @@ export function confirmationEmail(f: ConfirmationFacts): { title: string; body: 
       ? `The competition tests will be e-mailed to ${f.testDeliveryEmail} 2 days before the competition, on ${kigaliDay(new Date(f.competitionDate.getTime() - 2 * DAY_MS))}.`
       : `The competition tests will be e-mailed to ${f.testDeliveryEmail} 2 days before the competition.`,
     ...(f.schoolInformation?.trim() ? ['', f.schoolInformation.trim()] : []),
+    ...(f.coordinatorAccountCreated
+      ? ['', `${f.coordinatorName} now has a teacher account for ${f.schoolName} on the ROF learning platform. Look for the e-mail "Activate your account" to choose a password.`]
+      : []),
   ];
   if (f.siteUrl) {
     const site = f.siteUrl.replace(/\/+$/, '');

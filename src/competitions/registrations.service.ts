@@ -38,6 +38,7 @@ import {
   registrationFlags, registrationReference, registrationState, SCHOOL_TYPES, schoolKeyOf, statusChangeProblem,
   type Coordinator, type Counts, type FieldErrors, type PublicRegistrationInput, type RegistrationInput, type RegistrationStatus,
 } from './registration.rules.js';
+import { CompetitionCoordinatorAccountsService } from './coordinator-accounts.service.js';
 import { normalisePhone } from '../schools/directory/school-contacts.js';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -84,6 +85,7 @@ export class CompetitionRegistrationsService {
     private readonly notifications: NotificationsService,
     private readonly permissions: PermissionService,
     private readonly config: ConfigService,
+    private readonly coordinators: CompetitionCoordinatorAccountsService,
   ) {}
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -261,7 +263,9 @@ export class CompetitionRegistrationsService {
         }, tx);
         return { reference, response };
       });
-      await this.confirmationEmails(value, created.reference, school.name, edition).catch((e) => this.logger.error(`confirmation e-mail not queued: ${(e as Error).message}`));
+      // Owner 2026-12-08: a coordinator with no LMS account becomes a Teacher of the school at once (invitation e-mail).
+      const accountCreated = await this.coordinators.createForRegistration(created.response.registration.id);
+      await this.confirmationEmails(value, created.reference, school.name, edition, accountCreated).catch((e) => this.logger.error(`confirmation e-mail not queued: ${(e as Error).message}`));
       return { status: 201, body: created.response };
     } catch (e) {
       if (!isP2002(e)) throw e;
@@ -348,14 +352,14 @@ export class CompetitionRegistrationsService {
   /** The confirmation to the contact and the coordinator (one e-mail when they share an address), through the outbox. */
   private async confirmationEmails(
     v: RegistrationInput, reference: string, schoolName: string,
-    edition: { name: string; competitionDate: Date | null; schoolInformation: string | null },
+    edition: { name: string; competitionDate: Date | null; schoolInformation: string | null }, coordinatorAccountCreated = false,
   ) {
     // Owner 2026-12-08: the competition information, the tests 2 days before, and the public resource links to share.
     const { title, body } = confirmationEmail({
       schoolName, editionName: edition.name, reference,
       coordinatorName: `${v.coordinator.firstName} ${v.coordinator.lastName}`,
       counts: v.studentCounts, testDeliveryEmail: v.coordinator.testDeliveryEmail,
-      competitionDate: edition.competitionDate, schoolInformation: edition.schoolInformation,
+      competitionDate: edition.competitionDate, schoolInformation: edition.schoolInformation, coordinatorAccountCreated,
       siteUrl: emailSiteUrl(this.config.get<string>('APP_URL')),
     });
     const to = new Map<string, string>([[v.contact.email, v.contact.firstName]]);
@@ -576,6 +580,8 @@ export class CompetitionRegistrationsService {
         testDeliveryEmail: email(r.coordinatorTestDeliveryEmail),
         // Filled from the school's primary teacher's LMS account ("Use our records").
         fromLmsAccount: !!r.coordinatorUserId,
+        // Owner 2026-12-08: the coordinator in the LMS (a Teacher of this school, a Teacher elsewhere, another role, none).
+        lmsAccount: await this.coordinators.stateOf(r),
       },
       schoolBank: r.schoolBankName ? { bankName: r.schoolBankName, accountNumber: account(r.schoolAccountNumber) } : null,
       coordinatorBank: r.coordinatorBankName ? { bankName: r.coordinatorBankName, accountNumber: account(r.coordinatorAccountNumber) } : null,
@@ -612,6 +618,8 @@ export class CompetitionRegistrationsService {
         metadata: { reference: r.reference, fromStatus: r.status, toStatus: dto.toStatus },
       }, tx);
     });
+    // Owner 2026-12-08: an approved registration links a coordinator who is already a Teacher to the school.
+    if (dto.toStatus === 'APPROVED') await this.coordinators.linkExistingOnApproval(id, actor);
     return this.detailOf(await this.load(id), true);
   }
 
@@ -671,6 +679,9 @@ export class CompetitionRegistrationsService {
       if (isP2002(e)) throw alreadyRegistered(r.edition.name, new Date());
       throw e;
     }
+    // The school is known now: the coordinator's account (none yet), or the link of an existing Teacher (when approved).
+    await this.coordinators.createForRegistration(id);
+    if (r.status === 'APPROVED') await this.coordinators.linkExistingOnApproval(id, actor);
     return this.detailOf(await this.load(id), true);
   }
 
