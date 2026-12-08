@@ -37,6 +37,8 @@ describe('permissions', () => {
       'tests.submit',
       // appended 2026-11-19 (Test Management Phase 4): granted (own) and reported, so the student portal shows My results
       'tests.viewOwnResults',
+      // appended 2026-12-08 (competitions): published competition resources
+      'competitions.resources.view',
     ]);
     expect(ROLE_PERMISSIONS.MENTOR).toEqual([
       'courses.view', 'resources.view', 'resources.manage',
@@ -48,6 +50,8 @@ describe('permissions', () => {
       'students.classifyLevel',
       // appended 2026-11-23 (owner): coaches across their programmes — the Students and Test results pages
       'students.viewProgramme', 'tests.viewProgrammeResults',
+      // appended 2026-12-08 (competitions): published competition resources
+      'competitions.resources.view',
     ]);
     expect(ROLE_PERMISSIONS.ADMIN).toEqual([
       'courses.view', 'resources.view', 'resources.manage',
@@ -90,6 +94,8 @@ describe('permissions', () => {
       'users.impersonate',
       // appended 2026-11-28 (owner): reassign a submitted answer to the correct test and/or level
       'tests.reassignSubmission',
+      // appended 2026-12-08 (owner): competitions — registrations and resources
+      'competitions.registrations.view', 'competitions.registrations.manage', 'competitions.resources.view', 'competitions.resources.manage',
     ]);
   });
 
@@ -110,7 +116,9 @@ describe('permissions', () => {
     const REF = ['reference.manage'] as const;   // countries (owner decision 2026-11-19), after the forms
     const TM = ['tests.view', 'tests.manage', 'tests.manageMarkers', 'tests.extensions', 'tests.viewSubmissions', 'tests.distribute', 'tests.review',
       'tests.publishResults', 'tests.overridePublication', 'tests.viewResults', 'tests.viewRankings',
-      'tests.authorizeResubmission', 'students.classifyLevel', 'reports.build', 'subscribers.manage', 'users.impersonate', 'tests.reassignSubmission'] as const;   // Test Management (2026-11-19, Phases 1–4; 2026-11-21 locked submissions, Olympiad levels), after countries
+      'tests.authorizeResubmission', 'students.classifyLevel', 'reports.build', 'subscribers.manage', 'users.impersonate', 'tests.reassignSubmission',
+      // Competitions (owner 2026-12-08)
+      'competitions.registrations.view', 'competitions.registrations.manage', 'competitions.resources.view', 'competitions.resources.manage'] as const;   // Test Management (2026-11-19, Phases 1–4; 2026-11-21 locked submissions, Olympiad levels), after countries
     expect(ROLE_PERMISSIONS.ADMIN.slice(-TM.length)).toEqual([...TM]);
     for (const p of TM) expect([p, ROLE_GRANTS.ADMIN[p]]).toEqual([p, 'global']);
     const tail = FORMS.length + REF.length + TM.length;
@@ -245,6 +253,8 @@ describe('permissions', () => {
       'users.impersonate': G,
       // Reassign a submission (owner 2026-11-28): Administrators and Super Administrators only
       'tests.reassignSubmission': G,
+      // Competitions (owner 2026-12-08): registrations (full) and resources
+      'competitions.registrations.view': G, 'competitions.registrations.manage': G, 'competitions.resources.view': G, 'competitions.resources.manage': G,
     };
     const EXPECTED: Record<AppRole, Record<string, ScopeKind>> = {
       STUDENT: {
@@ -255,6 +265,8 @@ describe('permissions', () => {
         'tests.submit': O,
         // Phase 4: their own published results (no ranks)
         'tests.viewOwnResults': O,
+        // Competitions (owner 2026-12-08): published competition resources
+        'competitions.resources.view': G,
       },
       // 2026-11-14: no course access (the course × division grants were dead — no TeacherAssignment exists).
       TEACHER: {
@@ -263,6 +275,8 @@ describe('permissions', () => {
         'tests.submitForStudents': 'school',
         // Phase 4: published results of the verified students of their own schools (no ranks)
         'tests.viewSchoolResults': 'school',
+        // Competitions (owner 2026-12-08): published competition resources
+        'competitions.resources.view': G,
       },
       MENTOR: {
         'courses.view': CD, 'resources.view': CD, 'resources.manage': CD,
@@ -275,6 +289,8 @@ describe('permissions', () => {
         'students.classifyLevel': P,
         // Owner 2026-11-23: every Coach, across the programmes they belong to (each removable per programme)
         'students.viewProgramme': P, 'tests.viewProgrammeResults': P,
+        // Competitions (owner 2026-12-08): published competition resources
+        'competitions.resources.view': G,
       },
       HEAD_COACH: {
         'courses.view': P, 'resources.view': P, 'assignments.view': P,
@@ -296,6 +312,8 @@ describe('permissions', () => {
         'students.classifyLevel': P,
         // Head Coach marking (owner 2026-11-29): the subjects they head, blind, never their own decision
         'tests.mark': 'markerAuthorization',
+        // Competitions (owner 2026-12-08): every registration, view only (masked); resources managed
+        'competitions.registrations.view': G, 'competitions.resources.view': G, 'competitions.resources.manage': G,
       },
       // ROF Staff (owner 2026-12-03): "same as a Head Coach", in every programme (their memberships cover every programme).
       ROF_STAFF: {} as Record<string, ScopeKind>,

@@ -79,6 +79,15 @@ describe('AllExceptionsFilter', () => {
     });
   });
 
+  it('passes field errors keyed by path through as `errors` (competitions form, 422)', () => {
+    const err = new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION_FAILED', 'Check the form.');
+    (err.getResponse() as Record<string, unknown>).errors = { 'headTeacher.phone': 'Enter a Rwanda number.' };
+    const { status, body } = run(err);
+    expect(status).toBe(422);
+    expect(body).toMatchObject({ code: 'VALIDATION_FAILED', errors: { 'headTeacher.phone': 'Enter a Rwanda number.' } });
+    expect(run(new AppError(HttpStatus.CONFLICT, 'X', 'Y')).body).not.toHaveProperty('errors');
+  });
+
   it('omits details when an AppError has none', () => {
     const { body } = run(new AppError(HttpStatus.BAD_REQUEST, 'NO_CHANGES', 'Nothing.'));
     expect(body).not.toHaveProperty('details');

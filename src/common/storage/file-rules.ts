@@ -84,6 +84,13 @@ export const FILE_RULES: Record<FilePurpose, FileRule> = {
     maxBytes: 20 * MB,
     folder:   'tests/guides',
   },
+  // ── Competitions (owner 2026-12-08): private; viewers download only PUBLISHED resources' current files ──
+  /** A competition resource's question paper or marking guide: PDF, Word, PowerPoint or PNG / JPEG images, 25 MB. */
+  COMPETITION_RESOURCE: {
+    allowed:  new Set([MIME.PDF, MIME.DOCX, MIME.DOC, MIME.PPTX, MIME.PNG, MIME.JPEG]),
+    maxBytes: 25 * MB,
+    folder:   'competitions/resources',
+  },
 };
 
 /** Types a browser may display inline. Everything else is forced to download. */

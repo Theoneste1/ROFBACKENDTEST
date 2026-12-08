@@ -448,7 +448,9 @@ const ROF_STAFF_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-03-rof-staff.json
 const SIDEBAR_VISIBILITY_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-06-sidebar-visibility.json';
 /** Olympiad Camp Invitations (owner 2026-12-06): 25 routes (template, letterhead, camps, who may send, sending, the student's private link). Additive only; after Sidebar Menu Management. */
 const CAMP_INVITATIONS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-06-camp-invitations.json';
-const CURRENT_SNAPSHOT = CAMP_INVITATIONS_SNAPSHOT;
+/** Competitions (owner 2026-12-08): 33 routes (public school registration per edition and its check, staff review, editions, competition resources). Additive only. */
+const COMPETITIONS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-08-competitions.json';
+const CURRENT_SNAPSHOT = COMPETITIONS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2442,6 +2444,66 @@ describe('approved API contract history', () => {
       'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+    ]);
+  });
+
+  test('Olympiad Camp Invitations → Competitions (owner 2026-12-08): exactly the 34 routes and their request bodies; nothing breaking or for review', () => {
+    for (const f of [CAMP_INVITATIONS_SNAPSHOT, COMPETITIONS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(CAMP_INVITATIONS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(COMPETITIONS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'DELETE /api/v1/admin/competitions/resources/{id}/marking-guide: operation added',
+      'GET /api/v1/admin/competitions/editions: operation added',
+      'GET /api/v1/admin/competitions/registrations/export: operation added',
+      'GET /api/v1/admin/competitions/registrations/stats: operation added',
+      'GET /api/v1/admin/competitions/registrations/{id}: operation added',
+      'GET /api/v1/admin/competitions/registrations: operation added',
+      'GET /api/v1/admin/competitions/resources/{id}/marking-guide: operation added',
+      'GET /api/v1/admin/competitions/resources/{id}/question-paper: operation added',
+      'GET /api/v1/admin/competitions/resources/{id}/versions/{versionId}/file: operation added',
+      'GET /api/v1/admin/competitions/resources/{id}: operation added',
+      'GET /api/v1/admin/competitions/resources: operation added',
+      'GET /api/v1/competitions/banks: operation added',
+      'GET /api/v1/competitions/editions/current: operation added',
+      'GET /api/v1/competitions/registrations/check: operation added',
+      'GET /api/v1/competitions/registrations/registered-schools: operation added',
+      'GET /api/v1/competitions/resources/filters: operation added',
+      'GET /api/v1/competitions/resources/{id}/marking-guide: operation added',
+      'GET /api/v1/competitions/resources/{id}/question-paper: operation added',
+      'GET /api/v1/competitions/resources: operation added',
+      'GET /api/v1/competitions/schools/{id}/facts: operation added',
+      'PATCH /api/v1/admin/competitions/editions/{id}: operation added',
+      'PATCH /api/v1/admin/competitions/registrations/{id}: operation added',
+      'PATCH /api/v1/admin/competitions/resources/{id}: operation added',
+      'POST /api/v1/admin/competitions/editions: operation added',
+      'POST /api/v1/admin/competitions/registrations/{id}/link-school: operation added',
+      'POST /api/v1/admin/competitions/registrations/{id}/status: operation added',
+      'POST /api/v1/admin/competitions/resources/{id}/archive: operation added',
+      'POST /api/v1/admin/competitions/resources/{id}/publish: operation added',
+      'POST /api/v1/admin/competitions/resources/{id}/restore: operation added',
+      'POST /api/v1/admin/competitions/resources/{id}/unpublish: operation added',
+      'POST /api/v1/admin/competitions/resources: operation added',
+      'POST /api/v1/competitions/registrations: operation added',
+      'PUT /api/v1/admin/competitions/resources/{id}/marking-guide: operation added',
+      'PUT /api/v1/admin/competitions/resources/{id}/question-paper: operation added',
+      'schema ChangeCompetitionRegistrationStatusDto: added',
+      'schema CompetitionRegistrationBodyDoc: added',
+      'schema CompetitionRegistrationCorrectionDoc: added',
+      'schema CreateCompetitionEditionDto: added',
+      'schema CreateCompetitionResourceDto: added',
+      'schema LinkCompetitionSchoolDto: added',
+      'schema RegistrationBankDoc: added',
+      'schema RegistrationContactDoc: added',
+      'schema RegistrationCoordinatorDoc: added',
+      'schema RegistrationCountsDoc: added',
+      'schema RegistrationNotListedDoc: added',
+      'schema RegistrationPersonDoc: added',
+      'schema RegistrationPublicCoordinatorDoc: added',
+      'schema RegistrationSchoolDoc: added',
+      'schema UpdateCompetitionEditionDto: added',
+      'schema UpdateCompetitionResourceDto: added',
     ]);
   });
 

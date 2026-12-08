@@ -348,6 +348,13 @@ export const FEATURES = {
    */
   campInvitations: 'always',
   /**
+   * Competitions (owner 2026-12-08): the public school registration per edition (/competitions/registrations, the check,
+   * the current edition, the bank list, a directory school's facts), the administrators' registrations
+   * (/admin/competitions/registrations, editions; competitions.registrations.view / .manage) and competition resources
+   * (/competitions/resources for every role, published only; /admin/competitions/resources, competitions.resources.manage).
+   */
+  competitions: 'always',
+  /**
    * Teachers and their assigned students in Test Management (owner 2026-11-23): a teacher submits answers for, and follows
    * the results and extensions of, the students of their schools AND the students assigned to them (another school's
    * too); /teacher/tests lists them; ?schoolId may name an assigned student's school.
