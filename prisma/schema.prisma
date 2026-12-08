@@ -4214,7 +4214,7 @@ model MarkChangeRequest {
   requestedByLabel String?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
-
+
   @@index([submissionId, questionId, status])
   @@index([status, createdAt])
   @@index([submissionId])
@@ -4729,6 +4729,7 @@ enum CompetitionResourceFileKind {
 }
 
 /// One competition edition (one per year). Never deleted while it has registrations or resources (Restrict).
+/// At most one OPEN edition at a time: partial unique index CompetitionEdition_one_open_key, created in the migration.
 model CompetitionEdition {
   id                   String                   @id @default(uuid())
   year                 Int                      @unique

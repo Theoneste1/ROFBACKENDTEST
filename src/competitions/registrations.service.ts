@@ -318,6 +318,7 @@ export class CompetitionRegistrationsService {
   async createEdition(dto: Required<Omit<EditionInput, 'closedMessage'>> & { closedMessage?: string | null }, actor: AuthUser) {
     const opens = new Date(dto.registrationOpensAt), closes = new Date(dto.registrationClosesAt);
     if (!(closes > opens)) throw fieldErrors({ registrationClosesAt: 'Registration must close after it opens.' });
+    if (dto.status === 'OPEN') await this.assertNoOtherOpen(null);
     try {
       return await this.prisma.$transaction(async (tx) => {
         const e = await tx.competitionEdition.create({
@@ -330,9 +331,25 @@ export class CompetitionRegistrationsService {
         return this.editionOut(e, 0);
       });
     } catch (e) {
-      if (isP2002(e)) throw new AppError(HttpStatus.CONFLICT, 'EDITION_YEAR_TAKEN', `There is already an edition for ${dto.year}.`);
+      if (isP2002(e)) throw await this.editionConflict(dto.year, dto.status, null);
       throw e;
     }
+  }
+
+  /** At most one OPEN edition (owner 2026-12-08; also a partial unique index): the public form and check always mean it. */
+  private async assertNoOtherOpen(exceptId: string | null) {
+    const other = await this.prisma.competitionEdition.findFirst({ where: { status: 'OPEN', ...(exceptId && { id: { not: exceptId } }) }, select: { name: true } });
+    if (other) throw new AppError(HttpStatus.CONFLICT, 'ANOTHER_EDITION_OPEN', `${other.name} is open. Close it before opening another edition.`);
+  }
+
+  /** A unique-key clash on an edition write: the year, or (a concurrent write) the one-open-edition index. */
+  private async editionConflict(year: number | undefined, status: string | undefined, exceptId: string | null) {
+    if (year !== undefined) {
+      const taken = await this.prisma.competitionEdition.findFirst({ where: { year, ...(exceptId && { id: { not: exceptId } }) }, select: { id: true } });
+      if (taken) return new AppError(HttpStatus.CONFLICT, 'EDITION_YEAR_TAKEN', `There is already an edition for ${year}.`);
+    }
+    if (status === 'OPEN') return new AppError(HttpStatus.CONFLICT, 'ANOTHER_EDITION_OPEN', 'Another edition is open. Close it before opening another edition.');
+    return new AppError(HttpStatus.CONFLICT, 'EDITION_YEAR_TAKEN', `There is already an edition for ${year}.`);
   }
 
   async updateEdition(id: string, dto: EditionInput, actor: AuthUser) {
@@ -347,6 +364,7 @@ export class CompetitionRegistrationsService {
       ...(dto.closedMessage !== undefined && { closedMessage: dto.closedMessage?.trim() || null }), updatedById: actor.id,
     };
     const changed = Object.keys(dto).filter((k) => (dto as Record<string, unknown>)[k] !== undefined);
+    if (dto.status === 'OPEN' && before.status !== 'OPEN') await this.assertNoOtherOpen(id);
     try {
       return await this.prisma.$transaction(async (tx) => {
         const e = await tx.competitionEdition.update({ where: { id }, data });
@@ -354,7 +372,7 @@ export class CompetitionRegistrationsService {
         return this.editionOut(e);
       });
     } catch (e) {
-      if (isP2002(e)) throw new AppError(HttpStatus.CONFLICT, 'EDITION_YEAR_TAKEN', `There is already an edition for ${dto.year}.`);
+      if (isP2002(e)) throw await this.editionConflict(dto.year, dto.status, id);
       throw e;
     }
   }
@@ -585,7 +603,7 @@ export class CompetitionRegistrationsService {
       'Head teacher first name', 'Head teacher last name', 'Head teacher e-mail', 'Head teacher phone',
       'Coordinator first name', 'Coordinator last name', 'Coordinator e-mail', 'Coordinator phone', 'Test delivery e-mail',
       'School bank', 'School account number', 'Coordinator bank', 'Coordinator account number',
-      'P5–P6', 'S1–S3', 'S4–S5', 'Total students', 'Flags', 'Comments', 'Additional information',
+      'Estimated students P5–P6', 'Estimated students S1–S3', 'Estimated students S4–S5', 'Estimated total students', 'Flags', 'Comments', 'Additional information',
     ];
     const data = rows.map((r) => [
       r.reference, r.edition.name, r.status, r.submittedAt, r.schoolName, r.schoolCode, !r.schoolId ? 'Yes' : 'No',

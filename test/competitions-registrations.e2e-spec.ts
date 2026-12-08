@@ -65,11 +65,17 @@ describe('Competitions: school registration (e2e)', () => {
     const ed = (year: number, status: string, opens: Date, closes: Date) =>
       p().competitionEdition.create({ data: { year, name: `Rwanda Olympiad Competition ${year}`, status: status as never, registrationOpensAt: opens, registrationClosesAt: closes } });
     edition = (await ed(2027, 'OPEN', days(-5), days(30))).id;
-    edition2 = (await ed(2028, 'OPEN', days(-5), days(30))).id;
-    futureEdition = (await ed(2029, 'OPEN', days(5), days(30))).id;
+    // At most one OPEN edition (partial unique index): 2028 and 2029 are opened in turn by the tests that need them.
+    edition2 = (await ed(2028, 'CLOSED', days(-5), days(30))).id;
+    futureEdition = (await ed(2029, 'CLOSED', days(5), days(30))).id;
     closedEdition = (await ed(2026, 'CLOSED', days(-60), days(-30))).id;
     draftEdition = (await ed(2030, 'DRAFT', days(-5), days(30))).id;
   }, 120_000);
+  /** Makes `id` the one OPEN edition (closing the others first, as the partial unique index requires). */
+  const openOnly = async (id: string) => {
+    await p().competitionEdition.updateMany({ where: { status: 'OPEN' }, data: { status: 'CLOSED' } });
+    await p().competitionEdition.update({ where: { id }, data: { status: 'OPEN' } });
+  };
   afterAll(async () => {
     delete process.env.HEAD_COACHES_ENABLED;
     delete process.env.TEACHERS_ENABLED;
@@ -79,9 +85,9 @@ describe('Competitions: school registration (e2e)', () => {
 
   // ── Public ─────────────────────────────────────────────────────────────────
 
-  it('the current edition (the latest OPEN), the bank list and a school\'s facts', async () => {
+  it('the current edition (the one OPEN), the bank list and a school\'s facts', async () => {
     const cur = (await http().get(`${P}/editions/current`).expect(200)).body;
-    expect(cur.edition).toMatchObject({ id: edition2, year: 2028, status: 'OPEN', registrationState: 'OPEN', message: null });
+    expect(cur.edition).toMatchObject({ id: edition, year: 2027, status: 'OPEN', registrationState: 'OPEN', message: null });
     const banks = (await http().get(`${P}/banks`).expect(200)).body.banks;
     expect(banks).toEqual(expect.arrayContaining([
       { name: 'Umwalimu SACCO', minDigits: 12, maxDigits: 12, instruction: expect.stringMatching(/12 digits/) },
@@ -121,7 +127,12 @@ describe('Competitions: school registration (e2e)', () => {
   });
 
   it('the same school in ANOTHER edition is a separate registration; the database refuses a duplicate (editionId, schoolKey)', async () => {
-    await submit(form({ editionId: edition2 })).expect(201);
+    await openOnly(edition2);
+    try {
+      await submit(form({ editionId: edition2 })).expect(201);
+    } finally {
+      await openOnly(edition);
+    }
     expect(await p().competitionRegistration.count({ where: { schoolId: gasabo } })).toBe(2);
     const copy = await p().competitionRegistration.findFirstOrThrow({ where: { editionId: edition2 } });
     const { id: _id, reference: _r, idempotencyKey: _k, sequence: _s, createdAt: _c, updatedAt: _u, response, ...rest } = copy;
@@ -208,8 +219,13 @@ describe('Competitions: school registration (e2e)', () => {
   });
 
   it('closed, not yet open, draft and unknown editions', async () => {
-    const res = await submit(form({ editionId: futureEdition })).expect(409);
-    expect(res.body).toMatchObject({ code: 'REGISTRATION_CLOSED', details: { registrationState: 'NOT_YET_OPEN' } });
+    await openOnly(futureEdition);
+    try {
+      const res = await submit(form({ editionId: futureEdition })).expect(409);
+      expect(res.body).toMatchObject({ code: 'REGISTRATION_CLOSED', details: { registrationState: 'NOT_YET_OPEN' } });
+    } finally {
+      await openOnly(edition);
+    }
     expect((await submit(form({ editionId: closedEdition })).expect(409)).body.details).toEqual({ registrationState: 'CLOSED' });
     expect((await submit(form({ editionId: draftEdition })).expect(404)).body.code).toBe('EDITION_NOT_FOUND');
     expect((await submit(form({ editionId: randomUUID() })).expect(404)).body.code).toBe('EDITION_NOT_FOUND');
@@ -239,7 +255,7 @@ describe('Competitions: school registration (e2e)', () => {
         registered: true, registration: { status: 'SUBMITTED', submittedAt: expect.any(String) },
       });
       clean(byId.body);
-      // Current edition (2028): the same school is registered there too.
+      // Current edition (2027), by code.
       clean((await check({ schoolCode: '110101' }).expect(200)).body);
       const notRegistered = (await check({ schoolCode: '550505', editionId: edition }).expect(200)).body;
       expect(notRegistered).toEqual({ edition: expect.any(Object), school: null, registered: false, registration: null });   // inactive: not in the public directory
@@ -401,6 +417,11 @@ describe('Competitions: school registration (e2e)', () => {
     expect(changed).toMatchObject({ status: 'CLOSED', message: 'See you next year.' });
     await http().patch(`${A}/editions/${created.id}`).set(as('ROF_STAFF')).send({ status: 'OPEN' }).expect(403);
     expect(await p().auditLog.count({ where: { action: { in: ['COMPETITION_EDITION_CREATED', 'COMPETITION_EDITION_UPDATED'] }, entityId: created.id } })).toBe(2);
+    // At most one OPEN edition: the API says which one is open; the database index refuses a second one too.
+    const second = (await http().patch(`${A}/editions/${created.id}`).set(as('ADMIN')).send({ status: 'OPEN' }).expect(409)).body;
+    expect(second).toMatchObject({ code: 'ANOTHER_EDITION_OPEN', message: expect.stringContaining('Rwanda Olympiad Competition 2027') });
+    expect((await http().post(`${A}/editions`).set(as('ADMIN')).send({ ...body, year: 2033, status: 'OPEN' }).expect(409)).body.code).toBe('ANOTHER_EDITION_OPEN');
+    await expect(p().competitionEdition.update({ where: { id: created.id }, data: { status: 'OPEN' } })).rejects.toMatchObject({ code: 'P2002' });
     // An edition with registrations cannot be deleted (Restrict).
     await expect(p().competitionEdition.delete({ where: { id: edition } })).rejects.toBeTruthy();
   });
