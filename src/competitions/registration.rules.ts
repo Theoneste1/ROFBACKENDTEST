@@ -355,7 +355,7 @@ export function readCorrection(body: unknown, banks: readonly BankOption[]): { v
 export type RegistrationFlag = 'SCHOOL_NOT_LISTED' | 'LEVEL_MISMATCH' | 'SAME_PERSON_CONTACTS';
 export const FILTERABLE_FLAGS = ['SCHOOL_NOT_LISTED', 'LEVEL_MISMATCH'] as const;
 
-/** The directory's education level for each counted group: P5–P6 primary (PR), S1–S3 O-level (OL), S4–S5 A-level (AL). */
+/** The directory's education level for each counted group: P4–P6 primary (PR), S1–S3 O-level (OL), S4–S5 A-level (AL). */
 export const COUNT_LEVELS: Readonly<Record<keyof Counts, string>> = { primaryP5P6: 'PR', juniorS1S3: 'OL', seniorS4S5: 'AL' };
 
 /** LEVEL_MISMATCH: a count above 0 for a level the directory school does not list (only when its levels are known). */
@@ -461,7 +461,7 @@ export function confirmationEmail(f: ConfirmationFacts): { title: string; body: 
     `Reference: ${f.reference}`,
     `School: ${f.schoolName}`,
     `Coordinating teacher: ${f.coordinatorName}`,
-    `Students (estimated): P5–P6 ${c.primaryP5P6}, S1–S3 ${c.juniorS1S3}, S4–S5 ${c.seniorS4S5} (total ${c.primaryP5P6 + c.juniorS1S3 + c.seniorS4S5})`,
+    `Students (estimated): P4–P6 ${c.primaryP5P6}, S1–S3 ${c.juniorS1S3}, S4–S5 ${c.seniorS4S5} (total ${c.primaryP5P6 + c.juniorS1S3 + c.seniorS4S5})`,
     '',
     'About the competition',
     'Subjects: Mathematics, Physics and Computing.',

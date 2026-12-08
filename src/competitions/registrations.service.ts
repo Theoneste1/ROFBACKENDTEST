@@ -687,7 +687,7 @@ export class CompetitionRegistrationsService {
       'Head teacher first name', 'Head teacher last name', 'Head teacher e-mail', 'Head teacher phone',
       'Coordinator first name', 'Coordinator last name', 'Coordinator e-mail', 'Coordinator phone', 'Test delivery e-mail',
       'School bank', 'School account number', 'Coordinator bank', 'Coordinator account number',
-      'Estimated students P5–P6', 'Estimated students S1–S3', 'Estimated students S4–S5', 'Estimated total students', 'Flags', 'Comments', 'Additional information',
+      'Estimated students P4–P6', 'Estimated students S1–S3', 'Estimated students S4–S5', 'Estimated total students', 'Flags', 'Comments', 'Additional information',
     ];
     const data = rows.map((r) => [
       r.reference, r.edition.name, r.status, r.submittedAt, r.schoolName, r.schoolCode, !r.schoolId ? 'Yes' : 'No',

@@ -130,7 +130,7 @@ describe('confirmation e-mail (owner 2026-12-08)', () => {
     const { title, body } = confirmationEmail(facts);
     expect(title).toBe('Registration received: ROC 2027 (ROC27-000007)');
     expect(body).toContain('Reference: ROC27-000007');
-    expect(body).toContain('Students (estimated): P5–P6 0, S1–S3 40, S4–S5 10 (total 50)');
+    expect(body).toContain('Students (estimated): P4–P6 0, S1–S3 40, S4–S5 10 (total 50)');
     expect(body).toContain('Subjects: Mathematics, Physics and Computing.');
     expect(body).toContain('Competition date: 14 March 2027.');
     expect(body).toContain('The competition tests will be e-mailed to tests@school.rw 2 days before the competition, on 12 March 2027.');
