@@ -2447,7 +2447,7 @@ describe('approved API contract history', () => {
     ]);
   });
 
-  test('Olympiad Camp Invitations → Competitions (owner 2026-12-08): exactly the 33 routes and their request bodies; nothing breaking or for review', () => {
+  test('Olympiad Camp Invitations → Competitions (owner 2026-12-08): exactly the 34 routes and their request bodies; nothing breaking or for review', () => {
     for (const f of [CAMP_INVITATIONS_SNAPSHOT, COMPETITIONS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
     const res = compare(JSON.parse(readFileSync(CAMP_INVITATIONS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(COMPETITIONS_SNAPSHOT, 'utf8')));
     assert.equal(res.versionMismatch, false);
@@ -2468,6 +2468,7 @@ describe('approved API contract history', () => {
       'GET /api/v1/competitions/banks: operation added',
       'GET /api/v1/competitions/editions/current: operation added',
       'GET /api/v1/competitions/registrations/check: operation added',
+      'GET /api/v1/competitions/registrations/registered-schools: operation added',
       'GET /api/v1/competitions/resources/filters: operation added',
       'GET /api/v1/competitions/resources/{id}/marking-guide: operation added',
       'GET /api/v1/competitions/resources/{id}/question-paper: operation added',

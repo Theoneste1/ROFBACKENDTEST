@@ -15783,6 +15783,49 @@
           }
         },
         {
+          "name": "GET /competitions/registrations/registered-schools",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/registrations/registered-schools",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "registrations",
+                "registered-schools"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "q",
+                  "disabled": true,
+                  "description": "School name (contains, any case) or code (starts with); 2–80 characters."
+                },
+                {
+                  "key": "district",
+                  "value": "district",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "editionId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** Public (no token)"
+          }
+        },
+        {
           "name": "GET /competitions/resources",
           "request": {
             "method": "GET",

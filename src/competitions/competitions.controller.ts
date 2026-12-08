@@ -17,7 +17,7 @@ import {
   AdminCompetitionResourceListDto, ChangeCompetitionRegistrationStatusDto, CheckRegistrationQueryDto, CompetitionRegistrationBodyDoc,
   CompetitionRegistrationCorrectionDoc, CompetitionRegistrationExportDto, CompetitionRegistrationListDto, CompetitionResourceFiltersDto,
   CompetitionResourceListDto, CompetitionStatsQueryDto, CreateCompetitionEditionDto, CreateCompetitionResourceDto, LinkCompetitionSchoolDto,
-  UpdateCompetitionEditionDto, UpdateCompetitionResourceDto,
+  RegisteredSchoolsQueryDto, UpdateCompetitionEditionDto, UpdateCompetitionResourceDto,
 } from './competitions.dto.js';
 import { CompetitionRegistrationsService } from './registrations.service.js';
 import { CompetitionResourcesService } from './resources.service.js';
@@ -72,6 +72,18 @@ export class CompetitionsPublicController {
       throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_CHECK_QUERY', 'Give either the school (from the list) or its 6-digit code.');
     }
     return this.registrations.check(q);
+  }
+
+  /**
+   * The registered schools of the (current) edition, like the reference site's public list (owner 2026-12-08): school
+   * name, code, place, status and date only. Search by name or code; 30 a minute per address.
+   */
+  @Public()
+  @Throttle({ default: { limit: 30, ttl: MINUTE } })
+  @Header('Cache-Control', 'no-store')
+  @Get('registrations/registered-schools')
+  registeredSchools(@Query() q: RegisteredSchoolsQueryDto) {
+    return this.registrations.registeredSchools(q);
   }
 
   /**

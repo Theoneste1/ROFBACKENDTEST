@@ -34,6 +34,14 @@ export class CheckRegistrationQueryDto {
   @IsOptional() @IsUUID() editionId?: string;
 }
 
+/** The public list of registered schools (owner 2026-12-08): school facts only, never people, numbers or bank data. */
+export class RegisteredSchoolsQueryDto extends PaginationQueryDto {
+  /** School name (contains, any case) or code (starts with); 2–80 characters. */
+  @IsOptional() @Transform(emptyToUndefined) @IsString() @Length(2, 80) q?: string;
+  @IsOptional() @Transform(emptyToUndefined) @IsString() @Length(2, 60) district?: string;
+  @IsOptional() @IsUUID() editionId?: string;
+}
+
 export class RegistrationPersonDoc {
   firstName: string;
   lastName: string;

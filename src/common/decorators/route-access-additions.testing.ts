@@ -598,6 +598,7 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/competitions/banks  CompetitionsPublicController.banks':                                                PUBLIC,
   'GET /api/v1/competitions/schools/:id/facts  CompetitionsPublicController.schoolFacts':                              PUBLIC,
   'GET /api/v1/competitions/registrations/check  CompetitionsPublicController.check':                                  PUBLIC,
+  'GET /api/v1/competitions/registrations/registered-schools  CompetitionsPublicController.registeredSchools':          PUBLIC,
   'POST /api/v1/competitions/registrations  CompetitionsPublicController.register':                                    PUBLIC,
   'GET /api/v1/admin/competitions/editions  AdminCompetitionRegistrationsController.editions':                         ADMINISTRATORS,
   'POST /api/v1/admin/competitions/editions  AdminCompetitionRegistrationsController.createEdition':                   ADMINISTRATORS,

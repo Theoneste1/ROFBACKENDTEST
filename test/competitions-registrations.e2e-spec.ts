@@ -246,6 +246,29 @@ describe('Competitions: school registration (e2e)', () => {
       for (const v of PII) expect(text).not.toContain(v);
     };
 
+    it('the public list of registered schools: school facts only, searchable, paged, never personal data', async () => {
+      const LIST_KEYS = ['edition', 'edition.id', 'edition.name', 'edition.year', 'data', 'meta', 'meta.total', 'meta.page', 'meta.limit', 'meta.totalPages'];
+      const ROW_KEYS = ['schoolName', 'schoolCode', 'province', 'district', 'sector', 'status', 'submittedAt'];
+      const list = (query: object = {}) => http().get(`${P}/registrations/registered-schools`).query(query);
+      const all = await list({ editionId: edition }).expect(200);
+      expect(all.headers['cache-control']).toBe('no-store');
+      for (const k of keysOf(all.body)) expect(LIST_KEYS).toContain(k);
+      for (const row of all.body.data) expect(Object.keys(row).sort()).toEqual([...ROW_KEYS].sort());
+      const text = JSON.stringify(all.body);
+      for (const v of PII) expect(text).not.toContain(v);
+      expect(all.body.edition).toEqual({ id: edition, year: 2027, name: 'Rwanda Olympiad Competition 2027' });
+      expect(all.body.data.map((r: any) => r.schoolName)).toEqual(expect.arrayContaining(['GS Remera', 'Lycee Nouveau']));
+      expect(all.body.data.find((r: any) => r.schoolName === 'GS Remera')).toMatchObject({ schoolCode: '110101', district: 'Gasabo', status: 'SUBMITTED' });
+      // The current edition by default; search by name (any case) or code prefix; district filter; a page of at most 50.
+      expect((await list().expect(200)).body.edition.id).toBe(edition);
+      expect((await list({ editionId: edition, q: 'remera' }).expect(200)).body.data.map((r: any) => r.schoolCode)).toEqual(['110101']);
+      expect((await list({ editionId: edition, q: '9876' }).expect(200)).body.data.map((r: any) => r.schoolName)).toEqual(['Lycee Nouveau']);
+      expect((await list({ editionId: edition, district: 'Huye' }).expect(200)).body.data.every((r: any) => r.district === 'Huye')).toBe(true);
+      expect((await list({ editionId: edition, limit: 100 }).expect(200)).body.meta.limit).toBe(50);
+      await list({ q: 'x' }).expect(400);
+      expect((await list({ editionId: draftEdition }).expect(200)).body).toMatchObject({ edition: null, data: [] });
+    });
+
     it('registered (by id and by code), not registered, not-listed, unknown: the same shape, no personal data', async () => {
       const byId = await check({ schoolId: gasabo, editionId: edition }).expect(200);
       expect(byId.headers['cache-control']).toBe('no-store');

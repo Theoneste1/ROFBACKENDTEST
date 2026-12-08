@@ -6,11 +6,11 @@
     "openapi": "3.0.0"
   },
   "counts": {
-    "operations": 674,
-    "paths": 571,
+    "operations": 675,
+    "paths": 572,
     "schemas": 263
   },
-  "fingerprint": "1eccf505e85c5a0ea64dafa6b15ffb912a41719c83ce60c02424f3d5b0395131",
+  "fingerprint": "a1e270ae2862edff45c2dc07d987c3b1062447d59649acad90c197ed0c20b2e6",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -36709,6 +36709,57 @@
           "schema": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/competitions/registrations/registered-schools",
+      "operationId": "CompetitionsPublicController_registeredSchools",
+      "tags": [
+        "competitions"
+      ],
+      "roles": [
+        "PUBLIC"
+      ],
+      "public": true,
+      "parameters": [
+        {
+          "name": "district",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          }
+        },
+        {
+          "name": "editionId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
           }
         }
       ],

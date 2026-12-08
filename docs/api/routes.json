@@ -3992,6 +3992,14 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/competitions/registrations/registered-schools",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/competitions/resources",
     "roles": [
       "STUDENT",

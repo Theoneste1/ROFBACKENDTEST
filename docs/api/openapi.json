@@ -14827,6 +14827,67 @@
         "security": []
       }
     },
+    "/api/v1/competitions/registrations/registered-schools": {
+      "get": {
+        "operationId": "CompetitionsPublicController_registeredSchools",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "School name (contains, any case) or code (starts with); 2–80 characters.",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "name": "editionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The registered schools of the (current) edition, like the reference site's public list (owner 2026-12-08): school\nname, code, place, status and date only. Search by name or code; 30 a minute per address.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
     "/api/v1/competitions/registrations": {
       "post": {
         "operationId": "CompetitionsPublicController_register",

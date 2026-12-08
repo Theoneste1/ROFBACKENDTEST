@@ -23,7 +23,7 @@ import { maskEmail } from '../auth/activation.service.js';
 import { PermissionService } from '../auth/permission.service.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { AppError } from '../common/errors/app-error.js';
-import { paginated } from '../common/pagination.js';
+import { pageArgs, paginated } from '../common/pagination.js';
 import { renderXlsx } from '../custom-reports/report-documents.js';
 import { Prisma, type CompetitionRegistration } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -154,6 +154,37 @@ export class CompetitionRegistrationsService {
       registered: !!reg,
       registration: reg ? { status: reg.status, submittedAt: reg.submittedAt } : null,
     };
+  }
+
+  /**
+   * The public list of registered schools for an edition (owner 2026-12-08: a school finds itself on the list after
+   * registering). School facts only: name, code, province, district, sector, status and date.
+   */
+  async registeredSchools(q: { q?: string; district?: string; editionId?: string; page?: number; limit?: number }) {
+    const edition = q.editionId
+      ? await this.prisma.competitionEdition.findFirst({ where: { id: q.editionId, status: { not: 'DRAFT' } } })
+      : await this.current();
+    const { page, limit, skip, take } = pageArgs({ page: q.page, limit: Math.min(q.limit ?? 20, 50) });
+    const editionOut = edition ? { id: edition.id, year: edition.year, name: edition.name } : null;
+    if (!edition) return { edition: null, ...paginated([], 0, page, limit) };
+    const text = q.q?.trim();
+    const where: Prisma.CompetitionRegistrationWhereInput = {
+      editionId: edition.id,
+      ...(q.district && { schoolDistrict: q.district }),
+      ...(text && { OR: [{ schoolName: { contains: text, mode: 'insensitive' } }, { schoolCode: { startsWith: text } }] }),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.competitionRegistration.findMany({
+        where, orderBy: [{ schoolName: 'asc' }, { submittedAt: 'asc' }], skip, take,
+        select: { schoolName: true, schoolCode: true, schoolProvince: true, schoolDistrict: true, schoolSector: true, status: true, submittedAt: true },
+      }),
+      this.prisma.competitionRegistration.count({ where }),
+    ]);
+    const data = rows.map((r) => ({
+      schoolName: r.schoolName, schoolCode: r.schoolCode, province: r.schoolProvince, district: r.schoolDistrict, sector: r.schoolSector,
+      status: r.status, submittedAt: r.submittedAt,
+    }));
+    return { edition: editionOut, ...paginated(data, total, page, limit) };
   }
 
   /** POST /competitions/registrations. Returns the HTTP status (201, or 200 for a replay) and the body. */
