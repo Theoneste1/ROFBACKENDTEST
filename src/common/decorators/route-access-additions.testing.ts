@@ -600,6 +600,10 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/competitions/registrations/check  CompetitionsPublicController.check':                                  PUBLIC,
   'GET /api/v1/competitions/registrations/registered-schools  CompetitionsPublicController.registeredSchools':          PUBLIC,
   'POST /api/v1/competitions/registrations  CompetitionsPublicController.register':                                    PUBLIC,
+  // Public competition resources (owner 2026-12-08): published resources and their current question papers, for anyone (rate-limited); marking guides need a sign-in.
+  'GET /api/v1/competitions/public/resources  CompetitionPublicResourcesController.list':                              PUBLIC,
+  'GET /api/v1/competitions/public/resources/filters  CompetitionPublicResourcesController.filters':                   PUBLIC,
+  'GET /api/v1/competitions/public/resources/:id/question-paper  CompetitionPublicResourcesController.questionPaper':   PUBLIC,
   'GET /api/v1/admin/competitions/editions  AdminCompetitionRegistrationsController.editions':                         ADMINISTRATORS,
   'POST /api/v1/admin/competitions/editions  AdminCompetitionRegistrationsController.createEdition':                   ADMINISTRATORS,
   'PATCH /api/v1/admin/competitions/editions/:id  AdminCompetitionRegistrationsController.updateEdition':              ADMINISTRATORS,

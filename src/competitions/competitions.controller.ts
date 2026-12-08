@@ -218,6 +218,44 @@ export class CompetitionResourcesController {
   }
 }
 
+/**
+ * Competition resources for anyone, without signing in (owner 2026-12-08): the same PUBLISHED resources as the
+ * signed-in libraries and their current question papers; drafts, archived resources and earlier file versions stay 404.
+ * Marking guides need a sign-in (owner: shown, but sign in to download): the list says whether there is one. No staff names.
+ * Rate-limited per address.
+ */
+@ApiTags('competitions')
+@Controller('competitions/public/resources')
+export class CompetitionPublicResourcesController {
+  constructor(private readonly resources: CompetitionResourcesService) {}
+
+  /** Published competition resources, for anyone (no sign-in): no staff names or ids. 60 a minute per address. */
+  @Public()
+  @Throttle({ default: { limit: 60, ttl: MINUTE } })
+  @Header('Cache-Control', 'no-store')
+  @Get()
+  list(@Query() q: CompetitionResourceListDto) {
+    return this.resources.publicList(q);
+  }
+
+  /** The years, subjects and types that have published resources (in a category), for anyone. 60 a minute per address. */
+  @Public()
+  @Throttle({ default: { limit: 60, ttl: MINUTE } })
+  @Header('Cache-Control', 'no-store')
+  @Get('filters')
+  filters(@Query() q: CompetitionResourceFiltersDto) {
+    return this.resources.filters(q.category);
+  }
+
+  /** A published resource's question paper, for anyone; anything else 404. 30 a minute per address. */
+  @Public()
+  @Throttle({ default: { limit: 30, ttl: MINUTE } })
+  @Get(':id/question-paper')
+  questionPaper(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    return this.resources.viewerFile(id, 'QUESTION_PAPER', res);
+  }
+}
+
 /** Competition resources, managed (competitions.resources.manage): every status, files and their earlier versions. */
 @ApiTags('competitions')
 @Controller('admin/competitions/resources')

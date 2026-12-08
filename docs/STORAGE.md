@@ -79,7 +79,9 @@ upload and byte-identical download against the real bucket, see
 - Competition resources (2026-12-08) keep every replaced or removed question
   paper and marking guide as a `CompetitionResourceFileVersion`; the current
   files and every version are referenced, so the nightly job never deletes
-  them. Viewers download only a PUBLISHED resource's current files; versions
+  them. Viewers download only a PUBLISHED resource's current files (its question
+  paper also without signing in, /competitions/public/resources, since
+  2026-12-08; marking guides need a sign-in); versions
   are downloadable by resource managers only (`/admin/competitions/...`).
 - Back up the bucket (enable versioning) or the `UPLOAD_DIR` volume together
   with the database. A database restore without the matching files leaves

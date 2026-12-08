@@ -15703,6 +15703,131 @@
           }
         },
         {
+          "name": "GET /competitions/public/resources",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/public/resources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "public",
+                "resources"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "PRIMARY",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "subject",
+                  "value": "MATHEMATICS",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "type",
+                  "value": "MODEL_QUESTIONS",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "academicYear",
+                  "value": "2000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "editionId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "q",
+                  "value": "q",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** Public (no token)"
+          }
+        },
+        {
+          "name": "GET /competitions/public/resources/{id}/question-paper",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/public/resources/:id/question-paper",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "public",
+                "resources",
+                ":id",
+                "question-paper"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)"
+          }
+        },
+        {
+          "name": "GET /competitions/public/resources/filters",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competitions/public/resources/filters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competitions",
+                "public",
+                "resources",
+                "filters"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "PRIMARY",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** Public (no token)"
+          }
+        },
+        {
           "name": "POST /competitions/registrations",
           "request": {
             "method": "POST",
