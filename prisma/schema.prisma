@@ -4740,6 +4740,11 @@ model CompetitionEdition {
   registrationClosesAt DateTime
   /// Shown to the public while registration is closed (optional).
   closedMessage        String?
+  /// The day of the competition (optional, owner 2026-12-08): the confirmation e-mail gives it, and says the tests are
+  /// e-mailed 2 days before.
+  competitionDate      DateTime?
+  /// Information for registered schools (optional, owner 2026-12-08), included in the confirmation e-mail.
+  schoolInformation    String?
   /// The last registration sequence number given in this edition; incremented under the row lock.
   lastSequence         Int                      @default(0)
   createdById          String?
