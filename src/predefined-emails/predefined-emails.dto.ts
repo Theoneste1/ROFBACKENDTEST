@@ -23,6 +23,27 @@ export class PreviewPredefinedEmailDto {
   @IsOptional() @IsString() @MaxLength(2000) signature?: string;
 }
 
+/** Custom e-mail groups (owner 2026-12-09). */
+export class CustomEmailGroupDto {
+  @IsString() @MaxLength(200) name: string;
+  @IsOptional() @IsString() @MaxLength(1000) description?: string | null;
+}
+
+export class UpdateCustomEmailGroupDto {
+  @IsOptional() @IsString() @MaxLength(200) name?: string;
+  @IsOptional() @IsString() @MaxLength(1000) description?: string | null;
+}
+
+export class CustomEmailGroupMemberDto {
+  @IsOptional() @IsString() @MaxLength(320) email?: string;
+  @IsOptional() @IsString() @MaxLength(200) name?: string;
+  @IsOptional() @IsUUID() userId?: string;
+}
+
+export class AddCustomEmailGroupMembersDto {
+  @IsArray() @ArrayMaxSize(5000) @ValidateNested({ each: true }) @Type(() => CustomEmailGroupMemberDto) members: CustomEmailGroupMemberDto[];
+}
+
 export class PredefinedEmailSignatureDto {
   /** Empty = no signature. Up to 1,000 characters (checked by the service). */
   @IsString() @MaxLength(2000) signature: string;

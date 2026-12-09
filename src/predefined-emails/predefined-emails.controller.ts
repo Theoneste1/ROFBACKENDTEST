@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseUUIDPipe, Patch, Put, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Put, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -10,9 +10,9 @@ import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { uploadOptions } from '../common/storage/upload-options.js';
 import {
   CreatePredefinedEmailDto, GrantPredefinedEmailSenderDto, PredefinedEmailPageDto, PredefinedEmailSchoolsDto, PredefinedEmailSearchDto,
-  PredefinedEmailSignatureDto, PreviewPredefinedEmailDto, SendPredefinedEmailDto, UpdatePredefinedEmailDto,
+  AddCustomEmailGroupMembersDto, CustomEmailGroupDto, PredefinedEmailSignatureDto, PreviewPredefinedEmailDto, UpdateCustomEmailGroupDto, SendPredefinedEmailDto, UpdatePredefinedEmailDto,
 } from './predefined-emails.dto.js';
-import { GROUPS_PERMISSION, GROUP_KEYS, PredefinedEmailsService, type GroupKey } from './predefined-emails.service.js';
+import { GROUPS_PERMISSION, PredefinedEmailsService } from './predefined-emails.service.js';
 
 /**
  * Predefined e-mails (owner 2026-12-09), for Administrators (email.bulkSend): write them, attach documents, and
@@ -33,6 +33,56 @@ export class AdminPredefinedEmailsController {
   @RequirePermission('email.bulkSend')
   create(@Body() body: CreatePredefinedEmailDto, @CurrentUser() user: AuthUser) {
     return this.service.create(body, user);
+  }
+
+  /** Owner 2026-12-09: the Administrators' own groups ("my own group, with the people I want"). */
+  @Get('custom-groups')
+  @RequirePermission('email.bulkSend')
+  customGroups() {
+    return this.service.customGroups();
+  }
+
+  @Post('custom-groups')
+  @RequirePermission('email.bulkSend')
+  createCustomGroup(@Body() body: CustomEmailGroupDto, @CurrentUser() user: AuthUser) {
+    return this.service.createCustomGroup(body, user);
+  }
+
+  @Patch('custom-groups/:id')
+  @RequirePermission('email.bulkSend')
+  updateCustomGroup(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateCustomEmailGroupDto, @CurrentUser() user: AuthUser) {
+    return this.service.updateCustomGroup(id, body, user);
+  }
+
+  @Delete('custom-groups/:id')
+  @RequirePermission('email.bulkSend')
+  deleteCustomGroup(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.service.deleteCustomGroup(id, user);
+  }
+
+  @Get('custom-groups/:id/members')
+  @RequirePermission('email.bulkSend')
+  customGroupMembers(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.customGroupMembers(id);
+  }
+
+  @Post('custom-groups/:id/members')
+  @RequirePermission('email.bulkSend')
+  addCustomGroupMembers(@Param('id', ParseUUIDPipe) id: string, @Body() body: AddCustomEmailGroupMembersDto, @CurrentUser() user: AuthUser) {
+    return this.service.addCustomGroupMembers(id, body.members, user);
+  }
+
+  @Delete('custom-groups/:id/members/:memberId')
+  @RequirePermission('email.bulkSend')
+  removeCustomGroupMember(@Param('id', ParseUUIDPipe) id: string, @Param('memberId', ParseUUIDPipe) memberId: string, @CurrentUser() user: AuthUser) {
+    return this.service.removeCustomGroupMember(id, memberId, user);
+  }
+
+  /** Any active LMS account (students included), to add to a group. */
+  @Get('accounts')
+  @RequirePermission('email.bulkSend')
+  accounts(@Query() q: PredefinedEmailSearchDto) {
+    return this.service.accounts(q.q ?? '');
   }
 
   /** Owner 2026-12-09: the signature at the end of every predefined e-mail. */
@@ -158,7 +208,7 @@ export class PredefinedEmailsController {
   /** One group's addresses (once each), to add to the final list the sender reviews. */
   @Get('groups/:key/addresses')
   @RequirePermission('emails.sendToGroups')
-  group(@Param('key', new ParseEnumPipe(Object.fromEntries(GROUP_KEYS.map((k) => [k, k])))) key: GroupKey) {
+  group(@Param('key') key: string) {
     return this.service.group(key);
   }
 

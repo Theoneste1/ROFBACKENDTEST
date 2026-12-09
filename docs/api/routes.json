@@ -5459,6 +5459,78 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/predefined-emails/accounts",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/predefined-emails/custom-groups",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/predefined-emails/custom-groups",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/predefined-emails/custom-groups/{id}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/predefined-emails/custom-groups/{id}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/predefined-emails/custom-groups/{id}/members",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/predefined-emails/custom-groups/{id}/members",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/predefined-emails/custom-groups/{id}/members/{memberId}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/predefined-emails/group-senders",
     "roles": [
       "ADMIN",

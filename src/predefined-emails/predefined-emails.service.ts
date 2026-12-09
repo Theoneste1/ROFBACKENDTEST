@@ -13,7 +13,7 @@
  *    attached, with retries; the delivery log shows each address's status.
  *  - Audit metadata never contains addresses or the text: ids, names of e-mails, counts.
  */
-import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
 
@@ -350,15 +350,198 @@ export class PredefinedEmailsService {
   }
 
   async groups() {
-    const data = [];
+    const data: Array<{ key: string; label: string; count: number; custom?: true; description?: string | null }> = [];
     for (const g of GROUPS) data.push({ key: g.key, label: g.label, count: (await this.groupAddresses(g.key)).length });
+    // Owner 2026-12-09: the Administrators' own groups, after the built-in ones.
+    const custom = await this.prisma.emailGroup.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, description: true } });
+    for (const c of custom) data.push({ key: `custom:${c.id}`, label: c.name, count: (await this.customAddresses(c.id)).length, custom: true, description: c.description });
     return { data };
   }
 
-  async group(key: GroupKey) {
+  /** A built-in group (GROUP_KEYS) or an Administrator's own one ("custom:<uuid>"). */
+  async group(key: string) {
+    const custom = /^custom:([0-9a-f-]{36})$/i.exec(key);
+    if (custom) {
+      const g = await this.prisma.emailGroup.findUnique({ where: { id: custom[1] }, select: { id: true, name: true } });
+      if (!g) throw new NotFoundException('This group does not exist.');
+      return { group: { key, label: g.name }, addresses: await this.customAddresses(g.id) };
+    }
     const g = GROUPS.find((x) => x.key === key);
+    if (!g) throw new BadRequestException('This group does not exist.');
+    return { group: { key: g.key, label: g.label }, addresses: await this.groupAddresses(g.key as GroupKey) };
+  }
+
+  // ── Custom groups (owner 2026-12-09: "my own group, with the people I want"; email.bulkSend) ───────────────────
+
+  /** A custom group's addresses: an account's CURRENT e-mail (skipped while inactive), typed addresses as typed; once each. */
+  private async customAddresses(groupId: string): Promise<Array<{ email: string; name: string | null; source: string }>> {
+    const rows = await this.prisma.emailGroupMember.findMany({
+      where: { groupId }, orderBy: [{ name: 'asc' }, { email: 'asc' }],
+      select: { email: true, name: true, user: { select: { email: true, firstName: true, lastName: true, isActive: true, role: true } } },
+    });
+    const seen = new Set<string>();
+    const out: Array<{ email: string; name: string | null; source: string }> = [];
+    for (const r of rows) {
+      if (r.user && (!r.user.isActive || r.user.role === 'SUPER_ADMIN')) continue;
+      const e = (r.user?.email ?? r.email).trim();
+      if (!isEmailAddress(e) || seen.has(e.toLowerCase())) continue;
+      seen.add(e.toLowerCase());
+      out.push({ email: e, name: r.user ? personName(r.user) : r.name, source: `custom:${groupId}` });
+    }
+    return out;
+  }
+
+  private async customGroupOut(id: string) {
+    const g = await this.prisma.emailGroup.findUnique({
+      where: { id }, select: { id: true, name: true, description: true, createdAt: true, updatedAt: true, updatedById: true, _count: { select: { members: true } } },
+    });
     if (!g) throw new NotFoundException('This group does not exist.');
-    return { group: { key: g.key, label: g.label }, addresses: await this.groupAddresses(g.key) };
+    const by = g.updatedById ? await this.prisma.user.findUnique({ where: { id: g.updatedById }, select: { firstName: true, lastName: true } }) : null;
+    return { id: g.id, name: g.name, description: g.description, memberCount: g._count.members, createdAt: g.createdAt, updatedAt: g.updatedAt, updatedBy: by ? personName(by) : null };
+  }
+
+  async customGroups() {
+    const rows = await this.prisma.emailGroup.findMany({ orderBy: { name: 'asc' }, select: { id: true } });
+    const data = [];
+    for (const r of rows) data.push(await this.customGroupOut(r.id));
+    return { data };
+  }
+
+  private static groupFields(dto: { name?: string; description?: string | null }) {
+    const errors: Record<string, string> = {};
+    const name = dto.name?.trim();
+    const description = dto.description === undefined ? undefined : (dto.description ?? '').trim() || null;
+    if (dto.name !== undefined && (!name || name.length > 100)) errors.name = 'Give the group a name (up to 100 characters).';
+    if (description && description.length > 500) errors.description = 'Use at most 500 characters.';
+    if (Object.keys(errors).length) throw fieldErrors(errors);
+    return { name, description };
+  }
+
+  private async saveGroup(id: string | null, dto: { name?: string; description?: string | null }, caller: CallerCtx) {
+    const v = PredefinedEmailsService.groupFields(dto);
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const data = {
+          ...(v.name !== undefined && { name: v.name, nameKey: v.name.toLowerCase() }), ...(v.description !== undefined && { description: v.description }),
+          updatedById: caller.id,
+        };
+        const g = id
+          ? await tx.emailGroup.update({ where: { id }, data, select: { id: true, name: true } })
+          : await tx.emailGroup.create({ data: { name: v.name!, nameKey: v.name!.toLowerCase(), description: v.description ?? null, createdById: caller.id, updatedById: caller.id }, select: { id: true, name: true } });
+        await this.audit.log({
+          actorId: caller.id, actorRole: caller.role, action: id ? 'EMAIL_GROUP_UPDATED' : 'EMAIL_GROUP_CREATED', entity: 'EmailGroup', entityId: g.id,
+          metadata: { name: g.name },
+        }, tx);
+        return g.id;
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw new AppError(HttpStatus.CONFLICT, 'GROUP_NAME_TAKEN', 'A group with this name already exists. Choose another name.');
+      }
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') throw new NotFoundException('This group does not exist.');
+      throw e;
+    }
+  }
+
+  async createCustomGroup(dto: { name: string; description?: string | null }, caller: CallerCtx) {
+    return this.customGroupOut(await this.saveGroup(null, dto, caller));
+  }
+
+  async updateCustomGroup(id: string, dto: { name?: string; description?: string | null }, caller: CallerCtx) {
+    await this.customGroupOut(id);
+    return this.customGroupOut(await this.saveGroup(id, dto, caller));
+  }
+
+  async deleteCustomGroup(id: string, caller: CallerCtx) {
+    const g = await this.customGroupOut(id);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.emailGroup.delete({ where: { id } });
+      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'EMAIL_GROUP_DELETED', entity: 'EmailGroup', entityId: id, metadata: { name: g.name, members: g.memberCount } }, tx);
+    });
+    return { deleted: true };
+  }
+
+  async customGroupMembers(id: string) {
+    const group = await this.customGroupOut(id);
+    const rows = await this.prisma.emailGroupMember.findMany({
+      where: { groupId: id }, orderBy: [{ name: 'asc' }, { email: 'asc' }],
+      select: { id: true, email: true, name: true, userId: true, addedAt: true, addedById: true, user: { select: { email: true, firstName: true, lastName: true, role: true, isActive: true } } },
+    });
+    const adders = new Map((await this.prisma.user.findMany({
+      where: { id: { in: [...new Set(rows.map((r) => r.addedById).filter((x): x is string => !!x))] } }, select: { id: true, firstName: true, lastName: true },
+    })).map((u) => [u.id, personName(u)]));
+    return {
+      group,
+      members: rows.map((r) => ({
+        id: r.id, email: r.user?.email ?? r.email, name: r.user ? personName(r.user) : r.name, userId: r.userId, role: r.user?.role ?? null,
+        addedAt: r.addedAt, addedBy: r.addedById ? adders.get(r.addedById) ?? null : null, active: r.user ? r.user.isActive && r.user.role !== 'SUPER_ADMIN' : true,
+      })),
+    };
+  }
+
+  async addCustomGroupMembers(id: string, members: Array<{ email?: string; name?: string; userId?: string }>, caller: CallerCtx) {
+    await this.customGroupOut(id);
+    const errors: Record<string, string> = {};
+    if (!members.length) errors.members = 'Choose at least one person or address.';
+    const userIds = [...new Set(members.map((m) => m.userId).filter((x): x is string => !!x))];
+    const users = new Map((await this.prisma.user.findMany({
+      where: { id: { in: userIds }, role: { not: 'SUPER_ADMIN' } }, select: { id: true, email: true, firstName: true, lastName: true },
+    })).map((u) => [u.id, u]));
+    const rows: Array<{ memberKey: string; email: string; name: string | null; userId: string | null }> = [];
+    members.forEach((m, i) => {
+      if (m.userId) {
+        const u = users.get(m.userId);
+        if (!u) { errors[`members[${i}].userId`] = 'This account does not exist.'; return; }
+        rows.push({ memberKey: `user:${u.id}`, email: u.email, name: personName(u), userId: u.id });
+        return;
+      }
+      const e = (m.email ?? '').trim();
+      if (!isEmailAddress(e)) { errors[`members[${i}].email`] = `"${e.slice(0, 80)}" is not an e-mail address.`; return; }
+      rows.push({ memberKey: e.toLowerCase(), email: e, name: m.name?.trim().slice(0, 200) || null, userId: null });
+    });
+    if (Object.keys(errors).length) throw fieldErrors(errors);
+    // Once each, keeping the FIRST entry of a person or address (its spelling and name).
+    const firsts = new Map<string, (typeof rows)[number]>();
+    for (const r of rows) if (!firsts.has(r.memberKey)) firsts.set(r.memberKey, r);
+    const unique = [...firsts.values()];
+    const added = await this.prisma.$transaction(async (tx) => {
+      let count = 0;
+      for (let i = 0; i < unique.length; i += CHUNK) {
+        count += (await tx.emailGroupMember.createMany({
+          data: unique.slice(i, i + CHUNK).map((r) => ({ groupId: id, ...r, addedById: caller.id })), skipDuplicates: true,
+        })).count;
+      }
+      await tx.emailGroup.update({ where: { id }, data: { updatedById: caller.id } });
+      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'EMAIL_GROUP_MEMBERS_ADDED', entity: 'EmailGroup', entityId: id, metadata: { added: count, asked: members.length } }, tx);
+      return count;
+    }, { timeout: 60_000 });
+    return { added, alreadyIn: unique.length - added, group: await this.customGroupOut(id) };
+  }
+
+  async removeCustomGroupMember(id: string, memberId: string, caller: CallerCtx) {
+    const m = await this.prisma.emailGroupMember.findFirst({ where: { id: memberId, groupId: id }, select: { id: true } });
+    if (!m) throw new NotFoundException('This person is not in the group.');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.emailGroupMember.delete({ where: { id: memberId } });
+      await tx.emailGroup.update({ where: { id }, data: { updatedById: caller.id } });
+      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'EMAIL_GROUP_MEMBER_REMOVED', entity: 'EmailGroup', entityId: id, metadata: { memberId } }, tx);
+    });
+    return { group: await this.customGroupOut(id) };
+  }
+
+  /** Any active LMS account (students included; never the Super Admin), to add to a group. */
+  async accounts(q: string) {
+    const s = q.trim();
+    if (s.length < 2) return { data: [] };
+    const rows = await this.prisma.user.findMany({
+      where: {
+        role: { not: 'SUPER_ADMIN' }, isActive: true,
+        OR: [{ firstName: { contains: s, ...ins } }, { lastName: { contains: s, ...ins } }, { username: { contains: s, ...ins } }, { email: { contains: s, ...ins } }],
+      },
+      select: { id: true, firstName: true, lastName: true, username: true, email: true, role: true, school: { select: { name: true } } },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }], take: 20,
+    });
+    return { data: rows.map((u) => ({ id: u.id, name: personName(u), username: u.username, role: u.role, email: u.email, school: u.school?.name ?? null })) };
   }
 
   // ── Recipients (emails.sendPredefined) ─────────────────────────────────────────────────────────────────────────
