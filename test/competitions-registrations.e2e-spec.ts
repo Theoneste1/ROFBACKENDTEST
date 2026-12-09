@@ -263,7 +263,7 @@ describe('Competitions: school registration (e2e)', () => {
       const detail = (await http().get(`${A}/registrations/${ok.id}`).set(as('ADMIN')).expect(200)).body;
       expect(detail.coordinator).toMatchObject({ firstName: 'Clarisse', email: 'rec.primary@school.rw', fromLmsAccount: true });
       // No primary teacher; a not-listed school; an account without a phone (then a typed phone is used).
-      expect((await rec(noTeacher, { useSchoolRecord: true }).expect(422)).body.errors).toEqual({ 'coordinator.useSchoolRecord': expect.stringMatching(/no primary teacher/) });
+      expect((await rec(noTeacher, { useSchoolRecord: true }).expect(422)).body.errors).toEqual({ 'coordinator.useSchoolRecord': expect.stringMatching(/no main teacher/) });
       const nl = form({ editionId: edition2, school: { notListed: { name: 'Lycee Records', code: '660909', province: 'Kigali City', district: 'Gasabo', sector: 'Remera' } }, coordinator: { useSchoolRecord: true } });
       expect((await submit(nl).expect(422)).body.errors).toEqual({ 'coordinator.useSchoolRecord': expect.stringMatching(/chosen from the list/) });
       expect((await rec(noPhone, { useSchoolRecord: true }).expect(422)).body.errors).toEqual({ 'coordinator.phone': expect.stringMatching(/no phone/) });
