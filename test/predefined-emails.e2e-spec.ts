@@ -306,4 +306,50 @@ describe('Predefined e-mails (e2e)', () => {
     // Not delivered here (thousands of fake addresses): the outbox would send them gradually.
     await p().emailDelivery.deleteMany({ where: { jobId: sent.id } });
   });
+  it('custom groups (owner 2026-12-09): an Administrator makes a group with the people they want; group senders use it', async () => {
+    const G = `${A}/custom-groups`;
+    await http().get(G).set(bearer(coach)).expect(403);
+    await http().post(G).set(bearer(admin)).send({ name: '  ' }).expect(422);
+    const g = (await http().post(G).set(bearer(admin)).send({ name: 'Olympiad camp helpers', description: 'Teachers and parents who help at the camp' }).expect(201)).body;
+    expect(g).toMatchObject({ name: 'Olympiad camp helpers', description: 'Teachers and parents who help at the camp', memberCount: 0, updatedBy: 'admin Test' });
+    const dup = await http().post(G).set(bearer(admin)).send({ name: 'OLYMPIAD CAMP HELPERS' });
+    expect([dup.status, dup.body.code]).toEqual([409, 'GROUP_NAME_TAKEN']);
+
+    // People from the LMS (students too), and typed addresses; once each.
+    const student = (await http().get(`${A}/accounts`).query({ q: 'student.j2' }).set(bearer(admin)).expect(200)).body.data.find((u: { username: string }) => u.username === 'student.j2');
+    expect(student).toMatchObject({ role: 'STUDENT', email: 'student.j2@test.local' });
+    const bad = await http().post(`${G}/${g.id}/members`).set(bearer(admin)).send({ members: [{ email: 'not-an-address' }] });
+    expect([bad.status, Object.keys(bad.body.errors ?? {})]).toEqual([422, ['members[0].email']]);
+    const added = (await http().post(`${G}/${g.id}/members`).set(bearer(admin)).send({ members: [
+      { userId: student.id }, { email: 'parent.helper@example.org', name: 'A Parent' }, { email: 'PARENT.HELPER@example.org' },
+    ] }).expect(201)).body;
+    expect(added).toMatchObject({ added: 2, alreadyIn: 0, group: { memberCount: 2 } });
+    expect((await http().post(`${G}/${g.id}/members`).set(bearer(admin)).send({ members: [{ userId: student.id }] }).expect(201)).body).toMatchObject({ added: 0, alreadyIn: 1 });
+
+    // An account member always gets its current e-mail; an inactive account is skipped.
+    await p().user.update({ where: { id: student.id }, data: { email: 'student.j2.new@test.local' } });
+    const key = `custom:${g.id}`;
+    const groups = (await http().get(`${S}/groups`).set(bearer(coach)).expect(200)).body.data;
+    expect(groups.find((x: { key: string }) => x.key === key)).toEqual({ key, label: 'Olympiad camp helpers', count: 2, custom: true, description: 'Teachers and parents who help at the camp' });
+    const addresses = (await http().get(`${S}/groups/${key}/addresses`).set(bearer(coach)).expect(200)).body.addresses;
+    expect(addresses.map((a: { email: string; source: string }) => `${a.email}|${a.source}`).sort()).toEqual([`parent.helper@example.org|${key}`, `student.j2.new@test.local|${key}`]);
+    await p().user.update({ where: { id: student.id }, data: { isActive: false } });
+    expect((await http().get(`${S}/groups/${key}/addresses`).set(bearer(coach)).expect(200)).body.addresses.map((a: { email: string }) => a.email)).toEqual(['parent.helper@example.org']);
+    const members = (await http().get(`${G}/${g.id}/members`).set(bearer(admin)).expect(200)).body.members;
+    expect(members.find((m: { userId: string | null }) => m.userId === student.id)).toMatchObject({ email: 'student.j2.new@test.local', active: false, role: 'STUDENT' });
+    await p().user.update({ where: { id: student.id }, data: { isActive: true, email: 'student.j2@test.local' } });
+
+    // Sent like any group.
+    await http().post(`${S}/${emailId}/send`).set(bearer(coach)).send({ idempotencyKey: randomUUID(), recipients: addresses.map((x: { email: string; name: string | null }) => ({ email: x.email, ...(x.name && { name: x.name }) })) }).expect(201);
+
+    // Renamed, a member removed, then deleted.
+    expect((await http().patch(`${G}/${g.id}`).set(bearer(admin)).send({ name: 'Camp helpers 2027' }).expect(200)).body.name).toBe('Camp helpers 2027');
+    const parent = members.find((m: { email: string }) => m.email === 'parent.helper@example.org');
+    expect((await http().delete(`${G}/${g.id}/members/${parent.id}`).set(bearer(admin)).expect(200)).body.group.memberCount).toBe(1);
+    await http().delete(`${G}/${g.id}`).set(bearer(admin)).expect(200);
+    await http().get(`${S}/groups/${key}/addresses`).set(bearer(coach)).expect(404);
+    expect((await http().get(`${S}/groups`).set(bearer(coach)).expect(200)).body.data.some((x: { key: string }) => x.key === key)).toBe(false);
+    expect((await p().auditLog.findMany({ where: { action: { startsWith: 'EMAIL_GROUP' } } })).map((a) => a.action).sort())
+      .toEqual(['EMAIL_GROUP_CREATED', 'EMAIL_GROUP_DELETED', 'EMAIL_GROUP_MEMBERS_ADDED', 'EMAIL_GROUP_MEMBERS_ADDED', 'EMAIL_GROUP_MEMBER_REMOVED', 'EMAIL_GROUP_UPDATED']);
+  });
 });

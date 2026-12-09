@@ -645,6 +645,15 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   // The signature of every predefined e-mail (owner 2026-12-09; email.bulkSend).
   'GET /api/v1/admin/predefined-emails/signature  AdminPredefinedEmailsController.signature': ADMINISTRATORS,
   'PUT /api/v1/admin/predefined-emails/signature  AdminPredefinedEmailsController.setSignature': ADMINISTRATORS,
+  // Custom e-mail groups (owner 2026-12-09; email.bulkSend).
+  'GET /api/v1/admin/predefined-emails/custom-groups  AdminPredefinedEmailsController.customGroups': ADMINISTRATORS,
+  'POST /api/v1/admin/predefined-emails/custom-groups  AdminPredefinedEmailsController.createCustomGroup': ADMINISTRATORS,
+  'PATCH /api/v1/admin/predefined-emails/custom-groups/:id  AdminPredefinedEmailsController.updateCustomGroup': ADMINISTRATORS,
+  'DELETE /api/v1/admin/predefined-emails/custom-groups/:id  AdminPredefinedEmailsController.deleteCustomGroup': ADMINISTRATORS,
+  'GET /api/v1/admin/predefined-emails/custom-groups/:id/members  AdminPredefinedEmailsController.customGroupMembers': ADMINISTRATORS,
+  'POST /api/v1/admin/predefined-emails/custom-groups/:id/members  AdminPredefinedEmailsController.addCustomGroupMembers': ADMINISTRATORS,
+  'DELETE /api/v1/admin/predefined-emails/custom-groups/:id/members/:memberId  AdminPredefinedEmailsController.removeCustomGroupMember': ADMINISTRATORS,
+  'GET /api/v1/admin/predefined-emails/accounts  AdminPredefinedEmailsController.accounts': ADMINISTRATORS,
   'GET /api/v1/competitions/resources  CompetitionResourcesController.list':                                           EVERY_ROLE,
   'GET /api/v1/competitions/resources/filters  CompetitionResourcesController.filters':                                EVERY_ROLE,
   'GET /api/v1/competitions/resources/:id/question-paper  CompetitionResourcesController.questionPaper':               EVERY_ROLE,
