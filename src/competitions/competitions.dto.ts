@@ -14,6 +14,8 @@ export const EDITION_STATUSES = ['DRAFT', 'OPEN', 'CLOSED', 'ARCHIVED'] as const
 export const CATEGORIES = ['PRIMARY', 'JUNIOR', 'SENIOR'] as const;
 export const SUBJECTS = ['MATHEMATICS', 'PHYSICS', 'COMPUTING'] as const;
 export const RESOURCE_TYPES = ['MODEL_QUESTIONS', 'PAST_PAPER', 'OTHER'] as const;
+/** Owner 2026-12-09: the language of a competition resource. */
+export const RESOURCE_LANGUAGES = ['ENGLISH', 'KINYARWANDA'] as const;
 export const RESOURCE_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 const STATUSES = ['SUBMITTED', 'UNDER_REVIEW', 'NEEDS_CORRECTION', 'APPROVED', 'REJECTED', 'WITHDRAWN'] as const;
 const SCHOOL_TYPES = ['PUBLIC', 'GOVERNMENT_AIDED', 'PRIVATE'] as const;
@@ -204,6 +206,8 @@ export class CompetitionResourceListDto extends PaginationQueryDto {
   @IsOptional() @Transform(category) @IsIn(CATEGORIES) category?: (typeof CATEGORIES)[number];
   @IsOptional() @IsIn(SUBJECTS) subject?: (typeof SUBJECTS)[number];
   @IsOptional() @IsIn(RESOURCE_TYPES) type?: (typeof RESOURCE_TYPES)[number];
+  /** Owner 2026-12-09: English or Kinyarwanda; absent = every language. */
+  @IsOptional() @IsIn(RESOURCE_LANGUAGES) language?: (typeof RESOURCE_LANGUAGES)[number];
   @IsOptional() @Type(() => Number) @IsInt() @Min(2000) @Max(2100) academicYear?: number;
   @IsOptional() @IsUUID() editionId?: string;
   @IsOptional() @IsString() @MaxLength(100) q?: string;
@@ -224,6 +228,8 @@ export class CreateCompetitionResourceDto {
   @Transform(category) @IsIn(CATEGORIES) category: (typeof CATEGORIES)[number];
   @IsIn(SUBJECTS) subject: (typeof SUBJECTS)[number];
   @IsIn(RESOURCE_TYPES) type: (typeof RESOURCE_TYPES)[number];
+  /** Owner 2026-12-09: the resource's language (default English). */
+  @IsOptional() @IsIn(RESOURCE_LANGUAGES) language?: (typeof RESOURCE_LANGUAGES)[number];
   @Type(() => Number) @IsInt() @Min(2000) @Max(2100) academicYear: number;
   /** Optional: the edition (academicYear must then be its year). */
   @IsOptional() @Transform(emptyToUndefined) @IsUUID() editionId?: string;
@@ -237,6 +243,7 @@ export class UpdateCompetitionResourceDto {
   @IsOptional() @Transform(category) @IsIn(CATEGORIES) category?: (typeof CATEGORIES)[number];
   @IsOptional() @IsIn(SUBJECTS) subject?: (typeof SUBJECTS)[number];
   @IsOptional() @IsIn(RESOURCE_TYPES) type?: (typeof RESOURCE_TYPES)[number];
+  @IsOptional() @IsIn(RESOURCE_LANGUAGES) language?: (typeof RESOURCE_LANGUAGES)[number];
   @IsOptional() @Type(() => Number) @IsInt() @Min(2000) @Max(2100) academicYear?: number;
   @IsOptional() @ValidateIf((o: UpdateCompetitionResourceDto) => o.editionId !== null) @IsUUID() editionId?: string | null;
 }

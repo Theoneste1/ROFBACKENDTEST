@@ -397,6 +397,8 @@ enum FilePurpose {
   /// Competitions (owner 2026-12-08): a competition resource's question paper or marking guide (PDF, Word, PowerPoint
   /// or PNG/JPEG images, at most 25 MB; private, served only through authorised routes).
   COMPETITION_RESOURCE
+  /// Predefined e-mails (owner 2026-12-09): a document attached to a predefined e-mail, or added to one sending.
+  EMAIL_ATTACHMENT
 }
 
 /// Notification categories. Users may opt out of e-mail per category
@@ -1565,6 +1567,9 @@ model FileObject {
   competitionQuestionPaperOf CompetitionResource[]            @relation("CompetitionQuestionPaper")
   competitionMarkingGuideOf  CompetitionResource[]            @relation("CompetitionMarkingGuide")
   competitionFileVersions    CompetitionResourceFileVersion[] @relation("CompetitionResourceFileVersion")
+  // Predefined e-mails (owner 2026-12-09): attached to a predefined e-mail, and to each sending that carried it.
+  predefinedEmailAttachments PredefinedEmailAttachment[]
+  emailJobAttachments        EmailJobAttachment[]
 
   @@index([purpose])
   @@index([createdAt])
@@ -2249,6 +2254,11 @@ model EmailJob {
 
   deliveries EmailDelivery[]
   mailing    Mailing?
+  // Predefined e-mails (owner 2026-12-09): the e-mail sent, its HTML as rendered at sending time, and its documents.
+  predefinedEmailId String?
+  predefinedEmail   PredefinedEmail?     @relation(fields: [predefinedEmailId], references: [id], onDelete: SetNull)
+  html              String?
+  attachments       EmailJobAttachment[]
 
   @@index([createdById])
   @@index([status])
@@ -2563,6 +2573,52 @@ enum MailingStatus {
 /// An update sent to the ACTIVE subscribers matching an audience. Delivered through the e-mail outbox: one EmailJob
 /// (emailJobId) with one EmailDelivery per recipient (subscriberId set), so the worker's rate limits, retries and
 /// delivery tracking apply. Counts are refreshed from the deliveries.
+/// Predefined e-mails (owner 2026-12-09): written in advance by Administrators (email.bulkSend), laid out under the
+/// ROF letterhead (body: simple marks, see src/predefined-emails/predefined-email-format.ts), with documents attached;
+/// sent by the people an Administrator chooses (emails.sendPredefined) to the addresses they choose.
+model PredefinedEmail {
+  id          String   @id @default(uuid())
+  name        String
+  subject     String
+  body        String
+  isActive    Boolean  @default(true)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  attachments PredefinedEmailAttachment[]
+  jobs        EmailJob[]
+
+  @@index([isActive])
+}
+
+model PredefinedEmailAttachment {
+  id        String          @id @default(uuid())
+  emailId   String
+  email     PredefinedEmail @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  fileId    String
+  file      FileObject      @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  sortOrder Int             @default(0)
+  createdAt DateTime        @default(now())
+
+  @@unique([emailId, fileId])
+  @@index([fileId])
+}
+
+/// The documents one sending carried (the e-mail's own and the sender's extra ones), attached to every delivery.
+model EmailJobAttachment {
+  id        String     @id @default(uuid())
+  jobId     String
+  job       EmailJob   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  fileId    String
+  file      FileObject @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  sortOrder Int        @default(0)
+
+  @@unique([jobId, fileId])
+  @@index([fileId])
+}
+
 model Mailing {
   id             String        @id @default(uuid())
   /// Caller-supplied; repeating a request with the same key returns the same mailing.
@@ -4699,6 +4755,12 @@ enum CompetitionSchoolType {
 }
 
 /// Resource categories (Primary School, Juniors, Seniors): independent of grades and of Division codes.
+/// Owner 2026-12-09: the language a competition resource is written in.
+enum CompetitionResourceLanguage {
+  ENGLISH
+  KINYARWANDA
+}
+
 enum CompetitionCategory {
   PRIMARY
   JUNIOR
@@ -4860,6 +4922,8 @@ model CompetitionResource {
   category        CompetitionCategory
   subject         CompetitionSubject
   type            CompetitionResourceType
+  /// Owner 2026-12-09: the language of the resource (the libraries show English first).
+  language        CompetitionResourceLanguage @default(ENGLISH)
   academicYear    Int
   /// Optional: the edition the resource belongs to (academicYear then equals the edition's year).
   editionId       String?
@@ -4879,6 +4943,7 @@ model CompetitionResource {
   versions CompetitionResourceFileVersion[]
 
   @@index([status, category, subject, academicYear])
+  @@index([language])
   @@index([editionId])
   @@index([questionPaperId])
   @@index([markingGuideId])

@@ -96,6 +96,8 @@ describe('permissions', () => {
       'tests.reassignSubmission',
       // appended 2026-12-08 (owner): competitions — registrations and resources
       'competitions.registrations.view', 'competitions.registrations.manage', 'competitions.resources.view', 'competitions.resources.manage',
+      // appended 2026-12-09 (owner): predefined e-mails — send
+      'emails.sendPredefined',
     ]);
   });
 
@@ -118,7 +120,9 @@ describe('permissions', () => {
       'tests.publishResults', 'tests.overridePublication', 'tests.viewResults', 'tests.viewRankings',
       'tests.authorizeResubmission', 'students.classifyLevel', 'reports.build', 'subscribers.manage', 'users.impersonate', 'tests.reassignSubmission',
       // Competitions (owner 2026-12-08)
-      'competitions.registrations.view', 'competitions.registrations.manage', 'competitions.resources.view', 'competitions.resources.manage'] as const;   // Test Management (2026-11-19, Phases 1–4; 2026-11-21 locked submissions, Olympiad levels), after countries
+      'competitions.registrations.view', 'competitions.registrations.manage', 'competitions.resources.view', 'competitions.resources.manage',
+      // Predefined e-mails (owner 2026-12-09)
+      'emails.sendPredefined'] as const;   // Test Management (2026-11-19, Phases 1–4; 2026-11-21 locked submissions, Olympiad levels), after countries
     expect(ROLE_PERMISSIONS.ADMIN.slice(-TM.length)).toEqual([...TM]);
     for (const p of TM) expect([p, ROLE_GRANTS.ADMIN[p]]).toEqual([p, 'global']);
     const tail = FORMS.length + REF.length + TM.length;
@@ -255,6 +259,8 @@ describe('permissions', () => {
       'tests.reassignSubmission': G,
       // Competitions (owner 2026-12-08): registrations (full) and resources
       'competitions.registrations.view': G, 'competitions.registrations.manage': G, 'competitions.resources.view': G, 'competitions.resources.manage': G,
+      // Predefined e-mails (owner 2026-12-09)
+      'emails.sendPredefined': G,
     };
     const EXPECTED: Record<AppRole, Record<string, ScopeKind>> = {
       STUDENT: {
@@ -320,7 +326,7 @@ describe('permissions', () => {
       ADMIN: ADMIN_TABLE,
       SUPER_ADMIN: { ...ADMIN_TABLE, 'permissions.manageOverrides': G, 'settings.manageSystem': G, 'schools.syncDirectory': G, 'registrationData.manage': G,
         // Camp invitations (owner 2026-12-06): the Super Admin by default; others by individual grant only.
-        'campInvitations.manage': G, 'campInvitations.send': G },
+        'campInvitations.manage': G, 'campInvitations.send': G, 'emails.sendPredefined': G },
     };
 
     EXPECTED.ROF_STAFF = EXPECTED.HEAD_COACH;

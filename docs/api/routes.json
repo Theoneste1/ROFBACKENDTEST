@@ -5414,6 +5414,177 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/predefined-emails",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/predefined-emails",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/predefined-emails/{id}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/predefined-emails/{id}/attachments",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/predefined-emails/{id}/attachments/{attachmentId}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/predefined-emails/sender-candidates",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/predefined-emails/senders",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/predefined-emails/senders",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/predefined-emails/senders/{overrideId}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/predefined-emails",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/predefined-emails/{id}/attachments/{attachmentId}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/predefined-emails/{id}/send",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/predefined-emails/attachments",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/predefined-emails/people",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/predefined-emails/preview",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/predefined-emails/schools",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/predefined-emails/schools/{schoolId}/addresses",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/predefined-emails/sendings",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/predefined-emails/sendings/{id}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "predefined-emails"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/programmes",
     "roles": [
       "STUDENT",

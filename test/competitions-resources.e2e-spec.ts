@@ -89,8 +89,8 @@ describe('Competitions: resources (e2e)', () => {
     expect((await http().get(V).set(bearer(t.STUDENT)).query({ category: 'primary' }).expect(200)).body.data).toEqual([]);
     expect((await http().get(V).set(bearer(t.STUDENT)).query({ category: 'SENIOR', subject: 'PHYSICS', type: 'PAST_PAPER', academicYear: 2025, q: 'past' }).expect(200)).body.meta.total).toBe(1);
     expect((await http().get(V).set(bearer(t.STUDENT)).query({ editionId: edition }).expect(200)).body.meta.total).toBe(0);
-    expect((await http().get(`${V}/filters`).set(bearer(t.STUDENT)).query({ category: 'seniors' }).expect(200)).body).toEqual({ years: [2025], subjects: ['PHYSICS'], types: ['PAST_PAPER'] });
-    expect((await http().get(`${V}/filters`).set(bearer(t.STUDENT)).query({ category: 'PRIMARY' }).expect(200)).body).toEqual({ years: [], subjects: [], types: [] });
+    expect((await http().get(`${V}/filters`).set(bearer(t.STUDENT)).query({ category: 'seniors' }).expect(200)).body).toEqual({ years: [2025], subjects: ['PHYSICS'], types: ['PAST_PAPER'], languages: ['ENGLISH'] });
+    expect((await http().get(`${V}/filters`).set(bearer(t.STUDENT)).query({ category: 'PRIMARY' }).expect(200)).body).toEqual({ years: [], subjects: [], types: [], languages: [] });
     const dl = await bin(http().get(`${V}/${published}/question-paper`).set(bearer(t.STUDENT))).expect(200);
     expect(dl.headers['content-disposition']).toMatch(/^attachment; filename="paper\.pdf"/);
     expect((dl.body as Buffer).equals(PDF)).toBe(true);
@@ -104,12 +104,12 @@ describe('Competitions: resources (e2e)', () => {
     const P = '/api/v1/competitions/public/resources';
     const list = (await http().get(P).expect(200)).body;
     expect(list.data.map((r: any) => r.id)).toEqual([published]);
-    expect(Object.keys(list.data[0]).sort()).toEqual(['academicYear', 'category', 'description', 'edition', 'id', 'markingGuide', 'publishedAt', 'questionPaper', 'subject', 'title', 'type', 'updatedAt']);
+    expect(Object.keys(list.data[0]).sort()).toEqual(['academicYear', 'category', 'description', 'edition', 'id', 'language', 'markingGuide', 'publishedAt', 'questionPaper', 'subject', 'title', 'type', 'updatedAt']);
     expect(JSON.stringify(list)).not.toMatch(/createdBy|updatedBy|admin Test|Cr HEAD_COACH/);
     expect(list.data[0]).toMatchObject({ category: 'SENIOR', subject: 'PHYSICS', questionPaper: { name: 'paper.pdf' }, markingGuide: null });
     expect((await http().get(P).query({ category: 'primary' }).expect(200)).body.data).toEqual([]);
     expect((await http().get(P).query({ category: 'SENIOR', subject: 'PHYSICS', type: 'PAST_PAPER', academicYear: 2025, q: 'past' }).expect(200)).body.meta.total).toBe(1);
-    expect((await http().get(`${P}/filters`).query({ category: 'seniors' }).expect(200)).body).toEqual({ years: [2025], subjects: ['PHYSICS'], types: ['PAST_PAPER'] });
+    expect((await http().get(`${P}/filters`).query({ category: 'seniors' }).expect(200)).body).toEqual({ years: [2025], subjects: ['PHYSICS'], types: ['PAST_PAPER'], languages: ['ENGLISH'] });
     const dl = await bin(http().get(`${P}/${published}/question-paper`)).expect(200);
     expect((dl.body as Buffer).equals(PDF)).toBe(true);
     await http().get(`${P}/${draft}/question-paper`).expect(404);                     // a draft (with a marking guide) is never public
@@ -208,5 +208,31 @@ describe('Competitions: resources (e2e)', () => {
     for (const a of ['PUBLISHED', 'UNPUBLISHED', 'ARCHIVED', 'RESTORED']) {
       expect(await p().auditLog.count({ where: { action: `COMPETITION_RESOURCE_${a}` } }), a).toBeGreaterThan(0);
     }
+  });
+  it('language (owner 2026-12-09): English by default or Kinyarwanda; every list filters by it; the filter options list the languages', async () => {
+    const fields = { ...base, category: 'SENIOR', academicYear: 2026, status: 'PUBLISHED' };
+    const en = (await create('ADMIN', { ...fields, title: 'Language check English' }).expect(201)).body;
+    const rw = (await create('ADMIN', { ...fields, title: 'Language check Kinyarwanda', language: 'KINYARWANDA' }).expect(201)).body;
+    expect([en.language, rw.language]).toEqual(['ENGLISH', 'KINYARWANDA']);
+    await create('ADMIN', { ...fields, title: 'Language check French', language: 'FRENCH' }).expect(400);
+
+    const titles = async (url: string, query: Record<string, string | number>, token?: string) => {
+      const r = http().get(url).query({ category: 'SENIOR', academicYear: 2026, q: 'Language check', ...query });
+      if (token) r.set(bearer(token));
+      return (await r.expect(200)).body.data.map((x: { title: string; language: string }) => `${x.title}|${x.language}`).sort();
+    };
+    const P = '/api/v1/competitions/public/resources';
+    for (const [url, token] of [[P, undefined], [V, t.STUDENT], [M, t.ADMIN]] as const) {
+      expect(await titles(url, { language: 'ENGLISH' }, token)).toEqual(['Language check English|ENGLISH']);
+      expect(await titles(url, { language: 'KINYARWANDA' }, token)).toEqual(['Language check Kinyarwanda|KINYARWANDA']);
+      expect(await titles(url, {}, token)).toEqual(['Language check English|ENGLISH', 'Language check Kinyarwanda|KINYARWANDA']);
+    }
+    await http().get(P).query({ language: 'FRENCH' }).expect(400);
+    expect((await http().get(`${P}/filters`).query({ category: 'SENIOR' }).expect(200)).body.languages).toEqual(['ENGLISH', 'KINYARWANDA']);
+
+    // Changed by a manager.
+    const changed = (await http().patch(`${M}/${rw.id}`).set(bearer(t.ADMIN)).send({ language: 'ENGLISH' }).expect(200)).body;
+    expect(changed.language).toBe('ENGLISH');
+    expect(await titles(P, { language: 'KINYARWANDA' })).toEqual([]);
   });
 });
