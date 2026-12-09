@@ -614,6 +614,7 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/admin/competitions/registrations/:id/status  AdminCompetitionRegistrationsController.changeStatus':    ADMINISTRATORS,
   'PATCH /api/v1/admin/competitions/registrations/:id  AdminCompetitionRegistrationsController.correct':               ADMINISTRATORS,
   'POST /api/v1/admin/competitions/registrations/:id/link-school  AdminCompetitionRegistrationsController.linkSchool': ADMINISTRATORS,
+  'POST /api/v1/admin/competitions/registrations/:id/remove  AdminCompetitionRegistrationsController.remove': ADMINISTRATORS,
   'GET /api/v1/competitions/resources  CompetitionResourcesController.list':                                           EVERY_ROLE,
   'GET /api/v1/competitions/resources/filters  CompetitionResourcesController.filters':                                EVERY_ROLE,
   'GET /api/v1/competitions/resources/:id/question-paper  CompetitionResourcesController.questionPaper':               EVERY_ROLE,

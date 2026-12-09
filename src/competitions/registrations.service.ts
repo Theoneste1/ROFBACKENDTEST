@@ -650,6 +650,30 @@ export class CompetitionRegistrationsService {
     return this.detailOf(await this.load(id), true);
   }
 
+  /**
+   * Owner 2026-12-09: an Administrator removes a registration for good (the school asked, or it was made by mistake), so
+   * the school can register again for that edition. The registration and its status history are deleted (database
+   * cascade); the audit log keeps the reference, the edition, the school, the status, the counts and the reason typed.
+   * A Teacher account made for the coordinator stays (it is an LMS account like any other). The reference is never reused.
+   */
+  async remove(id: string, reason: string, actor: AuthUser) {
+    const why = (reason ?? '').trim();
+    if (why.length < 3) throw fieldErrors({ reason: 'Give the reason (at least 3 characters).' });
+    const r = await this.load(id);
+    await this.prisma.$transaction(async (tx) => {
+      const done = await tx.competitionRegistration.deleteMany({ where: { id } });
+      if (done.count !== 1) throw new AppError(HttpStatus.NOT_FOUND, 'REGISTRATION_NOT_FOUND', 'This registration does not exist.');
+      await this.audit.log({
+        actorId: actor.id, actorRole: actor.role, action: 'COMPETITION_REGISTRATION_REMOVED', entity: 'CompetitionRegistration', entityId: id,
+        metadata: {
+          reference: r.reference, editionId: r.editionId, schoolId: r.schoolId, schoolCode: r.schoolCode, schoolName: r.schoolName,
+          status: r.status, totalStudents: r.totalStudents, reason: why,
+        },
+      }, tx);
+    });
+    return { removed: true, reference: r.reference };
+  }
+
   /** Link a not-listed registration to a directory school (its proposed values are kept for history). */
   async linkSchool(id: string, schoolId: string, actor: AuthUser) {
     const r = await this.load(id);

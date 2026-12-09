@@ -608,4 +608,33 @@ describe('Competitions: school registration (e2e)', () => {
       process.env.THROTTLE_DISABLED = 'true';
     }
   });
+  it('an Administrator removes a registration for good (owner 2026-12-09): history gone, audited with the reason, the school can register again', async () => {
+    await openOnly(edition);
+    const school = (await p().school.create({ data: { code: '660701', name: 'GS Remove Test', location: 'Gasabo', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', ownership: 'PUBLIC', source: 'OFFICIAL_LIST' } })).id;
+    const first = (await submit(form({ school: { schoolId: school } })).expect(201)).body.registration;
+    await http().post(`${A}/registrations/${first.id}/status`).set(as('ADMIN')).send({ toStatus: 'APPROVED' }).expect(200);
+    // Registered: a second registration for the school is refused.
+    expect((await submit(form({ school: { schoolId: school } }))).status).toBe(409);
+
+    const url = `${A}/registrations/${first.id}/remove`;
+    // Viewers cannot remove (competitions.registrations.manage); a reason is required.
+    await http().post(url).set(as('HEAD_COACH')).send({ reason: 'The school asked.' }).expect(403);
+    const noReason = await http().post(url).set(as('ADMIN')).send({ reason: '  ' });
+    expect([noReason.status, noReason.body.errors?.reason]).toEqual([422, 'Give the reason (at least 3 characters).']);
+    expect(await p().competitionRegistration.count({ where: { id: first.id } })).toBe(1);
+
+    const removed = await http().post(url).set(as('ADMIN')).send({ reason: 'The school asked to register again with new details.' }).expect(200);
+    expect(removed.body).toEqual({ removed: true, reference: first.reference });
+    expect(await p().competitionRegistration.count({ where: { id: first.id } })).toBe(0);
+    expect(await p().competitionRegistrationStatusChange.count({ where: { registrationId: first.id } })).toBe(0);
+    await http().get(`${A}/registrations/${first.id}`).set(as('ADMIN')).expect(404);
+    await http().post(url).set(as('ADMIN')).send({ reason: 'Again.' }).expect(404);
+    const audit = await p().auditLog.findFirstOrThrow({ where: { action: 'COMPETITION_REGISTRATION_REMOVED', entityId: first.id } });
+    expect(audit.metadata).toMatchObject({ reference: first.reference, schoolId: school, status: 'APPROVED', reason: 'The school asked to register again with new details.' });
+
+    // The public check no longer finds it, and the school registers again with a new reference.
+    expect((await http().get(`${P}/registrations/check`).query({ schoolId: school }).expect(200)).body.registered).toBe(false);
+    const again = (await submit(form({ school: { schoolId: school } })).expect(201)).body.registration;
+    expect(again.reference).not.toBe(first.reference);
+  });
 });
