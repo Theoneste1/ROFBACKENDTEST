@@ -26,6 +26,8 @@ export function configureApp(app: NestExpressApplication) {
   app.use(helmet());
   app.use(cookieParser());
   app.use(requestSizeLimit(Number(process.env.MAX_UPLOAD_REQUEST_MB ?? 100)));
+  // JSON bodies up to 2 MB (the default is 100 KB): a predefined e-mail to a whole group carries up to 10,000 addresses.
+  app.useBodyParser('json', { limit: '2mb' });
 
   const origins = (process.env.CORS_ORIGINS ?? '')
     .split(',')

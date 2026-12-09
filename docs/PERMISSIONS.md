@@ -122,6 +122,7 @@ permission guard.
 | `campInvitations.manage` | — | — | — | — | — | — | all |
 | `campInvitations.send` | — | — | — | — | — | — | all |
 | `emails.sendPredefined` | — | — | — | — | — | all | all |
+| `emails.sendToGroups` | — | — | — | — | — | all | all |
 | `competitions.registrations.view` | — | — | — | all | all | all | all |
 | `competitions.registrations.manage` | — | — | — | — | — | all | all |
 | `competitions.resources.view` | all | all | all | all | all | all | all |
@@ -134,6 +135,9 @@ permission guard.
 - `emails.sendPredefined`: send a predefined e-mail to the addresses one chooses — a directory school's addresses
   (shown before sending), LMS people, or typed addresses. Administrators and Super Admins by default; **grantable to an
   individual** Coach, Head Coach, ROF Staff or Teacher (global override, optional expiry, audited). Never a student.
+- `emails.sendToGroups` (owner 2026-12-09): add whole groups to a predefined e-mail — everyone, students (all, Junior,
+  Middle, Senior), teachers, coaches, Head Coaches, ROF Staff, Administrators, registered schools, all directory
+  schools, news subscribers. Same defaults and grants as `emails.sendPredefined`.
 
 ## Competitions (owner 2026-12-08)
 

@@ -35,7 +35,8 @@ describe('school directory guards (S1)', () => {
     // sending"): a sender an Administrator chose reads a school's E-MAIL contacts only — never a phone — and never writes one.
     const predefined = readFileSync(join(SRC, 'predefined-emails/predefined-emails.service.ts'), 'utf8');
     expect(predefined).not.toMatch(/\.schoolContact\./);
-    expect(predefined.match(/contacts: \{ where: \{ type: 'EMAIL', removedAt: null \}/g)).toHaveLength(2);
+    // A school's addresses, the school list's count, and the "All schools in the directory" group (owner 2026-12-09).
+    expect(predefined.match(/contacts: \{ where: \{ type: 'EMAIL', removedAt: null \}/g)).toHaveLength(3);
     expect(predefined).not.toMatch(/type: 'PHONE'/);
     // The school list (owner 2026-11-23) only FILTERS by contacts (where: { contacts: { some / none } }): it never reads,
     // selects, includes or returns a contact value.

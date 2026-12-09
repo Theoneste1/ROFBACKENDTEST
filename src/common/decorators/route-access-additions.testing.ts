@@ -636,6 +636,15 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/predefined-emails/sendings/:id  PredefinedEmailsController.sending': ADMINISTRATORS,
   'GET /api/v1/predefined-emails/:id/attachments/:attachmentId  PredefinedEmailsController.attachment': ADMINISTRATORS,
   'POST /api/v1/predefined-emails/:id/send  PredefinedEmailsController.send': ADMINISTRATORS,
+  // E-mail groups (owner 2026-12-09): who may e-mail groups (email.bulkSend); the groups (emails.sendToGroups).
+  'GET /api/v1/admin/predefined-emails/group-senders  AdminPredefinedEmailsController.groupSenders': ADMINISTRATORS,
+  'POST /api/v1/admin/predefined-emails/group-senders  AdminPredefinedEmailsController.grantGroupSender': ADMINISTRATORS,
+  'DELETE /api/v1/admin/predefined-emails/group-senders/:overrideId  AdminPredefinedEmailsController.revokeGroupSender': ADMINISTRATORS,
+  'GET /api/v1/predefined-emails/groups  PredefinedEmailsController.groups': ADMINISTRATORS,
+  'GET /api/v1/predefined-emails/groups/:key/addresses  PredefinedEmailsController.group': ADMINISTRATORS,
+  // The signature of every predefined e-mail (owner 2026-12-09; email.bulkSend).
+  'GET /api/v1/admin/predefined-emails/signature  AdminPredefinedEmailsController.signature': ADMINISTRATORS,
+  'PUT /api/v1/admin/predefined-emails/signature  AdminPredefinedEmailsController.setSignature': ADMINISTRATORS,
   'GET /api/v1/competitions/resources  CompetitionResourcesController.list':                                           EVERY_ROLE,
   'GET /api/v1/competitions/resources/filters  CompetitionResourcesController.filters':                                EVERY_ROLE,
   'GET /api/v1/competitions/resources/:id/question-paper  CompetitionResourcesController.questionPaper':               EVERY_ROLE,
