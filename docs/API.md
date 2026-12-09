@@ -6414,6 +6414,7 @@ Returns `200` with no body.
 | `category` | query | PRIMARY \| JUNIOR \| SENIOR |  |  |
 | `subject` | query | MATHEMATICS \| PHYSICS \| COMPUTING |  |  |
 | `type` | query | MODEL_QUESTIONS \| PAST_PAPER \| OTHER |  |  |
+| `language` | query | ENGLISH \| KINYARWANDA |  | Owner 2026-12-09: English or Kinyarwanda; absent = every language. |
 | `academicYear` | query | number |  |  |
 | `editionId` | query | string |  |  |
 | `q` | query | string |  |  |
@@ -6436,6 +6437,7 @@ Body (multipart/form-data):
 | `category` | PRIMARY \| JUNIOR \| SENIOR | ✓ |  |
 | `subject` | MATHEMATICS \| PHYSICS \| COMPUTING | ✓ |  |
 | `type` | MODEL_QUESTIONS \| PAST_PAPER \| OTHER | ✓ |  |
+| `language` | ENGLISH \| KINYARWANDA |  | Owner 2026-12-09: the resource's language (default English). |
 | `academicYear` | number | ✓ |  |
 | `editionId` | string (uuid) |  | Optional: the edition (academicYear must then be its year). |
 | `status` | DRAFT \| PUBLISHED |  |  |
@@ -6471,6 +6473,7 @@ Body (JSON):
 | `category` | PRIMARY \| JUNIOR \| SENIOR |  |  |
 | `subject` | MATHEMATICS \| PHYSICS \| COMPUTING |  |  |
 | `type` | MODEL_QUESTIONS \| PAST_PAPER \| OTHER |  |  |
+| `language` | ENGLISH \| KINYARWANDA |  |  |
 | `academicYear` | number |  |  |
 | `editionId` | string (uuid) |  |  |
 
@@ -6620,6 +6623,7 @@ Published competition resources, for anyone (no sign-in): no staff names or ids.
 | `category` | query | PRIMARY \| JUNIOR \| SENIOR |  |  |
 | `subject` | query | MATHEMATICS \| PHYSICS \| COMPUTING |  |  |
 | `type` | query | MODEL_QUESTIONS \| PAST_PAPER \| OTHER |  |  |
+| `language` | query | ENGLISH \| KINYARWANDA |  | Owner 2026-12-09: English or Kinyarwanda; absent = every language. |
 | `academicYear` | query | number |  |  |
 | `editionId` | query | string |  |  |
 | `q` | query | string |  |  |
@@ -6714,6 +6718,7 @@ Returns `200` with no body.
 | `category` | query | PRIMARY \| JUNIOR \| SENIOR |  |  |
 | `subject` | query | MATHEMATICS \| PHYSICS \| COMPUTING |  |  |
 | `type` | query | MODEL_QUESTIONS \| PAST_PAPER \| OTHER |  |  |
+| `language` | query | ENGLISH \| KINYARWANDA |  | Owner 2026-12-09: English or Kinyarwanda; absent = every language. |
 | `academicYear` | query | number |  |  |
 | `editionId` | query | string |  |  |
 | `q` | query | string |  |  |

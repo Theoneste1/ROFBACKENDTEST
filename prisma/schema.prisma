@@ -4755,6 +4755,12 @@ enum CompetitionSchoolType {
 }
 
 /// Resource categories (Primary School, Juniors, Seniors): independent of grades and of Division codes.
+/// Owner 2026-12-09: the language a competition resource is written in.
+enum CompetitionResourceLanguage {
+  ENGLISH
+  KINYARWANDA
+}
+
 enum CompetitionCategory {
   PRIMARY
   JUNIOR
@@ -4916,6 +4922,8 @@ model CompetitionResource {
   category        CompetitionCategory
   subject         CompetitionSubject
   type            CompetitionResourceType
+  /// Owner 2026-12-09: the language of the resource (the libraries show English first).
+  language        CompetitionResourceLanguage @default(ENGLISH)
   academicYear    Int
   /// Optional: the edition the resource belongs to (academicYear then equals the edition's year).
   editionId       String?
@@ -4935,6 +4943,7 @@ model CompetitionResource {
   versions CompetitionResourceFileVersion[]
 
   @@index([status, category, subject, academicYear])
+  @@index([language])
   @@index([editionId])
   @@index([questionPaperId])
   @@index([markingGuideId])

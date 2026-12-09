@@ -15645,6 +15645,19 @@
             }
           },
           {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "description": "Owner 2026-12-09: English or Kinyarwanda; absent = every language.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ENGLISH",
+                "KINYARWANDA"
+              ]
+            }
+          },
+          {
             "name": "academicYear",
             "required": false,
             "in": "query",
@@ -15886,6 +15899,19 @@
             }
           },
           {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "description": "Owner 2026-12-09: English or Kinyarwanda; absent = every language.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ENGLISH",
+                "KINYARWANDA"
+              ]
+            }
+          },
+          {
             "name": "academicYear",
             "required": false,
             "in": "query",
@@ -16063,6 +16089,19 @@
                 "MODEL_QUESTIONS",
                 "PAST_PAPER",
                 "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "description": "Owner 2026-12-09: English or Kinyarwanda; absent = every language.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ENGLISH",
+                "KINYARWANDA"
               ]
             }
           },
@@ -70020,6 +70059,14 @@
               "OTHER"
             ]
           },
+          "language": {
+            "type": "string",
+            "description": "Owner 2026-12-09: the resource's language (default English).",
+            "enum": [
+              "ENGLISH",
+              "KINYARWANDA"
+            ]
+          },
           "academicYear": {
             "type": "number",
             "minimum": 2000,
@@ -70080,6 +70127,13 @@
               "MODEL_QUESTIONS",
               "PAST_PAPER",
               "OTHER"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ENGLISH",
+              "KINYARWANDA"
             ]
           },
           "academicYear": {

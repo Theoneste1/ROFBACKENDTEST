@@ -18,7 +18,7 @@ import { AppError, invalidState } from '../common/errors/app-error.js';
 import { paginated } from '../common/pagination.js';
 import { StorageService } from '../common/storage/storage.service.js';
 import type {
-  CompetitionCategory, CompetitionResourceStatus, CompetitionResourceType, CompetitionSubject, FileObject, Prisma,
+  CompetitionCategory, CompetitionResourceLanguage, CompetitionResourceStatus, CompetitionResourceType, CompetitionSubject, FileObject, Prisma,
 } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fieldErrors } from './registrations.service.js';
@@ -27,11 +27,11 @@ export type FileKind = 'QUESTION_PAPER' | 'MARKING_GUIDE';
 
 export interface ResourceFilters {
   category?: CompetitionCategory; subject?: CompetitionSubject; type?: CompetitionResourceType; academicYear?: number;
-  editionId?: string; q?: string; status?: CompetitionResourceStatus; page?: number; limit?: number;
+  language?: CompetitionResourceLanguage; editionId?: string; q?: string; status?: CompetitionResourceStatus; page?: number; limit?: number;
 }
 export interface ResourceInput {
   title?: string; description?: string; category?: CompetitionCategory; subject?: CompetitionSubject; type?: CompetitionResourceType;
-  academicYear?: number; editionId?: string | null; status?: 'DRAFT' | 'PUBLISHED';
+  academicYear?: number; editionId?: string | null; status?: 'DRAFT' | 'PUBLISHED'; language?: CompetitionResourceLanguage;
 }
 
 const FILE_SELECT = { id: true, originalName: true, size: true, mimeType: true, createdAt: true, storageKey: true } as const;
@@ -57,7 +57,7 @@ export class CompetitionResourcesService {
     const words = (f.q ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 6);
     return {
       ...(publishedOnly ? { status: 'PUBLISHED' as const } : f.status ? { status: f.status } : {}),
-      ...(f.category && { category: f.category }), ...(f.subject && { subject: f.subject }), ...(f.type && { type: f.type }),
+      ...(f.category && { category: f.category }), ...(f.subject && { subject: f.subject }), ...(f.type && { type: f.type }), ...(f.language && { language: f.language }),
       ...(f.academicYear && { academicYear: f.academicYear }), ...(f.editionId && { editionId: f.editionId }),
       ...(words.length && { AND: words.map((w) => ({ OR: [{ title: { contains: w, mode: 'insensitive' as const } }, { description: { contains: w, mode: 'insensitive' as const } }] })) }),
     };
@@ -87,7 +87,7 @@ export class CompetitionResourcesService {
     return {
       ...page,
       data: page.data.map((r) => ({
-        id: r.id, title: r.title, description: r.description, category: r.category, subject: r.subject, type: r.type,
+        id: r.id, title: r.title, description: r.description, category: r.category, subject: r.subject, type: r.type, language: r.language,
         academicYear: r.academicYear, edition: r.edition, questionPaper: r.questionPaper, markingGuide: r.markingGuide,
         publishedAt: r.publishedAt, updatedAt: r.updatedAt,
       })),
@@ -98,14 +98,17 @@ export class CompetitionResourcesService {
   /** The years, subjects and types that have PUBLISHED resources (in a category). */
   async filters(category?: CompetitionCategory) {
     const rows = await this.prisma.competitionResource.findMany({
-      where: { status: 'PUBLISHED', ...(category && { category }) }, select: { academicYear: true, subject: true, type: true }, distinct: ['academicYear', 'subject', 'type'],
+      where: { status: 'PUBLISHED', ...(category && { category }) }, select: { academicYear: true, subject: true, type: true, language: true }, distinct: ['academicYear', 'subject', 'type', 'language'],
     });
     const SUBJECTS: CompetitionSubject[] = ['MATHEMATICS', 'PHYSICS', 'COMPUTING'];
     const TYPES: CompetitionResourceType[] = ['MODEL_QUESTIONS', 'PAST_PAPER', 'OTHER'];
+    const LANGUAGES: CompetitionResourceLanguage[] = ['ENGLISH', 'KINYARWANDA'];
     return {
       years: [...new Set(rows.map((r) => r.academicYear))].sort((a, b) => b - a),
       subjects: SUBJECTS.filter((s) => rows.some((r) => r.subject === s)),
       types: TYPES.filter((t) => rows.some((r) => r.type === t)),
+      // Owner 2026-12-09: the languages that have published resources (the libraries open on English).
+      languages: LANGUAGES.filter((l) => rows.some((r) => r.language === l)),
     };
   }
 
@@ -117,7 +120,7 @@ export class CompetitionResourcesService {
 
   private out(r: Prisma.CompetitionResourceGetPayload<{ include: typeof INCLUDE }>, names: Map<string, string>) {
     return {
-      id: r.id, title: r.title, description: r.description, category: r.category, subject: r.subject, type: r.type,
+      id: r.id, title: r.title, description: r.description, category: r.category, subject: r.subject, type: r.type, language: r.language,
       academicYear: r.academicYear, edition: r.edition, status: r.status,
       questionPaper: fileInfo(r.questionPaper), markingGuide: fileInfo(r.markingGuide),
       createdBy: { id: r.createdById, name: names.get(r.createdById) ?? null },
@@ -173,7 +176,7 @@ export class CompetitionResourcesService {
     const id = await this.prisma.$transaction(async (tx) => {
       const r = await tx.competitionResource.create({
         data: {
-          title: dto.title.trim(), description: (dto.description ?? '').trim(), category: dto.category, subject: dto.subject, type: dto.type,
+          title: dto.title.trim(), description: (dto.description ?? '').trim(), category: dto.category, subject: dto.subject, type: dto.type, language: dto.language ?? 'ENGLISH',
           academicYear: dto.academicYear, editionId: dto.editionId ?? null, status: publish ? 'PUBLISHED' : 'DRAFT',
           publishedAt: publish ? new Date() : null, questionPaperId: paper.id, markingGuideId: guide?.id ?? null, createdById: actor.id,
         },
@@ -194,7 +197,7 @@ export class CompetitionResourcesService {
     const data = {
       ...(dto.title !== undefined && { title: dto.title.trim() }), ...(dto.description !== undefined && { description: dto.description.trim() }),
       ...(dto.category !== undefined && { category: dto.category }), ...(dto.subject !== undefined && { subject: dto.subject }),
-      ...(dto.type !== undefined && { type: dto.type }), ...(dto.academicYear !== undefined && { academicYear }),
+      ...(dto.type !== undefined && { type: dto.type }), ...(dto.language !== undefined && { language: dto.language }), ...(dto.academicYear !== undefined && { academicYear }),
       ...(dto.editionId !== undefined && { editionId }),
     };
     const fields = Object.keys(data).filter((k) => (r as Record<string, unknown>)[k] !== (data as Record<string, unknown>)[k]);

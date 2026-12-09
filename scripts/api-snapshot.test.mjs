@@ -458,7 +458,11 @@ const COMPETITION_EDITION_DETAILS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12
 const COMPETITION_REGISTRATION_REMOVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-competition-registration-remove.json';
 /** Predefined e-mails (owner 2026-12-09): Administrators write e-mails with documents and choose senders; senders choose addresses and send (19 routes). Additive only. */
 const PREDEFINED_EMAILS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-predefined-emails.json';
-const CURRENT_SNAPSHOT = PREDEFINED_EMAILS_SNAPSHOT;
+/** Competition resource language (owner 2026-12-09): English or Kinyarwanda, an optional filter and field. Additive only. */
+const COMPETITION_RESOURCE_LANGUAGE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-competition-resource-language.json';
+/** Predefined e-mails and resource language together (both owner 2026-12-09; the two pull requests merged). Additive only. */
+const EMAILS_AND_LANGUAGE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-combined-emails-language.json';
+const CURRENT_SNAPSHOT = EMAILS_AND_LANGUAGE_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2452,6 +2456,36 @@ describe('approved API contract history', () => {
       'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+    ]);
+  });
+
+  test('Predefined e-mails → with resource language (owner 2026-12-09): exactly the language filter and field; nothing breaking or for review', () => {
+    for (const f of [PREDEFINED_EMAILS_SNAPSHOT, EMAILS_AND_LANGUAGE_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(PREDEFINED_EMAILS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(EMAILS_AND_LANGUAGE_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/competitions/resources: new optional query parameter "language"',
+      'GET /api/v1/competitions/public/resources: new optional query parameter "language"',
+      'GET /api/v1/competitions/resources: new optional query parameter "language"',
+      'PATCH /api/v1/admin/competitions/resources/{id} › request application/json.language: new optional field',
+      'POST /api/v1/admin/competitions/resources › request multipart/form-data.language: new optional field',
+    ]);
+  });
+
+  test('Remove a registration → resource language (owner 2026-12-09): the optional language filter and field; nothing breaking or for review', () => {
+    for (const f of [COMPETITION_REGISTRATION_REMOVE_SNAPSHOT, COMPETITION_RESOURCE_LANGUAGE_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(COMPETITION_REGISTRATION_REMOVE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(COMPETITION_RESOURCE_LANGUAGE_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/competitions/resources: new optional query parameter "language"',
+      'GET /api/v1/competitions/public/resources: new optional query parameter "language"',
+      'GET /api/v1/competitions/resources: new optional query parameter "language"',
+      'PATCH /api/v1/admin/competitions/resources/{id} › request application/json.language: new optional field',
+      'POST /api/v1/admin/competitions/resources › request multipart/form-data.language: new optional field',
     ]);
   });
 
