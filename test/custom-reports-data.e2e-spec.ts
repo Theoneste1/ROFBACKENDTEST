@@ -265,4 +265,38 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     expect((await http().get(`${R}/${tpl.body.id}`).set(bearer(admin)).expect(200)).body.isTemplate).toBe(false);
     expect(await p().auditLog.count({ where: { action: { in: ['REPORT_TEMPLATE_SET', 'REPORT_TEMPLATE_UNSET'] }, entityId: tpl.body.id } })).toBe(2);
   });
+  it('competition registrations (owner 2026-12-09): an Administrator adds every field, shares the report, and a coach sees it in full', async () => {
+    const edition = await p().competitionEdition.create({ data: { year: 2091, name: 'Report Test Competition 2091', status: 'CLOSED', registrationOpensAt: new Date('2091-01-01'), registrationClosesAt: new Date('2091-02-01') } });
+    await p().competitionRegistration.create({
+      data: {
+        editionId: edition.id, reference: 'ROC91-000001', sequence: 1, schoolKey: 'code:991001', schoolName: 'GS Report Test', schoolCode: '991001',
+        schoolProvince: 'Southern', schoolDistrict: 'Huye', schoolSector: 'Ngoma', schoolType: 'PUBLIC',
+        contactFirstName: 'Aline', contactLastName: 'Uwase', contactEmail: 'aline@report.test', contactPhone: '+250788000001', contactRole: 'DIRECTOR_OF_STUDIES',
+        headTeacherFirstName: 'Jean', headTeacherLastName: 'Habimana', headTeacherEmail: 'head@report.test', headTeacherPhone: '+250788000002',
+        coordinatorFirstName: 'Eric', coordinatorLastName: 'Mugisha', coordinatorEmail: 'coord@report.test', coordinatorPhone: '+250788000003', coordinatorTestDeliveryEmail: 'tests@report.test',
+        schoolBankName: 'Bank of Kigali', schoolAccountNumber: '000400012345', coordinatorBankName: 'Equity Bank', coordinatorAccountNumber: '4002111222333',
+        primaryP5P6: 0, juniorS1S3: 40, seniorS4S5: 25, totalStudents: 65, status: 'APPROVED',
+        idempotencyKey: '7d1f0b8e-4c5a-4b8e-9a51-0c2d3e4f5a61', requestHash: 'x', response: {},
+      },
+    });
+    const src = SOURCES.COMPETITION_REGISTRATIONS;
+    expect(src).toMatchObject({ group: 'Schools', scope: 'admin' });
+    expect(src.superAdminOnly).toBeFalsy();
+    // Every field is the Administrator's choice: none is protected.
+    expect(src.fields.filter((f) => f.protected)).toEqual([]);
+    const columns = ['reference', 'status', 'schoolName', 'notListed', 'schoolDistrict', 'contactName', 'contactPhone', 'coordinatorName', 'coordinatorEmail',
+      'coordinatorPhone', 'testDeliveryEmail', 'schoolAccountNumber', 'coordinatorBankName', 'coordinatorAccountNumber', 'studentsP4P6', 'studentsS1S3', 'studentsTotal'];
+    const def = { source: 'COMPETITION_REGISTRATIONS', columns, filters: [{ field: 'editionYear', op: 'eq', value: '2091' }] };
+    const row = ['ROC91-000001', 'APPROVED', 'GS Report Test', true, 'Huye', 'Aline Uwase', '+250788000001', 'Eric Mugisha', 'coord@report.test',
+      '+250788000003', 'tests@report.test', '000400012345', 'Equity Bank', '4002111222333', 0, 40, 65];
+    expect((await http().post(`${R}/preview`).set(bearer(admin)).send(def).expect(201)).body.rows).toEqual([row]);
+    expect((await http().post(`${R}/preview`).set(bearer(admin)).send({ ...def, filters: [...def.filters, { field: 'status', op: 'eq', value: ['REJECTED'] }] }).expect(201)).body.rows).toEqual([]);
+    // A coach cannot build one…
+    expect((await http().post(`${R}/preview`).set(bearer(coach)).send(def)).status).toBe(403);
+    // …but sees, in full, the one an Administrator shares with the Coach role (view only: no download).
+    const saved = await http().post(R).set(bearer(admin)).send({ name: 'Registered schools 2091', ...def }).expect(201);
+    await http().put(`${R}/${saved.body.id}/grants`).set(bearer(admin)).send({ grants: [{ role: 'MENTOR', canView: true, canDownload: false, canEdit: false }] }).expect(200);
+    expect((await http().get(`${R}/${saved.body.id}/run`).set(bearer(coach)).expect(200)).body.rows).toEqual([row]);
+    expect((await http().get(`${R}/${saved.body.id}/export?format=csv`).set(bearer(coach))).status).toBe(403);
+  });
 });

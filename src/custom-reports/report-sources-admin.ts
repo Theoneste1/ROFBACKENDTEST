@@ -8,7 +8,7 @@
  * not / any of; date and number: from / to; yes-no: is) and sorting.
  */
 import {
-  AccountStatus, ActivityType, CoachEducationLevel, CourseEnrollmentStatus, CourseStatus, Gender, GradeLevel, MembershipSource, MentorRequestStatus, Role,
+  AccountStatus, ActivityType, CoachEducationLevel, CompetitionContactRole, CompetitionRegistrationStatus, CompetitionSchoolType, CourseEnrollmentStatus, CourseStatus, Gender, GradeLevel, MembershipSource, MentorRequestStatus, Role,
   SchoolAccommodation, SchoolSource,
   SubmissionStatus, SubscriberKind, SubscriberSource, SubscriberStatus, TeacherApplicationStatus, TestSubmissionStatus,
 } from '../generated/prisma/enums.js';
@@ -314,6 +314,52 @@ export const ADMIN_SOURCES: Readonly<Record<string, SourceDef>> = {
       yesNo('active', 'Active', ['isActive']), date('createdAt', 'Since', ['createdAt']), date('endedAt', 'Until', ['endedAt'], true),
       pathField({ key: 'teacherPhone', label: 'Teacher phone', path: ['teacher', 'phone'], type: 'text', nullable: true, protected: true }),
       ...bankOf('teacher', 'Teacher'),
+    ],
+  }),
+
+  // ─── Competitions ──────────────────────────────────────────────────────────
+  // Owner 2026-12-09: Administrators build reports of the registered schools and share them with anyone, choosing every
+  // field themselves. No field here is protected: Administrators already see these registrations in full (contacts and
+  // bank accounts) in Competitions › Registrations and its export (competitions.registrations.manage).
+  COMPETITION_REGISTRATIONS: admin({
+    key: 'COMPETITION_REGISTRATIONS', label: 'Competition registrations', group: 'Schools', model: 'competitionRegistration', rows: {},
+    select: {
+      id: true, reference: true, status: true, submittedAt: true, updatedAt: true, schoolId: true, schoolName: true, schoolCode: true,
+      schoolProvince: true, schoolDistrict: true, schoolSector: true, schoolCell: true, schoolType: true,
+      contactFirstName: true, contactLastName: true, contactEmail: true, contactPhone: true, contactRole: true, contactRoleOther: true,
+      headTeacherFirstName: true, headTeacherLastName: true, headTeacherEmail: true, headTeacherPhone: true,
+      coordinatorFirstName: true, coordinatorLastName: true, coordinatorEmail: true, coordinatorPhone: true, coordinatorTestDeliveryEmail: true,
+      schoolBankName: true, schoolAccountNumber: true, coordinatorBankName: true, coordinatorAccountNumber: true,
+      primaryP5P6: true, juniorS1S3: true, seniorS4S5: true, totalStudents: true, comments: true, additionalInfo: true,
+      edition: { select: { name: true, year: true } },
+    },
+    defaultOrder: [{ submittedAt: 'asc' }],
+    fields: [
+      text('reference', 'Reference', ['reference']),
+      text('edition', 'Edition', ['edition', 'name']), num('editionYear', 'Edition year', ['edition', 'year']),
+      choice('status', 'Status', ['status'], vals(CompetitionRegistrationStatus)),
+      date('submittedAt', 'Submitted', ['submittedAt']), date('updatedAt', 'Last changed', ['updatedAt']),
+      text('schoolName', 'School', ['schoolName']), text('schoolCode', 'School code', ['schoolCode'], true),
+      { key: 'notListed', label: 'School not listed', type: 'boolean', value: (r) => r.schoolId === null,
+        where: (op: FilterOp, v: unknown) => (op === 'eq' && (v === true || v === false || v === 'true' || v === 'false') ? { schoolId: v === true || v === 'true' ? null : { not: null } } : null) },
+      text('schoolProvince', 'Province', ['schoolProvince']), text('schoolDistrict', 'District', ['schoolDistrict']),
+      text('schoolSector', 'Sector', ['schoolSector']), text('schoolCell', 'Cell', ['schoolCell'], true),
+      choice('schoolType', 'School type', ['schoolType'], vals(CompetitionSchoolType)),
+      pathField({ key: 'contactName', label: 'Contact person', path: ['contactLastName'], type: 'text', display: (r) => fullName({ firstName: r.contactFirstName, lastName: r.contactLastName }) }),
+      choice('contactRole', 'Contact role', ['contactRole'], vals(CompetitionContactRole)),
+      text('contactRoleOther', 'Contact role (other)', ['contactRoleOther'], true),
+      text('contactEmail', 'Contact e-mail', ['contactEmail']), text('contactPhone', 'Contact phone', ['contactPhone']),
+      pathField({ key: 'headTeacherName', label: 'Head teacher', path: ['headTeacherLastName'], type: 'text', display: (r) => fullName({ firstName: r.headTeacherFirstName, lastName: r.headTeacherLastName }) }),
+      text('headTeacherEmail', 'Head teacher e-mail', ['headTeacherEmail']), text('headTeacherPhone', 'Head teacher phone', ['headTeacherPhone']),
+      pathField({ key: 'coordinatorName', label: 'Coordinating teacher', path: ['coordinatorLastName'], type: 'text', display: (r) => fullName({ firstName: r.coordinatorFirstName, lastName: r.coordinatorLastName }) }),
+      text('coordinatorEmail', 'Coordinating teacher e-mail', ['coordinatorEmail']), text('coordinatorPhone', 'Coordinating teacher phone', ['coordinatorPhone']),
+      text('testDeliveryEmail', 'E-mail for receiving the tests', ['coordinatorTestDeliveryEmail']),
+      text('schoolBankName', 'School bank', ['schoolBankName'], true), text('schoolAccountNumber', 'School account number', ['schoolAccountNumber'], true),
+      text('coordinatorBankName', "Coordinating teacher's bank", ['coordinatorBankName'], true),
+      text('coordinatorAccountNumber', "Coordinating teacher's account number", ['coordinatorAccountNumber'], true),
+      num('studentsP4P6', 'Estimated students P4–P6', ['primaryP5P6']), num('studentsS1S3', 'Estimated students S1–S3', ['juniorS1S3']),
+      num('studentsS4S5', 'Estimated students S4–S5', ['seniorS4S5']), num('studentsTotal', 'Estimated students (total)', ['totalStudents']),
+      text('comments', 'Comments', ['comments'], true), text('additionalInfo', 'Additional information', ['additionalInfo'], true),
     ],
   }),
 
