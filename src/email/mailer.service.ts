@@ -36,6 +36,8 @@ export interface OutgoingEmail {
   idempotencyKey?: string;
   /** Extra headers, e.g. List-Unsubscribe on e-mails to news subscribers. */
   headers?: Record<string, string>;
+  /** Predefined e-mails (owner 2026-12-09): documents sent with the e-mail. */
+  attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
 }
 
 export interface SendResult {
@@ -119,7 +121,7 @@ export class MailerService implements OnModuleInit {
     const subject = this.redirectTo ? `[to ${mail.to}] ${mail.subject}` : mail.subject;
 
     if (!this.client) {
-      this.logger.log(`[DRY RUN] "${mail.subject}" → ${maskEmail(mail.to)}`);
+      this.logger.log(`[DRY RUN] "${mail.subject}" → ${maskEmail(mail.to)}${mail.attachments?.length ? ` (${mail.attachments.length} attachment(s))` : ''}`);
       return { messageId: `dry-run-${Date.now()}`, accepted: true, error: null, permanent: false };
     }
 
@@ -134,6 +136,9 @@ export class MailerService implements OnModuleInit {
           ...(mail.html && { html: mail.html }),
           ...(this.replyTo && { replyTo: this.replyTo }),
           ...(mail.headers && Object.keys(mail.headers).length > 0 && { headers: mail.headers }),
+          ...(mail.attachments?.length && {
+            attachments: mail.attachments.map((a) => ({ filename: a.filename, content: a.content, ...(a.contentType && { contentType: a.contentType }) })),
+          }),
         },
         mail.idempotencyKey ? { idempotencyKey: mail.idempotencyKey } : {},
       );

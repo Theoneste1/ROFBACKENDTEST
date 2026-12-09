@@ -240,6 +240,9 @@ export class StorageService implements OnModuleInit {
         competitionQuestionPaperOf: { none: {} },
         competitionMarkingGuideOf:  { none: {} },
         competitionFileVersions:    { none: {} },
+        // Predefined e-mails (owner 2026-12-09): a predefined e-mail's document, and every document a sending carried.
+        predefinedEmailAttachments: { none: {} },
+        emailJobAttachments:        { none: {} },
       },
       select: { id: true, storageKey: true },
       take:   500,

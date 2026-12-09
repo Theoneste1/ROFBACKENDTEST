@@ -32,6 +32,7 @@ import { TableLayoutsModule } from '../table-layouts/table-layouts.module.js';
 import { SidebarVisibilityModule } from '../sidebar-visibility/sidebar-visibility.module.js';
 import { CampInvitationsModule } from '../camp-invitations/camp-invitations.module.js';
 import { CompetitionsModule } from '../competitions/competitions.module.js';
+import { PredefinedEmailsModule } from '../predefined-emails/predefined-emails.module.js';
 import { RegistrationDataModule } from '../registration-data/registration-data.module.js';
 import { CoachAccessModule } from '../coach-access/coach-access.module.js';
 import { CustomReportsModule } from '../custom-reports/custom-reports.module.js';
@@ -121,6 +122,7 @@ import { BankingDetailsGuard } from '../auth/guards/banking-details.guard.js';
     SidebarVisibilityModule,
     CampInvitationsModule,
     CompetitionsModule,
+    PredefinedEmailsModule,
     RegistrationDataModule,
     CoachAccessModule,
     CustomReportsModule,
