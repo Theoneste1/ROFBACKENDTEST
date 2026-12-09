@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
 
+import { AuthModule } from '../auth/auth.module.js';
+
 import {
   AdminCompetitionRegistrationsController, AdminCompetitionResourcesController, CompetitionPublicResourcesController, CompetitionResourcesController,
   CompetitionsPublicController,
 } from './competitions.controller.js';
+import { CompetitionCoordinatorAccountsService } from './coordinator-accounts.service.js';
 import { CompetitionRegistrationsService } from './registrations.service.js';
 import { CompetitionResourcesService } from './resources.service.js';
 
@@ -16,6 +19,7 @@ import { CompetitionResourcesService } from './resources.service.js';
     CompetitionsPublicController, AdminCompetitionRegistrationsController, CompetitionResourcesController, CompetitionPublicResourcesController,
     AdminCompetitionResourcesController,
   ],
-  providers: [CompetitionRegistrationsService, CompetitionResourcesService],
+  imports: [AuthModule],
+  providers: [CompetitionRegistrationsService, CompetitionResourcesService, CompetitionCoordinatorAccountsService],
 })
 export class CompetitionsModule {}

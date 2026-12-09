@@ -110,7 +110,7 @@ describe('Competitions: school registration (e2e)', () => {
     });
     const row = await p().competitionRegistration.findUniqueOrThrow({ where: { id: res.body.registration.id } });
     expect(row).toMatchObject({ schoolKey: `id:${gasabo}`, schoolDistrict: 'Gasabo', contactPhone: '+250788123456', schoolAccountNumber: '123456789012', totalStudents: 30 });
-    const mails = await p().emailDelivery.findMany({ where: { recipientEmail: { in: ['jean.contact@example.rw', 'coord@example.rw'] } } });
+    const mails = await p().emailDelivery.findMany({ where: { recipientEmail: { in: ['jean.contact@example.rw', 'coord@example.rw'] }, subject: { contains: 'Registration received' } } });
     expect(mails.map((m) => m.recipientEmail).sort()).toEqual(['coord@example.rw', 'jean.contact@example.rw']);
     for (const m of mails) {
       expect(m.body).toContain('ROC27-000001');
@@ -542,6 +542,59 @@ describe('Competitions: school registration (e2e)', () => {
       for (const role of ROLES) got[name][role] = (await (role === 'anonymous' ? req() : req().set(as(role)))).status;
     }
     expect(got).toEqual(want);
+  });
+
+  it('the coordinator in the LMS (owner 2026-12-08): a new Teacher at once; an existing Teacher linked on approval; another role unchanged; a not-listed school after linking', async () => {
+    await openOnly(edition);
+    const mk = (code: string, name: string) => p().school.create({ data: { code, name, location: 'Gasabo', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', ownership: 'PUBLIC', source: 'OFFICIAL_LIST' } });
+    const s1 = (await mk('660601', 'GS Coordinator One')).id, s2 = (await mk('660602', 'GS Coordinator Two')).id, s3 = (await mk('660603', 'GS Coordinator Three')).id;
+    const detail = async (id: string) => (await http().get(`${A}/registrations/${id}`).set(as('ADMIN')).expect(200)).body;
+    const approve = (id: string) => http().post(`${A}/registrations/${id}/status`).set(as('ADMIN')).send({ toStatus: 'APPROVED' }).expect(200);
+    const coordinator = (email: string, i: number) => ({ firstName: 'Alice', lastName: 'Nshuti', email, phone: `+25072200033${i}`, testDeliveryEmail: `tests${i}@example.rw` });
+
+    // 1. No account: a Teacher at once, linked to the school (its primary: it had none), with an invitation to choose a password.
+    const r1 = (await submit(form({ school: { schoolId: s1 }, coordinator: coordinator('alice.new@example.rw', 1) })).expect(201)).body.registration;
+    const alice = await p().user.findFirstOrThrow({ where: { email: 'alice.new@example.rw' } });
+    expect(alice).toMatchObject({ role: 'TEACHER', username: 'alice.new', firstName: 'Alice', lastName: 'Nshuti', passwordHash: null, activatedAt: null, isApproved: true, country: 'RW' });
+    expect(await p().teacherSchoolAssignment.findUniqueOrThrow({ where: { teacherId_schoolId: { teacherId: alice.id, schoolId: s1 } } })).toMatchObject({ isActive: true, role: 'PRIMARY' });
+    expect(await p().accountActivationToken.count({ where: { userId: alice.id, purpose: 'INVITATION' } })).toBe(1);
+    expect(await p().emailDelivery.count({ where: { recipientEmail: 'alice.new@example.rw', subject: { contains: 'Activate your account' } } })).toBe(1);
+    const confirmation = await p().emailDelivery.findFirstOrThrow({ where: { recipientEmail: 'alice.new@example.rw', subject: { contains: r1.reference } } });
+    expect(confirmation.body).toContain('Alice Nshuti now has a teacher account for GS Coordinator One on the ROF learning platform.');
+    expect(await p().auditLog.count({ where: { action: 'COMPETITION_COORDINATOR_ACCOUNT_CREATED', entityId: r1.id } })).toBe(1);
+    expect((await detail(r1.id)).coordinator.lmsAccount).toBe('LINKED_TO_SCHOOL');
+
+    // 2. Already a Teacher (of another school): nothing from the public form; linked when staff approve.
+    const r2 = (await submit(form({ school: { schoolId: s2 }, coordinator: coordinator('Alice.New@Example.rw', 2) })).expect(201)).body.registration;
+    expect(await p().user.count({ where: { email: { equals: 'alice.new@example.rw', mode: 'insensitive' } } })).toBe(1);
+    expect(await p().teacherSchoolAssignment.count({ where: { teacherId: alice.id, schoolId: s2 } })).toBe(0);
+    expect((await detail(r2.id)).coordinator.lmsAccount).toBe('TEACHER_NOT_LINKED');
+    const approved = (await approve(r2.id)).body;
+    expect(approved.coordinator.lmsAccount).toBe('LINKED_TO_SCHOOL');
+    expect(await p().teacherSchoolAssignment.findUniqueOrThrow({ where: { teacherId_schoolId: { teacherId: alice.id, schoolId: s2 } } })).toMatchObject({ isActive: true, assignedById: ctx.ids.admin });
+    expect(await p().teacherSchoolAssignment.findUniqueOrThrow({ where: { teacherId_schoolId: { teacherId: alice.id, schoolId: s1 } } })).toMatchObject({ isActive: true });
+    expect(await p().auditLog.count({ where: { action: 'COMPETITION_COORDINATOR_LINKED', entityId: r2.id } })).toBe(1);
+
+    // 3. Another role (a student): no account, no link, even when approved.
+    const student = await p().user.findFirstOrThrow({ where: { username: 'student.j' } });
+    const r3 = (await submit(form({ school: { schoolId: s3 }, coordinator: coordinator(student.email, 3) })).expect(201)).body.registration;
+    await approve(r3.id);
+    expect(await p().teacherSchoolAssignment.count({ where: { teacherId: student.id } })).toBe(0);
+    expect((await p().user.findUniqueOrThrow({ where: { id: student.id } })).role).toBe('STUDENT');
+    expect((await detail(r3.id)).coordinator.lmsAccount).toBe('OTHER_ROLE');
+
+    // 4. A not-listed school: no account until staff link the registration to a directory school.
+    const r4 = (await submit(form({
+      school: { notListed: { name: 'Lycee Coordinator', code: '660604', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', cell: 'Rukiri' } },
+      coordinator: coordinator('bob.new@example.rw', 4),
+    })).expect(201)).body.registration;
+    expect(await p().user.count({ where: { email: 'bob.new@example.rw' } })).toBe(0);
+    expect((await detail(r4.id)).coordinator.lmsAccount).toBe('NO_ACCOUNT');
+    const s4 = (await mk('660604', 'Lycee Coordinator (official)')).id;
+    await http().post(`${A}/registrations/${r4.id}/link-school`).set(as('ADMIN')).send({ schoolId: s4 }).expect(200);
+    const bob = await p().user.findFirstOrThrow({ where: { email: 'bob.new@example.rw' } });
+    expect(await p().teacherSchoolAssignment.count({ where: { teacherId: bob.id, schoolId: s4, isActive: true } })).toBe(1);
+    expect(await p().emailDelivery.count({ where: { recipientEmail: 'bob.new@example.rw', subject: { contains: 'Activate your account' } } })).toBe(1);
   });
 
   it('the check is rate-limited (429 after 20 a minute from one address)', async () => {
