@@ -2,6 +2,7 @@ import { DEFAULT_BANKS, normalizeBanks } from '../banking/banking-rules.js';
 import {
   canonicalJson, editionMessage, emailProblem, levelMismatch, MESSAGES, nameProblem, readCorrection, readRegistration, registrationFlags,
   registrationReference, registrationState, schoolKeyOf, statusChangeProblem,
+  confirmationEmail, kigaliDay,
 } from './registration.rules.js';
 
 const BANKS = normalizeBanks([...DEFAULT_BANKS, { name: 'Five Digit Bank', active: true, minDigits: 5, maxDigits: 5 }, { name: 'Closed Bank', active: false, minDigits: null, maxDigits: null }]);
@@ -114,5 +115,38 @@ describe('competition registration rules', () => {
     expect(editionMessage({ ...e, registrationOpensAt: new Date('2027-01-20') }, now)).toMatch(/opens on 20 January 2027/);
     expect(registrationState({ ...e, status: 'CLOSED' }, now)).toBe('CLOSED');
     expect(canonicalJson({ b: 1, a: { d: 2, c: [1, { f: 1, e: 2 }] } })).toBe('{"a":{"c":[1,{"e":2,"f":1}],"d":2},"b":1}');
+  });
+});
+
+describe('confirmation e-mail (owner 2026-12-08)', () => {
+  const facts = {
+    schoolName: 'GS Example', editionName: 'ROC 2027', reference: 'ROC27-000007', coordinatorName: 'Jane Teacher',
+    counts: { primaryP5P6: 0, juniorS1S3: 40, seniorS4S5: 10 }, testDeliveryEmail: 'tests@school.rw',
+    competitionDate: new Date('2027-03-14T08:00:00Z'), schoolInformation: '  Venue: your school. Start at 9:00.  ',
+    siteUrl: 'https://lms.rwandaolympiadfoundation.org/',
+  };
+
+  it('gives the competition date, the tests 2 days before, the information and the resource links to share', () => {
+    const { title, body } = confirmationEmail(facts);
+    expect(title).toBe('Registration received: ROC 2027 (ROC27-000007)');
+    expect(body).toContain('Reference: ROC27-000007');
+    expect(body).toContain('Students (estimated): P4–P6 0, S1–S3 40, S4–S5 10 (total 50)');
+    expect(body).toContain('Subjects: Mathematics, Physics and Computing.');
+    expect(body).toContain('Competition date: 14 March 2027.');
+    expect(body).toContain('The competition tests will be e-mailed to tests@school.rw 2 days before the competition, on 12 March 2027.');
+    expect(body).toContain('\nVenue: your school. Start at 9:00.\n');
+    expect(body).toContain('Please share them with your students:');
+    for (const slug of ['primary', 'juniors', 'seniors']) expect(body).toContain(`https://lms.rwandaolympiadfoundation.org/competitions/resources/${slug}`);
+    expect(body).not.toMatch(/Test papers will be sent to|\/\/competitions/);
+  });
+
+  it('without a date, information or site: no date, no empty lines of information, no links', () => {
+    const { body } = confirmationEmail({ ...facts, competitionDate: null, schoolInformation: ' ', siteUrl: null });
+    expect(body).toContain('The competition tests will be e-mailed to tests@school.rw 2 days before the competition.');
+    expect(body).not.toMatch(/Competition date|competitions\/resources|\n\n\n/);
+  });
+
+  it('dates are Kigali days', () => {
+    expect(kigaliDay(new Date('2027-03-13T23:30:00Z'))).toBe('14 March 2027');   // 01:30 in Kigali
   });
 });

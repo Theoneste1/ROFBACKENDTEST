@@ -6238,6 +6238,8 @@ Body (JSON):
 | `registrationOpensAt` | string | ✓ |  |
 | `registrationClosesAt` | string | ✓ |  |
 | `closedMessage` | string |  |  |
+| `competitionDate` | string |  | Owner 2026-12-08: the competition day (the confirmation e-mail gives it; tests are e-mailed 2 days before). |
+| `schoolInformation` | string |  | Owner 2026-12-08: information for registered schools, in the confirmation e-mail. |
 
 Returns `201` with no body.
 
@@ -6259,6 +6261,8 @@ Body (JSON):
 | `registrationOpensAt` | string |  |  |
 | `registrationClosesAt` | string |  |  |
 | `closedMessage` | string |  |  |
+| `competitionDate` | string |  | The competition day; null clears it. |
+| `schoolInformation` | string |  | Information for registered schools; null clears it. |
 
 Returns `200` with no body.
 
