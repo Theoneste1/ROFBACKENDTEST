@@ -16803,6 +16803,75 @@
         "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/predefined-emails/signature": {
+      "get": {
+        "operationId": "AdminPredefinedEmailsController_signature",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Owner 2026-12-09: the signature at the end of every predefined e-mail.",
+        "tags": [
+          "predefined-emails"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      },
+      "put": {
+        "operationId": "AdminPredefinedEmailsController_setSignature",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredefinedEmailSignatureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "predefined-emails"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/predefined-emails/senders": {
       "get": {
         "operationId": "AdminPredefinedEmailsController_senders",
@@ -16914,6 +16983,114 @@
     "/api/v1/admin/predefined-emails/senders/{overrideId}": {
       "delete": {
         "operationId": "AdminPredefinedEmailsController_revokeSender",
+        "parameters": [
+          {
+            "name": "overrideId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "predefined-emails"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/predefined-emails/group-senders": {
+      "get": {
+        "operationId": "AdminPredefinedEmailsController_groupSenders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Owner 2026-12-09: who may e-mail whole groups (emails.sendToGroups), one person at a time.",
+        "tags": [
+          "predefined-emails"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      },
+      "post": {
+        "operationId": "AdminPredefinedEmailsController_grantGroupSender",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantPredefinedEmailSenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "predefined-emails"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/predefined-emails/group-senders/{overrideId}": {
+      "delete": {
+        "operationId": "AdminPredefinedEmailsController_revokeGroupSender",
         "parameters": [
           {
             "name": "overrideId",
@@ -17281,6 +17458,92 @@
         ],
         "x-permission": "emails.sendPredefined",
         "description": "**Access:** permission `emails.sendPredefined` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/predefined-emails/groups": {
+      "get": {
+        "operationId": "PredefinedEmailsController_groups",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Owner 2026-12-09: the groups (everyone, students by level, staff, schools, news subscribers) with their sizes.",
+        "tags": [
+          "predefined-emails"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "emails.sendToGroups",
+        "description": "**Access:** permission `emails.sendToGroups` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/predefined-emails/groups/{key}/addresses": {
+      "get": {
+        "operationId": "PredefinedEmailsController_group",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "ROF_STAFF",
+                "STUDENTS",
+                "TEACHERS",
+                "SUBSCRIBERS",
+                "ALL_PEOPLE",
+                "STUDENTS_JUNIOR",
+                "STUDENTS_MIDDLE",
+                "STUDENTS_SENIOR",
+                "COACHES",
+                "HEAD_COACHES",
+                "ADMINISTRATORS",
+                "REGISTERED_SCHOOLS",
+                "ALL_SCHOOLS"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One group's addresses (once each), to add to the final list the sender reviews.",
+        "tags": [
+          "predefined-emails"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "emails.sendToGroups",
+        "description": "**Access:** permission `emails.sendToGroups` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/predefined-emails/people": {
@@ -70170,6 +70433,19 @@
           "body"
         ]
       },
+      "PredefinedEmailSignatureDto": {
+        "type": "object",
+        "properties": {
+          "signature": {
+            "type": "string",
+            "description": "Empty = no signature. Up to 1,000 characters (checked by the service).",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "signature"
+        ]
+      },
       "GrantPredefinedEmailSenderDto": {
         "type": "object",
         "properties": {
@@ -70221,6 +70497,11 @@
           "body": {
             "type": "string",
             "maxLength": 50000
+          },
+          "signature": {
+            "type": "string",
+            "description": "Owner 2026-12-09: a signature to preview instead of the saved one (the signature editor).",
+            "maxLength": 2000
           }
         },
         "required": [
@@ -70243,6 +70524,11 @@
           "schoolId": {
             "type": "string",
             "format": "uuid"
+          },
+          "subscriberId": {
+            "type": "string",
+            "description": "Owner 2026-12-09: a news subscriber (from the News subscribers group): the e-mail carries their unsubscribe link.",
+            "format": "uuid"
           }
         },
         "required": [
@@ -70257,7 +70543,7 @@
             "format": "uuid"
           },
           "recipients": {
-            "maxItems": 5000,
+            "maxItems": 12000,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PredefinedEmailRecipientDto"

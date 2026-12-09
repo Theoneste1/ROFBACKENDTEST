@@ -26,7 +26,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { MailerService } from './mailer.service.js';
 import { loadEmailBrand } from './email-brand.js';
-import { renderEmail, type EmailBrand } from './templates.js';
+import { SUBSCRIBED_BECAUSE, renderEmail, type EmailBrand } from './templates.js';
+import { withUnsubscribe } from '../predefined-emails/predefined-email-format.js';
 import { greetingFor, listUnsubscribeHeaders, unsubscribeLinks } from '../subscribers/subscriber-rules.js';
 
 /** A document sent with an e-mail (predefined e-mails). */
@@ -202,7 +203,10 @@ export class EmailWorker {
       }, d.subscriberId!);
       headers = listUnsubscribeHeaders(links);
       if (job && brand && d.body === null) {
-        personal = renderEmail({ heading: job.subject, body: job.body, greeting: greetingFor(subscriber?.fullName), unsubscribeUrl: links.pageUrl }, brand);
+        // A predefined e-mail (owner 2026-12-09) keeps its layout; its unsubscribe line is added at the end.
+        personal = job.html
+          ? (links.pageUrl ? withUnsubscribe(job.html, job.body, links.pageUrl, SUBSCRIBED_BECAUSE) : { html: job.html, text: job.body })
+          : renderEmail({ heading: job.subject, body: job.body, greeting: greetingFor(subscriber?.fullName), unsubscribeUrl: links.pageUrl }, brand);
       }
     }
     const subject = d.subject ?? job?.subject;

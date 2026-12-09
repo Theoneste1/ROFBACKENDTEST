@@ -31,9 +31,36 @@ import { SettingsService } from '../settings/settings.service.js';
 import { isEmailAddress, renderPredefinedEmail } from './predefined-email-format.js';
 
 export const SEND_PERMISSION = 'emails.sendPredefined';
+/** Owner 2026-12-09: adding whole groups (Administrators by default; given one person at a time). */
+export const GROUPS_PERMISSION = 'emails.sendToGroups';
+type AccessPermission = typeof SEND_PERMISSION | typeof GROUPS_PERMISSION;
+
+/** The groups an e-mail can go to (owner 2026-12-09). */
+export const GROUPS = [
+  { key: 'ALL_PEOPLE', label: 'Everyone in the LMS' },
+  { key: 'STUDENTS', label: 'All students' },
+  { key: 'STUDENTS_JUNIOR', label: 'Junior students' },
+  { key: 'STUDENTS_MIDDLE', label: 'Middle students' },
+  { key: 'STUDENTS_SENIOR', label: 'Senior students' },
+  { key: 'TEACHERS', label: 'All teachers' },
+  { key: 'COACHES', label: 'All coaches' },
+  { key: 'HEAD_COACHES', label: 'All Head Coaches' },
+  { key: 'ROF_STAFF', label: 'All ROF Staff' },
+  { key: 'ADMINISTRATORS', label: 'All Administrators' },
+  { key: 'REGISTERED_SCHOOLS', label: 'Registered schools (competition)' },
+  { key: 'ALL_SCHOOLS', label: 'All schools in the directory' },
+  { key: 'SUBSCRIBERS', label: 'News subscribers' },
+] as const;
+export type GroupKey = (typeof GROUPS)[number]['key'];
+export const GROUP_KEYS = GROUPS.map((g) => g.key) as readonly GroupKey[];
+type GroupAddress = { email: string; name: string | null; source: GroupKey; subscriberId?: string };
 const MAX_ATTACHMENTS = 10;
+/** Owner 2026-12-09: one signature for every predefined e-mail, set by Administrators (a system setting row). */
+const SIGNATURE_KEY = 'predefinedEmails.signature';
+const SIGNATURE_MAX = 1000;
 const MAX_EXTRA = 5;
-const MAX_RECIPIENTS = 2000;
+/** Owner 2026-12-09: groups can be large (every school in the directory); the outbox sends them gradually. */
+const MAX_RECIPIENTS = 10_000;
 const CHUNK = 500;
 /** Who can be given sending access (Administrators have it already; students never). */
 const SENDER_ROLES = ['TEACHER', 'MENTOR', 'HEAD_COACH', 'ROF_STAFF'] as const;
@@ -173,17 +200,40 @@ export class PredefinedEmailsService {
     return this.storage.send(res, a.file as never, { download: !inline });
   }
 
-  async preview(subject: string, body: string) {
+  /** `signature`: undefined = the saved one; a string = this one (the signature editor's live preview). */
+  async preview(subject: string, body: string, signature?: string | null) {
     const brand = await loadEmailBrand(this.settings, this.config);
-    return renderPredefinedEmail(subject.trim(), body, { organization: brand.organization, appUrl: brand.appUrl, contactEmail: brand.contactEmail });
+    const sig = signature === undefined ? (await this.signature()).signature : signature;
+    return renderPredefinedEmail(subject.trim(), body, { organization: brand.organization, appUrl: brand.appUrl, contactEmail: brand.contactEmail }, sig);
+  }
+
+  // ── The signature (owner 2026-12-09: one for all predefined e-mails; email.bulkSend) ───────────────────────────
+
+  async signature() {
+    const row = await this.prisma.systemSetting.findUnique({ where: { key: SIGNATURE_KEY }, select: { value: true, updatedAt: true, updatedBy: { select: { firstName: true, lastName: true } } } });
+    const value = typeof row?.value === 'string' ? row.value : '';
+    return { signature: value, updatedAt: row?.updatedAt ?? null, updatedBy: row?.updatedBy ? personName(row.updatedBy) : null };
+  }
+
+  async setSignature(signature: string, caller: CallerCtx) {
+    const value = (signature ?? '').replace(/\r\n?/g, '\n').trim();
+    if (value.length > SIGNATURE_MAX) throw fieldErrors({ signature: `Use at most ${SIGNATURE_MAX} characters.` });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.systemSetting.upsert({ where: { key: SIGNATURE_KEY }, create: { key: SIGNATURE_KEY, value, updatedById: caller.id }, update: { value, updatedById: caller.id } });
+      await this.audit.log({
+        actorId: caller.id, actorRole: caller.role, action: 'PREDEFINED_EMAIL_SIGNATURE_UPDATED', entity: 'SystemSetting', entityId: null,
+        metadata: { key: SIGNATURE_KEY, length: value.length, cleared: value.length === 0 },
+      }, tx);
+    });
+    return this.signature();
   }
 
   // ── Who may send (email.bulkSend) ──────────────────────────────────────────────────────────────────────────────
 
-  async senders() {
+  async senders(permission: AccessPermission = SEND_PERMISSION) {
     const now = new Date();
     const rows = await this.prisma.userPermissionOverride.findMany({
-      where: { permission: SEND_PERMISSION, effect: 'GRANT', revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+      where: { permission, effect: 'GRANT', revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
       select: {
         id: true, reason: true, expiresAt: true, createdAt: true,
         user: { select: { id: true, firstName: true, lastName: true, username: true, role: true } }, createdBy: { select: { firstName: true, lastName: true } },
@@ -212,29 +262,103 @@ export class PredefinedEmailsService {
     return { data: rows.map((u) => ({ id: u.id, name: personName(u), username: u.username, role: u.role, school: u.school?.name ?? null })) };
   }
 
-  async grantSender(userId: string, reason: string, expiresAt: string | undefined, caller: CallerCtx) {
+  async grantSender(userId: string, reason: string, expiresAt: string | undefined, caller: CallerCtx, permission: AccessPermission = SEND_PERMISSION) {
+    const what = permission === GROUPS_PERMISSION ? 'e-mail whole groups' : 'send predefined e-mails';
     const target = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
     if (!target) throw new NotFoundException('This account does not exist.');
     if (!(SENDER_ROLES as readonly string[]).includes(target.role)) {
       throw new AppError(HttpStatus.FORBIDDEN, 'OVERRIDE_NOT_ALLOWED', target.role === 'ADMIN' || target.role === 'SUPER_ADMIN'
-        ? 'Administrators can already send predefined e-mails.'
-        : 'Only coaches, Head Coaches, ROF Staff and teachers can be given access to send predefined e-mails.');
+        ? `Administrators can already ${what}.`
+        : `Only coaches, Head Coaches, ROF Staff and teachers can be given access to ${what}.`);
     }
     const now = new Date();
     const live = await this.prisma.userPermissionOverride.findFirst({
-      where: { userId, permission: SEND_PERMISSION, effect: 'GRANT', revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }, select: { id: true },
+      where: { userId, permission, effect: 'GRANT', revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }, select: { id: true },
     });
-    if (live) throw new AppError(HttpStatus.CONFLICT, 'ALREADY_A_SENDER', 'This person can already send predefined e-mails.');
+    if (live) throw new AppError(HttpStatus.CONFLICT, 'ALREADY_A_SENDER', `This person can already ${what}.`);
     // An ordinary individual override: the override policy refuses students, Super Admins and the caller themselves.
-    await this.overrides.create(userId, { permission: SEND_PERMISSION, effect: 'GRANT', reason, ...(expiresAt && { expiresAt }) } as never, caller);
-    return this.senders();
+    await this.overrides.create(userId, { permission, effect: 'GRANT', reason, ...(expiresAt && { expiresAt }) } as never, caller);
+    return this.senders(permission);
   }
 
-  async revokeSender(overrideId: string, caller: CallerCtx) {
-    const o = await this.prisma.userPermissionOverride.findFirst({ where: { id: overrideId, permission: SEND_PERMISSION, effect: 'GRANT' }, select: { userId: true } });
-    if (!o) throw new NotFoundException('This sending access does not exist.');
+  async revokeSender(overrideId: string, caller: CallerCtx, permission: AccessPermission = SEND_PERMISSION) {
+    const o = await this.prisma.userPermissionOverride.findFirst({ where: { id: overrideId, permission, effect: 'GRANT' }, select: { userId: true } });
+    if (!o) throw new NotFoundException('This access does not exist.');
     await this.overrides.revoke(o.userId, overrideId, caller);
-    return this.senders();
+    return this.senders(permission);
+  }
+
+  // ── Groups (emails.sendToGroups) ───────────────────────────────────────────────────────────────────────────────
+
+  /** Every address of a group, once each (case-insensitive), well-formed only. */
+  private async groupAddresses(key: GroupKey): Promise<GroupAddress[]> {
+    const accounts = async (where: Prisma.UserWhereInput) => (await this.prisma.user.findMany({
+      // Never the Super Admin account (kept out of every list, as everywhere in the LMS).
+      where: { isActive: true, role: { not: 'SUPER_ADMIN' }, ...where },
+      select: { firstName: true, lastName: true, email: true }, orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+    })).map((u) => ({ email: u.email, name: personName(u) }));
+    let rows: Array<{ email: string | null; name: string | null; subscriberId?: string }>;
+    switch (key) {
+      case 'ALL_PEOPLE': rows = await accounts({}); break;
+      case 'STUDENTS': rows = await accounts({ role: 'STUDENT' }); break;
+      case 'STUDENTS_JUNIOR': rows = await accounts({ role: 'STUDENT', division: { code: 'JUNIOR' } }); break;
+      case 'STUDENTS_MIDDLE': rows = await accounts({ role: 'STUDENT', division: { code: 'MIDDLE' } }); break;
+      case 'STUDENTS_SENIOR': rows = await accounts({ role: 'STUDENT', division: { code: 'SENIOR' } }); break;
+      case 'TEACHERS': rows = await accounts({ role: 'TEACHER' }); break;
+      case 'COACHES': rows = await accounts({ role: 'MENTOR' }); break;
+      case 'HEAD_COACHES': rows = await accounts({ role: 'HEAD_COACH' }); break;
+      case 'ROF_STAFF': rows = await accounts({ role: 'ROF_STAFF' }); break;
+      case 'ADMINISTRATORS': rows = await accounts({ role: 'ADMIN' }); break;
+      case 'REGISTERED_SCHOOLS': {
+        const editionId = await this.currentEditionId();
+        const regs = editionId ? await this.prisma.competitionRegistration.findMany({
+          where: { editionId }, orderBy: { schoolName: 'asc' },
+          select: {
+            schoolName: true, coordinatorFirstName: true, coordinatorLastName: true, coordinatorEmail: true,
+            contactFirstName: true, contactLastName: true, contactEmail: true, headTeacherFirstName: true, headTeacherLastName: true, headTeacherEmail: true,
+          },
+        }) : [];
+        rows = regs.flatMap((r) => [
+          { email: r.coordinatorEmail, name: `${r.coordinatorFirstName} ${r.coordinatorLastName} (${r.schoolName})`.trim() },
+          { email: r.contactEmail, name: `${r.contactFirstName} ${r.contactLastName} (${r.schoolName})`.trim() },
+          { email: r.headTeacherEmail, name: `${r.headTeacherFirstName} ${r.headTeacherLastName} (${r.schoolName})`.trim() },
+        ]);
+        break;
+      }
+      case 'ALL_SCHOOLS': {
+        const schools = await this.prisma.school.findMany({
+          where: { isActive: true }, orderBy: { name: 'asc' },
+          select: { name: true, contacts: { where: { type: 'EMAIL', removedAt: null }, orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }], select: { value: true } } },
+        });
+        rows = schools.flatMap((s) => s.contacts.map((c) => ({ email: c.value, name: s.name })));
+        break;
+      }
+      case 'SUBSCRIBERS':
+        rows = (await this.prisma.subscriber.findMany({ where: { status: 'ACTIVE' }, orderBy: { createdAt: 'asc' }, select: { id: true, email: true, fullName: true } }))
+          .map((s) => ({ email: s.email, name: s.fullName ?? null, subscriberId: s.id }));
+        break;
+    }
+    const seen = new Set<string>();
+    const out: GroupAddress[] = [];
+    for (const r of rows) {
+      const e = r.email?.trim();
+      if (!e || !isEmailAddress(e) || seen.has(e.toLowerCase())) continue;
+      seen.add(e.toLowerCase());
+      out.push({ email: e, name: r.name, source: key, ...(r.subscriberId && { subscriberId: r.subscriberId }) });
+    }
+    return out;
+  }
+
+  async groups() {
+    const data = [];
+    for (const g of GROUPS) data.push({ key: g.key, label: g.label, count: (await this.groupAddresses(g.key)).length });
+    return { data };
+  }
+
+  async group(key: GroupKey) {
+    const g = GROUPS.find((x) => x.key === key);
+    if (!g) throw new NotFoundException('This group does not exist.');
+    return { group: { key: g.key, label: g.label }, addresses: await this.groupAddresses(g.key) };
   }
 
   // ── Recipients (emails.sendPredefined) ─────────────────────────────────────────────────────────────────────────
@@ -344,7 +468,7 @@ export class PredefinedEmailsService {
 
   async send(
     id: string,
-    dto: { idempotencyKey: string; recipients: Array<{ email: string; name?: string; schoolId?: string }>; extraAttachmentIds?: string[] },
+    dto: { idempotencyKey: string; recipients: Array<{ email: string; name?: string; schoolId?: string; subscriberId?: string }>; extraAttachmentIds?: string[] },
     caller: CallerCtx,
   ) {
     const existing = await this.prisma.emailJob.findUnique({ where: { idempotencyKey: dto.idempotencyKey }, select: { id: true, createdById: true } });
@@ -361,8 +485,25 @@ export class PredefinedEmailsService {
     const list = dto.recipients ?? [];
     if (list.length === 0) errors.recipients = 'Choose at least one address.';
     list.forEach((r, i) => { if (!isEmailAddress((r.email ?? '').trim())) errors[`recipients[${i}].email`] = `"${String(r.email ?? '').slice(0, 80)}" is not an e-mail address.`; });
-    const unique = new Map<string, string>();
-    for (const r of list) { const e = (r.email ?? '').trim(); if (isEmailAddress(e) && !unique.has(e.toLowerCase())) unique.set(e.toLowerCase(), e); }
+    const unique = new Map<string, { email: string; subscriberId?: string }>();
+    for (const r of list) {
+      const e = (r.email ?? '').trim();
+      if (!isEmailAddress(e)) continue;
+      const had = unique.get(e.toLowerCase());
+      if (!had) unique.set(e.toLowerCase(), { email: e, ...(r.subscriberId && { subscriberId: r.subscriberId }) });
+      else if (r.subscriberId && !had.subscriberId) had.subscriberId = r.subscriberId;
+    }
+    // A news subscriber's address carries their unsubscribe link: only an ACTIVE subscriber with that very address.
+    const subIds = [...new Set([...unique.values()].map((u) => u.subscriberId).filter((x): x is string => !!x))];
+    if (subIds.length) {
+      const subs = new Map((await this.prisma.subscriber.findMany({ where: { id: { in: subIds }, status: 'ACTIVE' }, select: { id: true, email: true } }))
+        .map((s) => [s.id, s.email.toLowerCase()]));
+      list.forEach((r, i) => {
+        if (r.subscriberId && subs.get(r.subscriberId) !== (r.email ?? '').trim().toLowerCase()) {
+          errors[`recipients[${i}].subscriberId`] = 'This news subscriber is not subscribed any more, or the address does not match.';
+        }
+      });
+    }
     if (unique.size > MAX_RECIPIENTS) errors.recipients = `At most ${MAX_RECIPIENTS} addresses at a time. Send in several parts.`;
     const extraIds = [...new Set(dto.extraAttachmentIds ?? [])];
     if (extraIds.length > MAX_EXTRA) errors.extraAttachmentIds = `At most ${MAX_EXTRA} extra documents.`;
@@ -389,7 +530,9 @@ export class PredefinedEmailsService {
         });
         const addresses = [...unique.values()];
         for (let i = 0; i < addresses.length; i += CHUNK) {
-          await tx.emailDelivery.createMany({ data: addresses.slice(i, i + CHUNK).map((recipientEmail) => ({ jobId: job.id, recipientEmail })) });
+          await tx.emailDelivery.createMany({
+            data: addresses.slice(i, i + CHUNK).map((a) => ({ jobId: job.id, recipientEmail: a.email, ...(a.subscriberId && { subscriberId: a.subscriberId }) })),
+          });
         }
         await this.audit.log({
           actorId: caller.id, actorRole: caller.role, action: 'PREDEFINED_EMAIL_SENT', entity: 'EmailJob', entityId: job.id,

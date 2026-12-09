@@ -33,6 +33,10 @@ export const GRANTED_PERMISSION_DESCRIPTIONS: Readonly<Partial<Record<Permission
     label:       'Send predefined e-mails',
     description: 'You can send the e-mails the administrators prepared (with their documents) to the schools, people and addresses you choose.',
   },
+  'emails.sendToGroups': {
+    label:       'Send predefined e-mails to whole groups',
+    description: 'You can add whole groups to a predefined e-mail — everyone, students by level, teachers, coaches, staff, schools or news subscribers — and review the list before sending.',
+  },
   'campInvitations.send': {
     label:       'Send Olympiad camp invitations',
     description: 'You can preview and send the official camp invitations to selected students and see their answers, without editing the template.',

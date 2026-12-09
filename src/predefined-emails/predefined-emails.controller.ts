@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseUUIDPipe, Patch, Put, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -10,9 +10,9 @@ import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { uploadOptions } from '../common/storage/upload-options.js';
 import {
   CreatePredefinedEmailDto, GrantPredefinedEmailSenderDto, PredefinedEmailPageDto, PredefinedEmailSchoolsDto, PredefinedEmailSearchDto,
-  PreviewPredefinedEmailDto, SendPredefinedEmailDto, UpdatePredefinedEmailDto,
+  PredefinedEmailSignatureDto, PreviewPredefinedEmailDto, SendPredefinedEmailDto, UpdatePredefinedEmailDto,
 } from './predefined-emails.dto.js';
-import { PredefinedEmailsService } from './predefined-emails.service.js';
+import { GROUPS_PERMISSION, GROUP_KEYS, PredefinedEmailsService, type GroupKey } from './predefined-emails.service.js';
 
 /**
  * Predefined e-mails (owner 2026-12-09), for Administrators (email.bulkSend): write them, attach documents, and
@@ -33,6 +33,19 @@ export class AdminPredefinedEmailsController {
   @RequirePermission('email.bulkSend')
   create(@Body() body: CreatePredefinedEmailDto, @CurrentUser() user: AuthUser) {
     return this.service.create(body, user);
+  }
+
+  /** Owner 2026-12-09: the signature at the end of every predefined e-mail. */
+  @Get('signature')
+  @RequirePermission('email.bulkSend')
+  signature() {
+    return this.service.signature();
+  }
+
+  @Put('signature')
+  @RequirePermission('email.bulkSend')
+  setSignature(@Body() body: PredefinedEmailSignatureDto, @CurrentUser() user: AuthUser) {
+    return this.service.setSignature(body.signature, user);
   }
 
   @Get('senders')
@@ -57,6 +70,25 @@ export class AdminPredefinedEmailsController {
   @RequirePermission('email.bulkSend')
   revokeSender(@Param('overrideId', ParseUUIDPipe) overrideId: string, @CurrentUser() user: AuthUser) {
     return this.service.revokeSender(overrideId, user);
+  }
+
+  /** Owner 2026-12-09: who may e-mail whole groups (emails.sendToGroups), one person at a time. */
+  @Get('group-senders')
+  @RequirePermission('email.bulkSend')
+  groupSenders() {
+    return this.service.senders(GROUPS_PERMISSION);
+  }
+
+  @Post('group-senders')
+  @RequirePermission('email.bulkSend')
+  grantGroupSender(@Body() body: GrantPredefinedEmailSenderDto, @CurrentUser() user: AuthUser) {
+    return this.service.grantSender(body.userId, body.reason, body.expiresAt, user, GROUPS_PERMISSION);
+  }
+
+  @Delete('group-senders/:overrideId')
+  @RequirePermission('email.bulkSend')
+  revokeGroupSender(@Param('overrideId', ParseUUIDPipe) overrideId: string, @CurrentUser() user: AuthUser) {
+    return this.service.revokeSender(overrideId, user, GROUPS_PERMISSION);
   }
 
   @Patch(':id')
@@ -101,7 +133,7 @@ export class PredefinedEmailsController {
   @HttpCode(HttpStatus.OK)
   @RequirePermission('emails.sendPredefined')
   preview(@Body() body: PreviewPredefinedEmailDto) {
-    return this.service.preview(body.subject, body.body);
+    return this.service.preview(body.subject, body.body, body.signature);
   }
 
   @Get('schools')
@@ -114,6 +146,20 @@ export class PredefinedEmailsController {
   @RequirePermission('emails.sendPredefined')
   schoolAddresses(@Param('schoolId', ParseUUIDPipe) schoolId: string) {
     return this.service.schoolAddresses(schoolId);
+  }
+
+  /** Owner 2026-12-09: the groups (everyone, students by level, staff, schools, news subscribers) with their sizes. */
+  @Get('groups')
+  @RequirePermission('emails.sendToGroups')
+  groups() {
+    return this.service.groups();
+  }
+
+  /** One group's addresses (once each), to add to the final list the sender reviews. */
+  @Get('groups/:key/addresses')
+  @RequirePermission('emails.sendToGroups')
+  group(@Param('key', new ParseEnumPipe(Object.fromEntries(GROUP_KEYS.map((k) => [k, k])))) key: GroupKey) {
+    return this.service.group(key);
   }
 
   @Get('people')

@@ -6,10 +6,10 @@ import { APP_ROLES, NEVER_GRANTABLE, PERMISSIONS, ROLE_GRANTS } from './permissi
 describe('approved override list (plan §6.3)', () => {
   it('GRANT: the P1-11 teacher delegation students.viewProfile for TEACHER (assignments.prepare removed 2026-11-14; course homework removed 2026-12-02); users.impersonate for HEAD_COACH only (view as, 2026-11-23)', () => {
     // Predefined e-mails (owner 2026-12-09): sending, to a chosen Teacher, Coach, Head Coach or ROF Staff.
-    const TEACHER_GRANTS = ['students.viewProfile', 'emails.sendPredefined'];
-    const COACH_GRANTS = ['emails.sendPredefined'];
+    const TEACHER_GRANTS = ['students.viewProfile', 'emails.sendPredefined', 'emails.sendToGroups'];
+    const COACH_GRANTS = ['emails.sendPredefined', 'emails.sendToGroups'];
     // Camp invitations (owner 2026-12-06): sending to chosen Head Coaches and ROF Staff; managing and sending to chosen Administrators.
-    const HEAD_COACH_GRANTS = ['users.impersonate', 'campInvitations.send', 'emails.sendPredefined'];
+    const HEAD_COACH_GRANTS = ['users.impersonate', 'campInvitations.send', 'emails.sendPredefined', 'emails.sendToGroups'];
     const ADMIN_GRANTS = ['campInvitations.manage', 'campInvitations.send'];
     // ROF Staff (owner 2026-12-03): as a Head Coach.
     expect(GRANTABLE).toEqual({ TEACHER: TEACHER_GRANTS, MENTOR: COACH_GRANTS, HEAD_COACH: HEAD_COACH_GRANTS, ROF_STAFF: HEAD_COACH_GRANTS, ADMIN: ADMIN_GRANTS });
