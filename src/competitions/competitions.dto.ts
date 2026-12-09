@@ -193,6 +193,11 @@ export class LinkCompetitionSchoolDto {
   @IsUUID() schoolId: string;
 }
 
+/** Owner 2026-12-09: removing a registration for good needs a reason (3–500), kept in the audit log. */
+export class RemoveCompetitionRegistrationDto {
+  @IsString() @MaxLength(500) reason: string;
+}
+
 // ── Resources ─────────────────────────────────────────────────────────────────
 
 export class CompetitionResourceListDto extends PaginationQueryDto {

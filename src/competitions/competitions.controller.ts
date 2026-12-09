@@ -16,7 +16,7 @@ import { uploadOptions } from '../common/storage/upload-options.js';
 import {
   AdminCompetitionResourceListDto, ChangeCompetitionRegistrationStatusDto, CheckRegistrationQueryDto, CompetitionRegistrationBodyDoc,
   CompetitionRegistrationCorrectionDoc, CompetitionRegistrationExportDto, CompetitionRegistrationListDto, CompetitionResourceFiltersDto,
-  CompetitionResourceListDto, CompetitionStatsQueryDto, CreateCompetitionEditionDto, CreateCompetitionResourceDto, LinkCompetitionSchoolDto,
+  CompetitionResourceListDto, CompetitionStatsQueryDto, CreateCompetitionEditionDto, CreateCompetitionResourceDto, LinkCompetitionSchoolDto, RemoveCompetitionRegistrationDto,
   RegisteredSchoolsQueryDto, UpdateCompetitionEditionDto, UpdateCompetitionResourceDto,
 } from './competitions.dto.js';
 import { CompetitionRegistrationsService } from './registrations.service.js';
@@ -183,6 +183,17 @@ export class AdminCompetitionRegistrationsController {
   @RequirePermission('competitions.registrations.manage')
   linkSchool(@Param('id', ParseUUIDPipe) id: string, @Body() body: LinkCompetitionSchoolDto, @CurrentUser() user: AuthUser) {
     return this.registrations.linkSchool(id, body.schoolId, user);
+  }
+
+  /**
+   * Owner 2026-12-09: remove a registration for good (the school asked, or it was made by mistake), so the school can
+   * register again. The registration and its history are deleted; the audit log keeps the reference and the reason.
+   */
+  @Post('registrations/:id/remove')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('competitions.registrations.manage')
+  remove(@Param('id', ParseUUIDPipe) id: string, @Body() body: RemoveCompetitionRegistrationDto, @CurrentUser() user: AuthUser) {
+    return this.registrations.remove(id, body.reason, user);
   }
 }
 

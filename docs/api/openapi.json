@@ -15551,6 +15551,56 @@
         "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/competitions/registrations/{id}/remove": {
+      "post": {
+        "operationId": "AdminCompetitionRegistrationsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveCompetitionRegistrationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Owner 2026-12-09: remove a registration for good (the school asked, or it was made by mistake), so the school can\nregister again. The registration and its history are deleted; the audit log keeps the reference and the reason.",
+        "tags": [
+          "competitions"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "competitions.registrations.manage",
+        "description": "**Access:** permission `competitions.registrations.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/competitions/resources": {
       "get": {
         "operationId": "CompetitionResourcesController_list",
@@ -69109,6 +69159,18 @@
         },
         "required": [
           "schoolId"
+        ]
+      },
+      "RemoveCompetitionRegistrationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "CreateCompetitionResourceDto": {
