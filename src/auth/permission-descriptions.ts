@@ -29,6 +29,10 @@ export const GRANTED_PERMISSION_DESCRIPTIONS: Readonly<Partial<Record<Permission
     label:       'Manage Olympiad camp invitations',
     description: 'You can edit the official camp invitation template, letterhead and camp details, and choose who may send invitations.',
   },
+  'emails.sendPredefined': {
+    label:       'Send predefined e-mails',
+    description: 'You can send the e-mails the administrators prepared (with their documents) to the schools, people and addresses you choose.',
+  },
   'campInvitations.send': {
     label:       'Send Olympiad camp invitations',
     description: 'You can preview and send the official camp invitations to selected students and see their answers, without editing the template.',

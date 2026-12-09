@@ -17,16 +17,20 @@
  * idempotency key, so a crash between sending and recording cannot send twice. Bulk-job counters are recomputed from the
  * delivery rows (never incremented), so retries cannot double-count.
  */
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Interval } from '@nestjs/schedule';
 
+import { StorageService } from '../common/storage/storage.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { MailerService } from './mailer.service.js';
 import { loadEmailBrand } from './email-brand.js';
 import { renderEmail, type EmailBrand } from './templates.js';
 import { greetingFor, listUnsubscribeHeaders, unsubscribeLinks } from '../subscribers/subscriber-rules.js';
+
+/** A document sent with an e-mail (predefined e-mails). */
+type Attachment = { filename: string; content: Buffer; contentType?: string };
 
 export const MAX_ATTEMPTS = 5;
 
@@ -65,6 +69,8 @@ export class EmailWorker {
     private readonly mailer:   MailerService,
     private readonly config:   ConfigService,
     private readonly settings: SettingsService,
+    // Predefined e-mails (owner 2026-12-09): the documents a sending carries are read from storage.
+    @Optional() private readonly storage?: StorageService,
   ) {}
 
   @Interval('email-outbox', 10_000)
@@ -111,9 +117,28 @@ export class EmailWorker {
     const jobs = new Map(
       (await this.prisma.emailJob.findMany({
         where:  { id: { in: jobIds } },
-        select: { id: true, subject: true, body: true },
+        select: {
+          id: true, subject: true, body: true, html: true,
+          attachments: { orderBy: { sortOrder: 'asc' }, select: { file: { select: { storageKey: true, originalName: true, mimeType: true } } } },
+        },
       })).map((j) => [j.id, j]),
     );
+    // Predefined e-mails (owner 2026-12-09): each sending's documents, read once per batch and attached to every delivery.
+    const attachmentsOf = new Map<string, Attachment[] | null>();   // null: a document could not be read now
+    for (const j of jobs.values()) {
+      if (!j.attachments.length) continue;
+      if (!this.storage) { attachmentsOf.set(j.id, []); continue; }
+      try {
+        const files: Attachment[] = [];
+        for (const a of j.attachments) {
+          files.push({ filename: a.file.originalName, content: await this.storage.read(a.file.storageKey, 12 * 1024 * 1024), contentType: a.file.mimeType });
+        }
+        attachmentsOf.set(j.id, files);
+      } catch (e) {
+        this.logger.error(`E-mail job ${j.id}: a document could not be read (${(e as Error).message}); its e-mails wait and retry.`);
+        attachmentsOf.set(j.id, null);
+      }
+    }
 
     // E-mails to news subscribers: who they are now (a mailing is never sent to someone who unsubscribed meanwhile).
     const subscriberIds = [...new Set(claimed.map((c) => c.subscriberId).filter((id): id is string => !!id))];
@@ -139,7 +164,7 @@ export class EmailWorker {
     for (let i = 0; i < claimed.length; i += CONCURRENCY) {
       await Promise.all(claimed.slice(i, i + CONCURRENCY).map((d) =>
         this.deliver(d, d.jobId ? jobs.get(d.jobId) : undefined, brand, d.subscriberId ? subscribers.get(d.subscriberId) ?? null : undefined,
-          d.recipientId ? firstNames.get(d.recipientId) ?? null : null)));
+          d.recipientId ? firstNames.get(d.recipientId) ?? null : null, d.jobId ? attachmentsOf.get(d.jobId) : undefined)));
     }
 
     for (const jobId of jobIds) await this.refreshJob(jobId);
@@ -152,13 +177,16 @@ export class EmailWorker {
    * footer) and both carry the List-Unsubscribe headers.
    */
   private async deliver(
-    d: ClaimedDelivery, job: { subject: string; body: string } | undefined, brand: EmailBrand | null, subscriber?: SubscriberOfDelivery | null,
-    firstName: string | null = null,
+    d: ClaimedDelivery, job: { subject: string; body: string; html?: string | null } | undefined, brand: EmailBrand | null, subscriber?: SubscriberOfDelivery | null,
+    firstName: string | null = null, attachments?: Attachment[] | null,
   ) {
+    // Never sent without its documents: wait 5 minutes and try again (the attempt is not spent).
+    if (attachments === null) return this.defer(d, Date.now() + 5 * 60_000, 'A document of this e-mail could not be read; retrying.');
     let headers: Record<string, string> | undefined;
     let personal: { text: string; html: string } | null = null;
     // An administrator's e-mail to an account: "Hello <first name>," like every other e-mail (owner 2026-11-27).
-    if (subscriber === undefined && job && brand && d.body === null) {
+    // A predefined e-mail (job.html) is sent exactly as its sender previewed it.
+    if (subscriber === undefined && job && !job.html && brand && d.body === null) {
       personal = renderEmail({ heading: job.subject, body: job.body, greeting: greetingFor(firstName) }, brand);
     }
     if (subscriber !== undefined) {
@@ -179,7 +207,7 @@ export class EmailWorker {
     }
     const subject = d.subject ?? job?.subject;
     const body    = d.body    ?? personal?.text ?? job?.body;
-    const html    = d.html    ?? personal?.html ?? (job && brand ? renderEmail({ heading: job.subject, body: job.body }, brand).html : null);
+    const html    = d.html    ?? personal?.html ?? job?.html ?? (job && brand ? renderEmail({ heading: job.subject, body: job.body }, brand).html : null);
 
     if (!subject || !body) {
       await this.prisma.emailDelivery.update({
@@ -194,6 +222,7 @@ export class EmailWorker {
 
     const result = await this.mailer.sendOne({
       to: d.recipientEmail, subject, text: body, html, idempotencyKey: `email-delivery/${d.id}`, ...(headers && { headers }),
+      ...(attachments?.length && { attachments }),
     });
 
     if (result.deferMs) {

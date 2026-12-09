@@ -149,6 +149,10 @@ export const PERMISSIONS = [
                                  // may send: the Super Admin by default; grantable to an individual Administrator (override)
   'campInvitations.send',        // preview and send camp invitations to selected students, see their answers (no editing):
                                  // the Super Admin by default; grantable to an individual Administrator, ROF Staff or Head Coach
+  // ── Predefined e-mails (owner 2026-12-09): e-mails written in advance by Administrators (email.bulkSend) ──
+  'emails.sendPredefined',       // send a predefined e-mail to the addresses one chooses (directory schools, LMS people,
+                                 // typed addresses): Administrators and Super Admins by default; grantable to an
+                                 // individual Coach, Head Coach, ROF Staff or Teacher (override). Never a student.
   // ── Competitions (owner 2026-12-08): school registrations per edition and competition resources ──
   'competitions.registrations.view',    // the registrations list, statistics and detail (contacts and bank accounts MASKED):
                                         // Administrators, Super Admins, Head Coaches and ROF Staff
@@ -232,6 +236,8 @@ const ADMIN_GRANTS: Grants = {
   // Competitions (owner 2026-12-08): registrations (full) and resources.
   'competitions.registrations.view': 'global', 'competitions.registrations.manage': 'global',
   'competitions.resources.view': 'global', 'competitions.resources.manage': 'global',
+  // Predefined e-mails (owner 2026-12-09).
+  'emails.sendPredefined': 'global',
 };
 
 /**
@@ -350,6 +356,7 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     'users.impersonate': 'global',
     'competitions.registrations.view': 'global', 'competitions.registrations.manage': 'global',
     'competitions.resources.view': 'global', 'competitions.resources.manage': 'global',
+    'emails.sendPredefined': 'global',
   },
 };
 
@@ -466,6 +473,8 @@ export const ROLE_PERMISSIONS: Record<LegacyRole, readonly Permission[]> = {
     'tests.reassignSubmission',
     // appended 2026-12-08 (owner): competitions — registrations and resources
     'competitions.registrations.view', 'competitions.registrations.manage', 'competitions.resources.view', 'competitions.resources.manage',
+    // appended 2026-12-09 (owner): predefined e-mails — send
+    'emails.sendPredefined',
   ],
 };
 
