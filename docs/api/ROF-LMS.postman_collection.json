@@ -15237,6 +15237,12 @@
                   "description": ""
                 },
                 {
+                  "key": "language",
+                  "value": "ENGLISH",
+                  "disabled": true,
+                  "description": "Owner 2026-12-09: English or Kinyarwanda; absent = every language."
+                },
+                {
                   "key": "academicYear",
                   "value": "2000",
                   "disabled": true,
@@ -15311,6 +15317,11 @@
                   "key": "type",
                   "type": "text",
                   "value": "MODEL_QUESTIONS"
+                },
+                {
+                  "key": "language",
+                  "type": "text",
+                  "value": "ENGLISH"
                 },
                 {
                   "key": "academicYear",
@@ -15392,7 +15403,7 @@
             "description": "**Access:** permission `competitions.resources.manage` (HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"title\",\n  \"description\": \"description\",\n  \"category\": \"PRIMARY\",\n  \"subject\": \"MATHEMATICS\",\n  \"type\": \"MODEL_QUESTIONS\",\n  \"academicYear\": 2000,\n  \"editionId\": \"00000000-0000-4000-8000-000000000000\"\n}",
+              "raw": "{\n  \"title\": \"title\",\n  \"description\": \"description\",\n  \"category\": \"PRIMARY\",\n  \"subject\": \"MATHEMATICS\",\n  \"type\": \"MODEL_QUESTIONS\",\n  \"language\": \"ENGLISH\",\n  \"academicYear\": 2000,\n  \"editionId\": \"00000000-0000-4000-8000-000000000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15784,6 +15795,12 @@
                   "description": ""
                 },
                 {
+                  "key": "language",
+                  "value": "ENGLISH",
+                  "disabled": true,
+                  "description": "Owner 2026-12-09: English or Kinyarwanda; absent = every language."
+                },
+                {
                   "key": "academicYear",
                   "value": "2000",
                   "disabled": true,
@@ -16026,6 +16043,12 @@
                   "value": "MODEL_QUESTIONS",
                   "disabled": true,
                   "description": ""
+                },
+                {
+                  "key": "language",
+                  "value": "ENGLISH",
+                  "disabled": true,
+                  "description": "Owner 2026-12-09: English or Kinyarwanda; absent = every language."
                 },
                 {
                   "key": "academicYear",
