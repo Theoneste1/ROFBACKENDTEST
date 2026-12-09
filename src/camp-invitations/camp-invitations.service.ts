@@ -332,7 +332,7 @@ export class CampInvitationsService {
     if (!camp) warnings.push('The camp details of this subject are not filled in yet.');
     else if (camp.confirmationDeadline.getTime() <= Date.now()) warnings.push('The confirmation deadline has passed: update the camp details first.');
     if (!isUsableEmail(st.email) || !st.isActive) warnings.push('This student has no usable e-mail address: the invitation cannot be sent.');
-    if (!coordinators.some((c) => isUsableEmail(c.email))) warnings.push("The student's school has no active Olympiad coordinator (PRIMARY teacher) with an e-mail address: only the student will receive the invitation.");
+    if (!coordinators.some((c) => isUsableEmail(c.email))) warnings.push("The student's school has no active Olympiad coordinator (main teacher) with an e-mail address: only the student will receive the invitation.");
     const blocks = fillBlocks(parseBody(t.body), { ...values, confirmation_link: link });
     const subject = fill(t.subject, values);
     return {

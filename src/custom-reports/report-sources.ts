@@ -208,14 +208,14 @@ const F = {
     where: (op: FilterOp, v: unknown) => teacherSchoolWhere(op, { name: textMatch(op, v) }),
     orderBy: undefined } satisfies FieldDef,
   // Owner 2026-11-30: "the primary teachers from different schools" — a school's primary teacher (TeacherSchoolRole PRIMARY).
-  primaryTeacher: { key: 'primaryTeacher', label: 'Primary teacher of a school', type: 'boolean',
+  primaryTeacher: { key: 'primaryTeacher', label: 'Main teacher of a school', type: 'boolean',
     value: (r: Row) => r.teacherSchools.some((t) => t.role === 'PRIMARY'),
     where: (op: FilterOp, v: unknown) => {
       if (op !== 'eq') return null;
       const some = { teacherSchools: { some: { isActive: true, role: 'PRIMARY' as const } } };
       return v === true || v === 'true' ? some : { NOT: some };
     } } satisfies FieldDef,
-  primarySchool: { key: 'primarySchool', label: 'School where primary teacher', type: 'text',
+  primarySchool: { key: 'primarySchool', label: 'School where main teacher', type: 'text',
     value: (r: Row) => r.teacherSchools.filter((t) => t.role === 'PRIMARY').map((t) => t.school.name).join(', ') || null } satisfies FieldDef,
   teacherSchoolCodes: { key: 'teacherSchoolCodes', label: 'School codes (teacher)', type: 'text',
     value: (r: Row) => r.teacherSchools.map((t) => t.school.code).filter(Boolean).join(', ') || null,
@@ -377,7 +377,7 @@ const C = {
       return op === 'eq' && list[0] ? { schoolAffiliations: { some: { ...current, status: list[0] } } }
         : op === 'in' && list.length ? { schoolAffiliations: { some: { ...current, status: { in: list } } } } : null;
     } } satisfies FieldDef,
-  schoolPrimaryTeacher: { key: 'schoolPrimaryTeacher', label: 'School primary teacher', type: 'text',
+  schoolPrimaryTeacher: { key: 'schoolPrimaryTeacher', label: 'School main teacher', type: 'text',
     value: (r: Row) => joined((r.school?.teachers ?? []).filter((t) => t.role === 'PRIMARY').map((t) => fullName(t.teacher))),
     where: (op: FilterOp, v: unknown) => {
       const primary = { isActive: true, role: 'PRIMARY' as const };

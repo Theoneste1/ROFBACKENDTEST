@@ -142,10 +142,10 @@ export class TeacherSchoolsService {
       const current = await tx.teacherSchoolAssignment.findUniqueOrThrow({ where: { id }, select: { isActive: true, role: true, teacherId: true } });
       if (!current.isActive) throw new AppError(HttpStatus.CONFLICT, 'ASSIGNMENT_ENDED', 'This teacher school assignment has ended.');
       if (accountStatus !== 'ACTIVE') {
-        throw new AppError(HttpStatus.CONFLICT, 'TEACHER_ACCOUNT_NOT_ACTIVE', 'Only a teacher with an active account can be the primary teacher.',
+        throw new AppError(HttpStatus.CONFLICT, 'TEACHER_ACCOUNT_NOT_ACTIVE', 'Only a teacher with an active account can be the main teacher.',
           { accountStatus });
       }
-      if (current.role === 'PRIMARY') throw new AppError(HttpStatus.CONFLICT, 'ALREADY_PRIMARY', 'This teacher is already the primary teacher of this school.');
+      if (current.role === 'PRIMARY') throw new AppError(HttpStatus.CONFLICT, 'ALREADY_PRIMARY', 'This teacher is already the main teacher of this school.');
       const previous = await tx.teacherSchoolAssignment.findFirst({
         where: { schoolId: link.schoolId, isActive: true, role: 'PRIMARY' }, select: { id: true, teacherId: true },
       });

@@ -46,7 +46,7 @@ export const MESSAGES = {
   bankName:     'Choose a bank from the list.',
   uuid:         'Choose an item from the list (the reference sent is not valid).',
   reason:       'Give a reason (3 to 500 characters).',
-  useRecord:    'Our records have no primary teacher for this school now. Enter the coordinating teacher\'s details.',
+  useRecord:    'Our records have no main teacher for this school now. Enter the coordinating teacher\'s details.',
   recordListed: 'Our records can only be used for a school chosen from the list.',
   recordPhone:  'Our records have no phone number for this teacher: enter one.',
 } as const;
