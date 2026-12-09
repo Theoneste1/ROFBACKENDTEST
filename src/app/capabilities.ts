@@ -360,6 +360,12 @@ export const FEATURES = {
    */
   competitionPublicResources: 'always',
   /**
+   * Predefined e-mails (owner 2026-12-09): Administrators write e-mails in advance under the ROF letterhead, with
+   * documents (/admin/predefined-emails, email.bulkSend), and choose who may send them; senders
+   * (/predefined-emails, emails.sendPredefined) pick schools, people or addresses, see every address, and send.
+   */
+  predefinedEmails: 'always',
+  /**
    * Teachers and their assigned students in Test Management (owner 2026-11-23): a teacher submits answers for, and follows
    * the results and extensions of, the students of their schools AND the students assigned to them (another school's
    * too); /teacher/tests lists them; ?schoolId may name an assigned student's school.

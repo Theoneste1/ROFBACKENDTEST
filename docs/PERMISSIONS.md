@@ -121,10 +121,19 @@ permission guard.
 | `users.impersonate` | — | — | — | — | — | all | all |
 | `campInvitations.manage` | — | — | — | — | — | — | all |
 | `campInvitations.send` | — | — | — | — | — | — | all |
+| `emails.sendPredefined` | — | — | — | — | — | all | all |
 | `competitions.registrations.view` | — | — | — | all | all | all | all |
 | `competitions.registrations.manage` | — | — | — | — | — | all | all |
 | `competitions.resources.view` | all | all | all | all | all | all | all |
 | `competitions.resources.manage` | — | — | — | all | all | all | all |
+
+## Predefined e-mails (owner 2026-12-09)
+
+- `email.bulkSend` (Administrators, Super Admins) also manages predefined e-mails: write and edit them, attach
+  documents, and choose who may send them.
+- `emails.sendPredefined`: send a predefined e-mail to the addresses one chooses — a directory school's addresses
+  (shown before sending), LMS people, or typed addresses. Administrators and Super Admins by default; **grantable to an
+  individual** Coach, Head Coach, ROF Staff or Teacher (global override, optional expiry, audited). Never a student.
 
 ## Competitions (owner 2026-12-08)
 

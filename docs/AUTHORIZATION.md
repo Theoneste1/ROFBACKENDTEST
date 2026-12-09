@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 679 endpoints — 44 public, 306 administrator-only (Admin and / or Super Admin).
+Totals: 698 endpoints — 44 public, 325 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -848,6 +848,30 @@ Totals: 679 endpoints — 44 public, 306 administrator-only (Admin and / or Supe
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | GET | `/api/v1/admin/students/{id}/olympiad-level` |  |  |  | ✓ | ✓ | ✓ | ✓ |
 | PUT | `/api/v1/admin/students/{id}/olympiad-level` |  |  |  | ✓ | ✓ | ✓ | ✓ |
+
+## predefined-emails
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/predefined-emails` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/predefined-emails` |  |  |  |  |  | ✓ | ✓ |
+| PATCH | `/api/v1/admin/predefined-emails/{id}` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/predefined-emails/{id}/attachments` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/predefined-emails/{id}/attachments/{attachmentId}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/predefined-emails/sender-candidates` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/predefined-emails/senders` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/predefined-emails/senders` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/predefined-emails/senders/{overrideId}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/predefined-emails` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/predefined-emails/{id}/attachments/{attachmentId}` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/predefined-emails/{id}/send` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/predefined-emails/attachments` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/predefined-emails/people` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/predefined-emails/preview` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/predefined-emails/schools` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/predefined-emails/schools/{schoolId}/addresses` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/predefined-emails/sendings` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/predefined-emails/sendings/{id}` |  |  |  |  |  | ✓ | ✓ |
 
 ## Programmes
 

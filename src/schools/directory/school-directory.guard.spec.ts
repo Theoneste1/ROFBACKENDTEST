@@ -27,9 +27,16 @@ const WRITES_SCHOOL_DATA = /\.(school|schoolContact|schoolEducationLevel|schoolP
 describe('school directory guards (S1)', () => {
   it('contacts: SchoolDirectoryDataService reads and writes them; the sync comparison (S2a) only reads them; the sync apply (S2b) only adds them (ADMIN_ONLY, unverified, masked in its audit); the sync reports mask them', () => {
     expect(files(SRC).filter((f) => READS_CONTACTS.test(readFileSync(f, 'utf8'))).map(rel)).toEqual([
+      'predefined-emails/predefined-emails.service.ts',
       'schools/admin-schools.service.ts', 'schools/directory/school-directory-data.service.ts', 'schools/sync/review/school-sync-apply.service.ts',
       'schools/sync/sync-compare.ts',
     ]);
+    // Predefined e-mails (owner 2026-12-09: "if I choose a specific school, I should be able to see their email before
+    // sending"): a sender an Administrator chose reads a school's E-MAIL contacts only — never a phone — and never writes one.
+    const predefined = readFileSync(join(SRC, 'predefined-emails/predefined-emails.service.ts'), 'utf8');
+    expect(predefined).not.toMatch(/\.schoolContact\./);
+    expect(predefined.match(/contacts: \{ where: \{ type: 'EMAIL', removedAt: null \}/g)).toHaveLength(2);
+    expect(predefined).not.toMatch(/type: 'PHONE'/);
     // The school list (owner 2026-11-23) only FILTERS by contacts (where: { contacts: { some / none } }): it never reads,
     // selects, includes or returns a contact value.
     const list = readFileSync(join(SRC, 'schools/admin-schools.service.ts'), 'utf8');

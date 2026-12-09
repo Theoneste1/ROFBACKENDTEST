@@ -91,6 +91,12 @@ export const FILE_RULES: Record<FilePurpose, FileRule> = {
     maxBytes: 25 * MB,
     folder:   'competitions/resources',
   },
+  // Predefined e-mails (owner 2026-12-09): documents attached to an e-mail (sent as real attachments, so kept small).
+  EMAIL_ATTACHMENT: {
+    allowed:  new Set([MIME.PDF, MIME.DOCX, MIME.DOC, MIME.PPTX, MIME.PPT, ...IMAGES]),
+    maxBytes: 10 * MB,
+    folder:   'emails/attachments',
+  },
 };
 
 /** Types a browser may display inline. Everything else is forced to download. */
