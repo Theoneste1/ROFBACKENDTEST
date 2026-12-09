@@ -454,7 +454,9 @@ const COMPETITIONS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-08-competition
 const COMPETITION_PUBLIC_RESOURCES_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-08-competition-public-resources.json';
 /** Competition edition details (owner 2026-12-08): the competition date and information for schools on an edition (2 optional fields). Additive only. */
 const COMPETITION_EDITION_DETAILS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-08-competition-edition-details.json';
-const CURRENT_SNAPSHOT = COMPETITION_EDITION_DETAILS_SNAPSHOT;
+/** Remove a competition registration (owner 2026-12-09): an Administrator deletes one for good so the school can register again (1 route). Additive only. */
+const COMPETITION_REGISTRATION_REMOVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-competition-registration-remove.json';
+const CURRENT_SNAPSHOT = COMPETITION_REGISTRATION_REMOVE_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2448,6 +2450,18 @@ describe('approved API contract history', () => {
       'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+    ]);
+  });
+
+  test('Edition details → remove a registration (owner 2026-12-09): exactly the 1 route and its body; nothing breaking or for review', () => {
+    for (const f of [COMPETITION_EDITION_DETAILS_SNAPSHOT, COMPETITION_REGISTRATION_REMOVE_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(COMPETITION_EDITION_DETAILS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(COMPETITION_REGISTRATION_REMOVE_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'POST /api/v1/admin/competitions/registrations/{id}/remove: operation added',
+      'schema RemoveCompetitionRegistrationDto: added',
     ]);
   });
 

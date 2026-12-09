@@ -3777,6 +3777,15 @@
   },
   {
     "method": "POST",
+    "path": "/api/v1/admin/competitions/registrations/{id}/remove",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "competitions"
+  },
+  {
+    "method": "POST",
     "path": "/api/v1/admin/competitions/registrations/{id}/status",
     "roles": [
       "ADMIN",
