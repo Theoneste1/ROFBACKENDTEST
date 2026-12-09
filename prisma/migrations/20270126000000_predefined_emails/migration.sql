@@ -110,8 +110,8 @@ Each category has three rounds, and the brightest stars from each round will adv
 | Date | Event | Format | Place |
 |---|---|---|---|
 | 15 January 2027 | ROC Round 1 | Multiple choice questions | School |
-| 12 February 2027 | ROC Round 2 | Multiple choice questions | School |
-| 21 May 2027 | ROC Round 3 | Open questions | 2 centres in each province |
+| 12 February 2027 | ROC Round 2 | Multiple choice questions | Online |
+| 14 May 2027 | ROC Round 3 | Open questions | 2 centres in each province |
 
 ## 5. How does my school register for the competition?
 
@@ -122,7 +122,7 @@ https://lms.rwandaolympiadfoundation.org/competitions/register
 
 The teacher chooses the number of students who will represent the school — any number. We encourage teachers to give the opportunity to as many students as possible.
 
-## 7. Rounds 1 and 2 are at the school level. How are the exams done at the school?
+## 7. Round 1 is at the school level. How is the exam done at the school?
 
 The teacher who will invigilate the exams is chosen by the school during registration. This teacher organises the test and submits it on the Telegram bot called **CompetitionGradingBot**. Teachers who do not know how to use the bot can watch this video:
 https://www.youtube.com/watch?v=FGxl0inSFE8&t=512s
