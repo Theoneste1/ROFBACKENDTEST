@@ -3,8 +3,8 @@
  *
  * "year-2026" is the owner's year-end letter as designed with them. Its figures came from production on 2026-12-10
  * (2027 registrations, selection tests, platform accounts) or from the owner (27 countries at the Pan-African
- * Informatics Olympiad, Edmond joining MIT, the six new coaches); everything else is in [square brackets] for the owner
- * to fill in.
+ * Informatics Olympiad, Edmond joining MIT, the six new coaches, the students who built the LMS); everything else is in
+ * [square brackets] for the owner to fill in.
  */
 import type { NewsletterContent } from './newsletter-content.js';
 
@@ -126,6 +126,19 @@ function year2026(): NewsletterContent {
           { image: null, name: '[Name]', detail: '[Olympiads]', label: 'Joining', highlight: '[University]', sub: '[Full name, country]' },
           { image: null, name: '[Name]', detail: '[Olympiads]', label: 'Joining', highlight: '[University]', sub: '[Full name, country]' },
         ],
+      },
+      {
+        id: 'lms', type: 'cards', kicker: 'A life-changing game', title: 'Our own Learning Management System, built by ROF students',
+        intro: 'Thanks to the ROF students who worked with Theoneste to build the Rwanda Olympiad Foundation Learning Management System. '
+          + 'Registrations, tests, marking, results and camp invitations now happen in one place.',
+        image: null,
+        items: [
+          { title: 'Dorcas', subtitle: 'ROF student · LMS team', text: '' },
+          { title: 'Bonte', subtitle: 'ROF student · LMS team', text: '' },
+          { title: 'Zawadi', subtitle: 'ROF student · LMS team', text: '' },
+          { title: 'Belinda', subtitle: 'ROF student · LMS team', text: '' },
+        ],
+        quote: '', quoteBy: '',
       },
       {
         id: 'community', type: 'stats', tone: 'light', kicker: '', title: 'Thank you to our community',

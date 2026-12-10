@@ -27,7 +27,7 @@ describe('newsletter templates (owner 2026-12-10)', () => {
     expect(checkContent(JSON.parse(JSON.stringify(t)), new Set())).toEqual(t);
     const html = renderNewsletter(t, opts());
     for (const s of ['Pan-African Informatics Olympiad', 'PAMO', 'EAMO', 'EGMO', 'IMO', 'April Camp', 'Summer Camp', 'Kangaroo Camp', 'December Camp',
-      'Invitation Selection Tests', 'Physics', 'Computing', 'Mathematics', 'MIT', 'Our new coaches', 'Kagaba', 'Esther', 'Emmanuel', 'Ange', 'Savio', 'Marie Claire', 'voted new coaches in all three Olympiad pathways', 'Registration for 2027 is open!', '52,348', '247', '27']) {
+      'Invitation Selection Tests', 'Physics', 'Computing', 'Mathematics', 'MIT', 'Our new coaches', 'Kagaba', 'Esther', 'Emmanuel', 'Ange', 'Savio', 'Marie Claire', 'voted new coaches in all three Olympiad pathways', 'A life-changing game', 'Dorcas', 'Bonte', 'Zawadi', 'Belinda', 'worked with Theoneste', 'Registration for 2027 is open!', '52,348', '247', '27']) {
       expect(html).toContain(s);
     }
     expect(html).toContain('https://lms.rwandaolympiadfoundation.org/competitions/register');
