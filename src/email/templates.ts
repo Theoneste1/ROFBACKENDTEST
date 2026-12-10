@@ -7,6 +7,8 @@
  * allowed for http(s) URLs.
  */
 
+import { BODY_TEXT_ADJUST, PHONE, PHONE_STYLE } from './phone-layout.js';
+
 export interface EmailAction {
   /** Button text, e.g. "Reset password". */
   label: string;
@@ -86,13 +88,13 @@ function renderHtml(c: EmailContent, b: EmailBrand): string {
     : `<span style="color:#ffffff;font-size:17px;font-weight:600;${font}">${esc(b.organization)}</span>`;
 
   const paragraphs = c.body.trim().split(/\n\s*\n/).map((p) =>
-    `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1F2937;${font}">${esc(p).replace(/\n/g, '<br>')}</p>`,
+    `<p class="${PHONE.text}" style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1F2937;${font}">${esc(p).replace(/\n/g, '<br>')}</p>`,
   ).join('');
 
   const action = c.action && isHttpUrl(c.action.url)
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr>
          <td style="border-radius:8px;background:${ACCENT}">
-           <a href="${attr(c.action.url)}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;${font}">${esc(c.action.label)}</a>
+           <a class="${PHONE.button}" href="${attr(c.action.url)}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;${font}">${esc(c.action.label)}</a>
          </td></tr></table>
        <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:${MUTED};${font}">If the button does not work, copy this link into your browser:<br>
          <a href="${attr(c.action.url)}" target="_blank" style="color:${ACCENT};word-break:break-all">${esc(c.action.url)}</a></p>`
@@ -118,21 +120,22 @@ function renderHtml(c: EmailContent, b: EmailBrand): string {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>${esc(c.heading ?? b.organization)}</title>
+${PHONE_STYLE}
 </head>
-<body style="margin:0;padding:0;background:${BG}">
+<body style="margin:0;padding:0;background:${BG};${BODY_TEXT_ADJUST}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preview)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BG}">
-  <tr><td align="center" style="padding:24px 12px">
+  <tr><td class="${PHONE.outer}" align="center" style="padding:24px 12px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
-      <tr><td style="background:${NAVY};padding:20px 28px;border-radius:12px 12px 0 0">${header}</td></tr>
-      <tr><td style="background:#ffffff;padding:32px 28px 24px">
-        ${c.heading ? `<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;color:${NAVY};${font}">${esc(c.heading)}</h1>` : ''}
-        <p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1F2937;${font}">${esc(greetingOf(c))}</p>
+      <tr><td class="${PHONE.pad}" style="background:${NAVY};padding:20px 28px;border-radius:12px 12px 0 0">${header}</td></tr>
+      <tr><td class="${PHONE.pad}" style="background:#ffffff;padding:32px 28px 24px">
+        ${c.heading ? `<h1 class="${PHONE.h1}" style="margin:0 0 20px;font-size:22px;line-height:1.3;color:${NAVY};${font}">${esc(c.heading)}</h1>` : ''}
+        <p class="${PHONE.text}" style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1F2937;${font}">${esc(greetingOf(c))}</p>
         ${paragraphs}
         ${action}
         ${note}
       </td></tr>
-      <tr><td style="background:#F8FAFC;padding:20px 28px;border-radius:0 0 12px 12px;border-top:1px solid #E2E8F0;font-size:13px;line-height:1.6;color:${MUTED};${font}">
+      <tr><td class="${PHONE.pad}" style="background:#F8FAFC;padding:20px 28px;border-radius:0 0 12px 12px;border-top:1px solid #E2E8F0;font-size:13px;line-height:1.6;color:${MUTED};${font}">
         ${footerLines}
       </td></tr>
     </table>
