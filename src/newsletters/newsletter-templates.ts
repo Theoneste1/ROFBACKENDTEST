@@ -3,7 +3,8 @@
  *
  * "year-2026" is the owner's year-end letter as designed with them. Its figures came from production on 2026-12-10
  * (2027 registrations, selection tests, platform accounts) or from the owner (27 countries at the Pan-African
- * Informatics Olympiad, Edmond joining MIT, the six new coaches, Queen Nkundabagenzi joining as Finance Manager, the
+ * Informatics Olympiad, Edmond joining MIT, the head coaches who completed their work, the six new coaches, Queen
+ * Nkundabagenzi joining as Finance Manager, the
  * students who built the LMS); everything else is in
  * [square brackets] for the owner to fill in.
  */
@@ -96,6 +97,18 @@ function year2026(): NewsletterContent {
           { image: { kind: 'builtin', key: 'teachers-workshop' }, label: '[month]', title: 'Kangaroo Camp', text: '[n] younger students discovered olympiad mathematics.' },
           { image: { kind: 'builtin', key: 'pamo-team' }, label: 'December', title: 'December Camp', text: 'The students selected in November are training now, closing the year with [n] days of camp.' },
         ],
+      },
+      {
+        id: 'head-coaches', type: 'cards', kicker: 'Thank you', title: 'Thank you, Head Coaches',
+        intro: 'Our thanks go to the head coaches who completed their work with ROF. They did really amazing work for the ROF family.',
+        image: null,
+        items: [
+          { title: 'Claudine', subtitle: 'Head Coach · Mathematics', text: '' },
+          { title: 'Innocent', subtitle: 'Head Coach · Mathematics', text: '' },
+          { title: 'Rodrigue', subtitle: 'Head Coach · Physics', text: '' },
+          { title: 'Norbert', subtitle: 'Head Coach · Computing', text: '' },
+        ],
+        quote: '', quoteBy: '',
       },
       {
         id: 'coaches', type: 'people', kicker: 'Welcome', title: 'Our new coaches',
