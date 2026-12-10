@@ -3,7 +3,7 @@
  *
  * "year-2026" is the owner's year-end letter as designed with them. Its figures came from production on 2026-12-10
  * (2027 registrations, selection tests, platform accounts) or from the owner (27 countries at the Pan-African
- * Informatics Olympiad, Edmond joining MIT, the Mathematics teachers of four schools, the head coaches who completed
+ * Informatics Olympiad, Edmond joining MIT, the Mathematics teachers of four schools, the team leaders, the head coaches who completed
  * their work, the six new coaches, Queen
  * Nkundabagenzi joining as Finance Manager, the
  * students who built the LMS); everything else is in
@@ -98,6 +98,18 @@ function year2026(): NewsletterContent {
           { title: 'IMO', subtitle: 'International Mathematical Olympiad', text: '[city, country]\n[n] students · [medals / honourable mentions]' },
         ],
         quote: '[A short quote from one of our team members about representing Rwanda.]', quoteBy: '**[Name]** · [Olympiad, year]',
+      },
+      {
+        id: 'team-leaders', type: 'cards', kicker: 'Thank you', title: 'Thank you to our team leaders',
+        intro: 'Thanks to all the team leaders who escorted Team Rwanda to the Olympiad competitions this year, and looked after our students far from home.',
+        image: null,
+        items: [
+          { title: 'PAMO', subtitle: 'Team leaders', text: '[Names]' },
+          { title: 'EAMO', subtitle: 'Team leaders', text: '[Names]' },
+          { title: 'EGMO', subtitle: 'Team leaders', text: '[Names]' },
+          { title: 'IMO', subtitle: 'Team leaders', text: '[Names]' },
+        ],
+        quote: '', quoteBy: '',
       },
       {
         id: 'camps', type: 'gallery', kicker: 'Training', title: 'Four camps, all year round',
