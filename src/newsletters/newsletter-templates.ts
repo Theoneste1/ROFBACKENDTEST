@@ -45,7 +45,8 @@ function year2026(): NewsletterContent {
         id: 'letter', type: 'text', heading: '', align: 'left',
         body: 'Dear friends of ROF,\n\n'
           + 'As 2026 comes to an end, we want to thank every student, teacher, coach, school and parent who made this year possible. '
-          + 'Together we ran national competitions, organised the Pan-African Informatics Olympiad for 27 countries, sent Rwandan teams to four '
+          + 'Together we ran national competitions, organised the Pan-African Informatics Olympiad for 27 countries and, with UR-CST, the East African Mathematical Olympiad, '
+          + 'sent Rwandan teams to four '
           + 'international Olympiads, held four training camps, selected the next group of students in Physics, Computing and Mathematics, '
           + 'and voted new coaches in all three Olympiad pathways.\n\n'
           + 'And the next chapter has already begun: **registration for the 2027 competitions is open.**',
@@ -93,7 +94,7 @@ function year2026(): NewsletterContent {
         image: { kind: 'builtin', key: 'pamo-flags' },
         items: [
           { title: 'PAMO', subtitle: 'Pan-African Mathematics Olympiad', text: '[city, country]\n[n] students · [medals / honourable mentions]' },
-          { title: 'EAMO', subtitle: 'East African Mathematical Olympiad', text: '[city, country]\n[n] students · [medals / honourable mentions]' },
+          { title: 'EAMO', subtitle: 'East African Mathematical Olympiad', text: 'Organised by ROF with **UR-CST** · [city]\n[n] students · [medals / honourable mentions]' },
           { title: 'EGMO', subtitle: "European Girls' Mathematical Olympiad", text: '[city, country]\n[n] girls · [medals / honourable mentions]' },
           { title: 'IMO', subtitle: 'International Mathematical Olympiad', text: '[city, country]\n[n] students · [medals / honourable mentions]' },
         ],
@@ -190,7 +191,8 @@ function year2026(): NewsletterContent {
           { value: '76', label: 'coaches and head coaches' },
           { value: '217', label: 'students learning online' },
         ],
-        note: "We are also grateful to our partners, to the schools that host us, and to the parents who support their children's passion every day. [Optional: name partners or sponsors here]",
+        note: 'Special thanks to the **University of Rwanda, College of Science and Technology (UR-CST)** for working with us to organise EAMO. '
+          + "We are also grateful to our partners, to the schools that host us, and to the parents who support their children's passion every day. [Optional: name other partners or sponsors here]",
       },
       {
         id: 'cta', type: 'feature', badge: 'Looking ahead', title: 'Registration for 2027 is open!',
