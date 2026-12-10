@@ -3,7 +3,8 @@
  *
  * "year-2026" is the owner's year-end letter as designed with them. Its figures came from production on 2026-12-10
  * (2027 registrations, selection tests, platform accounts) or from the owner (27 countries at the Pan-African
- * Informatics Olympiad, Edmond joining MIT); everything else is in [square brackets] for the owner to fill in.
+ * Informatics Olympiad, Edmond joining MIT, the six new coaches); everything else is in [square brackets] for the owner
+ * to fill in.
  */
 import type { NewsletterContent } from './newsletter-content.js';
 
@@ -42,7 +43,8 @@ function year2026(): NewsletterContent {
         body: 'Dear friends of ROF,\n\n'
           + 'As 2026 comes to an end, we want to thank every student, teacher, coach, school and parent who made this year possible. '
           + 'Together we ran national competitions, organised the Pan-African Informatics Olympiad for 27 countries, sent Rwandan teams to four '
-          + 'international Olympiads, held four training camps and selected the next group of students in Physics, Computing and Mathematics.\n\n'
+          + 'international Olympiads, held four training camps, selected the next group of students in Physics, Computing and Mathematics, '
+          + 'and voted new coaches in all three Olympiad pathways.\n\n'
           + 'And the next chapter has already begun: **registration for the 2027 competitions is open.**',
       },
       {
@@ -92,6 +94,18 @@ function year2026(): NewsletterContent {
           { image: { kind: 'builtin', key: 'teacher-explaining' }, label: 'Summer', title: 'Summer Camp', text: '[n] students, [n] days of training with our coaches.' },
           { image: { kind: 'builtin', key: 'teachers-workshop' }, label: '[month]', title: 'Kangaroo Camp', text: '[n] younger students discovered olympiad mathematics.' },
           { image: { kind: 'builtin', key: 'pamo-team' }, label: 'December', title: 'December Camp', text: 'The students selected in November are training now, closing the year with [n] days of camp.' },
+        ],
+      },
+      {
+        id: 'coaches', type: 'people', kicker: 'Welcome', title: 'Our new coaches',
+        intro: 'This year we voted new coaches in all three Olympiad pathways. Welcome to the team!',
+        items: [
+          { image: null, name: 'Kagaba', detail: '', label: 'Coach', highlight: 'Computing', sub: '' },
+          { image: null, name: 'Esther', detail: '', label: 'Coach', highlight: 'Computing', sub: '' },
+          { image: null, name: 'Emmanuel', detail: '', label: 'Coach', highlight: 'Mathematics', sub: '' },
+          { image: null, name: 'Ange', detail: '', label: 'Coach', highlight: 'Mathematics', sub: '' },
+          { image: null, name: 'Savio', detail: '', label: 'Coach', highlight: 'Physics', sub: '' },
+          { image: null, name: 'Marie Claire', detail: '', label: 'Coach', highlight: 'Physics', sub: '' },
         ],
       },
       {
