@@ -197,6 +197,18 @@ function year2026(): NewsletterContent {
           + "We are also grateful to our partners, to the schools that host us, and to the parents who support their children's passion every day. [Optional: name other partners or sponsors here]",
       },
       {
+        id: 'funders', type: 'cards', kicker: 'With gratitude', title: 'Thank you to our funders',
+        intro: 'Everything in this newsletter was made possible by the organisations that fund our work. **We could not have done this without your support.**',
+        image: null,
+        items: [
+          { title: '[Funder name]', subtitle: '[What they supported]', text: '' },
+          { title: '[Funder name]', subtitle: '[What they supported]', text: '' },
+          { title: '[Funder name]', subtitle: '[What they supported]', text: '' },
+          { title: '[Funder name]', subtitle: '[What they supported]', text: '' },
+        ],
+        quote: '', quoteBy: '',
+      },
+      {
         id: 'cta', type: 'feature', badge: 'Looking ahead', title: 'Registration for 2027 is open!',
         text: '247 schools have already registered. Make sure yours is one of them.',
         image: { kind: 'builtin', key: 'students-solving' },
