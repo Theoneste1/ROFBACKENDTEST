@@ -113,13 +113,14 @@ function year2026(): NewsletterContent {
         quote: '', quoteBy: '',
       },
       {
-        id: 'camps', type: 'gallery', kicker: 'Training', title: 'Four camps, all year round',
+        id: 'camps', type: 'gallery', kicker: 'Training', title: 'Our camps, all year round',
         intro: 'Our camps bring together the most promising students with experienced coaches for days of problem solving, lectures and practice tests.',
         items: [
           { image: { kind: 'builtin', key: 'students-solving' }, label: 'April', title: 'April Camp', text: '[n] students prepared for the international Olympiads.' },
           { image: { kind: 'builtin', key: 'teacher-explaining' }, label: 'Summer', title: 'Summer Camp', text: '[n] students, [n] days of training with our coaches.' },
           { image: { kind: 'builtin', key: 'teachers-workshop' }, label: '[month]', title: 'Kangaroo Camp', text: '[n] younger students discovered olympiad mathematics.' },
           { image: { kind: 'builtin', key: 'pamo-team' }, label: 'December', title: 'December Camp', text: 'The students selected in November are training now, closing the year with [n] days of camp.' },
+          { image: null, label: '[month]', title: 'MIT Camp', text: 'Hosted by the **African Olympiad Academy (AOA)**. [n] students, [n] days.' },
         ],
       },
       {
@@ -191,7 +192,8 @@ function year2026(): NewsletterContent {
           { value: '76', label: 'coaches and head coaches' },
           { value: '217', label: 'students learning online' },
         ],
-        note: 'Special thanks to the **University of Rwanda, College of Science and Technology (UR-CST)** for working with us to organise EAMO. '
+        note: 'Special thanks to the **University of Rwanda, College of Science and Technology (UR-CST)** for working with us to organise EAMO, '
+          + 'and to the **African Olympiad Academy (AOA)** for hosting our MIT Camp. '
           + "We are also grateful to our partners, to the schools that host us, and to the parents who support their children's passion every day. [Optional: name other partners or sponsors here]",
       },
       {
