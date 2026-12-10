@@ -31,7 +31,7 @@ describe('renderEmail', () => {
     expect(mail.html).toContain('>Reset my password</a>');
     expect(mail.html).toContain('src="https://learn.rwandaolympiadfoundation.org/logo.png"');
     expect(mail.html).toContain('mailto:info@rwandaolympiadfoundation.org');
-    expect(mail.html).toContain('<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1F2937;');
+    expect(mail.html).toContain('<p class="rof-text" style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1F2937;');   // desktop size inline; phones: phone-layout.spec.ts
   });
 
   it('escapes user-provided text in the HTML', () => {
