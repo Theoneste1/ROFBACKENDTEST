@@ -253,6 +253,12 @@ describe('Olympiad Camp Invitations (e2e)', () => {
     expect(await p().campInvitation.findFirstOrThrow({ where: { studentId: ctx.ids.studentJunior2 } })).toMatchObject({ campId: camp, disciplineId: physics, submissionId: null });
     // A camp with invitations cannot be deleted.
     expect(await code(http().delete(`${A}/camps/${camp}`).set(bearer(sa)))).toEqual([409, 'CAMP_HAS_INVITATIONS']);
+    // Another camp of the same year and prefix continues the reference numbers (never a second ROF/CAMP/2026/…/0001).
+    const other = (await http().post(`${A}/camps`).set(bearer(sa)).send({
+      year: 2026, campName: 'Olympiad April Camp 2026', campDates: 'April', venue: 'Huye', reportingDate: 'April', reportingTime: '09:00', confirmationDeadline: minutes(60 * 24 * 3),
+    }).expect(201)).body.id;
+    const second = (await http().post(`${A}/send`).set(bearer(admin)).send({ campId: other, disciplineId: physics, studentIds: [ctx.ids.studentJunior2] }).expect(201)).body;
+    expect(second).toMatchObject({ sent: [{ referenceNumber: 'ROF/CAMP/2026/PHYS/0004' }], skipped: [] });
   });
 
   it("the private link: the invitation and the letter; 'I will attend' confirms THIS paper's selection only; a decline restores it", async () => {
@@ -317,7 +323,8 @@ describe('Olympiad Camp Invitations (e2e)', () => {
     // Another student sees only their own invitation; staff have no portal list.
     const sj2 = await login(ctx, 'student.j2');
     const theirs = (await http().get(ME).set(bearer(sj2)).expect(200)).body;
-    expect(theirs.map((i: any) => [i.referenceNumber, i.subject])).toEqual([['ROF/CAMP/2026/PHYS/0003', 'Physics']]);
+    // Newest first: the April camp (another camp, the same student) and the December camp.
+    expect(theirs.map((i: any) => [i.referenceNumber, i.subject])).toEqual([['ROF/CAMP/2026/PHYS/0004', 'Physics'], ['ROF/CAMP/2026/PHYS/0003', 'Physics']]);
     expect((await http().get(`${ME}/${inv.id}/letter.pdf`).set(bearer(sj2))).status).toBe(404);
     expect((await http().post(`${ME}/${inv.id}/answer`).set(bearer(sj2)).send({ attending: false })).status).toBe(404);
     expect((await http().get(ME).set(bearer(admin))).status).toBe(403);
@@ -338,7 +345,7 @@ describe('Olympiad Camp Invitations (e2e)', () => {
     expect((await p().submissionCampSelection.findUniqueOrThrow({ where: { submissionId: subs[ctx.ids.studentJunior] } })).status).toBe('SELECTED');
 
     // Invited without a selected paper: attending changes no selection (student.j2's Mathematics paper stays SELECTED).
-    const j2 = theirs[0];
+    const j2 = theirs.find((i: any) => i.referenceNumber === 'ROF/CAMP/2026/PHYS/0003');
     await http().post(`${ME}/${j2.id}/answer`).set(bearer(sj2)).send({ attending: true, arrivalDate: '2026-12-20', arrivalTime: '10:00', guardianName: 'Jeanne', guardianPhone: '+250788000004' }).expect(201);
     expect((await p().submissionCampSelection.findUniqueOrThrow({ where: { submissionId: subs[ctx.ids.studentJunior2] } })).status).toBe('SELECTED');
     const a2 = await p().auditLog.findFirstOrThrow({ where: { action: 'CAMP_INVITATION_ANSWERED', entityId: j2.id } });
@@ -405,7 +412,9 @@ describe('Olympiad Camp Invitations (e2e)', () => {
     admin = await login(ctx, 'admin');
     expect((await http().get(`${A}/candidates`).query({ campId: camp }).set(bearer(admin))).status).toBe(403);
     expect((await http().get('/api/v1/me/permissions').set(bearer(admin)).expect(200)).body.permissions).not.toContain('campInvitations.send');
-    expect((await http().get(`${A}/camps`).set(bearer(sa)).expect(200)).body.map((c: any) => [c.campName, c.invited, c.open])).toEqual([['Olympiad December Camp 2026', 3, false]]);
+    expect((await http().get(`${A}/camps`).set(bearer(sa)).expect(200)).body.map((c: any) => [c.campName, c.invited, c.open])).toEqual(
+      expect.arrayContaining([['Olympiad December Camp 2026', 3, false], ['Olympiad April Camp 2026', 1, true]]),
+    );
     const opts = (await http().get(`${A}/options`).set(bearer(sa)).expect(200)).body;
     expect(opts.subjects.map((s: any) => s.subject)).toEqual(expect.arrayContaining(['Mathematics', 'Physics']));
     await http().post(`${A}/template/preview`).set(bearer(sa)).send({ campId: camp, disciplineId: physics }).expect(201);

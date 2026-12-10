@@ -493,7 +493,11 @@ export class CampInvitationsService {
       try {
         sent.push(await this.createInvitation(ctx, caller));
       } catch (e) {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') { skipped.push({ studentId, reason: 'ALREADY_INVITED' }); continue; }
+        // Only a real second invitation (a concurrent send) is "already invited"; any other refusal is an error.
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002'
+          && await this.prisma.campInvitation.findUnique({ where: { studentId_campId: { studentId, campId } }, select: { id: true } })) {
+          skipped.push({ studentId, reason: 'ALREADY_INVITED' }); continue;
+        }
         throw e;
       }
     }
@@ -506,9 +510,14 @@ export class CampInvitationsService {
     // Read before the transaction: inside it, every query must use the transaction's own connection.
     const brand = await loadEmailBrand(this.settings, this.config);
     return this.prisma.$transaction(async (tx) => {
-      // One sender at a time per camp: reference numbers are consecutive and never reused.
-      await tx.$queryRaw`SELECT 1 FROM "Camp" WHERE "id" = ${camp.id} FOR UPDATE`;
-      const sequence = (await tx.campInvitation.count({ where: { campId: camp.id } })) + 1;
+      // Reference numbers are unique across camps: one sequence per prefix and year (ROF/CAMP/2026/…), continued by
+      // every camp that shares them, one sender at a time (a lock on the prefix and year), never reused.
+      const base = `${camp.referencePrefix.replace(/\/+$/, '')}/${camp.year}/`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`camp-reference:${base}`})::bigint)`;
+      const [{ last }] = await tx.$queryRaw<{ last: number | null }[]>`
+        SELECT MAX(NULLIF(regexp_replace("referenceNumber", '^.*/', ''), '')::int) AS "last"
+        FROM "CampInvitation" WHERE starts_with("referenceNumber", ${base}) AND regexp_replace("referenceNumber", '^.*/', '') ~ '^[0-9]+$'`;
+      const sequence = Number(last ?? 0) + 1;
       const reference = referenceNumber(camp.referencePrefix, camp.year, ctx.discipline.code, sequence);
       const values = { ...ctx.values, reference_number: reference };
       const teacherEmails = ctx.copies.map((c) => c.email);
