@@ -3,7 +3,8 @@
  *
  * "year-2026" is the owner's year-end letter as designed with them. Its figures came from production on 2026-12-10
  * (2027 registrations, selection tests, platform accounts) or from the owner (27 countries at the Pan-African
- * Informatics Olympiad, Edmond joining MIT, the head coaches who completed their work, the six new coaches, Queen
+ * Informatics Olympiad, Edmond joining MIT, the Mathematics teachers of four schools, the head coaches who completed
+ * their work, the six new coaches, Queen
  * Nkundabagenzi joining as Finance Manager, the
  * students who built the LMS); everything else is in
  * [square brackets] for the owner to fill in.
@@ -75,6 +76,16 @@ function year2026(): NewsletterContent {
       {
         id: 'competitions', type: 'article', kicker: 'At home', title: 'ROF Competitions 2026', image: { kind: 'builtin', key: 'exam-hall' },
         body: 'Students from primary and secondary schools across Rwanda sat the national competitions. [number] schools and [number] students took part, and the best performers went on to our training camps and selection tests.',
+      },
+      {
+        id: 'teachers', type: 'gallery', kicker: 'Thank you', title: 'Thank you to our Mathematics teachers',
+        intro: 'Thanks to the Mathematics teachers of these schools, who gave many young people the opportunity to take part in our Olympiad competitions.',
+        items: [
+          { image: null, label: 'Mathematics teachers', title: 'Groupe Scolaire Officiel de Butare', text: '[Teacher names] · Huye' },
+          { image: null, label: 'Mathematics teachers', title: 'Hope Haven Christian School', text: '[Teacher names] · Gasabo' },
+          { image: null, label: 'Mathematics teachers', title: 'G.S Paysannat L B', text: '[Teacher names] · Kirehe' },
+          { image: null, label: 'Mathematics teachers', title: 'Kagarama Secondary School', text: '[Teacher names] · Kicukiro' },
+        ],
       },
       {
         id: 'olympiads', type: 'cards', kicker: 'On the world stage', title: 'Team Rwanda at four international Olympiads',
