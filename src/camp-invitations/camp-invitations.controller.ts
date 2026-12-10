@@ -10,6 +10,7 @@ import {
 import type { Response } from 'express';
 
 import { RequirePermission } from '../auth/decorators/require-permission.decorator.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { AppError } from '../common/errors/app-error.js';
@@ -280,5 +281,45 @@ export class CampInvitationResponseController {
   respond(@Body() body: CampResponseDto) {
     const { token, ...answer } = body;
     return this.service.respond(token, answer);
+  }
+}
+
+/** POST /me/camp-invitations/:id/answer: the same answer as on the private link, without the code. */
+export class CampAnswerDto {
+  @IsBoolean() attending: boolean;
+  @IsOptional() @IsString() @MaxLength(10) arrivalDate?: string;
+  @IsOptional() @IsString() @MaxLength(5) arrivalTime?: string;
+  @IsOptional() @IsString() @MaxLength(30) contactPhone?: string;
+  @IsOptional() @IsString() @MaxLength(120) guardianName?: string;
+  @IsOptional() @IsString() @MaxLength(30) guardianPhone?: string;
+  @IsOptional() @IsString() @MaxLength(1000) notes?: string;
+}
+
+/**
+ * The signed-in student's own camp invitations (owner 2026-12-10: "the kids should find the letter and the link to
+ * confirm when they will arrive"): the list, the official letter (PDF) and the answer — the same rules and deadline as
+ * the private link. Only the student's own invitations; another one is a 404.
+ */
+@ApiTags('camp-invitations')
+@Controller('me/camp-invitations')
+@Roles('STUDENT')
+export class MyCampInvitationsController {
+  constructor(private readonly service: CampInvitationsService) {}
+
+  @Get()
+  mine(@CurrentUser() user: AuthUser) {
+    return this.service.mine(user.id);
+  }
+
+  @Get(':id/letter.pdf')
+  async letter(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
+    const { pdf, fileName } = await this.service.minePdf(user.id, id);
+    sendPdf(res, pdf, fileName);
+  }
+
+  @Post(':id/answer')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  answer(@Param('id', ParseUUIDPipe) id: string, @Body() body: CampAnswerDto, @CurrentUser() user: AuthUser) {
+    return this.service.answerMine(user.id, id, body);
   }
 }

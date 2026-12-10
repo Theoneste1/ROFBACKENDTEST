@@ -44,7 +44,10 @@ function drawable(font: PDFFont, s: string): string {
   return out;
 }
 
-export async function letterPdf(letterhead: Uint8Array, blocks: Block[], meta: { title: string }): Promise<Uint8Array> {
+/** The signature as the earlier camp letters drew it: 48 mm wide, 15 mm high, at the left margin. */
+const SIGNATURE = { width: 136, height: 42.5, gapBefore: 2, gapAfter: 4 };
+
+export async function letterPdf(letterhead: Uint8Array, blocks: Block[], meta: { title: string }, signaturePng?: Uint8Array): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(meta.title);
   doc.setAuthor('Rwanda Olympiad Foundation');
@@ -127,7 +130,17 @@ export async function letterPdf(letterhead: Uint8Array, blocks: Block[], meta: {
     if (row.length || firstRow) flushRow();
   };
 
+  const signature = signaturePng ? await doc.embedPng(signaturePng) : null;
+
   blocks.forEach((b, i) => {
+    if (b.kind === 'signature') {
+      if (!signature) return;
+      if (y - SIGNATURE.gapBefore - SIGNATURE.height < BOTTOM) newPage();
+      y -= SIGNATURE.gapBefore + SIGNATURE.height;
+      page.drawImage(signature, { x: LEFT, y, width: SIGNATURE.width, height: SIGNATURE.height });
+      y -= SIGNATURE.gapAfter;
+      return;
+    }
     if (b.kind === 'bullet') drawLine(b.runs, BULLET_INDENT, true);
     else for (const l of b.lines) drawLine(l);
     // A gap after each paragraph, and after the last bullet of a list.

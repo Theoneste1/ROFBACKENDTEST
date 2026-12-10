@@ -138,7 +138,7 @@ describe('Olympiad Camp Invitations (e2e)', () => {
   it('preview: the subject follows the field; the coordinator copy; the warning when the school has none', async () => {
     const pj = (await http().get(`${A}/preview`).query({ disciplineId: maths, studentId: ctx.ids.studentJunior }).set(bearer(sa)).expect(200)).body;
     expect(pj.subject).toBe('Congratulations! You have been selected for the Mathematics Olympiad Camp');
-    expect(pj.teacherCopies).toEqual([{ name: 'Jean Coordinator', email: 'ci.coord@test.local' }]);
+    expect(pj.teacherCopies).toEqual([{ name: 'Jean Coordinator', email: 'ci.coord@test.local', kind: 'COORDINATOR' }]);
     expect(pj.emailText).toContain('Mathematics Olympiad Camp 2026');
     expect(pj.emailText).toContain('theoneste.sanzabarinda@aims.ac.rw');
     expect(pj.warnings).toEqual([]);
@@ -146,7 +146,18 @@ describe('Olympiad Camp Invitations (e2e)', () => {
     expect(pp.subject).toContain('Physics Olympiad Camp');
     const ps = (await http().get(`${A}/preview`).query({ disciplineId: maths, studentId: ctx.ids.studentSenior }).set(bearer(sa)).expect(200)).body;
     expect(ps.teacherCopies).toEqual([]);
-    expect(ps.warnings.join(' ')).toContain('no active Olympiad coordinator');
+    expect(ps.warnings.join(' ')).toContain('no active Olympiad coordinator (main teacher) and no school e-mail address');
+    // "Cc: Head of School" (owner 2026-12-10): the school's own address — the primary one; removed ones never.
+    const lonely = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.studentSenior }, select: { schoolId: true } })).schoolId!;
+    await p().schoolContact.createMany({ data: [
+      { schoolId: lonely, type: 'EMAIL', value: 'old@lonely.test', isPrimary: true, removedAt: new Date() },
+      { schoolId: lonely, type: 'EMAIL', value: 'office@lonely.test' },
+      { schoolId: lonely, type: 'EMAIL', value: 'head@lonely.test', isPrimary: true },
+      { schoolId: lonely, type: 'PHONE', value: '+250788000009', isPrimary: true },
+    ] });
+    const ps2 = (await http().get(`${A}/preview`).query({ disciplineId: maths, studentId: ctx.ids.studentSenior }).set(bearer(sa)).expect(200)).body;
+    expect(ps2.teacherCopies).toEqual([{ name: 'Head of No Coordinator School', email: 'head@lonely.test', kind: 'SCHOOL' }]);
+    expect(ps2.warnings.join(' ')).toContain("the copy goes to the school's e-mail address only");
     const pdf = await http().get(`${A}/preview.pdf`).query({ disciplineId: maths, studentId: ctx.ids.studentJunior }).set(bearer(sa)).expect(200);
     expect(pdf.headers['content-type']).toContain('application/pdf');
     expect(await code(http().get(`${A}/preview`).query({ disciplineId: maths, studentId: ctx.ids.admin }).set(bearer(sa)))).toEqual([404, 'NOT_SELECTED']);
@@ -171,7 +182,7 @@ describe('Olympiad Camp Invitations (e2e)', () => {
 
   it('send: student + coordinator copy, or student only; references in order; never twice (audited, no e-mail address in the audit)', async () => {
     const r = (await http().post(`${A}/send`).set(bearer(admin)).send({ disciplineId: maths, studentIds: [ctx.ids.studentJunior, ctx.ids.studentSenior, ctx.ids.admin] }).expect(201)).body;
-    expect(r.sent.map((x: any) => [x.referenceNumber, x.teacherCopies])).toEqual([['ROF/CAMP/2026/MATH/0001', 1], ['ROF/CAMP/2026/MATH/0002', 0]]);
+    expect(r.sent.map((x: any) => [x.referenceNumber, x.teacherCopies])).toEqual([['ROF/CAMP/2026/MATH/0001', 1], ['ROF/CAMP/2026/MATH/0002', 1]]);
     expect(r.skipped).toEqual([{ studentId: ctx.ids.admin, reason: 'NOT_SELECTED' }]);
     const inv = await p().campInvitation.findFirstOrThrow({ where: { studentId: ctx.ids.studentJunior, disciplineId: maths } });
     const student = await p().emailDelivery.findUniqueOrThrow({ where: { id: inv.studentDeliveryId! } });
@@ -179,6 +190,20 @@ describe('Olympiad Camp Invitations (e2e)', () => {
     expect(student).toMatchObject({ recipientEmail: 'student.j@test.local', subject: 'Congratulations! You have been selected for the Mathematics Olympiad Camp' });
     expect(copy.recipientEmail).toBe('ci.coord@test.local');
     expect(copy.subject).toContain('Copy:');
+    // The student's e-mail says where the invitation can always be found again.
+    expect(student.body).toContain('/student/camp-invitations');
+    // The school without a coordinator: the copy goes to the school's own address, for the Head of School.
+    const sInv = await p().campInvitation.findFirstOrThrow({ where: { studentId: ctx.ids.studentSenior, disciplineId: maths } });
+    expect(sInv.teacherEmails).toEqual(['head@lonely.test']);
+    const schoolCopy = await p().emailDelivery.findUniqueOrThrow({ where: { id: sInv.teacherDeliveryIds[0] } });
+    expect(schoolCopy).toMatchObject({ recipientEmail: 'head@lonely.test', subject: expect.stringContaining('Copy:') });
+    expect(schoolCopy.body).toContain('Dear Head of No Coordinator School,');
+    expect(schoolCopy.html).toContain('Copy for the Head of School');
+    // The in-app notification opens the student's portal page (in-app only: the e-mail is the invitation itself).
+    const notes = await p().notification.findMany({ where: { userId: ctx.ids.studentJunior, type: 'camp.invitation.sent' } });
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ category: 'RESULTS', link: '/student/camp-invitations', title: 'You are invited to the Mathematics Olympiad Camp 2026' });
+    expect(notes[0].data).toMatchObject({ invitationId: inv.id, referenceNumber: 'ROF/CAMP/2026/MATH/0001' });
     expect(inv.tokenHash).toHaveLength(64);
     expect(student.body).not.toContain(inv.tokenHash);
     const audits = await p().auditLog.findMany({ where: { action: 'CAMP_INVITATION_SENT' } });
@@ -236,6 +261,41 @@ describe('Olympiad Camp Invitations (e2e)', () => {
     expect((await p().submissionCampSelection.findUniqueOrThrow({ where: { submissionId: subs[ctx.ids.studentSenior] } })).status).toBe('CONFIRMED');
   });
 
+  it("the signed-in student's portal: their own invitations, the letter (PDF) and the same answer as the private link", async () => {
+    const ME = '/api/v1/me/camp-invitations';
+    const sj = await login(ctx, 'student.j');
+    const inv = await p().campInvitation.findFirstOrThrow({ where: { studentId: ctx.ids.studentJunior, disciplineId: maths } });
+    const mine = (await http().get(ME).set(bearer(sj)).expect(200)).body;
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ id: inv.id, referenceNumber: 'ROF/CAMP/2026/MATH/0001', subject: 'Mathematics', open: true, answer: { response: 'DECLINED' } });
+    // The same view as the private link: never the phone numbers, the guardian or the notes.
+    expect(JSON.stringify(mine)).not.toMatch(/contactPhone|guardian|notes|Family event/);
+    const pdf = await http().get(`${ME}/${inv.id}/letter.pdf`).set(bearer(sj)).expect(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+
+    // Another student sees nothing of it; staff have no portal list.
+    const sj2 = await login(ctx, 'student.j2');
+    expect((await http().get(ME).set(bearer(sj2)).expect(200)).body).toEqual([]);
+    expect((await http().get(`${ME}/${inv.id}/letter.pdf`).set(bearer(sj2))).status).toBe(404);
+    expect((await http().post(`${ME}/${inv.id}/answer`).set(bearer(sj2)).send({ attending: false })).status).toBe(404);
+    expect((await http().get(ME).set(bearer(admin))).status).toBe(403);
+    expect((await http().get(ME)).status).toBe(401);
+
+    // The same rules as the private link.
+    expect(await code(http().post(`${ME}/${inv.id}/answer`).set(bearer(sj)).send({ attending: true }))).toEqual([400, 'INVALID_RESPONSE']);
+    const yes = (await http().post(`${ME}/${inv.id}/answer`).set(bearer(sj)).send({ attending: true, arrivalDate: '2026-12-07', arrivalTime: '15:00', contactPhone: '+250788000002' }).expect(201)).body;
+    expect(yes).toMatchObject({ id: inv.id, answer: { response: 'ATTENDING', arrivalDate: '2026-12-07', arrivalTime: '15:00' } });
+    expect((await p().submissionCampSelection.findUniqueOrThrow({ where: { submissionId: subs[ctx.ids.studentJunior] } })).status).toBe('CONFIRMED');
+    const audit = await p().auditLog.findFirstOrThrow({ where: { action: 'CAMP_INVITATION_ANSWERED', entityId: inv.id }, orderBy: { createdAt: 'desc' } });
+    expect(audit).toMatchObject({ actorId: ctx.ids.studentJunior, metadata: expect.objectContaining({ via: 'PORTAL', response: 'ATTENDING' }) });
+    // The private link shows the answer given in the portal.
+    expect((await view(await tokenFromDelivery(inv.studentDeliveryId!)).expect(200)).body.answer).toMatchObject({ response: 'ATTENDING', arrivalTime: '15:00' });
+
+    const no = (await http().post(`${ME}/${inv.id}/answer`).set(bearer(sj)).send({ attending: false }).expect(201)).body;
+    expect(no.answer).toMatchObject({ response: 'DECLINED', arrivalDate: null });
+    expect((await p().submissionCampSelection.findUniqueOrThrow({ where: { submissionId: subs[ctx.ids.studentJunior] } })).status).toBe('SELECTED');
+  });
+
   it('retry re-queues only failed e-mails; resend (with a reason) gives a new link and the old one stops working', async () => {
     const inv = await p().campInvitation.findFirstOrThrow({ where: { studentId: ctx.ids.studentJunior, disciplineId: maths } });
     expect(await code(http().post(`${A}/invitations/${inv.id}/retry`).set(bearer(admin)))).toEqual([409, 'NOTHING_TO_RETRY']);
@@ -251,6 +311,8 @@ describe('Olympiad Camp Invitations (e2e)', () => {
     expect((await view(oldToken)).status).toBe(404);
     await view(await tokenFromDelivery(after.studentDeliveryId!)).expect(200);
     expect(await p().auditLog.count({ where: { action: 'CAMP_INVITATION_RESENT', entityId: inv.id } })).toBe(1);
+    // A resend notifies the student in the portal again.
+    expect(await p().notification.count({ where: { userId: ctx.ids.studentJunior, type: 'camp.invitation.sent' } })).toBe(2);
   });
 
   it('the list and the CSV (no spreadsheet formula); answers close after the deadline', async () => {

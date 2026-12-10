@@ -4185,6 +4185,118 @@
         "security": []
       }
     },
+    "/api/v1/me/camp-invitations": {
+      "get": {
+        "operationId": "MyCampInvitationsController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
+    "/api/v1/me/camp-invitations/{id}/letter.pdf": {
+      "get": {
+        "operationId": "MyCampInvitationsController_letter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
+    "/api/v1/me/camp-invitations/{id}/answer": {
+      "post": {
+        "operationId": "MyCampInvitationsController_answer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
     "/api/v1/admin/google-workspace": {
       "get": {
         "operationId": "GoogleWorkspaceController_overview",
@@ -68405,6 +68517,10 @@
         "properties": {}
       },
       "CampResponseDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CampAnswerDto": {
         "type": "object",
         "properties": {}
       },

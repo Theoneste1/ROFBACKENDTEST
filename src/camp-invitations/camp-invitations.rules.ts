@@ -15,6 +15,7 @@ export const PLACEHOLDERS = {
   student_name: "The student's full name",
   student_first_name: "The student's first name",
   school_name: "The student's school",
+  school_district: "The district of the student's school (empty when unknown)",
   subject: 'The Olympiad subject (Mathematics, Physics or Computing)',
   teacher_name: "The school's Olympiad coordinator (or \"the School Olympiad Coordinator\" when the school has none)",
   camp_name: "The camp's name",
@@ -26,6 +27,7 @@ export const PLACEHOLDERS = {
   confirmation_deadline: 'The last day to confirm attendance',
   reference_number: "The letter's reference number",
   letter_date: 'The date of the letter',
+  signature: 'The signature (on a line of its own): drawn in the letter (PDF), left out of the e-mail text',
 } as const;
 export type Placeholder = keyof typeof PLACEHOLDERS;
 export type LetterValues = Record<Placeholder, string>;
@@ -90,9 +92,11 @@ Rwanda Olympiad Foundation`;
 
 export interface Run { text: string; bold: boolean }
 export type Line = Run[];
-export type Block = { kind: 'paragraph'; lines: Line[] } | { kind: 'bullet'; runs: Line };
+export type Block = { kind: 'paragraph'; lines: Line[] } | { kind: 'bullet'; runs: Line } | { kind: 'signature' };
 
 const PLACEHOLDER_RE = /\{\{\s*([a-z_]+)\s*\}\}/g;
+/** A line with only the signature placeholder (spaces and ** around it allowed). */
+const SIGNATURE_LINE = /^\s*(\*\*)?\s*\{\{\s*signature\s*\}\}\s*(\*\*)?\s*$/;
 
 /** The placeholders a text uses, in order of first use. */
 export function placeholdersIn(text: string): string[] {
@@ -129,6 +133,8 @@ export function parseBody(body: string): Block[] {
   for (const raw of body.replace(/\r\n?/g, '\n').split('\n')) {
     const line = raw.replace(/\s+$/, '');
     if (!line.trim()) { flush(); continue; }
+    // A line with only {{signature}}: the signature image (owner 2026-12-10), a block of its own.
+    if (SIGNATURE_LINE.test(line)) { flush(); blocks.push({ kind: 'signature' }); continue; }
     const bullet = /^\s*[-•]\s+(.*)$/.exec(line);
     if (bullet) { flush(); blocks.push({ kind: 'bullet', runs: runsOf(bullet[1]) }); continue; }
     para.push(runsOf(line.trim()));
@@ -150,7 +156,10 @@ export function fill(text: string, values: Partial<LetterValues>): string {
 
 export function fillBlocks(blocks: Block[], values: Partial<LetterValues>): Block[] {
   const run = (r: Run): Run => ({ text: fill(r.text, values), bold: r.bold });
-  return blocks.map((b) => (b.kind === 'bullet' ? { kind: 'bullet', runs: b.runs.map(run) } : { kind: 'paragraph', lines: b.lines.map((l) => l.map(run)) }));
+  return blocks.map((b): Block => {
+    if (b.kind === 'signature') return b;
+    return b.kind === 'bullet' ? { kind: 'bullet', runs: b.runs.map(run) } : { kind: 'paragraph', lines: b.lines.map((l) => l.map(run)) };
+  });
 }
 
 /** The letter as plain text (for the e-mail): paragraphs separated by blank lines, bullets as "• ", no bold marks. */
@@ -158,6 +167,7 @@ export function blocksToText(blocks: Block[]): string {
   const lineText = (l: Line) => l.map((r) => r.text).join('');
   const out: string[] = [];
   blocks.forEach((b, i) => {
+    if (b.kind === 'signature') return;   // an image: in the PDF only
     if (b.kind === 'bullet') {
       out.push(`• ${lineText(b.runs)}`);
       if (blocks[i + 1]?.kind !== 'bullet') out.push('');

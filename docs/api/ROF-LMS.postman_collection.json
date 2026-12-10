@@ -14755,6 +14755,96 @@
               }
             }
           }
+        },
+        {
+          "name": "GET /me/camp-invitations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/camp-invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "camp-invitations"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** STUDENT"
+          }
+        },
+        {
+          "name": "POST /me/camp-invitations/{id}/answer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/camp-invitations/:id/answer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "camp-invitations",
+                ":id",
+                "answer"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** STUDENT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /me/camp-invitations/{id}/letter.pdf",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/camp-invitations/:id/letter.pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "camp-invitations",
+                ":id",
+                "letter.pdf"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** STUDENT"
+          }
         }
       ]
     },

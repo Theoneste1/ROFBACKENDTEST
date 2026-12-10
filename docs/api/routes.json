@@ -3718,6 +3718,30 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/camp-invitations",
+    "roles": [
+      "STUDENT"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/camp-invitations/{id}/answer",
+    "roles": [
+      "STUDENT"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/camp-invitations/{id}/letter.pdf",
+    "roles": [
+      "STUDENT"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/coach/students",
     "roles": [
       "MENTOR"

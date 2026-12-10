@@ -27,6 +27,7 @@ const WRITES_SCHOOL_DATA = /\.(school|schoolContact|schoolEducationLevel|schoolP
 describe('school directory guards (S1)', () => {
   it('contacts: SchoolDirectoryDataService reads and writes them; the sync comparison (S2a) only reads them; the sync apply (S2b) only adds them (ADMIN_ONLY, unverified, masked in its audit); the sync reports mask them', () => {
     expect(files(SRC).filter((f) => READS_CONTACTS.test(readFileSync(f, 'utf8'))).map(rel)).toEqual([
+      'camp-invitations/camp-invitations.service.ts',
       'predefined-emails/predefined-emails.service.ts',
       'schools/admin-schools.service.ts', 'schools/directory/school-directory-data.service.ts', 'schools/sync/review/school-sync-apply.service.ts',
       'schools/sync/sync-compare.ts',
@@ -38,6 +39,12 @@ describe('school directory guards (S1)', () => {
     // A school's addresses, the school list's count, and the "All schools in the directory" group (owner 2026-12-09).
     expect(predefined.match(/contacts: \{ where: \{ type: 'EMAIL', removedAt: null \}/g)).toHaveLength(3);
     expect(predefined).not.toMatch(/type: 'PHONE'/);
+    // Camp invitations (owner 2026-12-10, "Cc: Head of School"): a copy of a student's letter goes to the school's own
+    // address — the E-MAIL contacts only, read through the school, never a phone, never written.
+    const camp = readFileSync(join(SRC, 'camp-invitations/camp-invitations.service.ts'), 'utf8');
+    expect(camp).not.toMatch(/\.schoolContact\./);
+    expect(camp.match(/contacts: \{ where: \{ type: 'EMAIL', removedAt: null \}/g)).toHaveLength(1);
+    expect(camp).not.toMatch(/type: 'PHONE'/);
     // The school list (owner 2026-11-23) only FILTERS by contacts (where: { contacts: { some / none } }): it never reads,
     // selects, includes or returns a contact value.
     const list = readFileSync(join(SRC, 'schools/admin-schools.service.ts'), 'utf8');

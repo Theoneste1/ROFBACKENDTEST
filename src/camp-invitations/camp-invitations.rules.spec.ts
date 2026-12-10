@@ -7,6 +7,7 @@ import {
 } from './camp-invitations.rules.js';
 import { DEFAULT_LETTERHEAD_PDF_BASE64, DEFAULT_LETTERHEAD_SHA256 } from './default-letterhead.js';
 import { checkLetterhead, letterPdf } from './letter-pdf.js';
+import { DEFAULT_SIGNATURE_PNG_BASE64, DEFAULT_SIGNATURE_SHA256 } from './default-signature.js';
 
 const values = {
   student_name: 'Aline Uwase', student_first_name: 'Aline', school_name: 'GS Kigali', subject: 'Mathematics', teacher_name: 'Jean Habimana',
@@ -108,6 +109,28 @@ describe('The letter PDF (owner 2026-12-06): the official letterhead exactly as 
   it('a name with characters the PDF fonts cannot draw still produces a letter', async () => {
     const pdf = await letterPdf(letterhead, fillBlocks(parseBody('Dear {{student_name}}'), { student_name: 'Ngabo 🎉 Ž' }), { title: 't' });
     expect((await PDFDocument.load(pdf)).getPageCount()).toBe(1);
+  });
+
+  it('the signature (owner 2026-12-10): a line with only {{signature}} draws the image in the PDF and is left out of the e-mail text', async () => {
+    const png = new Uint8Array(Buffer.from(DEFAULT_SIGNATURE_PNG_BASE64, 'base64'));
+    expect(createHash('sha256').update(png).digest('hex')).toBe(DEFAULT_SIGNATURE_SHA256);
+    const body = ['Warm regards,', '', '{{signature}}', '', 'Obed Nsanzimfura', 'Program Manager'].join('\n');
+    expect(templateProblems('{{subject}}', `${body}\n{{confirmation_link}}`).unknown).toEqual([]);
+    const blocks = parseBody(body);
+    expect(blocks.map((b) => b.kind)).toEqual(['paragraph', 'signature', 'paragraph']);
+    expect(parseBody('  **{{ signature }}**  ')).toEqual([{ kind: 'signature' }]);
+    // Inside a sentence it is not the image: it is simply left out.
+    expect(fill('Signed: {{signature}}.', { ...values, signature: '' })).toBe('Signed: .');
+    expect(blocksToText(fillBlocks(blocks, values))).toBe('Warm regards,\n\nObed Nsanzimfura\nProgram Manager');
+    const withImage = Buffer.from(await letterPdf(letterhead, fillBlocks(blocks, values), { title: 't' }, png));
+    const without = Buffer.from(await letterPdf(letterhead, fillBlocks(blocks, values), { title: 't' }));
+    expect(withImage.toString('latin1')).toContain('/Subtype /Image');
+    expect(withImage.length).toBeGreaterThan(without.length + 10_000);
+    // At the bottom of a full page, the signature moves to the next page instead of crossing the margin.
+    const lines = Array.from({ length: 45 }, (_, i) => `Line ${i}`).join('\n');
+    expect((await PDFDocument.load(await letterPdf(letterhead, parseBody(lines), { title: 't' }, png))).getPageCount()).toBe(1);
+    const full = parseBody(`${lines}\n\n{{signature}}`);
+    expect((await PDFDocument.load(await letterPdf(letterhead, full, { title: 't' }, png))).getPageCount()).toBe(2);
   });
 
   it('refuses a replacement that is not a one-page PDF', async () => {

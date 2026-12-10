@@ -590,6 +590,11 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/camp-invitations/respond/view  CampInvitationResponseController.view':                           PUBLIC,
   'POST /api/v1/camp-invitations/respond/letter  CampInvitationResponseController.letter':                       PUBLIC,
   'POST /api/v1/camp-invitations/respond/answer  CampInvitationResponseController.respond':                      PUBLIC,
+  // The signed-in student's own camp invitations (owner 2026-12-10): @Roles('STUDENT'); the service returns only the
+  // caller's own invitations (another student's is a 404).
+  'GET /api/v1/me/camp-invitations  MyCampInvitationsController.mine':                                            STUDENTS_ONLY,
+  'GET /api/v1/me/camp-invitations/:id/letter.pdf  MyCampInvitationsController.letter':                           STUDENTS_ONLY,
+  'POST /api/v1/me/camp-invitations/:id/answer  MyCampInvitationsController.answer':                              STUDENTS_ONLY,
   // Competitions (owner 2026-12-08). Public form, notice, bank list, school facts and check: @Public (rate-limited; the check
   // shows only status and date). competitions.registrations.view: Administrators, Super Admins, Head Coaches, ROF Staff
   // (of the baseline callers: ADMIN); .manage: Administrators and Super Admins. competitions.resources.view: every role;
