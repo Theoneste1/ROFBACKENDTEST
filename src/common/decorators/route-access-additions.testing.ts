@@ -672,4 +672,13 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/admin/competitions/resources/:id/question-paper  AdminCompetitionResourcesController.questionPaper':    ADMINISTRATORS,
   'GET /api/v1/admin/competitions/resources/:id/marking-guide  AdminCompetitionResourcesController.markingGuide':      ADMINISTRATORS,
   'GET /api/v1/admin/competitions/resources/:id/versions/:versionId/file  AdminCompetitionResourcesController.versionFile': ADMINISTRATORS,
+  // Newsletters (owner 2026-12-10): drafts, for the Super Administrator only (@Roles('SUPER_ADMIN') on the controller).
+  'GET /api/v1/admin/newsletters  NewslettersController.list':                       SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/newsletters  NewslettersController.create':                    SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/newsletters/:id  NewslettersController.get':                    SUPER_ADMIN_ONLY,
+  'PUT /api/v1/admin/newsletters/:id  NewslettersController.update':                 SUPER_ADMIN_ONLY,
+  'DELETE /api/v1/admin/newsletters/:id  NewslettersController.remove':              SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/newsletters/:id/preview  NewslettersController.preview':       SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/newsletters/:id/images  NewslettersController.addImage':       SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/newsletters/:id/images/:fileId  NewslettersController.image':   SUPER_ADMIN_ONLY,
 };

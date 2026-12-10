@@ -399,6 +399,8 @@ enum FilePurpose {
   COMPETITION_RESOURCE
   /// Predefined e-mails (owner 2026-12-09): a document attached to a predefined e-mail, or added to one sending.
   EMAIL_ATTACHMENT
+  /// Newsletters (owner 2026-12-10): a photo in a newsletter (JPEG, PNG or WebP, at most 5 MB; private, Super Administrator only).
+  NEWSLETTER_IMAGE
 }
 
 /// Notification categories. Users may opt out of e-mail per category
@@ -1569,6 +1571,7 @@ model FileObject {
   competitionQuestionPaperOf CompetitionResource[]            @relation("CompetitionQuestionPaper")
   competitionMarkingGuideOf  CompetitionResource[]            @relation("CompetitionMarkingGuide")
   competitionFileVersions    CompetitionResourceFileVersion[] @relation("CompetitionResourceFileVersion")
+  newsletterImages           NewsletterImage[]
   // Predefined e-mails (owner 2026-12-09): attached to a predefined e-mail, and to each sending that carried it.
   predefinedEmailAttachments PredefinedEmailAttachment[]
   emailJobAttachments        EmailJobAttachment[]
@@ -4999,4 +5002,39 @@ model CompetitionResourceFileVersion {
 
   @@index([resourceId, kind, replacedAt])
   @@index([fileId])
+}
+
+/// Newsletters (owner 2026-12-10): designed newsletters the Super Administrator writes section by section (a form per
+/// section, live preview). Drafts only for now; sending to subscribers comes later.
+model Newsletter {
+  id          String           @id @default(uuid())
+  /// Internal name in the list, e.g. "Year in review 2026".
+  title       String
+  status      NewsletterStatus @default(DRAFT)
+  /// { subject, preheader, issueLabel, sections[] }: checked by src/newsletters/newsletter-content.ts.
+  content     Json
+  createdById String?
+  updatedById String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  images NewsletterImage[]
+
+  @@index([status])
+}
+
+enum NewsletterStatus {
+  DRAFT
+}
+
+/// A photo uploaded to a newsletter (keeps the file from the nightly orphan cleanup).
+model NewsletterImage {
+  id           String     @id @default(uuid())
+  newsletterId String
+  newsletter   Newsletter @relation(fields: [newsletterId], references: [id], onDelete: Cascade)
+  fileId       String     @unique
+  file         FileObject @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  createdAt    DateTime   @default(now())
+
+  @@index([newsletterId])
 }

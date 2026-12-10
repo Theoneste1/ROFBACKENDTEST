@@ -18123,6 +18123,320 @@
         "description": "**Access:** permission `emails.sendPredefined` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/newsletters": {
+      "get": {
+        "operationId": "NewslettersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Newsletters"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** SUPER_ADMIN"
+      },
+      "post": {
+        "operationId": "NewslettersController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNewsletterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A new draft from a template (\"year-2026\" or \"blank\").",
+        "tags": [
+          "Admin · Newsletters"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** SUPER_ADMIN"
+      }
+    },
+    "/api/v1/admin/newsletters/{id}": {
+      "get": {
+        "operationId": "NewslettersController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Newsletters"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** SUPER_ADMIN"
+      },
+      "put": {
+        "operationId": "NewslettersController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNewsletterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save the draft (the whole newsletter; 400 NEWSLETTER_INVALID, 409 NEWSLETTER_CHANGED).",
+        "tags": [
+          "Admin · Newsletters"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** SUPER_ADMIN"
+      },
+      "delete": {
+        "operationId": "NewslettersController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Newsletters"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** SUPER_ADMIN"
+      }
+    },
+    "/api/v1/admin/newsletters/{id}/preview": {
+      "post": {
+        "operationId": "NewslettersController_preview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewNewsletterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The e-mail from the page's current sections (not saved): { html, text }.",
+        "tags": [
+          "Admin · Newsletters"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** SUPER_ADMIN"
+      }
+    },
+    "/api/v1/admin/newsletters/{id}/images": {
+      "post": {
+        "operationId": "NewslettersController_addImage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upload a photo (JPEG, PNG or WebP, at most 5 MB; the page resizes and tints it first).",
+        "tags": [
+          "Admin · Newsletters"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** SUPER_ADMIN"
+      }
+    },
+    "/api/v1/admin/newsletters/{id}/images/{fileId}": {
+      "get": {
+        "operationId": "NewslettersController_image",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Newsletters"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** SUPER_ADMIN"
+      }
+    },
     "/api/v1/admin/registration-data/fields": {
       "get": {
         "operationId": "RegistrationDataController_fields",
@@ -70938,6 +71252,62 @@
         "required": [
           "idempotencyKey",
           "recipients"
+        ]
+      },
+      "CreateNewsletterDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "template": {
+            "type": "string",
+            "description": "What it starts from: the 2026 year-end letter, or a nearly empty one.",
+            "enum": [
+              "year-2026",
+              "blank"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "template"
+        ]
+      },
+      "UpdateNewsletterDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "{ subject, preheader, issueLabel, sections[] } (checked in full by the service: 400 NEWSLETTER_INVALID)."
+          },
+          "expectedUpdatedAt": {
+            "type": "string",
+            "description": "The version the page loaded (updatedAt); a newer save gives 409 NEWSLETTER_CHANGED."
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "PreviewNewsletterDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "content"
         ]
       },
       "RegistrationSortDto": {

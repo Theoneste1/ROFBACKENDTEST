@@ -366,6 +366,11 @@ export const FEATURES = {
    */
   predefinedEmails: 'always',
   /**
+   * Newsletters (owner 2026-12-10): the Super Administrator's newsletter drafts, written section by section with a live
+   * preview and ROF-blue photos (/admin/newsletters, @Roles SUPER_ADMIN). Drafts only: nothing is sent yet.
+   */
+  newsletters: 'always',
+  /**
    * Teachers and their assigned students in Test Management (owner 2026-11-23): a teacher submits answers for, and follows
    * the results and extensions of, the students of their schools AND the students assigned to them (another school's
    * too); /teacher/tests lists them; ?schoolId may name an assigned student's school.

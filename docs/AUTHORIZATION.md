@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 713 endpoints — 44 public, 340 administrator-only (Admin and / or Super Admin).
+Totals: 721 endpoints — 44 public, 348 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -195,6 +195,19 @@ Totals: 713 endpoints — 44 public, 340 administrator-only (Admin and / or Supe
 | POST | `/api/v1/admin/mentor-assignments` |  |  |  |  | ✓ | ✓ | ✓ |
 | DELETE | `/api/v1/admin/mentor-assignments/{id}` |  |  |  |  | ✓ | ✓ | ✓ |
 | POST | `/api/v1/admin/mentor-assignments/bulk` |  |  |  |  | ✓ | ✓ | ✓ |
+
+## Admin · Newsletters
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/newsletters` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/newsletters` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/newsletters/{id}` |  |  |  |  |  |  | ✓ |
+| PUT | `/api/v1/admin/newsletters/{id}` |  |  |  |  |  |  | ✓ |
+| DELETE | `/api/v1/admin/newsletters/{id}` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/newsletters/{id}/images` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/newsletters/{id}/images/{fileId}` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/newsletters/{id}/preview` |  |  |  |  |  |  | ✓ |
 
 ## Admin · Permissions
 
