@@ -6,11 +6,11 @@
     "openapi": "3.0.0"
   },
   "counts": {
-    "operations": 727,
-    "paths": 612,
-    "schemas": 281
+    "operations": 735,
+    "paths": 622,
+    "schemas": 284
   },
-  "fingerprint": "809bb7e82099f33a268aae82bb4802e571fedb5126070308e9e8d56e66671335",
+  "fingerprint": "085902cbf856af744907174008711784ff2ae7289b0e22e5711c5d19ebe24acb",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -2383,12 +2383,73 @@
       }
     },
     {
+      "key": "POST /api/v1/admin/camp-invitations/assignments",
+      "operationId": "CampInvitationsController_assign",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "AssignDto"
+          }
+        }
+      },
+      "responses": {
+        "201": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "DELETE /api/v1/admin/camp-invitations/assignments/{id}",
+      "operationId": "CampInvitationsController_unassign",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
       "key": "GET /api/v1/admin/camp-invitations/camps",
       "operationId": "CampInvitationsController_camps",
       "tags": [
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2410,6 +2471,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2438,6 +2500,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2468,6 +2531,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2505,6 +2569,73 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/camp-invitations/candidates/ids",
+      "operationId": "CampInvitationsController_candidateIds",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/camp-invitations/dashboard",
+      "operationId": "CampInvitationsController_dashboard",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/camp-invitations/emails",
+      "operationId": "CampInvitationsController_emails",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2526,6 +2657,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2547,6 +2679,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2567,11 +2700,12 @@
     },
     {
       "key": "PATCH /api/v1/admin/camp-invitations/invitations/{id}",
-      "operationId": "CampInvitationsController_setStream",
+      "operationId": "CampInvitationsController_updateInvitation",
       "tags": [
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2589,10 +2723,47 @@
         "required": true,
         "content": {
           "application/json": {
-            "ref": "SetStreamDto"
+            "ref": "UpdateInvitationDto"
           }
         }
       },
+      "responses": {
+        "200": {
+          "application/json": {
+            "type": "object",
+            "required": [],
+            "properties": {}
+          }
+        },
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/camp-invitations/invitations/{id}/corrections",
+      "operationId": "CampInvitationsController_corrections",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
       "responses": {
         "200": null,
         "default": {
@@ -2609,6 +2780,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2639,6 +2811,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2656,7 +2829,7 @@
         "required": true,
         "content": {
           "application/json": {
-            "ref": "ResendCampInvitationDto"
+            "ref": "ReasonDto"
           }
         }
       },
@@ -2670,12 +2843,13 @@
       }
     },
     {
-      "key": "POST /api/v1/admin/camp-invitations/invitations/{id}/retry",
-      "operationId": "CampInvitationsController_retry",
+      "key": "PATCH /api/v1/admin/camp-invitations/invitations/{id}/response",
+      "operationId": "CampInvitationsController_correctResponse",
       "tags": [
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2689,70 +2863,14 @@
           }
         }
       ],
-      "requestBody": null,
-      "responses": {
-        "201": null,
-        "default": {
+      "requestBody": {
+        "required": true,
+        "content": {
           "application/json": {
-            "ref": "Error"
+            "ref": "CorrectAnswerDto"
           }
         }
-      }
-    },
-    {
-      "key": "DELETE /api/v1/admin/camp-invitations/letterhead",
-      "operationId": "CampInvitationsController_restoreLetterhead",
-      "tags": [
-        "camp-invitations"
-      ],
-      "roles": [
-        "SUPER_ADMIN"
-      ],
-      "public": false,
-      "parameters": [],
-      "requestBody": null,
-      "responses": {
-        "200": null,
-        "default": {
-          "application/json": {
-            "ref": "Error"
-          }
-        }
-      }
-    },
-    {
-      "key": "GET /api/v1/admin/camp-invitations/letterhead",
-      "operationId": "CampInvitationsController_letterhead",
-      "tags": [
-        "camp-invitations"
-      ],
-      "roles": [
-        "SUPER_ADMIN"
-      ],
-      "public": false,
-      "parameters": [],
-      "requestBody": null,
-      "responses": {
-        "200": null,
-        "default": {
-          "application/json": {
-            "ref": "Error"
-          }
-        }
-      }
-    },
-    {
-      "key": "PUT /api/v1/admin/camp-invitations/letterhead",
-      "operationId": "CampInvitationsController_replaceLetterhead",
-      "tags": [
-        "camp-invitations"
-      ],
-      "roles": [
-        "SUPER_ADMIN"
-      ],
-      "public": false,
-      "parameters": [],
-      "requestBody": null,
+      },
       "responses": {
         "200": null,
         "default": {
@@ -2769,6 +2887,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2784,16 +2903,26 @@
       }
     },
     {
-      "key": "GET /api/v1/admin/camp-invitations/preview",
-      "operationId": "CampInvitationsController_preview",
+      "key": "GET /api/v1/admin/camp-invitations/publications/{id}",
+      "operationId": "CampInvitationsController_publication",
       "tags": [
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
       "requestBody": null,
       "responses": {
         "200": null,
@@ -2805,33 +2934,13 @@
       }
     },
     {
-      "key": "GET /api/v1/admin/camp-invitations/preview.pdf",
-      "operationId": "CampInvitationsController_previewPdf",
+      "key": "POST /api/v1/admin/camp-invitations/publish",
+      "operationId": "CampInvitationsController_publish",
       "tags": [
         "camp-invitations"
       ],
       "roles": [
-        "SUPER_ADMIN"
-      ],
-      "public": false,
-      "parameters": [],
-      "requestBody": null,
-      "responses": {
-        "200": null,
-        "default": {
-          "application/json": {
-            "ref": "Error"
-          }
-        }
-      }
-    },
-    {
-      "key": "POST /api/v1/admin/camp-invitations/send",
-      "operationId": "CampInvitationsController_send",
-      "tags": [
-        "camp-invitations"
-      ],
-      "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2840,12 +2949,143 @@
         "required": true,
         "content": {
           "application/json": {
-            "ref": "SendCampInvitationsDto"
+            "ref": "PublishDto"
           }
         }
       },
       "responses": {
         "201": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/admin/camp-invitations/reminders/schools",
+      "operationId": "CampInvitationsController_remindSchools",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "RemindSchoolsDto"
+          }
+        }
+      },
+      "responses": {
+        "201": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/admin/camp-invitations/reminders/students",
+      "operationId": "CampInvitationsController_remindStudents",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "RemindStudentsDto"
+          }
+        }
+      },
+      "responses": {
+        "201": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/admin/camp-invitations/retry",
+      "operationId": "CampInvitationsController_retry",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "RetryDto"
+          }
+        }
+      },
+      "responses": {
+        "201": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/camp-invitations/review",
+      "operationId": "CampInvitationsController_review",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/camp-invitations/schools",
+      "operationId": "CampInvitationsController_schools",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
         "default": {
           "application/json": {
             "ref": "Error"
@@ -2860,6 +3100,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2881,6 +3122,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2909,6 +3151,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2939,6 +3182,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2960,6 +3204,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -2981,6 +3226,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -3009,6 +3255,7 @@
         "camp-invitations"
       ],
       "roles": [
+        "ADMIN",
         "SUPER_ADMIN"
       ],
       "public": false,
@@ -3022,7 +3269,7 @@
         }
       },
       "responses": {
-        "201": null,
+        "200": null,
         "default": {
           "application/json": {
             "ref": "Error"
@@ -36618,90 +36865,6 @@
       }
     },
     {
-      "key": "POST /api/v1/camp-invitations/respond/answer",
-      "operationId": "CampInvitationResponseController_respond",
-      "tags": [
-        "camp-invitations"
-      ],
-      "roles": [
-        "PUBLIC"
-      ],
-      "public": true,
-      "parameters": [],
-      "requestBody": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "ref": "CampResponseDto"
-          }
-        }
-      },
-      "responses": {
-        "201": null,
-        "default": {
-          "application/json": {
-            "ref": "Error"
-          }
-        }
-      }
-    },
-    {
-      "key": "POST /api/v1/camp-invitations/respond/letter",
-      "operationId": "CampInvitationResponseController_letter",
-      "tags": [
-        "camp-invitations"
-      ],
-      "roles": [
-        "PUBLIC"
-      ],
-      "public": true,
-      "parameters": [],
-      "requestBody": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "ref": "CampTokenDto"
-          }
-        }
-      },
-      "responses": {
-        "200": null,
-        "default": {
-          "application/json": {
-            "ref": "Error"
-          }
-        }
-      }
-    },
-    {
-      "key": "POST /api/v1/camp-invitations/respond/view",
-      "operationId": "CampInvitationResponseController_view",
-      "tags": [
-        "camp-invitations"
-      ],
-      "roles": [
-        "PUBLIC"
-      ],
-      "public": true,
-      "parameters": [],
-      "requestBody": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "ref": "CampTokenDto"
-          }
-        }
-      },
-      "responses": {
-        "200": null,
-        "default": {
-          "application/json": {
-            "ref": "Error"
-          }
-        }
-      }
-    },
-    {
       "key": "GET /api/v1/coach/students",
       "operationId": "CoachStudentsController_students",
       "tags": [
@@ -44403,6 +44566,36 @@
       }
     },
     {
+      "key": "GET /api/v1/me/camp-invitations/{id}",
+      "operationId": "MyCampInvitationsController_one",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "STUDENT"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
       "key": "POST /api/v1/me/camp-invitations/{id}/answer",
       "operationId": "MyCampInvitationsController_answer",
       "tags": [
@@ -49637,6 +49830,85 @@
         "ROF_STAFF",
         "STUDENT",
         "SUPER_ADMIN",
+        "TEACHER"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/school/camp-invitations",
+      "operationId": "SchoolCampInvitationsController_list",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "TEACHER"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/school/camp-invitations/remind",
+      "operationId": "SchoolCampInvitationsController_remind",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "TEACHER"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "CampIdDto"
+          }
+        }
+      },
+      "responses": {
+        "201": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/school/camp-invitations/{id}/letter.pdf",
+      "operationId": "SchoolCampInvitationsController_letter",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
         "TEACHER"
       ],
       "public": false,
@@ -59980,6 +60252,11 @@
         }
       }
     },
+    "AssignDto": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
     "AssignMarkingDto": {
       "type": "object",
       "required": [
@@ -61184,7 +61461,7 @@
       "required": [],
       "properties": {}
     },
-    "CampResponseDto": {
+    "CampIdDto": {
       "type": "object",
       "required": [],
       "properties": {}
@@ -61223,11 +61500,6 @@
       }
     },
     "CampTemplatePreviewDto": {
-      "type": "object",
-      "required": [],
-      "properties": {}
-    },
-    "CampTokenDto": {
       "type": "object",
       "required": [],
       "properties": {}
@@ -61611,6 +61883,11 @@
           "maxLength": 200
         }
       }
+    },
+    "CorrectAnswerDto": {
+      "type": "object",
+      "required": [],
+      "properties": {}
     },
     "CorrectDateOfBirthDto": {
       "type": "object",
@@ -63926,6 +64203,11 @@
         }
       }
     },
+    "PublishDto": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
     "PublishResultsDto": {
       "type": "object",
       "required": [],
@@ -64901,6 +65183,16 @@
         }
       }
     },
+    "RemindSchoolsDto": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
+    "RemindStudentsDto": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
     "RemoveCompetitionRegistrationDto": {
       "type": "object",
       "required": [
@@ -65209,11 +65501,6 @@
         }
       }
     },
-    "ResendCampInvitationDto": {
-      "type": "object",
-      "required": [],
-      "properties": {}
-    },
     "ResetPasswordDto": {
       "type": "object",
       "required": [
@@ -65300,6 +65587,11 @@
           "maxLength": 500
         }
       }
+    },
+    "RetryDto": {
+      "type": "object",
+      "required": [],
+      "properties": {}
     },
     "ReturnMarkingDto": {
       "type": "object",
@@ -65662,11 +65954,6 @@
         }
       }
     },
-    "SendCampInvitationsDto": {
-      "type": "object",
-      "required": [],
-      "properties": {}
-    },
     "SendEmailDto": {
       "type": "object",
       "required": [
@@ -65913,11 +66200,6 @@
           "maxLength": 500
         }
       }
-    },
-    "SetStreamDto": {
-      "type": "object",
-      "required": [],
-      "properties": {}
     },
     "SetTeacherTestSubmissionDto": {
       "type": "object",
@@ -66863,6 +67145,11 @@
           "maxLength": 500
         }
       }
+    },
+    "UpdateInvitationDto": {
+      "type": "object",
+      "required": [],
+      "properties": {}
     },
     "UpdateMeDto": {
       "type": "object",

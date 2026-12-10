@@ -5,10 +5,9 @@
  *  - One official template for Mathematics, Physics and Computing: an e-mail subject and a letter body with
  *    {{placeholders}}. The body is plain text with three marks: a blank line between paragraphs, "- " for a bullet and
  *    **bold**. It is parsed BEFORE the values are put in, so a name or a school can never change the formatting.
- *  - Each invitation gets a reference number (ROF/CAMP/2026/MATH/0007) and a private confirmation link; only the
- *    SHA-256 of the link's code is stored.
+ *  - Each published invitation gets a reference number (ROF/CAMP/2026/MATH/0007); the student confirms in the LMS,
+ *    signed in (owner 2026-12-11), at /student/camp-confirmation/<invitation id>.
  */
-import { createHash, randomBytes } from 'crypto';
 
 /** Every placeholder the template may use (owner's list, plus the reference, the date and the first name). */
 export const PLACEHOLDERS = {
@@ -16,77 +15,43 @@ export const PLACEHOLDERS = {
   student_first_name: "The student's first name",
   school_name: "The student's school",
   school_district: "The district of the student's school (empty when unknown)",
-  subject: 'The Olympiad subject (Mathematics, Physics or Computing)',
-  teacher_name: "The school's Olympiad coordinator (or \"the School Olympiad Coordinator\" when the school has none)",
+  subject: "The student's camp subject (Mathematics, Physics or Computing)",
   camp_name: "The camp's name",
   camp_dates: "The camp's dates",
   venue: 'The venue',
-  reporting_date: 'The reporting date',
-  reporting_time: 'The reporting time',
-  confirmation_link: "The student's private attendance confirmation link",
+  reporting_date: 'The expected arrival date',
+  reporting_time: 'The expected arrival time',
+  confirmation_link: "The link to the student's invitation in the LMS",
   confirmation_deadline: 'The last day to confirm attendance',
   reference_number: "The letter's reference number",
   letter_date: 'The date of the letter',
-  signature: 'The signature (on a line of its own): drawn in the letter (PDF), left out of the e-mail text',
 } as const;
 export type Placeholder = keyof typeof PLACEHOLDERS;
 export type LetterValues = Record<Placeholder, string>;
 
-/** The placeholders the template must contain: a student must always receive their confirmation link. */
-export const REQUIRED_IN_BODY: readonly Placeholder[] = ['confirmation_link'];
-export const REQUIRED_IN_SUBJECT: readonly Placeholder[] = ['subject'];
+/** Nothing is required: the letter's design always shows the camp details and the confirmation link and deadline. */
+export const REQUIRED_IN_BODY: readonly Placeholder[] = [];
+export const REQUIRED_IN_SUBJECT: readonly Placeholder[] = [];
 
-export const NO_COORDINATOR = 'the School Olympiad Coordinator';
-export const CONTACT = { name: 'Theoneste Nsanzabarinda', email: 'theoneste.sanzabarinda@aims.ac.rw', whatsapp: '+250 780 850 611' } as const;
 export const ROF_WEBSITE = 'https://www.rwandaolympiadfoundation.org';
+/** The foundation's postal address, as on the official ROF letterhead (owner-provided "ROF Letterhead.pdf", 2026-12-06). */
+export const ROF_ADDRESS = '17 KN 16 Ave, Kiyovu, Nyarugenge, Kigali · P.O. Box 7150, Kigali, Rwanda';
 
-export const DEFAULT_SUBJECT = 'Congratulations! You have been selected for the {{subject}} Olympiad Camp';
+/** The student's e-mail subject (owner 2026-12-11: "Congratulations! You have been selected for the ROF Physics December Camp."). */
+export const DEFAULT_SUBJECT = 'Congratulations! You have been selected for the ROF {{camp_name}}';
 
-export const DEFAULT_BODY = `Ref: {{reference_number}}
-Date: {{letter_date}}
+/**
+ * The letter's text (the designed letter adds the title, the student's name, the camp details, the confirmation box,
+ * the closing and the signature around it). Plain text: a blank line between paragraphs, "- " for a bullet, **bold**.
+ */
+export const DEFAULT_BODY = `Congratulations! On behalf of the Rwanda Olympiad Foundation, we are delighted to inform you that you have been selected to take part in the **{{camp_name}}**.
 
-To: {{student_name}}
-{{school_name}}
-Through: {{teacher_name}}
+Your selection is a recognition of your talent and hard work in {{subject}}, and of your genuine passion for problem-solving. The camp brings together some of the most promising young students in Rwanda for intensive training with experienced coaches and mentors, challenging problems and new friendships. It is an important step towards representing Rwanda at regional and international Olympiads.
 
-**Selection for the {{subject}} Olympiad Camp**
+The Rwanda Olympiad Foundation will provide accommodation, meals, training materials and full support during the camp. Be ready to challenge yourself, work with your peers and grow together.`;
 
-Dear {{student_name}},
-
-On behalf of the Rwanda Olympiad Foundation (ROF), we are delighted to congratulate you on your outstanding performance in the Rwanda Olympiad Programme. Following this year's {{subject}} Olympiad, you have been selected to take part in the {{camp_name}}.
-
-Your selection places you among the most promising young {{subject}} students in Rwanda. The camp brings together talented students for intensive training with experienced coaches, challenging problems and new friendships, and it is an important step towards representing Rwanda at regional and international Olympiads.
-
-**Camp details**
-- Camp: {{camp_name}}
-- Dates: {{camp_dates}}
-- Venue: {{venue}}
-- Reporting: {{reporting_date}} at {{reporting_time}}
-
-**Please confirm your attendance**
-Please tell us whether you will attend, and your expected arrival date and time, by {{confirmation_deadline}}, using your personal link:
-{{confirmation_link}}
-
-**To the School Olympiad Coordinator**
-This letter is sent to the student through you. We kindly ask you to:
-- Inform {{student_name}} of this selection.
-- Share this letter with the student's parents or guardians.
-- Help the student complete the attendance confirmation form.
-- Make sure the student submits the expected arrival information before {{confirmation_deadline}}.
-
-**Questions**
-Students, parents or guardians and teachers who have questions or need clarification are welcome to contact:
-${CONTACT.name}
-Email: ${CONTACT.email}
-WhatsApp: ${CONTACT.whatsapp}
-
-Website: ${ROF_WEBSITE}
-
-Once again, congratulations. We look forward to welcoming you to the camp.
-
-Yours sincerely,
-
-Rwanda Olympiad Foundation`;
+/** The letter's closing line, above the signature. */
+export const CLOSING = 'Once again, congratulations. We look forward to welcoming you to the Rwanda Olympiad community.';
 
 // ── Parsing and rendering ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -96,7 +61,7 @@ export type Block = { kind: 'paragraph'; lines: Line[] } | { kind: 'bullet'; run
 
 const PLACEHOLDER_RE = /\{\{\s*([a-z_]+)\s*\}\}/g;
 /** A line with only the signature placeholder (spaces and ** around it allowed). */
-const SIGNATURE_LINE = /^\s*(\*\*)?\s*\{\{\s*signature\s*\}\}\s*(\*\*)?\s*$/;
+const SIGNATURE_LINE = /^\s*(\*\*)?\s*\{\{\s*signature\s*\}\}\s*(\*\*)?\s*$/;   // older templates: ignored by the design
 
 /** The placeholders a text uses, in order of first use. */
 export function placeholdersIn(text: string): string[] {
@@ -203,15 +168,6 @@ export function subjectName(name: string): string {
   return n === n.toUpperCase() ? n.charAt(0) + n.slice(1).toLowerCase() : n;
 }
 
-/** A new private link code (sent once, in the e-mail) and the hash that is stored. */
-export function newToken(): { token: string; hash: string } {
-  const token = randomBytes(32).toString('base64url');
-  return { token, hash: hashToken(token) };
-}
-export const hashToken = (token: string) => createHash('sha256').update(token, 'utf8').digest('hex');
-/** A well-formed link code (43 base64url characters); anything else is refused before any lookup. */
-export const isTokenShape = (token: string) => /^[A-Za-z0-9_-]{43}$/.test(token);
-
 /** An address the e-mail service can use (a placeholder address such as "…@rof.local" in tests still counts). */
 export const isUsableEmail = (email: string | null | undefined): email is string => !!email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -221,23 +177,47 @@ export interface ResponseInput {
   attending: boolean;
   arrivalDate?: string | null;
   arrivalTime?: string | null;
+  arrivalPeriod?: string | null;
   contactPhone?: string | null;
   guardianName?: string | null;
   guardianPhone?: string | null;
+  declineReason?: string | null;
   notes?: string | null;
 }
 
+export type ArrivalMode = 'EXACT_TIME' | 'PERIODS';
+
 /**
- * What is wrong with an answer: attending needs the expected arrival date and time, and the parent's or guardian's name
- * and phone number (owner 2026-12-10: "they will confirm the parents' details when they are confirming their attendance").
+ * What is wrong with an answer (owner 2026-12-10/11). Attending: the expected arrival date, and the exact time or one of
+ * the camp's arrival periods (as the camp is configured), and the parent's or guardian's name and phone number.
+ * Not attending: a reason.
  */
-export function responseProblems(r: ResponseInput): string[] {
+export function responseProblems(r: ResponseInput, camp: { arrivalMode: ArrivalMode; arrivalPeriods: readonly string[] }): string[] {
   const problems: string[] = [];
   if (r.attending) {
     if (!r.arrivalDate || !/^\d{4}-\d{2}-\d{2}$/.test(r.arrivalDate) || Number.isNaN(Date.parse(`${r.arrivalDate}T00:00:00Z`))) problems.push('arrivalDate');
-    if (!r.arrivalTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(r.arrivalTime)) problems.push('arrivalTime');
+    if (camp.arrivalMode === 'PERIODS') {
+      if (!r.arrivalPeriod || !camp.arrivalPeriods.includes(r.arrivalPeriod)) problems.push('arrivalPeriod');
+    } else if (!r.arrivalTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(r.arrivalTime)) {
+      problems.push('arrivalTime');
+    }
     if (!r.guardianName?.trim()) problems.push('guardianName');
     if (!r.guardianPhone?.trim()) problems.push('guardianPhone');
+  } else if (!r.declineReason?.trim()) {
+    problems.push('declineReason');
   }
   return problems;
+}
+
+/** The expected arrival as a sentence for the letter and the e-mails. */
+export function arrivalText(camp: { reportingDate: string; reportingTime: string; arrivalMode: ArrivalMode; arrivalPeriods: readonly string[] }): string {
+  const when = [camp.reportingDate, camp.reportingTime].filter((x) => x.trim()).join(', ');
+  return camp.arrivalMode === 'PERIODS' && camp.arrivalPeriods.length
+    ? `${when} (arrival periods: ${camp.arrivalPeriods.join('; ')})`
+    : when;
+}
+
+/** The camp's title in the letter: "Official invitation to the Physics December Camp". */
+export function letterTitle(campName: string): string {
+  return `Official invitation to the ${campName.replace(/^the\s+/i, '')}`;
 }

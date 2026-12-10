@@ -1,11 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { memoryStorage } from 'multer';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Length, Matches, Max,
+  MaxLength, Min,
 } from 'class-validator';
 import type { Response } from 'express';
 
@@ -13,9 +12,11 @@ import { RequirePermission } from '../auth/decorators/require-permission.decorat
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
-import { AppError } from '../common/errors/app-error.js';
-import { Public } from '../common/decorators/public.decorator.js';
 import { CampInvitationsService } from './camp-invitations.service.js';
+import { CampLettersService } from './camp-letters.service.js';
+import { CampPortalService } from './camp-portal.service.js';
+
+// ── DTOs ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export class SaveCampTemplateDto {
   @IsString() @Length(1, 200) subject: string;
@@ -32,12 +33,20 @@ export class CampTemplatePreviewDto {
 export class SaveCampDto {
   @Type(() => Number) @IsInt() @Min(2024) @Max(2100) year: number;
   @IsString() @Length(1, 200) campName: string;
+  /** The camp's subject (Mathematics, Physics or Computing); none = every subject. */
+  @IsOptional() @IsUUID() disciplineId?: string | null;
   @IsString() @Length(1, 200) campDates: string;
   @IsString() @Length(1, 300) venue: string;
   @IsString() @Length(1, 100) reportingDate: string;
-  @IsString() @Length(1, 50) reportingTime: string;
+  @IsString() @MaxLength(50) reportingTime: string;
+  @IsOptional() @IsIn(['EXACT_TIME', 'PERIODS']) arrivalMode?: 'EXACT_TIME' | 'PERIODS';
+  @IsOptional() @IsArray() @ArrayMaxSize(12) @IsString({ each: true }) @MaxLength(100, { each: true }) arrivalPeriods?: string[];
+  @IsOptional() @IsString() @MaxLength(2000) arrivalInstructions?: string | null;
+  @IsOptional() @IsString() @MaxLength(2000) additionalInstructions?: string | null;
   @IsDateString() confirmationDeadline: string;
   @IsOptional() @IsString() @MaxLength(40) @Matches(/^[A-Za-z0-9/_-]+$/) referencePrefix?: string;
+  @IsOptional() @IsString() @MaxLength(120) signatoryName?: string | null;
+  @IsOptional() @IsString() @MaxLength(120) signatoryTitle?: string | null;
 }
 
 export class GrantSenderDto {
@@ -46,11 +55,7 @@ export class GrantSenderDto {
   @IsOptional() @IsDateString() expiresAt?: string;
 }
 
-export class CampQueryDto {
-  @IsUUID() campId: string;
-}
-
-/** The list of students to tick (owner 2026-12-10): every active student, with filters, a page at a time. */
+/** The list of students to select (every active student, with filters), a page at a time. */
 export class CandidateQueryDto {
   @IsUUID() campId: string;
   @IsOptional() @IsUUID() disciplineId?: string;
@@ -62,116 +67,147 @@ export class CandidateQueryDto {
   @IsOptional() @IsIn(['FEMALE', 'MALE']) gender?: string;
   /** Selected (or confirmed) on a test paper of the chosen subject (any subject when none is chosen). */
   @IsOptional() @IsIn(['yes', 'no']) selected?: 'yes' | 'no';
-  /** Already invited to this camp. */
-  @IsOptional() @IsIn(['yes', 'no']) invited?: 'yes' | 'no';
+  /** Already assigned to this camp. */
+  @IsOptional() @IsIn(['yes', 'no']) assigned?: 'yes' | 'no';
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
 }
 
-export class StudentPreviewQueryDto {
-  @IsUUID() campId: string;
-  @IsUUID() disciplineId: string;
-  @IsUUID() studentId: string;
+export class SchoolSearchDto {
+  @IsOptional() @IsString() @MaxLength(100) search?: string;
 }
 
-export class SetStreamDto {
+export class AssignDto {
+  @IsUUID() campId: string;
+  /** Required for a camp for every subject; a subject camp gives its own. */
+  @IsOptional() @IsUUID() disciplineId?: string;
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(5000) @IsUUID('all', { each: true }) studentIds: string[];
+}
+
+export class UpdateInvitationDto {
   @IsOptional() @IsString() @MaxLength(60) stream?: string | null;
+  @IsOptional() @IsUUID() disciplineId?: string;
 }
 
-export class SendCampInvitationsDto {
+export class CampIdDto {
   @IsUUID() campId: string;
-  /** The campers' subject (Mathematics, Physics or Computing). */
-  @IsUUID() disciplineId: string;
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @IsUUID('all', { each: true }) studentIds: string[];
 }
 
-export class ResendCampInvitationDto {
+export class PublishDto {
+  @IsUUID() campId: string;
+  /** Only these assigned invitations (default: every assigned invitation of the camp). */
+  @IsOptional() @IsArray() @ArrayMaxSize(5000) @IsUUID('all', { each: true }) invitationIds?: string[];
+  /** The school e-mail recipients chosen: { [schoolId]: e-mail addresses } (the school's default ones otherwise). */
+  @IsOptional() @IsObject() schoolRecipients?: Record<string, string[]>;
+}
+
+export class InvitationQueryDto {
+  @IsOptional() @IsUUID() campId?: string;
+  @IsOptional() @IsUUID() schoolId?: string;
+  @IsOptional() @IsString() @MaxLength(100) search?: string;
+  @IsOptional() @IsIn(['ASSIGNED', 'QUEUED', 'PUBLISHED']) status?: 'ASSIGNED' | 'QUEUED' | 'PUBLISHED';
+  @IsOptional() @IsIn(['PENDING', 'ATTENDING', 'DECLINED']) response?: 'PENDING' | 'ATTENDING' | 'DECLINED';
+  @IsOptional() @IsIn(['FAILED', 'PENDING', 'SENT', 'NONE']) delivery?: 'FAILED' | 'PENDING' | 'SENT' | 'NONE';
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
+}
+
+export class DashboardQueryDto {
+  @IsOptional() @IsUUID() campId?: string;
+  @IsOptional() @IsUUID() schoolId?: string;
+}
+
+export class EmailsQueryDto {
+  @IsOptional() @IsUUID() campId?: string;
+  @IsOptional() @IsUUID() invitationId?: string;
+}
+
+export class RetryDto {
+  @IsOptional() @IsUUID() campId?: string;
+  @IsOptional() @IsUUID() schoolId?: string;
+  @IsOptional() @IsUUID() invitationId?: string;
+}
+
+export class ReasonDto {
   @IsString() @Length(3, 500) reason: string;
 }
 
-/**
- * The student's private link code. It travels in the request body, never in a URL (SEC-05: URLs end up in server and
- * proxy logs), as for the applicants' "more information" link.
- */
-export class CampTokenDto {
-  @IsString() @Length(1, 100) token: string;
+export class RemindStudentsDto {
+  @IsUUID() campId: string;
+  @IsOptional() @IsUUID() schoolId?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(5000) @IsUUID('all', { each: true }) invitationIds?: string[];
 }
 
-/** POST /camp-invitations/respond/answer: the link code (body) and the answer. */
-export class CampResponseDto extends CampTokenDto {
+export class RemindSchoolsDto {
+  @IsUUID() campId: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(2000) @IsUUID('all', { each: true }) schoolIds?: string[];
+}
+
+/** The student's answer (and an administrator's correction). */
+export class CampAnswerDto {
   @IsBoolean() attending: boolean;
   @IsOptional() @IsString() @MaxLength(10) arrivalDate?: string;
   @IsOptional() @IsString() @MaxLength(5) arrivalTime?: string;
+  @IsOptional() @IsString() @MaxLength(100) arrivalPeriod?: string;
   @IsOptional() @IsString() @MaxLength(30) contactPhone?: string;
   @IsOptional() @IsString() @MaxLength(120) guardianName?: string;
   @IsOptional() @IsString() @MaxLength(30) guardianPhone?: string;
+  @IsOptional() @IsString() @MaxLength(1000) declineReason?: string;
   @IsOptional() @IsString() @MaxLength(1000) notes?: string;
 }
 
-const sendPdf = (res: Response, pdf: Uint8Array, fileName: string, inline = true) => {
+export class CorrectAnswerDto extends CampAnswerDto {
+  @IsString() @Length(3, 500) reason: string;
+}
+
+export class SchoolCampQueryDto {
+  @IsOptional() @IsUUID() campId?: string;
+}
+
+const sendPdf = (res: Response, pdf: Uint8Array, fileName: string) => {
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${fileName.replace(/[^\w.-]/g, '-')}"`);
+  res.setHeader('Content-Disposition', `inline; filename="${fileName.replace(/[^\w.-]/g, '-')}"`);
   res.setHeader('Cache-Control', 'no-store');
   res.send(Buffer.from(pdf));
 };
 
+// ── Staff ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
 /**
- * Olympiad Camp Invitations (owner 2026-12-06), for staff. campInvitations.manage: the template, the letterhead, the
- * camp details and who may send. campInvitations.send: preview, send, follow, retry and resend. Nothing is sent
- * without a person pressing Send.
+ * December Camp management (owner 2026-12-06/10/11), for staff. campInvitations.manage (Super Administrators and
+ * Administrators): the camps, the letter text, corrections of answers, who may send. campInvitations.send (the same,
+ * plus chosen ROF Staff and Head Coaches): select and assign students, review, preview, publish, follow, resend, retry,
+ * remind, export. Nothing is sent without a person pressing Publish, Resend or Remind.
  */
 @ApiTags('camp-invitations')
 @Controller('admin/camp-invitations')
 export class CampInvitationsController {
-  constructor(private readonly service: CampInvitationsService) {}
+  constructor(private readonly service: CampInvitationsService, private readonly letters: CampLettersService) {}
 
-  // ── campInvitations.manage ──
   @Get('template')
   @RequirePermission('campInvitations.manage')
   template() {
-    return this.service.template();
+    return this.letters.template();
   }
 
   @Put('template')
   @RequirePermission('campInvitations.manage')
   saveTemplate(@Body() body: SaveCampTemplateDto, @CurrentUser() user: AuthUser) {
-    return this.service.saveTemplate(body.subject, body.body, user);
+    return this.letters.saveTemplate(body.subject, body.body, user);
   }
 
-  /** The template text back to the official default. */
   @Delete('template')
   @RequirePermission('campInvitations.manage')
   restoreTemplate(@CurrentUser() user: AuthUser) {
-    return this.service.restoreTemplate(user);
+    return this.letters.restoreTemplate(user);
   }
 
-  /** A sample letter (PDF) of the saved template, or of a draft given in the body, for one subject. */
+  /** A sample letter (PDF) of the saved template or a draft, for a camp and a subject. */
   @Post('template/preview')
+  @HttpCode(200)
   @RequirePermission('campInvitations.manage')
   async templatePreview(@Body() body: CampTemplatePreviewDto, @Res() res: Response) {
-    sendPdf(res, await this.service.templatePreviewPdf({ campId: body.campId, disciplineId: body.disciplineId }, { subject: body.subject, body: body.body }), 'camp-invitation-sample.pdf');
-  }
-
-  @Get('letterhead')
-  @RequirePermission('campInvitations.manage')
-  async letterhead(@Res() res: Response) {
-    sendPdf(res, await this.service.letterheadPdf(), 'letterhead.pdf');
-  }
-
-  /** A replacement letterhead: one PDF file ("file", multipart, one page, at most 2 MB). */
-  @Put('letterhead')
-  @RequirePermission('campInvitations.manage')
-  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 } }))
-  replaceLetterhead(@UploadedFile() file: Express.Multer.File | undefined, @CurrentUser() user: AuthUser) {
-    if (!file) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_LETTERHEAD', 'Choose a one-page PDF file.');
-    return this.service.replaceLetterhead(file.buffer, file.originalname, user);
-  }
-
-  /** Back to the official ROF letterhead. */
-  @Delete('letterhead')
-  @RequirePermission('campInvitations.manage')
-  restoreLetterhead(@CurrentUser() user: AuthUser) {
-    return this.service.restoreLetterhead(user);
+    sendPdf(res, await this.service.samplePdf(body.campId, body.disciplineId, { subject: body.subject, body: body.body }), 'camp-invitation-sample.pdf');
   }
 
   @Get('camps')
@@ -192,7 +228,7 @@ export class CampInvitationsController {
     return this.service.saveCamp(campId, body, user);
   }
 
-  /** Only a camp nobody was invited to (409 CAMP_HAS_INVITATIONS otherwise). */
+  /** Only a camp nobody is assigned to (409 CAMP_HAS_INVITATIONS otherwise). */
   @Delete('camps/:campId')
   @RequirePermission('campInvitations.manage')
   deleteCamp(@Param('campId', ParseUUIDPipe) campId: string, @CurrentUser() user: AuthUser) {
@@ -217,13 +253,31 @@ export class CampInvitationsController {
     return this.service.revokeSender(overrideId, user);
   }
 
-  // ── campInvitations.send ──
-  /** The subjects, each with its camp details (so a sender knows what the letters will say). */
-  /** The camps and the subjects a sender chooses from. */
+  /** Correct a student's answer (audited: original and new values, who, when, why). */
+  @Patch('invitations/:id/response')
+  @RequirePermission('campInvitations.manage')
+  correctResponse(@Param('id', ParseUUIDPipe) id: string, @Body() body: CorrectAnswerDto, @CurrentUser() user: AuthUser) {
+    return this.service.correctResponse(id, body, user);
+  }
+
+  @Get('invitations/:id/corrections')
+  @RequirePermission('campInvitations.send')
+  corrections(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.corrections(id);
+  }
+
+  /** The camps, subjects and levels a sender chooses from. */
   @Get('options')
   @RequirePermission('campInvitations.send')
   options() {
     return this.service.options();
+  }
+
+  /** Schools with students, by name (the school filter). */
+  @Get('schools')
+  @RequirePermission('campInvitations.send')
+  schools(@Query() q: SchoolSearchDto) {
+    return this.service.schools(q.search ?? '');
   }
 
   @Get('candidates')
@@ -232,141 +286,178 @@ export class CampInvitationsController {
     return this.service.candidates(q);
   }
 
-  @Get('preview')
+  /** The ids of every student matching the filters (select all), at most 5,000. */
+  @Get('candidates/ids')
   @RequirePermission('campInvitations.send')
-  preview(@Query() q: StudentPreviewQueryDto) {
-    return this.service.preview(q.campId, q.disciplineId, q.studentId);
+  candidateIds(@Query() q: CandidateQueryDto) {
+    return this.service.candidateIds(q);
   }
 
-  @Get('preview.pdf')
+  /** Assign students to a camp (draft invitations: nothing is sent). */
+  @Post('assignments')
   @RequirePermission('campInvitations.send')
-  async previewPdf(@Query() q: StudentPreviewQueryDto, @Res() res: Response) {
-    sendPdf(res, await this.service.previewPdf(q.campId, q.disciplineId, q.studentId), 'camp-invitation-preview.pdf');
+  assign(@Body() body: AssignDto, @CurrentUser() user: AuthUser) {
+    return this.service.assign(body.campId, body.disciplineId, body.studentIds, user);
   }
 
-  @Post('send')
+  /** Take a student out of a camp before publication. */
+  @Delete('assignments/:id')
   @RequirePermission('campInvitations.send')
-  send(@Body() body: SendCampInvitationsDto, @CurrentUser() user: AuthUser) {
-    return this.service.send(body.campId, body.disciplineId, body.studentIds, user);
+  unassign(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.service.unassign(id, user);
+  }
+
+  /** A camper's stream, and (before publication, camps for every subject) subject. */
+  @Patch('invitations/:id')
+  @RequirePermission('campInvitations.send')
+  updateInvitation(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateInvitationDto, @CurrentUser() user: AuthUser) {
+    return this.service.updateInvitation(id, body, user);
+  }
+
+  /** Before publishing: the assigned students by school, with the proposed school recipients and warnings. */
+  @Get('review')
+  @RequirePermission('campInvitations.send')
+  review(@Query() q: CampIdDto) {
+    return this.service.review(q.campId);
+  }
+
+  /** Publish (in the background): the students' e-mails, then one e-mail per school. */
+  @Post('publish')
+  @RequirePermission('campInvitations.send')
+  publish(@Body() body: PublishDto, @CurrentUser() user: AuthUser) {
+    return this.service.publish(body.campId, body.invitationIds, body.schoolRecipients, user);
+  }
+
+  @Get('publications/:id')
+  @RequirePermission('campInvitations.send')
+  publication(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.publication(id);
+  }
+
+  @Get('dashboard')
+  @RequirePermission('campInvitations.send')
+  dashboard(@Query() q: DashboardQueryDto) {
+    return this.service.dashboard(q);
   }
 
   @Get('invitations')
   @RequirePermission('campInvitations.send')
-  invitations(@Query() q: CampQueryDto) {
-    return this.service.invitations(q.campId);
+  invitations(@Query() q: InvitationQueryDto) {
+    return this.service.invitations(q);
   }
 
   @Get('invitations.csv')
   @RequirePermission('campInvitations.send')
-  async invitationsCsv(@Query() q: CampQueryDto, @CurrentUser() user: AuthUser, @Res() res: Response) {
+  async invitationsCsv(@Query() q: InvitationQueryDto, @CurrentUser() user: AuthUser, @Res() res: Response) {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="camp-invitations.csv"');
     res.setHeader('Cache-Control', 'no-store');
-    res.send(await this.service.invitationsCsv(q.campId, user));
+    res.send(await this.service.invitationsCsv(q, user));
   }
 
+  /** The letter: the sent one once published, else the current draft. */
   @Get('invitations/:id/letter.pdf')
   @RequirePermission('campInvitations.send')
   async invitationPdf(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
-    sendPdf(res, await this.service.invitationPdf(id), 'camp-invitation.pdf');
-  }
-
-  /** Re-queue this invitation's failed e-mails only. */
-  /** The camper's stream (group) at the camp (owner 2026-12-10). */
-  @Patch('invitations/:id')
-  @RequirePermission('campInvitations.send')
-  setStream(@Param('id', ParseUUIDPipe) id: string, @Body() body: SetStreamDto, @CurrentUser() user: AuthUser) {
-    return this.service.setStream(id, body.stream, user);
-  }
-
-  @Post('invitations/:id/retry')
-  @RequirePermission('campInvitations.send')
-  retry(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
-    return this.service.retry(id, user);
-  }
-
-  /** Send again on purpose (a reason is required; a new private link replaces the old one). */
-  @Post('invitations/:id/resend')
-  @RequirePermission('campInvitations.send')
-  resend(@Param('id', ParseUUIDPipe) id: string, @Body() body: ResendCampInvitationDto, @CurrentUser() user: AuthUser) {
-    return this.service.resend(id, body.reason, user);
-  }
-}
-
-/**
- * The student's private confirmation link (no sign-in): the invitation, the official letter (PDF) and the answer.
- * Only a well-formed link code is looked up, by its hash; answers are rate-limited.
- */
-@ApiTags('camp-invitations')
-@Controller('camp-invitations/respond')
-export class CampInvitationResponseController {
-  constructor(private readonly service: CampInvitationsService) {}
-
-  /** The invitation behind a link code (in the body). */
-  @Post('view')
-  @HttpCode(200)
-  @Public()
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  view(@Body() body: CampTokenDto) {
-    return this.service.publicView(body.token);
-  }
-
-  /** The official letter (PDF) behind a link code (in the body). */
-  @Post('letter')
-  @HttpCode(200)
-  @Public()
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  async letter(@Body() body: CampTokenDto, @Res() res: Response) {
-    const { pdf, fileName } = await this.service.publicPdf(body.token);
+    const { pdf, fileName } = await this.service.letterPdf(id);
     sendPdf(res, pdf, fileName);
   }
 
-  /** The student's answer (the link code in the body with it). */
-  @Post('answer')
-  @Public()
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  respond(@Body() body: CampResponseDto) {
-    const { token, ...answer } = body;
-    return this.service.respond(token, answer);
+  /** The communication history (a camp's or an invitation's e-mails and their delivery). */
+  @Get('emails')
+  @RequirePermission('campInvitations.send')
+  emails(@Query() q: EmailsQueryDto) {
+    return this.service.emails(q);
+  }
+
+  /** Re-queue the failed e-mails of a camp, a school or an invitation. */
+  @Post('retry')
+  @RequirePermission('campInvitations.send')
+  retry(@Body() body: RetryDto, @CurrentUser() user: AuthUser) {
+    return this.service.retry(body, user);
+  }
+
+  @Post('invitations/:id/resend')
+  @RequirePermission('campInvitations.send')
+  resend(@Param('id', ParseUUIDPipe) id: string, @Body() body: ReasonDto, @CurrentUser() user: AuthUser) {
+    return this.service.resend(id, body.reason, user);
+  }
+
+  @Post('reminders/students')
+  @RequirePermission('campInvitations.send')
+  remindStudents(@Body() body: RemindStudentsDto, @CurrentUser() user: AuthUser) {
+    return this.service.remindStudents(body, user);
+  }
+
+  @Post('reminders/schools')
+  @RequirePermission('campInvitations.send')
+  remindSchools(@Body() body: RemindSchoolsDto, @CurrentUser() user: AuthUser) {
+    return this.service.remindSchools(body, user);
   }
 }
 
-/** POST /me/camp-invitations/:id/answer: the same answer as on the private link, without the code. */
-export class CampAnswerDto {
-  @IsBoolean() attending: boolean;
-  @IsOptional() @IsString() @MaxLength(10) arrivalDate?: string;
-  @IsOptional() @IsString() @MaxLength(5) arrivalTime?: string;
-  @IsOptional() @IsString() @MaxLength(30) contactPhone?: string;
-  @IsOptional() @IsString() @MaxLength(120) guardianName?: string;
-  @IsOptional() @IsString() @MaxLength(30) guardianPhone?: string;
-  @IsOptional() @IsString() @MaxLength(1000) notes?: string;
-}
+// ── Students ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * The signed-in student's own camp invitations (owner 2026-12-10: "the kids should find the letter and the link to
- * confirm when they will arrive"): the list, the official letter (PDF) and the answer — the same rules and deadline as
- * the private link. Only the student's own invitations; another one is a 404.
+ * The signed-in student's own camp invitations (owner 2026-12-10/11): the list, one invitation, its letter (PDF) and
+ * the answer. Only the student's own published invitations; another one is a 404.
  */
 @ApiTags('camp-invitations')
 @Controller('me/camp-invitations')
 @Roles('STUDENT')
 export class MyCampInvitationsController {
-  constructor(private readonly service: CampInvitationsService) {}
+  constructor(private readonly portal: CampPortalService) {}
 
   @Get()
   mine(@CurrentUser() user: AuthUser) {
-    return this.service.mine(user.id);
+    return this.portal.mine(user.id);
+  }
+
+  @Get(':id')
+  one(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.portal.one(user.id, id);
   }
 
   @Get(':id/letter.pdf')
   async letter(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
-    const { pdf, fileName } = await this.service.minePdf(user.id, id);
+    const { pdf, fileName } = await this.portal.minePdf(user.id, id);
     sendPdf(res, pdf, fileName);
   }
 
   @Post(':id/answer')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   answer(@Param('id', ParseUUIDPipe) id: string, @Body() body: CampAnswerDto, @CurrentUser() user: AuthUser) {
-    return this.service.answerMine(user.id, id, body);
+    return this.portal.answer(user.id, id, body);
+  }
+}
+
+// ── School representatives ────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The school representatives' view (owner 2026-12-11, §6): Teachers with an active assignment to the school see that
+ * school's selected students, letters, camps, answers and expected arrivals, and may remind students who have not
+ * answered. Read only; never another school's students (checked by the service on every request).
+ */
+@ApiTags('camp-invitations')
+@Controller('school/camp-invitations')
+@Roles('TEACHER')
+export class SchoolCampInvitationsController {
+  constructor(private readonly portal: CampPortalService) {}
+
+  @Get()
+  list(@Query() q: SchoolCampQueryDto, @CurrentUser() user: AuthUser) {
+    return this.portal.school(user, q);
+  }
+
+  @Get(':id/letter.pdf')
+  async letter(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
+    const { pdf, fileName } = await this.portal.schoolPdf(user, id);
+    sendPdf(res, pdf, fileName);
+  }
+
+  @Post('remind')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  remind(@Body() body: CampIdDto, @CurrentUser() user: AuthUser) {
+    return this.portal.schoolRemind(user, body.campId);
   }
 }

@@ -1253,6 +1253,7 @@ model School {
   teachers                    TeacherSchoolAssignment[]
   affiliations                StudentSchoolAffiliation[]
   contacts                    SchoolContact[]
+  campInvitations             CampInvitation[]
   levels                      SchoolEducationLevel[]
   programmes                  SchoolProgramme[]
   externalIds                 SchoolExternalId[]
@@ -1413,6 +1414,7 @@ model Discipline {
   markerAuthorizations MarkerAuthorization[]
   studentAchievements StudentAchievement[] @relation("StudentAchievementDiscipline")
   campInvitations    CampInvitation[]
+  camps              Camp[]
 }
 
 /// An academic year (e.g. "2026-2027"). Assignments belong to a year;
@@ -4526,31 +4528,87 @@ model CampInvitationTemplate {
   updatedAt             DateTime  @updatedAt
 }
 
-/// An Olympiad camp (owner 2026-12-10: "Olympiad December camp"; every subject together): what the letters say about
-/// it, and the confirmation deadline after which answers are closed. Each invited camper has their own subject.
+/// How a camp asks for the expected arrival: an exact time, or one of the camp's arrival periods.
+enum CampArrivalMode {
+  EXACT_TIME
+  PERIODS
+}
+
+/// An invitation's stage: ASSIGNED (selected, not sent: the letter follows the camp's current details), QUEUED
+/// (publication requested: the publication worker sends it), PUBLISHED (sent; the letter is frozen).
+enum CampInvitationStatus {
+  ASSIGNED
+  QUEUED
+  PUBLISHED
+}
+
+/// The camp e-mails, for the communication history and delivery follow-up.
+enum CampEmailKind {
+  STUDENT_INVITATION
+  STUDENT_RESEND
+  STUDENT_REMINDER
+  STUDENT_CONFIRMATION
+  SCHOOL_INVITATION
+  SCHOOL_REMINDER
+}
+
+/// An Olympiad camp (owner 2026-12-10/11): Mathematics, Physics or Computing December Camp — or a camp for every
+/// subject (no subject: each camper has their own). Everything the letters say about the camp is configured here.
 model Camp {
-  id                   String           @id @default(uuid())
-  year                 Int
-  campName             String
-  campDates            String
-  venue                String
-  reportingDate        String
-  reportingTime        String
-  confirmationDeadline DateTime
-  referencePrefix      String           @default("ROF/CAMP")
-  createdById          String?
-  createdAt            DateTime         @default(now())
-  updatedById          String?
-  updatedAt            DateTime         @updatedAt
-  invitations          CampInvitation[]
+  id                     String          @id @default(uuid())
+  year                   Int
+  campName               String
+  /// The camp's subject; null = every subject (each invitation carries the camper's subject).
+  disciplineId           String?
+  discipline             Discipline?     @relation(fields: [disciplineId], references: [id], onDelete: Restrict)
+  campDates              String
+  venue                  String
+  /// The expected arrival (reporting) date and time shown in the letter.
+  reportingDate          String
+  reportingTime          String
+  arrivalMode            CampArrivalMode @default(EXACT_TIME)
+  /// The arrival periods a student chooses from when arrivalMode is PERIODS (e.g. "Morning (8:00–12:00)").
+  arrivalPeriods         String[]
+  arrivalInstructions    String?
+  additionalInstructions String?
+  confirmationDeadline   DateTime
+  referencePrefix        String          @default("ROF/CAMP")
+  /// The signatory printed under the signature (owner's official letters: Obed Nsanzimfura, Program Manager).
+  signatoryName          String?
+  signatoryTitle         String?
+  createdById            String?
+  createdAt              DateTime        @default(now())
+  updatedById            String?
+  updatedAt              DateTime        @updatedAt
+  invitations            CampInvitation[]
+  publications           CampPublication[]
+  emails                 CampEmail[]
 
   @@index([year])
 }
 
-/// One student's invitation to one camp (never two: @@unique), for the camper's own subject. Any active student may be
-/// invited (owner 2026-12-10); when the student has a selected paper in that subject, "I will attend" confirms it. The
-/// letter is the template and the values captured at sending, rendered again on demand; the private confirmation link
-/// is stored only as a hash.
+/// One "publish" of a camp's assigned invitations: processed in the background (CampPublishWorker), then one
+/// consolidated e-mail per school. schoolRecipients: { [schoolId]: string[] } as chosen by the publisher.
+model CampPublication {
+  id                String           @id @default(uuid())
+  campId            String
+  camp              Camp             @relation(fields: [campId], references: [id], onDelete: Restrict)
+  createdById       String?
+  createdAt         DateTime         @default(now())
+  total             Int
+  processed         Int              @default(0)
+  schoolRecipients  Json
+  /// Set when every invitation is sent and the school e-mails are queued.
+  finishedAt        DateTime?
+  invitations       CampInvitation[]
+
+  @@index([campId])
+  @@index([finishedAt])
+}
+
+/// One student's invitation to one camp (never two: @@unique), for one subject, from one school (the school the
+/// student was selected from: what that school sees). The letter is rendered from the camp's current details until
+/// publication, then from the values frozen at publication.
 model CampInvitation {
   id                 String                 @id @default(uuid())
   studentId          String
@@ -4559,30 +4617,39 @@ model CampInvitation {
   camp               Camp                   @relation(fields: [campId], references: [id], onDelete: Restrict)
   /// The camper's subject (Mathematics, Physics or Computing).
   disciplineId       String
-  discipline         Discipline             @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
+  discipline         Discipline             @relation(fields: [disciplineId], references: [id], onDelete: Restrict)
+  /// The student's school when selected; its representatives see this invitation (school boundary).
+  schoolId           String?
+  school             School?                @relation(fields: [schoolId], references: [id], onDelete: SetNull)
   /// The student's selected paper in that subject, when there is one (SubmissionCampSelection): "I will attend" confirms it.
   submissionId       String?
+  status             CampInvitationStatus   @default(ASSIGNED)
+  assignedById       String?
+  assignedAt         DateTime               @default(now())
+  publicationId      String?
+  publication        CampPublication?       @relation(fields: [publicationId], references: [id], onDelete: SetNull)
+  /// Set at publication.
+  referenceNumber    String?                @unique
+  publishedAt        DateTime?
+  publishedById      String?
+  templateSubject    String?
+  templateBody       String?
+  /// The letter's values frozen at publication (names, school, camp details).
+  values             Json?
+  studentEmail       String?
   /// The camper's stream (group) at the camp, set by the camp staff.
   stream             String?
-  referenceNumber    String                 @unique
-  tokenHash          String                 @unique
-  templateSubject    String
-  templateBody       String
-  /// The placeholder values at sending (names, school, camp details; never the link).
-  values             Json
-  studentEmail       String
-  teacherEmails      String[]
-  studentDeliveryId  String?
-  teacherDeliveryIds String[]
-  sentById           String?
-  sentAt             DateTime               @default(now())
   resendCount        Int                    @default(0)
+  reminderCount      Int                    @default(0)
+  lastReminderAt     DateTime?
   response           CampInvitationResponse @default(PENDING)
   arrivalDate        String?
   arrivalTime        String?
+  arrivalPeriod      String?
   contactPhone       String?
   guardianName       String?
   guardianPhone      String?
+  declineReason      String?
   notes              String?
   respondedAt        DateTime?
   responseCount      Int                    @default(0)
@@ -4590,10 +4657,37 @@ model CampInvitation {
   confirmedSelection Boolean                @default(false)
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
+  emails             CampEmail[]
 
   @@unique([studentId, campId])
-  @@index([campId])
+  @@index([campId, status])
+  @@index([schoolId, status])
   @@index([disciplineId])
+  @@index([publicationId])
+}
+
+/// Every camp e-mail (student and school): the communication history; delivery follows the EmailDelivery row.
+/// A school e-mail of one publication goes once per recipient (@@unique), so a retried run never sends it twice.
+model CampEmail {
+  id            String          @id @default(uuid())
+  campId        String
+  camp          Camp            @relation(fields: [campId], references: [id], onDelete: Restrict)
+  kind          CampEmailKind
+  invitationId  String?
+  invitation    CampInvitation? @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  schoolId      String?
+  publicationId String?
+  recipient     String
+  deliveryId    String          @unique
+  /// How many students a school e-mail lists.
+  studentCount  Int?
+  createdById   String?
+  createdAt     DateTime        @default(now())
+
+  @@unique([publicationId, schoolId, kind, recipient])
+  @@index([campId, kind])
+  @@index([invitationId])
+  @@index([schoolId])
 }
 
 enum GooglePaperCopyStatus {

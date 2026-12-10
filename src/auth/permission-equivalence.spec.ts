@@ -111,9 +111,9 @@ describe('permission equivalence — catalogue (A4)', () => {
     }
   });
 
-  it('SUPER_ADMIN holds everything ADMIN holds plus the six Super-Admin-only permissions (S2b: schools.syncDirectory; registration data 2026-11-23: registrationData.manage; camp invitations 2026-12-06), and nothing prohibited', () => {
+  it('SUPER_ADMIN holds everything ADMIN holds plus the four Super-Admin-only permissions (S2b: schools.syncDirectory; registration data 2026-11-23: registrationData.manage; camp management is also the Administrators since 2026-12-11), and nothing prohibited', () => {
     const sa = held('SUPER_ADMIN');
-    expect(sa).toEqual([...held('ADMIN'), 'campInvitations.manage', 'campInvitations.send', 'permissions.manageOverrides', 'registrationData.manage', 'schools.syncDirectory', 'settings.manageSystem'].sort());
+    expect(sa).toEqual([...held('ADMIN'), 'permissions.manageOverrides', 'registrationData.manage', 'schools.syncDirectory', 'settings.manageSystem'].sort());
     for (const p of ADMIN_PROHIBITED) expect(sa).not.toContain(p);
   });
 

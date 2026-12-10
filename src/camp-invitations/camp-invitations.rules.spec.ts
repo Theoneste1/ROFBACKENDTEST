@@ -2,46 +2,53 @@ import { createHash } from 'crypto';
 import { PDFDocument } from 'pdf-lib';
 
 import {
-  CONTACT, DEFAULT_BODY, DEFAULT_SUBJECT, PLACEHOLDERS, ROF_WEBSITE, blocksToText, fill, fillBlocks, formatLetterDate, hashToken, isTokenShape,
-  isUsableEmail, newToken, parseBody, placeholdersIn, referenceNumber, responseProblems, subjectCode, subjectName, templateProblems,
+  CLOSING, DEFAULT_BODY, DEFAULT_SUBJECT, PLACEHOLDERS, ROF_ADDRESS, arrivalText, blocksToText, fill, fillBlocks, formatLetterDate, isUsableEmail,
+  letterTitle, parseBody, placeholdersIn, referenceNumber, responseProblems, subjectCode, subjectName, templateProblems,
 } from './camp-invitations.rules.js';
-import { DEFAULT_LETTERHEAD_PDF_BASE64, DEFAULT_LETTERHEAD_SHA256 } from './default-letterhead.js';
-import { checkLetterhead, letterPdf } from './letter-pdf.js';
 import { DEFAULT_SIGNATURE_PNG_BASE64, DEFAULT_SIGNATURE_SHA256 } from './default-signature.js';
+import { campLetterPdf, type LetterData } from './letter-design.js';
+import { ROF_LOGO_JPEG_BASE64, ROF_LOGO_SHA256 } from './rof-logo.js';
 
 const values = {
-  student_name: 'Aline Uwase', student_first_name: 'Aline', school_name: 'GS Kigali', subject: 'Mathematics', teacher_name: 'Jean Habimana',
-  camp_name: 'Mathematics Olympiad Camp 2026', camp_dates: '8–20 December 2026', venue: 'Kigali', reporting_date: 'Monday, 7 December 2026',
-  reporting_time: '14:00', confirmation_link: 'https://lms.rwandaolympiadfoundation.org/camp/confirm#token=abc', confirmation_deadline: 'Friday, 4 December 2026',
-  reference_number: 'ROF/CAMP/2026/MATH/0001', letter_date: 'Sunday, 6 December 2026',
+  student_name: 'Jean Claude Niyonsenga', student_first_name: 'Jean Claude', school_name: 'Byimana School of Sciences', school_district: 'Ruhango',
+  subject: 'Physics', camp_name: 'Physics December Camp 2026', camp_dates: '20 – 27 December 2026', venue: 'EXCELLA SCHOOL, Kigali',
+  reporting_date: 'Sunday, 20 December 2026', reporting_time: '11:00', confirmation_link: 'https://lms.rwandaolympiadfoundation.org/student/camp-confirmation/abc',
+  confirmation_deadline: 'Wednesday, 16 December 2026', reference_number: 'ROF/CAMP/2026/PHYS/0001', letter_date: 'Friday, 11 December 2026',
 };
+const EXACT = { arrivalMode: 'EXACT_TIME' as const, arrivalPeriods: [] as string[] };
+const PERIODS = { arrivalMode: 'PERIODS' as const, arrivalPeriods: ['Morning (8:00–12:00)', 'Afternoon (12:00–17:00)'] };
 
-describe('Camp invitation rules (owner 2026-12-06)', () => {
-  it('the default template uses only known placeholders, has the confirmation link and the subject, and the owner\'s contact', () => {
+const assets = {
+  logoJpeg: new Uint8Array(Buffer.from(ROF_LOGO_JPEG_BASE64, 'base64')),
+  signaturePng: new Uint8Array(Buffer.from(DEFAULT_SIGNATURE_PNG_BASE64, 'base64')),
+};
+const letter = (over: Partial<LetterData> = {}): LetterData => ({
+  reference: values.reference_number, date: `Kigali, ${values.letter_date}`, title: letterTitle(values.camp_name),
+  student: { name: values.student_name, school: values.school_name, district: values.school_district }, subject: 'Physics',
+  greeting: `Dear ${values.student_name},`, blocks: fillBlocks(parseBody(DEFAULT_BODY), values),
+  camp: { name: values.camp_name, dates: values.camp_dates, venue: values.venue, arrival: 'Sunday, 20 December 2026, 11:00', arrivalInstructions: 'Come with a parent.', additionalInstructions: 'Bring bedsheets.' },
+  confirmation: { deadline: values.confirmation_deadline, link: values.confirmation_link, arrivalNote: 'Tell us your expected arrival.' },
+  signatory: { name: 'Obed Nsanzimfura', title: 'Program Manager' }, closing: CLOSING,
+  contact: { address: ROF_ADDRESS, email: 'info@rwandaolympiadfoundation.org', phone: '+250 780 850 611', website: 'www.rwandaolympiadfoundation.org' },
+  ...over,
+});
+
+describe('December Camp letters and rules (owner 2026-12-11)', () => {
+  it('the default text and subject use only known placeholders; nothing is required (the design shows the details and the link)', () => {
     expect(templateProblems(DEFAULT_SUBJECT, DEFAULT_BODY)).toEqual({ unknown: [], missing: [], tooLong: false, empty: false });
-    for (const p of ['student_name', 'school_name', 'subject', 'teacher_name', 'camp_name', 'camp_dates', 'venue', 'reporting_date', 'reporting_time', 'confirmation_link', 'confirmation_deadline']) {
-      expect(placeholdersIn(DEFAULT_BODY + DEFAULT_SUBJECT)).toContain(p);
-    }
-    expect(DEFAULT_BODY).toContain('Theoneste Nsanzabarinda');
-    expect(DEFAULT_BODY).toContain(CONTACT.email);
-    expect(CONTACT.email).toBe('theoneste.sanzabarinda@aims.ac.rw');   // the owner confirmed this spelling
-    expect(DEFAULT_BODY).toContain('+250 780 850 611');
-    expect(DEFAULT_BODY).toContain(ROF_WEBSITE);
-    expect(Object.keys(PLACEHOLDERS)).toEqual(expect.arrayContaining(Object.keys(values)));
+    expect(placeholdersIn(DEFAULT_SUBJECT)).toEqual(['camp_name']);
+    expect(fill(DEFAULT_SUBJECT, values)).toBe('Congratulations! You have been selected for the ROF Physics December Camp 2026');
+    expect(Object.keys(PLACEHOLDERS).sort()).toEqual(Object.keys(values).sort());
+    // No contact detail is written into the text: the letter's header and footer take them from the settings.
+    expect(DEFAULT_BODY).not.toMatch(/@|\+250/);
   });
 
-  it('refuses unknown placeholders, a template without the link or the subject, empty or too long', () => {
-    expect(templateProblems('Hi {{subject}}', 'x {{confirmation_link}} {{studnet_name}}').unknown).toEqual(['studnet_name']);
-    expect(templateProblems('Hi', 'no link').missing).toEqual(['subject: {{subject}}', 'body: {{confirmation_link}}']);
-    expect(templateProblems(' ', '{{confirmation_link}}').empty).toBe(true);
-    expect(templateProblems('{{subject}}', '{{confirmation_link}}'.padEnd(20_001, 'x')).tooLong).toBe(true);
-  });
-
-  it('the subject follows the Olympiad field', () => {
-    expect(fill(DEFAULT_SUBJECT, { subject: 'Physics' })).toBe('Congratulations! You have been selected for the Physics Olympiad Camp');
-    expect(fill(DEFAULT_SUBJECT, { subject: 'Computing' })).toContain('Computing Olympiad Camp');
-    expect(subjectName('MATHEMATICS')).toBe('Mathematics');
-    expect(subjectName('Computing')).toBe('Computing');
+  it('refuses unknown placeholders, an empty or too long template; an old {{signature}} line is ignored', () => {
+    expect(templateProblems('Hi', 'x {{studnet_name}}').unknown).toEqual(['studnet_name']);
+    expect(templateProblems(' ', 'x').empty).toBe(true);
+    expect(templateProblems('x', 'x'.padEnd(20_001, 'x')).tooLong).toBe(true);
+    expect(parseBody('Warm regards,\n{{signature}}\nObed').map((b) => b.kind)).toEqual(['paragraph', 'signature', 'paragraph']);
+    expect(blocksToText(parseBody('a\n\n{{signature}}\n\nb'))).toBe('a\n\nb');
   });
 
   it('parses paragraphs, bullets and bold BEFORE putting values in: a value can never change the formatting', () => {
@@ -54,91 +61,64 @@ describe('Camp invitation rules (owner 2026-12-06)', () => {
     ]);
     const filled = fillBlocks(blocks, { student_name: '**Not bold**\n- not a bullet' });
     expect(filled[3]).toEqual({ kind: 'paragraph', lines: [[{ text: 'Dear **Not bold** - not a bullet,', bold: false }]] });
-    expect(blocksToText(fillBlocks(parseBody(DEFAULT_BODY), values))).toContain('• Venue: Kigali');
-    expect(blocksToText(fillBlocks(parseBody(DEFAULT_BODY), values))).not.toContain('**');
-    // An unbalanced "**" is not formatting.
     expect(parseBody('a ** b')).toEqual([{ kind: 'paragraph', lines: [[{ text: 'a ** b', bold: false }]] }]);
   });
 
-  it('reference numbers, dates in Kigali time, link codes and e-mail checks', () => {
+  it('reference numbers, subjects, dates in Kigali time, titles, arrival and e-mail checks', () => {
     expect(referenceNumber('ROF/CAMP', 2026, 'MATHEMATICS', 7)).toBe('ROF/CAMP/2026/MATH/0007');
     expect(referenceNumber('ROF/CAMP/', 2026, 'COMPUTING', 123)).toBe('ROF/CAMP/2026/COMP/0123');
     expect(subjectCode('PHYSICS')).toBe('PHYS');
+    expect(subjectName('MATHEMATICS')).toBe('Mathematics');
     expect(formatLetterDate(new Date('2026-12-03T22:30:00Z'))).toBe('Friday, 4 December 2026');   // 00:30 in Kigali
-    const t = newToken();
-    expect(isTokenShape(t.token)).toBe(true);
-    expect(t.hash).toBe(createHash('sha256').update(t.token).digest('hex'));
-    expect(hashToken(t.token)).toBe(t.hash);
-    expect(isTokenShape('short')).toBe(false);
-    expect(isTokenShape(`${t.token}'--`)).toBe(false);
+    expect(letterTitle('Physics December Camp 2026')).toBe('Official invitation to the Physics December Camp 2026');
+    expect(letterTitle('the Olympiad December Camp')).toBe('Official invitation to the Olympiad December Camp');
+    expect(arrivalText({ reportingDate: '20/12/2026', reportingTime: 'before 11:00', ...EXACT })).toBe('20/12/2026, before 11:00');
+    expect(arrivalText({ reportingDate: '20/12/2026', reportingTime: '', ...PERIODS })).toBe('20/12/2026 (arrival periods: Morning (8:00–12:00); Afternoon (12:00–17:00))');
     expect(isUsableEmail('a@b.rw')).toBe(true);
     expect(isUsableEmail('not-an-email')).toBe(false);
     expect(isUsableEmail(null)).toBe(false);
   });
 
-  it('an answer: attending needs the arrival date and time and a phone; declining needs nothing', () => {
-    expect(responseProblems({ attending: false })).toEqual([]);
-    // Attending: the arrival, and the parent's or guardian's name and phone (owner 2026-12-10); the student's own phone is optional.
-    expect(responseProblems({ attending: true })).toEqual(['arrivalDate', 'arrivalTime', 'guardianName', 'guardianPhone']);
-    expect(responseProblems({ attending: true, arrivalDate: '2026-12-07', arrivalTime: '14:30', guardianName: 'Marie', guardianPhone: '+250788000000' })).toEqual([]);
-    expect(responseProblems({ attending: true, arrivalDate: '2026-12-07', arrivalTime: '14:30', contactPhone: '+250788000000' })).toEqual(['guardianName', 'guardianPhone']);
-    expect(responseProblems({ attending: true, arrivalDate: '07/12/2026', arrivalTime: '25:00', guardianName: ' ', guardianPhone: '0788' })).toEqual(['arrivalDate', 'arrivalTime', 'guardianName']);
-  });
-});
-
-describe('The letter PDF (owner 2026-12-06): the official letterhead exactly as provided', () => {
-  const letterhead = new Uint8Array(Buffer.from(DEFAULT_LETTERHEAD_PDF_BASE64, 'base64'));
-
-  it('the built-in letterhead is the owner\'s file, byte for byte (one A4 page)', async () => {
-    expect(createHash('sha256').update(letterhead).digest('hex')).toBe(DEFAULT_LETTERHEAD_SHA256);
-    expect(DEFAULT_LETTERHEAD_SHA256.startsWith('090ccb3bdb1d51d4')).toBe(true);
-    await expect(checkLetterhead(letterhead)).resolves.toBeUndefined();
-    const doc = await PDFDocument.load(letterhead);
-    expect(doc.getPageCount()).toBe(1);
+  it("an answer: attending needs the arrival (as the camp asks for it) and the parent's contacts; declining needs a reason", () => {
+    expect(responseProblems({ attending: false }, EXACT)).toEqual(['declineReason']);
+    expect(responseProblems({ attending: false, declineReason: ' ' }, EXACT)).toEqual(['declineReason']);
+    expect(responseProblems({ attending: false, declineReason: 'Family event' }, EXACT)).toEqual([]);
+    expect(responseProblems({ attending: true }, EXACT)).toEqual(['arrivalDate', 'arrivalTime', 'guardianName', 'guardianPhone']);
+    const parent = { guardianName: 'Marie', guardianPhone: '+250788000000' };
+    expect(responseProblems({ attending: true, arrivalDate: '2026-12-20', arrivalTime: '10:30', ...parent }, EXACT)).toEqual([]);
+    expect(responseProblems({ attending: true, arrivalDate: '20/12/2026', arrivalTime: '25:00', ...parent }, EXACT)).toEqual(['arrivalDate', 'arrivalTime']);
+    // Arrival periods: one of the camp's, never a free time.
+    expect(responseProblems({ attending: true, arrivalDate: '2026-12-20', arrivalTime: '10:30', ...parent }, PERIODS)).toEqual(['arrivalPeriod']);
+    expect(responseProblems({ attending: true, arrivalDate: '2026-12-20', arrivalPeriod: 'Evening', ...parent }, PERIODS)).toEqual(['arrivalPeriod']);
+    expect(responseProblems({ attending: true, arrivalDate: '2026-12-20', arrivalPeriod: 'Morning (8:00–12:00)', ...parent }, PERIODS)).toEqual([]);
   });
 
-  it('draws the letter on the letterhead page; a long letter continues on further pages', async () => {
-    const pdf = await letterPdf(letterhead, fillBlocks(parseBody(DEFAULT_BODY), values), { title: 'Camp invitation' });
-    const doc = await PDFDocument.load(pdf);
-    expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);
-    expect(doc.getTitle()).toBe('Camp invitation');
-    const [w, h] = [doc.getPage(0).getWidth(), doc.getPage(0).getHeight()];
-    expect([Math.round(w), Math.round(h)]).toEqual([596, 842]);   // the letterhead's own page size
-    const long = await letterPdf(letterhead, fillBlocks(parseBody(Array.from({ length: 80 }, (_, i) => `Paragraph ${i} {{student_name}}`).join('\n\n')), values), { title: 'Long' });
-    expect((await PDFDocument.load(long)).getPageCount()).toBeGreaterThan(1);
+  it('the official logo and the signature are the owner-provided images, byte for byte', () => {
+    expect(createHash('sha256').update(assets.logoJpeg).digest('hex')).toBe(ROF_LOGO_SHA256);
+    expect(createHash('sha256').update(assets.signaturePng).digest('hex')).toBe(DEFAULT_SIGNATURE_SHA256);
   });
 
-  it('a name with characters the PDF fonts cannot draw still produces a letter', async () => {
-    const pdf = await letterPdf(letterhead, fillBlocks(parseBody('Dear {{student_name}}'), { student_name: 'Ngabo 🎉 Ž' }), { title: 't' });
-    expect((await PDFDocument.load(pdf)).getPageCount()).toBe(1);
-  });
-
-  it('the signature (owner 2026-12-10): a line with only {{signature}} draws the image in the PDF and is left out of the e-mail text', async () => {
-    const png = new Uint8Array(Buffer.from(DEFAULT_SIGNATURE_PNG_BASE64, 'base64'));
-    expect(createHash('sha256').update(png).digest('hex')).toBe(DEFAULT_SIGNATURE_SHA256);
-    const body = ['Warm regards,', '', '{{signature}}', '', 'Obed Nsanzimfura', 'Program Manager'].join('\n');
-    expect(templateProblems('{{subject}}', `${body}\n{{confirmation_link}}`).unknown).toEqual([]);
-    const blocks = parseBody(body);
-    expect(blocks.map((b) => b.kind)).toEqual(['paragraph', 'signature', 'paragraph']);
-    expect(parseBody('  **{{ signature }}**  ')).toEqual([{ kind: 'signature' }]);
-    // Inside a sentence it is not the image: it is simply left out.
-    expect(fill('Signed: {{signature}}.', { ...values, signature: '' })).toBe('Signed: .');
-    expect(blocksToText(fillBlocks(blocks, values))).toBe('Warm regards,\n\nObed Nsanzimfura\nProgram Manager');
-    const withImage = Buffer.from(await letterPdf(letterhead, fillBlocks(blocks, values), { title: 't' }, png));
-    const without = Buffer.from(await letterPdf(letterhead, fillBlocks(blocks, values), { title: 't' }));
-    expect(withImage.toString('latin1')).toContain('/Subtype /Image');
-    expect(withImage.length).toBeGreaterThan(without.length + 10_000);
-    // At the bottom of a full page, the signature moves to the next page instead of crossing the margin.
-    const lines = Array.from({ length: 45 }, (_, i) => `Line ${i}`).join('\n');
-    expect((await PDFDocument.load(await letterPdf(letterhead, parseBody(lines), { title: 't' }, png))).getPageCount()).toBe(1);
-    const full = parseBody(`${lines}\n\n{{signature}}`);
-    expect((await PDFDocument.load(await letterPdf(letterhead, full, { title: 't' }, png))).getPageCount()).toBe(2);
-  });
-
-  it('refuses a replacement that is not a one-page PDF', async () => {
-    await expect(checkLetterhead(new Uint8Array(Buffer.from('not a pdf')))).rejects.toThrow('not a readable PDF');
-    const two = await PDFDocument.create();
-    two.addPage(); two.addPage();
-    await expect(checkLetterhead(await two.save())).rejects.toThrow('exactly one page');
+  it('the letter: one A4 page with the logo and the signature; a long name and a long text still fit; a very long text continues', async () => {
+    const one = await PDFDocument.load(await campLetterPdf(letter(), assets, { title: 'Invitation' }));
+    expect(one.getPageCount()).toBe(1);
+    expect(one.getTitle()).toBe('Invitation');
+    expect([Math.round(one.getPage(0).getWidth()), Math.round(one.getPage(0).getHeight())]).toEqual([595, 842]);
+    const bytes = Buffer.from(await campLetterPdf(letter(), assets, { title: 't' }));
+    const images = (b: Buffer) => b.toString('latin1').match(/\/Subtype \/Image/g)?.length ?? 0;
+    expect(images(bytes)).toBeGreaterThanOrEqual(2);   // the logo, and the signature (with its transparency mask)
+    // Without a signatory, no signature is printed.
+    const unsigned = Buffer.from(await campLetterPdf(letter({ signatory: null }), { ...assets, signaturePng: null }, { title: 't' }));
+    expect(images(unsigned)).toBe(1);   // the logo only
+    const longName = 'Uwimana Mukamurenzi Marie-Claire Ingabire Nshimiyimana Uwase Mukeshimana';
+    expect((await PDFDocument.load(await campLetterPdf(letter({ student: { name: longName, school: "Groupe Scolaire Officiel de Butare (Indatwa n'Inkesha)", district: 'Huye' } }), assets, { title: 't' }))).getPageCount()).toBe(1);
+    // Longer text: smaller type, still one page.
+    const extra = 'During the camp you will also meet former Olympians and university lecturers, take part in mock competitions and receive individual feedback on your solutions, so that you leave the camp better prepared for the next stages of the Olympiad.';
+    const longer = fillBlocks(parseBody(`${DEFAULT_BODY}\n\n${extra}`), values);
+    expect((await PDFDocument.load(await campLetterPdf(letter({ blocks: longer }), assets, { title: 't' }))).getPageCount()).toBe(1);
+    // a very long text continues on further pages rather than being cut.
+    const huge = fillBlocks(parseBody(Array.from({ length: 12 }, () => DEFAULT_BODY).join('\n\n')), values);
+    expect((await PDFDocument.load(await campLetterPdf(letter({ blocks: huge }), assets, { title: 't' }))).getPageCount()).toBeGreaterThan(1);
+    // Characters the PDF fonts cannot draw never break the letter.
+    expect((await PDFDocument.load(await campLetterPdf(letter({ student: { name: 'Ngabo 🎉 Ž', school: 'X', district: '' } }), assets, { title: 't' }))).getPageCount()).toBe(1);
   });
 });

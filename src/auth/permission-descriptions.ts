@@ -25,10 +25,6 @@ export const GRANTED_PERMISSION_DESCRIPTIONS: Readonly<Partial<Record<Permission
     label:       'View the platform as another user',
     description: 'You can open a read-only view of the platform exactly as a student, teacher or coach sees it, where nothing can be changed.',
   },
-  'campInvitations.manage': {
-    label:       'Manage Olympiad camp invitations',
-    description: 'You can edit the official camp invitation template, letterhead and camp details, and choose who may send invitations.',
-  },
   'emails.sendPredefined': {
     label:       'Send predefined e-mails',
     description: 'You can send the e-mails the administrators prepared (with their documents) to the schools, people and addresses you choose.',
@@ -38,8 +34,8 @@ export const GRANTED_PERMISSION_DESCRIPTIONS: Readonly<Partial<Record<Permission
     description: 'You can add whole groups to a predefined e-mail — everyone, students by level, teachers, coaches, staff, schools or news subscribers — and review the list before sending.',
   },
   'campInvitations.send': {
-    label:       'Send Olympiad camp invitations',
-    description: 'You can preview and send the official camp invitations to selected students and see their answers, without editing the template.',
+    label:       'Select campers and send camp invitations',
+    description: 'You can assign students to camps, preview their letters, publish invitations to students and their schools, follow deliveries and answers, and send reminders.',
   },
 };
 
