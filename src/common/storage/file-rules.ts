@@ -97,6 +97,12 @@ export const FILE_RULES: Record<FilePurpose, FileRule> = {
     maxBytes: 10 * MB,
     folder:   'emails/attachments',
   },
+  // Newsletters (owner 2026-12-10): photos in a newsletter. The page resizes and tints them before uploading.
+  NEWSLETTER_IMAGE: {
+    allowed:  new Set([MIME.JPEG, MIME.PNG, MIME.WEBP]),
+    maxBytes: 5 * MB,
+    folder:   'newsletters/images',
+  },
 };
 
 /** Types a browser may display inline. Everything else is forced to download. */

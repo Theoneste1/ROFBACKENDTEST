@@ -466,7 +466,9 @@ const EMAILS_AND_LANGUAGE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-comb
 const EMAIL_GROUPS_SIGNATURE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-email-groups-signature.json';
 /** Custom e-mail groups (owner 2026-12-09): Administrators' own groups and their members (8 routes). Additive only. */
 const EMAIL_CUSTOM_GROUPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-email-custom-groups.json';
-const CURRENT_SNAPSHOT = EMAIL_CUSTOM_GROUPS_SNAPSHOT;
+/** Newsletters (owner 2026-12-10): the Super Administrator's newsletter drafts (8 routes). Additive only. */
+const NEWSLETTERS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-10-newsletters.json';
+const CURRENT_SNAPSHOT = NEWSLETTERS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2460,6 +2462,27 @@ describe('approved API contract history', () => {
       'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+    ]);
+  });
+
+  test('Custom groups → newsletters (owner 2026-12-10): the 8 newsletter routes and their bodies; nothing breaking or for review', () => {
+    for (const f of [EMAIL_CUSTOM_GROUPS_SNAPSHOT, NEWSLETTERS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(EMAIL_CUSTOM_GROUPS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(NEWSLETTERS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'DELETE /api/v1/admin/newsletters/{id}: operation added',
+      'GET /api/v1/admin/newsletters/{id}/images/{fileId}: operation added',
+      'GET /api/v1/admin/newsletters/{id}: operation added',
+      'GET /api/v1/admin/newsletters: operation added',
+      'POST /api/v1/admin/newsletters/{id}/images: operation added',
+      'POST /api/v1/admin/newsletters/{id}/preview: operation added',
+      'POST /api/v1/admin/newsletters: operation added',
+      'PUT /api/v1/admin/newsletters/{id}: operation added',
+      'schema CreateNewsletterDto: added',
+      'schema PreviewNewsletterDto: added',
+      'schema UpdateNewsletterDto: added',
     ]);
   });
 

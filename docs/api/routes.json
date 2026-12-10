@@ -860,6 +860,70 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/newsletters",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Newsletters"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/newsletters",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Newsletters"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/newsletters/{id}",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Newsletters"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/newsletters/{id}",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Newsletters"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/newsletters/{id}",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Newsletters"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/newsletters/{id}/images",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Newsletters"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/newsletters/{id}/images/{fileId}",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Newsletters"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/newsletters/{id}/preview",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Newsletters"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/permissions/catalogue",
     "roles": [
       "ADMIN",
