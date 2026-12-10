@@ -27,7 +27,7 @@ describe('newsletter templates (owner 2026-12-10)', () => {
     expect(checkContent(JSON.parse(JSON.stringify(t)), new Set())).toEqual(t);
     const html = renderNewsletter(t, opts());
     for (const s of ['Pan-African Informatics Olympiad', 'PAMO', 'EAMO', 'EGMO', 'IMO', 'April Camp', 'Summer Camp', 'Kangaroo Camp', 'December Camp',
-      'Invitation Selection Tests', 'Physics', 'Computing', 'Mathematics', 'MIT', 'Our new coaches', 'Kagaba', 'Esther', 'Emmanuel', 'Ange', 'Savio', 'Marie Claire', 'voted new coaches in all three Olympiad pathways', 'A life-changing game', 'Dorcas', 'Bonte', 'Zawadi', 'Belinda', 'worked with Theoneste', 'Queen Nkundabagenzi joins ROF as Finance Manager', 'Thank you, Head Coaches', 'Thank you to our Mathematics teachers', 'Thank you to our team leaders', 'MIT Camp', 'Thank you to our funders', 'We could not have done this without your support.', 'African Olympiad Academy (AOA)</strong> for hosting our MIT Camp', 'University of Rwanda, College of Science and Technology (UR-CST)', 'with UR-CST, the East African Mathematical Olympiad', 'escorted Team Rwanda', 'Groupe Scolaire Officiel de Butare', 'Hope Haven Christian School', 'G.S Paysannat L B', 'Kagarama Secondary School', 'Claudine', 'Innocent', 'Rodrigue', 'Norbert', 'Registration for 2027 is open!', '52,348', '247', '27']) {
+      'Invitation Selection Tests', 'Physics', 'Computing', 'Mathematics', 'MIT', 'Our new coaches', 'Kagaba', 'Esther', 'Emmanuel', 'Ange', 'Savio', 'Marie Claire', 'voted new coaches in all three Olympiad pathways', 'A life-changing game', 'Dorcas', 'Bonte', 'Zawadi', 'Belinda', 'worked with Theoneste', 'Queen Nkundabagenzi joins ROF as Finance Manager', 'Thank you, Head Coaches', 'Thank you to our Mathematics teachers', 'Thank you to our team leaders', 'MIT Camp', 'Thank you to our funders', 'who believed in our vision and joined us to transform the lives of young people', 'We could not have done this without your support.', '[Funder name]', 'African Olympiad Academy (AOA)</strong> for hosting our MIT Camp', 'University of Rwanda, College of Science and Technology (UR-CST)', 'with UR-CST, the East African Mathematical Olympiad', 'escorted Team Rwanda', 'Groupe Scolaire Officiel de Butare', 'Hope Haven Christian School', 'G.S Paysannat L B', 'Kagarama Secondary School', 'Claudine', 'Innocent', 'Rodrigue', 'Norbert', 'Registration for 2027 is open!', '52,348', '247', '27']) {
       expect(html).toContain(s);
     }
     expect(html).toContain('https://lms.rwandaolympiadfoundation.org/competitions/register');
@@ -117,5 +117,22 @@ describe('newsletter check', () => {
     const out = checkContent(c, new Set()) as unknown as Record<string, any>;
     expect(out.extra).toBeUndefined();
     expect(out.sections[0].onclick).toBeUndefined();
+  });
+});
+
+describe('logos (owner 2026-12-10: the funders "and their logos")', () => {
+  it('shows each uploaded logo in its own colours with the name, and a "Logo" space until one is uploaded', () => {
+    const c: NewsletterContent = { subject: '', preheader: '', issueLabel: '', sections: [
+      { id: 'f', type: 'logos', kicker: '', title: 'Thank you to our funders', intro: '', note: '', items: [
+        { image: { kind: 'file', id: FILE }, name: 'Funder A', text: 'Camps' },
+        { image: null, name: 'Funder B', text: '' },
+      ] },
+    ] };
+    const checked = checkContent(c, new Set([FILE]));
+    expect(usedFileIds(checked)).toEqual(new Set([FILE]));
+    const html = renderNewsletter(checked, opts());
+    expect(html).toContain(`src="https://files.example/${FILE}.jpg" width="150" alt="Funder A"`);
+    expect(html).toContain('>Logo</div>');
+    expect(newsletterText(checked)).toContain('Funder A: Camps');
   });
 });

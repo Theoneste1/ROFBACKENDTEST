@@ -96,6 +96,7 @@ export function newsletterText(c: NewsletterContent): string {
       case 'gallery': add(s.title, s.intro, ...s.items.map((i) => `${i.title}: ${i.text}`)); break;
       case 'bars': add(s.title, s.intro, ...s.items.map((i) => `${i.label}: ${i.value} ${i.detail}`), s.note); break;
       case 'people': add(s.title, s.intro, ...s.items.map((i) => `${i.name}: ${i.label} ${i.highlight} (${i.sub})`)); break;
+      case 'logos': add(s.title, s.intro, ...s.items.map((i) => [i.name, i.text].filter(Boolean).join(': ')), s.note); break;
     }
     out.push('');
   }
@@ -299,6 +300,31 @@ class Renderer {
         return this.white(`${this.kicker(s.kicker)}${this.h2(s.title)}${this.paras(s.intro, G)}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>
     ${this.paras(s.note, `margin:8px 0 0;font-size:14px;line-height:1.6;color:${MUTED}`)}`);
+      }
+
+      case 'logos': {
+        // Funders and partners (owner 2026-12-10: "and their logos"): a white card each, the logo in its own colours.
+        const cards = s.items.map((i) => {
+          const src = this.src(i.image);
+          const logo = src
+            ? `<img src="${esc(src)}" width="150" alt="${esc(i.name)}" style="display:block;width:150px;max-width:100%;height:auto;max-height:70px;margin:0 auto 12px;border:0">`
+            : `<div style="height:70px;line-height:70px;margin:0 auto 12px;font-size:12px;color:${MUTED};text-align:center;border:1px dashed ${EDGE};border-radius:8px">Logo</div>`;
+          return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${EDGE};border-radius:12px;background:#ffffff"><tr><td align="center" style="padding:20px 14px 18px">
+          ${logo}
+          ${i.name ? `<p style="margin:0;font-size:15px;font-weight:700;color:${NAVY}">${this.inline(i.name)}</p>` : ''}
+          ${i.text ? `<p style="margin:4px 0 0;font-size:12px;line-height:1.5;color:${MUTED}">${this.inline(i.text)}</p>` : ''}
+        </td></tr></table>`;
+        });
+        const perRow = 3;
+        const rows: string[] = [];
+        for (let k = 0; k < cards.length; k += perRow) {
+          const slice = cards.slice(k, k + perRow);
+          rows.push(`<tr>${slice.map((c, j) => `<td class="nl-col" width="33%" valign="top" style="padding:0 ${j < perRow - 1 ? 6 : 0}px 12px ${j ? 6 : 0}px">${c}</td>`).join('')}</tr>`);
+        }
+        return this.white(`${this.kicker(s.kicker, SKY, 'center')}${this.h2(s.title, NAVY, 'center')}
+    ${this.paras(s.intro, `margin:0 auto 22px;font-size:16px;line-height:1.7;color:${GREY};text-align:center;max-width:500px`)}
+    ${rows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.join('')}</table>` : ''}
+    ${this.paras(s.note, `margin:12px 0 0;font-size:15px;line-height:1.6;color:${GREY};text-align:center`)}`);
       }
 
       case 'people': {

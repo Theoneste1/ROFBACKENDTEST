@@ -32,7 +32,8 @@ export type Section =
   | { id: string; type: 'cards'; kicker: string; title: string; intro: string; image: ImageRef; items: Array<{ title: string; subtitle: string; text: string }>; quote: string; quoteBy: string }
   | { id: string; type: 'gallery'; kicker: string; title: string; intro: string; items: Array<{ image: ImageRef; label: string; title: string; text: string }> }
   | { id: string; type: 'bars'; kicker: string; title: string; intro: string; items: Array<{ label: string; value: number; detail: string }>; note: string }
-  | { id: string; type: 'people'; kicker: string; title: string; intro: string; items: Array<{ image: ImageRef; name: string; detail: string; label: string; highlight: string; sub: string }> };
+  | { id: string; type: 'people'; kicker: string; title: string; intro: string; items: Array<{ image: ImageRef; name: string; detail: string; label: string; highlight: string; sub: string }> }
+  | { id: string; type: 'logos'; kicker: string; title: string; intro: string; items: Array<{ image: ImageRef; name: string; text: string }>; note: string };
 
 export type SectionType = Section['type'];
 
@@ -43,7 +44,7 @@ export interface NewsletterContent {
   sections:   Section[];
 }
 
-export const SECTION_TYPES: readonly SectionType[] = ['hero', 'text', 'callout', 'stats', 'feature', 'article', 'cards', 'gallery', 'bars', 'people'];
+export const SECTION_TYPES: readonly SectionType[] = ['hero', 'text', 'callout', 'stats', 'feature', 'article', 'cards', 'gallery', 'bars', 'people', 'logos'];
 
 export const LIMITS = { sections: 30, items: 12, short: 200, text: 4000, subject: 200 } as const;
 
@@ -159,6 +160,12 @@ function section(v: unknown, p: string, fileIds: ReadonlySet<string>): Section {
           return { image: image(i, 'image', q, fileIds), name: str(i, 'name', q), detail: str(i, 'detail', q), label: str(i, 'label', q, 40), highlight: str(i, 'highlight', q), sub: str(i, 'sub', q) };
         }),
       };
+    case 'logos':
+      return {
+        id, type: 'logos', kicker: str(o, 'kicker', p), title: str(o, 'title', p), intro: str(o, 'intro', p, T),
+        items: list(o, 'items', p, (x, q) => { const i = obj(x, q); return { image: image(i, 'image', q, fileIds), name: str(i, 'name', q), text: str(i, 'text', q) }; }),
+        note: str(o, 'note', p, T),
+      };
     default:
       fail(`${p}.type`, 'unknown section type');
   }
@@ -194,7 +201,7 @@ export function usedFileIds(c: NewsletterContent): Set<string> {
   const add = (r: ImageRef) => { if (r?.kind === 'file') ids.add(r.id); };
   for (const s of c.sections) {
     if ('image' in s) add(s.image);
-    if (s.type === 'gallery' || s.type === 'people') s.items.forEach((i) => add(i.image));
+    if (s.type === 'gallery' || s.type === 'people' || s.type === 'logos') s.items.forEach((i) => add(i.image));
   }
   return ids;
 }

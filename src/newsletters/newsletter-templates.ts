@@ -186,7 +186,8 @@ function year2026(): NewsletterContent {
       },
       {
         id: 'community', type: 'stats', tone: 'light', kicker: '', title: 'Thank you to our community',
-        intro: 'None of this happens without the people behind the students. Our learning platform now brings together:',
+        intro: 'Thank you to the **thousands of teachers and schools** who believed in our vision and joined us to transform the lives of young people. '
+          + 'None of this happens without the people behind the students. Our learning platform now brings together:',
         items: [
           { value: '424', label: 'teachers' },
           { value: '76', label: 'coaches and head coaches' },
@@ -197,16 +198,14 @@ function year2026(): NewsletterContent {
           + "We are also grateful to our partners, to the schools that host us, and to the parents who support their children's passion every day. [Optional: name other partners or sponsors here]",
       },
       {
-        id: 'funders', type: 'cards', kicker: 'With gratitude', title: 'Thank you to our funders',
-        intro: 'Everything in this newsletter was made possible by the organisations that fund our work. **We could not have done this without your support.**',
-        image: null,
+        id: 'funders', type: 'logos', kicker: 'With gratitude', title: 'Thank you to our funders',
+        intro: 'Everything in this newsletter was made possible by the organisations that fund our work.',
         items: [
-          { title: '[Funder name]', subtitle: '[What they supported]', text: '' },
-          { title: '[Funder name]', subtitle: '[What they supported]', text: '' },
-          { title: '[Funder name]', subtitle: '[What they supported]', text: '' },
-          { title: '[Funder name]', subtitle: '[What they supported]', text: '' },
+          { image: null, name: '[Funder name]', text: '[What they supported]' },
+          { image: null, name: '[Funder name]', text: '[What they supported]' },
+          { image: null, name: '[Funder name]', text: '[What they supported]' },
         ],
-        quote: '', quoteBy: '',
+        note: '**We could not have done this without your support.**',
       },
       {
         id: 'cta', type: 'feature', badge: 'Looking ahead', title: 'Registration for 2027 is open!',
