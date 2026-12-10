@@ -3,7 +3,8 @@
  *
  * "year-2026" is the owner's year-end letter as designed with them. Its figures came from production on 2026-12-10
  * (2027 registrations, selection tests, platform accounts) or from the owner (27 countries at the Pan-African
- * Informatics Olympiad, Edmond joining MIT, the six new coaches, the students who built the LMS); everything else is in
+ * Informatics Olympiad, Edmond joining MIT, the six new coaches, Queen Nkundabagenzi joining as Finance Manager, the
+ * students who built the LMS); everything else is in
  * [square brackets] for the owner to fill in.
  */
 import type { NewsletterContent } from './newsletter-content.js';
@@ -107,6 +108,11 @@ function year2026(): NewsletterContent {
           { image: null, name: 'Savio', detail: '', label: 'Coach', highlight: 'Physics', sub: '' },
           { image: null, name: 'Marie Claire', detail: '', label: 'Coach', highlight: 'Physics', sub: '' },
         ],
+      },
+      {
+        id: 'finance', type: 'callout', badge: 'Welcome', title: 'Queen Nkundabagenzi joins ROF as Finance Manager',
+        text: 'We are happy to welcome **Queen Nkundabagenzi**, who joined the Rwanda Olympiad Foundation as our Finance Manager. Welcome to the team, Queen!',
+        buttonLabel: '', buttonUrl: '',
       },
       {
         id: 'selection', type: 'bars', kicker: '20 – 21 November 2026', title: 'Invitation Selection Tests',
