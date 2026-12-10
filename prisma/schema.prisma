@@ -533,6 +533,8 @@ model User {
   programmeMembershipsAdded         ProgrammeMembership[]           @relation("ProgrammeMemberAddedBy")
   programmeMembershipsEnded         ProgrammeMembership[]           @relation("ProgrammeMemberEndedBy")
   permissionOverrides               UserPermissionOverride[]        @relation("OverrideTarget")
+  // Custom e-mail groups (owner 2026-12-09): the groups this account is a member of.
+  emailGroupMemberships             EmailGroupMember[]              @relation("EmailGroupMemberUser")
   permissionOverridesCreated        UserPermissionOverride[]        @relation("OverrideCreatedBy")
   permissionOverridesRevoked        UserPermissionOverride[]        @relation("OverrideRevokedBy")
   teacherSchools                    TeacherSchoolAssignment[]       @relation("TeacherSchool")
@@ -2617,6 +2619,41 @@ model EmailJobAttachment {
 
   @@unique([jobId, fileId])
   @@index([fileId])
+}
+
+/// Custom e-mail groups (owner 2026-12-09): groups Administrators make themselves for predefined e-mails ("my
+/// own group, with the people I want"); people with group access add them to a sending like the built-in groups.
+model EmailGroup {
+  id          String   @id @default(uuid())
+  name        String
+  /// lower(trim(name)): names are unique ignoring case.
+  nameKey     String   @unique
+  description String?
+  createdById String?
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members EmailGroupMember[]
+}
+
+/// A member: an LMS account (its CURRENT e-mail is used; skipped while inactive) or a typed address.
+model EmailGroupMember {
+  id        String     @id @default(uuid())
+  groupId   String
+  group     EmailGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  /// As added (for an account: its e-mail at that moment).
+  email     String
+  /// "user:<id>" for an account, else lower(trim(email)): one row per person or address in a group.
+  memberKey String
+  name      String?
+  userId    String?
+  user      User?      @relation("EmailGroupMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  addedById String?
+  addedAt   DateTime   @default(now())
+
+  @@unique([groupId, memberKey])
+  @@index([userId])
 }
 
 model Mailing {

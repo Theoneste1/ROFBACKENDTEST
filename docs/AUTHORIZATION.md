@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 698 endpoints — 44 public, 325 administrator-only (Admin and / or Super Admin).
+Totals: 713 endpoints — 44 public, 340 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -858,14 +858,29 @@ Totals: 698 endpoints — 44 public, 325 administrator-only (Admin and / or Supe
 | PATCH | `/api/v1/admin/predefined-emails/{id}` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/predefined-emails/{id}/attachments` |  |  |  |  |  | ✓ | ✓ |
 | DELETE | `/api/v1/admin/predefined-emails/{id}/attachments/{attachmentId}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/predefined-emails/accounts` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/predefined-emails/custom-groups` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/predefined-emails/custom-groups` |  |  |  |  |  | ✓ | ✓ |
+| PATCH | `/api/v1/admin/predefined-emails/custom-groups/{id}` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/predefined-emails/custom-groups/{id}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/predefined-emails/custom-groups/{id}/members` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/predefined-emails/custom-groups/{id}/members` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/predefined-emails/custom-groups/{id}/members/{memberId}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/predefined-emails/group-senders` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/predefined-emails/group-senders` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/predefined-emails/group-senders/{overrideId}` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/predefined-emails/sender-candidates` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/predefined-emails/senders` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/predefined-emails/senders` |  |  |  |  |  | ✓ | ✓ |
 | DELETE | `/api/v1/admin/predefined-emails/senders/{overrideId}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/predefined-emails/signature` |  |  |  |  |  | ✓ | ✓ |
+| PUT | `/api/v1/admin/predefined-emails/signature` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/predefined-emails` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/predefined-emails/{id}/attachments/{attachmentId}` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/predefined-emails/{id}/send` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/predefined-emails/attachments` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/predefined-emails/groups` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/predefined-emails/groups/{key}/addresses` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/predefined-emails/people` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/predefined-emails/preview` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/predefined-emails/schools` |  |  |  |  |  | ✓ | ✓ |

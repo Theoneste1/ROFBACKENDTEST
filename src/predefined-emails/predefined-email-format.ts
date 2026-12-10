@@ -184,9 +184,14 @@ function letterhead(brand: LetterheadBrand): string {
 
 export interface RenderedPredefinedEmail { subject: string; html: string; text: string }
 
-/** The e-mail recipients get: the letterhead, the body laid out, and a short footer. */
-export function renderPredefinedEmail(subject: string, body: string, brand: LetterheadBrand): RenderedPredefinedEmail {
+/** The e-mail recipients get: the letterhead, the body laid out, the signature (owner 2026-12-09: one for all
+ * predefined e-mails, set by Administrators; plain lines, links and addresses clickable) and a short footer. */
+export function renderPredefinedEmail(subject: string, body: string, brand: LetterheadBrand, signature?: string | null): RenderedPredefinedEmail {
   const blocks = parseBody(body);
+  const sig = (signature ?? '').replace(/\r\n?/g, '\n').trim();
+  const sigHtml = sig
+    ? `<div style="margin:22px 0 6px;padding-top:14px;border-top:1px solid ${LINE};font-size:15px;line-height:1.6;color:${INK};${FONT}">${sig.split('\n').map((l) => inline(l)).join('<br>')}</div>`
+    : '';
   const site = brand.appUrl && /^https:\/\//i.test(brand.appUrl) ? brand.appUrl.replace(/\/$/, '') : null;
   const footer = [
     `<strong style="color:${NAVY}">${esc(brand.organization)}</strong>`,
@@ -208,7 +213,7 @@ export function renderPredefinedEmail(subject: string, body: string, brand: Lett
   <tr><td align="center" style="padding:24px 10px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:680px;background:#ffffff;border-radius:12px">
       <tr><td style="padding:24px 28px 16px;border-bottom:3px solid ${NAVY}">${letterhead(brand)}</td></tr>
-      <tr><td style="padding:24px 28px 12px">${blocks.map(blockHtml).join('\n')}</td></tr>
+      <tr><td style="padding:24px 28px 12px">${blocks.map(blockHtml).join('\n')}${sigHtml}</td></tr>
       <tr><td style="background:#F8FAFC;padding:18px 28px;border-radius:0 0 12px 12px;border-top:1px solid ${LINE};font-size:13px;line-height:1.6;color:${MUTED};${FONT}">${footer}</td></tr>
     </table>
   </td></tr>
@@ -217,7 +222,7 @@ export function renderPredefinedEmail(subject: string, body: string, brand: Lett
 </html>`;
   const text = [
     brand.organization, ...LETTERHEAD_ADDRESS, '',
-    blocks.map(blockText).join('\n\n'), '',
+    blocks.map(blockText).join('\n\n'), '', ...(sig ? [sig.split('\n').map(plainInline).join('\n'), ''] : []),
     '--', brand.organization, ...(brand.contactEmail ? [`Questions? Write to ${brand.contactEmail}`] : []), ...(site ? [site] : []),
   ].join('\n');
   return { subject, html, text };
@@ -226,4 +231,18 @@ export function renderPredefinedEmail(subject: string, body: string, brand: Lett
 /** A simple e-mail address check (what senders type or pick). */
 export function isEmailAddress(v: string): boolean {
   return /^[^\s@<>()[\],;:"]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v) && v.length <= 254;
+}
+
+/**
+ * Owner 2026-12-09: a predefined e-mail sent to a news subscriber keeps its layout and gets the subscriber's unsubscribe
+ * line at the very end (the List-Unsubscribe headers are added by the outbox, as for every e-mail to a subscriber).
+ */
+export function withUnsubscribe(html: string, text: string, unsubscribeUrl: string, because: string): { html: string; text: string } {
+  const note = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:0 16px 24px;font-size:12px;line-height:1.5;color:${MUTED};${FONT}">`
+    + `${esc(because)} <a href="${esc(unsubscribeUrl)}" style="color:${NAVY}">Unsubscribe</a></td></tr></table>`;
+  const at = html.lastIndexOf('</body>');
+  return {
+    html: at < 0 ? html + note : html.slice(0, at) + note + '\n' + html.slice(at),
+    text: `${text}\n\n${because} Unsubscribe: ${unsubscribeUrl}`,
+  };
 }

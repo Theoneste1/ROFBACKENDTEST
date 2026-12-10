@@ -225,4 +225,131 @@ describe('Predefined e-mails (e2e)', () => {
     await ctx.app.get(StorageService).cleanupOrphans();
     expect(await p().fileObject.count({ where: { id: fileId } })).toBe(1);
   });
+  it('groups (owner 2026-12-09): Administrators by default, a coach only with group access; students by level, staff, schools, subscribers', async () => {
+    await http().get(`${S}/groups`).set(bearer(coach)).expect(403);
+    const coachRow = (await http().get(`${A}/sender-candidates`).query({ q: 'mentor.j' }).set(bearer(admin)).expect(200)).body.data.find((u: { username: string }) => u.username === 'mentor.j');
+    await http().post(`${A}/group-senders`).set(bearer(admin)).send({ userId: ctx.ids.studentJunior, reason: 'Not allowed' }).expect(403);
+    const granted = (await http().post(`${A}/group-senders`).set(bearer(admin)).send({ userId: coachRow.id, reason: 'Sends to the teachers' }).expect(201)).body.data;
+    expect(granted).toEqual([expect.objectContaining({ user: expect.objectContaining({ username: 'mentor.j' }) })]);
+    await http().post(`${A}/group-senders`).set(bearer(admin)).send({ userId: coachRow.id, reason: 'Again' }).expect(409);
+    // Group access is its own permission: the coach's sending access is not group access, and the reverse.
+    expect((await http().get(`${A}/senders`).set(bearer(admin)).expect(200)).body.data.map((x: { overrideId: string }) => x.overrideId)).not.toContain(granted[0].overrideId);
+
+    await p().subscriber.createMany({ data: [
+      { email: 'news.reader@example.org', fullName: 'News Reader', source: 'WEBSITE', status: 'ACTIVE' },
+      { email: 'gone.reader@example.org', fullName: 'Gone Reader', source: 'WEBSITE', status: 'UNSUBSCRIBED', unsubscribedAt: new Date() },
+    ] });
+    const groups = (await http().get(`${S}/groups`).set(bearer(coach)).expect(200)).body.data as Array<{ key: string; label: string; count: number }>;
+    expect(groups.map((g) => g.key)).toEqual(['ALL_PEOPLE', 'STUDENTS', 'STUDENTS_JUNIOR', 'STUDENTS_MIDDLE', 'STUDENTS_SENIOR', 'TEACHERS', 'COACHES', 'HEAD_COACHES',
+      'ROF_STAFF', 'ADMINISTRATORS', 'REGISTERED_SCHOOLS', 'ALL_SCHOOLS', 'SUBSCRIBERS']);
+    const count = (k: string) => groups.find((g) => g.key === k)!.count;
+    expect([count('STUDENTS'), count('STUDENTS_JUNIOR'), count('STUDENTS_MIDDLE'), count('STUDENTS_SENIOR'), count('SUBSCRIBERS')]).toEqual([3, 2, 0, 1, 1]);
+    const addresses = async (k: string) => (await http().get(`${S}/groups/${k}/addresses`).set(bearer(coach)).expect(200)).body.addresses;
+    expect(await addresses('STUDENTS_SENIOR')).toEqual([{ email: 'student.s@test.local', name: 'student.s Test', source: 'STUDENTS_SENIOR' }]);
+    expect((await addresses('TEACHERS')).map((a: { email: string }) => a.email)).toContain('main.teacher@school.rw');
+    expect((await addresses('ALL_SCHOOLS')).map((a: { email: string }) => a.email)).toContain('gs.predefined@school.rw');
+    expect((await addresses('ALL_SCHOOLS')).map((a: { email: string }) => a.email)).not.toContain('old@school.rw');
+    expect((await addresses('REGISTERED_SCHOOLS')).map((a: { email: string }) => a.email).sort()).toEqual(['GS.Predefined@school.rw', 'head@school.rw', 'main.teacher@school.rw']);
+    const subs = await addresses('SUBSCRIBERS');
+    expect(subs).toEqual([expect.objectContaining({ email: 'news.reader@example.org', source: 'SUBSCRIBERS', subscriberId: expect.any(String) })]);
+    await http().get(`${S}/groups/NOT_A_GROUP/addresses`).set(bearer(coach)).expect(400);
+
+    // A subscriber gets the e-mail as previewed plus their unsubscribe line; nobody else gets one.
+    const wrong = await http().post(`${S}/${emailId}/send`).set(bearer(coach)).send({ idempotencyKey: randomUUID(), recipients: [{ email: 'someone.else@example.org', subscriberId: subs[0].subscriberId }] });
+    expect([wrong.status, Object.keys(wrong.body.errors ?? {})]).toEqual([422, ['recipients[0].subscriberId']]);
+    const before = inbox.length;
+    await http().post(`${S}/${emailId}/send`).set(bearer(coach)).send({
+      idempotencyKey: randomUUID(), recipients: [{ email: subs[0].email, subscriberId: subs[0].subscriberId }, { email: 'student.s@test.local' }],
+    }).expect(201);
+    await drain();
+    const got = inbox.slice(before);
+    const toSub = got.find((m) => m.to[0] === 'news.reader@example.org')!;
+    const toStudent = got.find((m) => m.to[0] === 'student.s@test.local')!;
+    expect(toSub.html).toContain('P.O. Box 7150 | Kigali, Rwanda');
+    expect(toSub.html).toContain('>Unsubscribe</a>');
+    expect(toSub.text).toContain('Unsubscribe:');
+    expect(toStudent.html).not.toContain('Unsubscribe');
+  });
+
+  it('the signature (owner 2026-12-09): one for every predefined e-mail, set by Administrators, in the preview and the e-mail', async () => {
+    await http().get(`${A}/signature`).set(bearer(coach)).expect(403);
+    expect((await http().get(`${A}/signature`).set(bearer(admin)).expect(200)).body).toEqual({ signature: '', updatedAt: null, updatedBy: null });
+    const long = await http().put(`${A}/signature`).set(bearer(admin)).send({ signature: 'x'.repeat(1001) });
+    expect([long.status, Object.keys(long.body.errors ?? {})]).toEqual([422, ['signature']]);
+    const saved = (await http().put(`${A}/signature`).set(bearer(admin)).send({ signature: 'Kind regards,\nThe ROC team\nroc@rof.rw' }).expect(200)).body;
+    expect(saved).toMatchObject({ signature: 'Kind regards,\nThe ROC team\nroc@rof.rw', updatedBy: 'admin Test' });
+
+    const preview = (await http().post(`${S}/preview`).set(bearer(coach)).send({ subject: 'S', body: 'Hello.' }).expect(200)).body;
+    expect(preview.html).toContain('Kind regards,<br>The ROC team<br><a href="mailto:roc@rof.rw"');
+    expect(preview.text).toContain('Kind regards,\nThe ROC team\nroc@rof.rw');
+    const trial = (await http().post(`${S}/preview`).set(bearer(admin)).send({ subject: 'S', body: 'Hello.', signature: 'Another signature' }).expect(200)).body;
+    expect(trial.html).toContain('Another signature');
+    expect(trial.html).not.toContain('The ROC team');
+
+    const before = inbox.length;
+    await http().post(`${S}/${emailId}/send`).set(bearer(coach)).send({ idempotencyKey: randomUUID(), recipients: [{ email: 'signed@example.org' }] }).expect(201);
+    await drain();
+    expect(inbox.slice(before).find((m) => m.to[0] === 'signed@example.org')!.html).toContain('The ROC team');
+    expect(await p().auditLog.count({ where: { action: 'PREDEFINED_EMAIL_SIGNATURE_UPDATED' } })).toBe(1);
+    // Cleared: no signature block.
+    await http().put(`${A}/signature`).set(bearer(admin)).send({ signature: '' }).expect(200);
+    expect((await http().post(`${S}/preview`).set(bearer(admin)).send({ subject: 'S', body: 'Hello.' }).expect(200)).body.html).not.toContain('The ROC team');
+  });
+
+  it('a large sending (owner 2026-12-09: whole groups): 3,000 addresses in one request are accepted (bodies up to 2 MB), 10,001 are refused', async () => {
+    const many = Array.from({ length: 3000 }, (_, i) => ({ email: `group.member.${i}@example.org`, name: `Member ${i}` }));
+    const sent = (await http().post(`${S}/${emailId}/send`).set(bearer(admin)).send({ idempotencyKey: randomUUID(), recipients: many }).expect(201)).body;
+    expect(sent.total).toBe(3000);
+    const tooMany = Array.from({ length: 10_001 }, (_, i) => ({ email: `m${i}@ex.org` }));
+    const refused = await http().post(`${S}/${emailId}/send`).set(bearer(admin)).send({ idempotencyKey: randomUUID(), recipients: tooMany });
+    expect([refused.status, refused.body.errors?.recipients]).toEqual([422, 'At most 10000 addresses at a time. Send in several parts.']);
+    // Not delivered here (thousands of fake addresses): the outbox would send them gradually.
+    await p().emailDelivery.deleteMany({ where: { jobId: sent.id } });
+  });
+  it('custom groups (owner 2026-12-09): an Administrator makes a group with the people they want; group senders use it', async () => {
+    const G = `${A}/custom-groups`;
+    await http().get(G).set(bearer(coach)).expect(403);
+    await http().post(G).set(bearer(admin)).send({ name: '  ' }).expect(422);
+    const g = (await http().post(G).set(bearer(admin)).send({ name: 'Olympiad camp helpers', description: 'Teachers and parents who help at the camp' }).expect(201)).body;
+    expect(g).toMatchObject({ name: 'Olympiad camp helpers', description: 'Teachers and parents who help at the camp', memberCount: 0, updatedBy: 'admin Test' });
+    const dup = await http().post(G).set(bearer(admin)).send({ name: 'OLYMPIAD CAMP HELPERS' });
+    expect([dup.status, dup.body.code]).toEqual([409, 'GROUP_NAME_TAKEN']);
+
+    // People from the LMS (students too), and typed addresses; once each.
+    const student = (await http().get(`${A}/accounts`).query({ q: 'student.j2' }).set(bearer(admin)).expect(200)).body.data.find((u: { username: string }) => u.username === 'student.j2');
+    expect(student).toMatchObject({ role: 'STUDENT', email: 'student.j2@test.local' });
+    const bad = await http().post(`${G}/${g.id}/members`).set(bearer(admin)).send({ members: [{ email: 'not-an-address' }] });
+    expect([bad.status, Object.keys(bad.body.errors ?? {})]).toEqual([422, ['members[0].email']]);
+    const added = (await http().post(`${G}/${g.id}/members`).set(bearer(admin)).send({ members: [
+      { userId: student.id }, { email: 'parent.helper@example.org', name: 'A Parent' }, { email: 'PARENT.HELPER@example.org' },
+    ] }).expect(201)).body;
+    expect(added).toMatchObject({ added: 2, alreadyIn: 0, group: { memberCount: 2 } });
+    expect((await http().post(`${G}/${g.id}/members`).set(bearer(admin)).send({ members: [{ userId: student.id }] }).expect(201)).body).toMatchObject({ added: 0, alreadyIn: 1 });
+
+    // An account member always gets its current e-mail; an inactive account is skipped.
+    await p().user.update({ where: { id: student.id }, data: { email: 'student.j2.new@test.local' } });
+    const key = `custom:${g.id}`;
+    const groups = (await http().get(`${S}/groups`).set(bearer(coach)).expect(200)).body.data;
+    expect(groups.find((x: { key: string }) => x.key === key)).toEqual({ key, label: 'Olympiad camp helpers', count: 2, custom: true, description: 'Teachers and parents who help at the camp' });
+    const addresses = (await http().get(`${S}/groups/${key}/addresses`).set(bearer(coach)).expect(200)).body.addresses;
+    expect(addresses.map((a: { email: string; source: string }) => `${a.email}|${a.source}`).sort()).toEqual([`parent.helper@example.org|${key}`, `student.j2.new@test.local|${key}`]);
+    await p().user.update({ where: { id: student.id }, data: { isActive: false } });
+    expect((await http().get(`${S}/groups/${key}/addresses`).set(bearer(coach)).expect(200)).body.addresses.map((a: { email: string }) => a.email)).toEqual(['parent.helper@example.org']);
+    const members = (await http().get(`${G}/${g.id}/members`).set(bearer(admin)).expect(200)).body.members;
+    expect(members.find((m: { userId: string | null }) => m.userId === student.id)).toMatchObject({ email: 'student.j2.new@test.local', active: false, role: 'STUDENT' });
+    await p().user.update({ where: { id: student.id }, data: { isActive: true, email: 'student.j2@test.local' } });
+
+    // Sent like any group.
+    await http().post(`${S}/${emailId}/send`).set(bearer(coach)).send({ idempotencyKey: randomUUID(), recipients: addresses.map((x: { email: string; name: string | null }) => ({ email: x.email, ...(x.name && { name: x.name }) })) }).expect(201);
+
+    // Renamed, a member removed, then deleted.
+    expect((await http().patch(`${G}/${g.id}`).set(bearer(admin)).send({ name: 'Camp helpers 2027' }).expect(200)).body.name).toBe('Camp helpers 2027');
+    const parent = members.find((m: { email: string }) => m.email === 'parent.helper@example.org');
+    expect((await http().delete(`${G}/${g.id}/members/${parent.id}`).set(bearer(admin)).expect(200)).body.group.memberCount).toBe(1);
+    await http().delete(`${G}/${g.id}`).set(bearer(admin)).expect(200);
+    await http().get(`${S}/groups/${key}/addresses`).set(bearer(coach)).expect(404);
+    expect((await http().get(`${S}/groups`).set(bearer(coach)).expect(200)).body.data.some((x: { key: string }) => x.key === key)).toBe(false);
+    expect((await p().auditLog.findMany({ where: { action: { startsWith: 'EMAIL_GROUP' } } })).map((a) => a.action).sort())
+      .toEqual(['EMAIL_GROUP_CREATED', 'EMAIL_GROUP_DELETED', 'EMAIL_GROUP_MEMBERS_ADDED', 'EMAIL_GROUP_MEMBERS_ADDED', 'EMAIL_GROUP_MEMBER_REMOVED', 'EMAIL_GROUP_UPDATED']);
+  });
 });

@@ -462,7 +462,11 @@ const PREDEFINED_EMAILS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-predef
 const COMPETITION_RESOURCE_LANGUAGE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-competition-resource-language.json';
 /** Predefined e-mails and resource language together (both owner 2026-12-09; the two pull requests merged). Additive only. */
 const EMAILS_AND_LANGUAGE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-combined-emails-language.json';
-const CURRENT_SNAPSHOT = EMAILS_AND_LANGUAGE_SNAPSHOT;
+/** E-mail groups and the signature (owner 2026-12-09): 7 routes, 2 optional fields, more recipients per sending. Additive only. */
+const EMAIL_GROUPS_SIGNATURE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-email-groups-signature.json';
+/** Custom e-mail groups (owner 2026-12-09): Administrators' own groups and their members (8 routes). Additive only. */
+const EMAIL_CUSTOM_GROUPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-email-custom-groups.json';
+const CURRENT_SNAPSHOT = EMAIL_CUSTOM_GROUPS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2456,6 +2460,50 @@ describe('approved API contract history', () => {
       'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+    ]);
+  });
+
+  test('E-mail groups and signature → custom groups (owner 2026-12-09): the 8 routes, their bodies, custom group keys; nothing breaking or for review', () => {
+    for (const f of [EMAIL_GROUPS_SIGNATURE_SNAPSHOT, EMAIL_CUSTOM_GROUPS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(EMAIL_GROUPS_SIGNATURE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(EMAIL_CUSTOM_GROUPS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'DELETE /api/v1/admin/predefined-emails/custom-groups/{id}/members/{memberId}: operation added',
+      'DELETE /api/v1/admin/predefined-emails/custom-groups/{id}: operation added',
+      'GET /api/v1/admin/predefined-emails/accounts: operation added',
+      'GET /api/v1/admin/predefined-emails/custom-groups/{id}/members: operation added',
+      'GET /api/v1/admin/predefined-emails/custom-groups: operation added',
+      'GET /api/v1/predefined-emails/groups/{key}/addresses › path parameter key: enum restriction removed (any value)',
+      'PATCH /api/v1/admin/predefined-emails/custom-groups/{id}: operation added',
+      'POST /api/v1/admin/predefined-emails/custom-groups/{id}/members: operation added',
+      'POST /api/v1/admin/predefined-emails/custom-groups: operation added',
+      'schema AddCustomEmailGroupMembersDto: added',
+      'schema CustomEmailGroupDto: added',
+      'schema CustomEmailGroupMemberDto: added',
+      'schema UpdateCustomEmailGroupDto: added',
+    ]);
+  });
+
+  test('E-mails and language → e-mail groups and signature (owner 2026-12-09): the group and signature routes, subscriberId, 12,000 recipients; nothing breaking or for review', () => {
+    for (const f of [EMAILS_AND_LANGUAGE_SNAPSHOT, EMAIL_GROUPS_SIGNATURE_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(EMAILS_AND_LANGUAGE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(EMAIL_GROUPS_SIGNATURE_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'DELETE /api/v1/admin/predefined-emails/group-senders/{overrideId}: operation added',
+      'GET /api/v1/admin/predefined-emails/group-senders: operation added',
+      'GET /api/v1/admin/predefined-emails/signature: operation added',
+      'GET /api/v1/predefined-emails/groups/{key}/addresses: operation added',
+      'GET /api/v1/predefined-emails/groups: operation added',
+      'POST /api/v1/admin/predefined-emails/group-senders: operation added',
+      'POST /api/v1/predefined-emails/preview › request application/json.signature: new optional field',
+      'POST /api/v1/predefined-emails/{id}/send › request application/json.recipients: maxItems 5000 → 12000',
+      'POST /api/v1/predefined-emails/{id}/send › request application/json.recipients[].subscriberId: new optional field',
+      'PUT /api/v1/admin/predefined-emails/signature: operation added',
+      'schema PredefinedEmailSignatureDto: added',
     ]);
   });
 
