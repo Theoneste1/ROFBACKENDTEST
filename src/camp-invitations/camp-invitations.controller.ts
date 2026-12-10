@@ -1,11 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min,
 } from 'class-validator';
 import type { Response } from 'express';
 
@@ -23,6 +23,7 @@ export class SaveCampTemplateDto {
 }
 
 export class CampTemplatePreviewDto {
+  @IsOptional() @IsUUID() campId?: string;
   @IsOptional() @IsUUID() disciplineId?: string;
   @IsOptional() @IsString() @MaxLength(200) subject?: string;
   @IsOptional() @IsString() @MaxLength(20_000) body?: string;
@@ -45,16 +46,41 @@ export class GrantSenderDto {
   @IsOptional() @IsDateString() expiresAt?: string;
 }
 
-export class SubjectQueryDto {
-  @IsUUID() disciplineId: string;
+export class CampQueryDto {
+  @IsUUID() campId: string;
+}
+
+/** The list of students to tick (owner 2026-12-10): every active student, with filters, a page at a time. */
+export class CandidateQueryDto {
+  @IsUUID() campId: string;
+  @IsOptional() @IsUUID() disciplineId?: string;
+  @IsOptional() @IsString() @MaxLength(100) search?: string;
+  @IsOptional() @IsUUID() schoolId?: string;
+  @IsOptional() @IsString() @MaxLength(100) district?: string;
+  @IsOptional() @IsUUID() divisionId?: string;
+  @IsOptional() @IsIn(['S1', 'S2', 'S3', 'S4', 'S5', 'S6']) gradeLevel?: string;
+  @IsOptional() @IsIn(['FEMALE', 'MALE']) gender?: string;
+  /** Selected (or confirmed) on a test paper of the chosen subject (any subject when none is chosen). */
+  @IsOptional() @IsIn(['yes', 'no']) selected?: 'yes' | 'no';
+  /** Already invited to this camp. */
+  @IsOptional() @IsIn(['yes', 'no']) invited?: 'yes' | 'no';
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
 }
 
 export class StudentPreviewQueryDto {
+  @IsUUID() campId: string;
   @IsUUID() disciplineId: string;
   @IsUUID() studentId: string;
 }
 
+export class SetStreamDto {
+  @IsOptional() @IsString() @MaxLength(60) stream?: string | null;
+}
+
 export class SendCampInvitationsDto {
+  @IsUUID() campId: string;
+  /** The campers' subject (Mathematics, Physics or Computing). */
   @IsUUID() disciplineId: string;
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @IsUUID('all', { each: true }) studentIds: string[];
 }
@@ -123,7 +149,7 @@ export class CampInvitationsController {
   @Post('template/preview')
   @RequirePermission('campInvitations.manage')
   async templatePreview(@Body() body: CampTemplatePreviewDto, @Res() res: Response) {
-    sendPdf(res, await this.service.templatePreviewPdf(body.disciplineId, { subject: body.subject, body: body.body }), 'camp-invitation-sample.pdf');
+    sendPdf(res, await this.service.templatePreviewPdf({ campId: body.campId, disciplineId: body.disciplineId }, { subject: body.subject, body: body.body }), 'camp-invitation-sample.pdf');
   }
 
   @Get('letterhead')
@@ -154,10 +180,23 @@ export class CampInvitationsController {
     return this.service.camps();
   }
 
-  @Put('camps/:disciplineId')
+  @Post('camps')
   @RequirePermission('campInvitations.manage')
-  saveCamp(@Param('disciplineId', ParseUUIDPipe) disciplineId: string, @Body() body: SaveCampDto, @CurrentUser() user: AuthUser) {
-    return this.service.saveCamp(disciplineId, body, user);
+  createCamp(@Body() body: SaveCampDto, @CurrentUser() user: AuthUser) {
+    return this.service.createCamp(body, user);
+  }
+
+  @Put('camps/:campId')
+  @RequirePermission('campInvitations.manage')
+  saveCamp(@Param('campId', ParseUUIDPipe) campId: string, @Body() body: SaveCampDto, @CurrentUser() user: AuthUser) {
+    return this.service.saveCamp(campId, body, user);
+  }
+
+  /** Only a camp nobody was invited to (409 CAMP_HAS_INVITATIONS otherwise). */
+  @Delete('camps/:campId')
+  @RequirePermission('campInvitations.manage')
+  deleteCamp(@Param('campId', ParseUUIDPipe) campId: string, @CurrentUser() user: AuthUser) {
+    return this.service.deleteCamp(campId, user);
   }
 
   @Get('senders')
@@ -180,49 +219,50 @@ export class CampInvitationsController {
 
   // ── campInvitations.send ──
   /** The subjects, each with its camp details (so a sender knows what the letters will say). */
-  @Get('subjects')
+  /** The camps and the subjects a sender chooses from. */
+  @Get('options')
   @RequirePermission('campInvitations.send')
-  subjects() {
-    return this.service.camps();
+  options() {
+    return this.service.options();
   }
 
   @Get('candidates')
   @RequirePermission('campInvitations.send')
-  candidates(@Query() q: SubjectQueryDto) {
-    return this.service.candidates(q.disciplineId);
+  candidates(@Query() q: CandidateQueryDto) {
+    return this.service.candidates(q);
   }
 
   @Get('preview')
   @RequirePermission('campInvitations.send')
   preview(@Query() q: StudentPreviewQueryDto) {
-    return this.service.preview(q.disciplineId, q.studentId);
+    return this.service.preview(q.campId, q.disciplineId, q.studentId);
   }
 
   @Get('preview.pdf')
   @RequirePermission('campInvitations.send')
   async previewPdf(@Query() q: StudentPreviewQueryDto, @Res() res: Response) {
-    sendPdf(res, await this.service.previewPdf(q.disciplineId, q.studentId), 'camp-invitation-preview.pdf');
+    sendPdf(res, await this.service.previewPdf(q.campId, q.disciplineId, q.studentId), 'camp-invitation-preview.pdf');
   }
 
   @Post('send')
   @RequirePermission('campInvitations.send')
   send(@Body() body: SendCampInvitationsDto, @CurrentUser() user: AuthUser) {
-    return this.service.send(body.disciplineId, body.studentIds, user);
+    return this.service.send(body.campId, body.disciplineId, body.studentIds, user);
   }
 
   @Get('invitations')
   @RequirePermission('campInvitations.send')
-  invitations(@Query() q: SubjectQueryDto) {
-    return this.service.invitations(q.disciplineId);
+  invitations(@Query() q: CampQueryDto) {
+    return this.service.invitations(q.campId);
   }
 
   @Get('invitations.csv')
   @RequirePermission('campInvitations.send')
-  async invitationsCsv(@Query() q: SubjectQueryDto, @CurrentUser() user: AuthUser, @Res() res: Response) {
+  async invitationsCsv(@Query() q: CampQueryDto, @CurrentUser() user: AuthUser, @Res() res: Response) {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="camp-invitations.csv"');
     res.setHeader('Cache-Control', 'no-store');
-    res.send(await this.service.invitationsCsv(q.disciplineId, user));
+    res.send(await this.service.invitationsCsv(q.campId, user));
   }
 
   @Get('invitations/:id/letter.pdf')
@@ -232,6 +272,13 @@ export class CampInvitationsController {
   }
 
   /** Re-queue this invitation's failed e-mails only. */
+  /** The camper's stream (group) at the camp (owner 2026-12-10). */
+  @Patch('invitations/:id')
+  @RequirePermission('campInvitations.send')
+  setStream(@Param('id', ParseUUIDPipe) id: string, @Body() body: SetStreamDto, @CurrentUser() user: AuthUser) {
+    return this.service.setStream(id, body.stream, user);
+  }
+
   @Post('invitations/:id/retry')
   @RequirePermission('campInvitations.send')
   retry(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {

@@ -3525,8 +3525,24 @@
     "tag": "camp-invitations"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/camp-invitations/camps",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
     "method": "PUT",
-    "path": "/api/v1/admin/camp-invitations/camps/{disciplineId}",
+    "path": "/api/v1/admin/camp-invitations/camps/{campId}",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/camp-invitations/camps/{campId}",
     "roles": [
       "SUPER_ADMIN"
     ],
@@ -3551,6 +3567,14 @@
   {
     "method": "GET",
     "path": "/api/v1/admin/camp-invitations/invitations.csv",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/camp-invitations/invitations/{id}",
     "roles": [
       "SUPER_ADMIN"
     ],
@@ -3606,6 +3630,14 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/options",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/camp-invitations/preview",
     "roles": [
       "SUPER_ADMIN"
@@ -3647,14 +3679,6 @@
   {
     "method": "DELETE",
     "path": "/api/v1/admin/camp-invitations/senders/{overrideId}",
-    "roles": [
-      "SUPER_ADMIN"
-    ],
-    "tag": "camp-invitations"
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/admin/camp-invitations/subjects",
     "roles": [
       "SUPER_ADMIN"
     ],

@@ -78,9 +78,11 @@ describe('Camp invitation rules (owner 2026-12-06)', () => {
 
   it('an answer: attending needs the arrival date and time and a phone; declining needs nothing', () => {
     expect(responseProblems({ attending: false })).toEqual([]);
-    expect(responseProblems({ attending: true })).toEqual(['arrivalDate', 'arrivalTime', 'contactPhone']);
-    expect(responseProblems({ attending: true, arrivalDate: '2026-12-07', arrivalTime: '14:30', guardianPhone: '+250788000000' })).toEqual([]);
-    expect(responseProblems({ attending: true, arrivalDate: '07/12/2026', arrivalTime: '25:00', contactPhone: '0788' })).toEqual(['arrivalDate', 'arrivalTime']);
+    // Attending: the arrival, and the parent's or guardian's name and phone (owner 2026-12-10); the student's own phone is optional.
+    expect(responseProblems({ attending: true })).toEqual(['arrivalDate', 'arrivalTime', 'guardianName', 'guardianPhone']);
+    expect(responseProblems({ attending: true, arrivalDate: '2026-12-07', arrivalTime: '14:30', guardianName: 'Marie', guardianPhone: '+250788000000' })).toEqual([]);
+    expect(responseProblems({ attending: true, arrivalDate: '2026-12-07', arrivalTime: '14:30', contactPhone: '+250788000000' })).toEqual(['guardianName', 'guardianPhone']);
+    expect(responseProblems({ attending: true, arrivalDate: '07/12/2026', arrivalTime: '25:00', guardianName: ' ', guardianPhone: '0788' })).toEqual(['arrivalDate', 'arrivalTime', 'guardianName']);
   });
 });
 

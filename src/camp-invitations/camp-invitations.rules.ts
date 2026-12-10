@@ -227,13 +227,17 @@ export interface ResponseInput {
   notes?: string | null;
 }
 
-/** What is wrong with an answer: attending needs the expected arrival date and time, and a phone number to reach. */
+/**
+ * What is wrong with an answer: attending needs the expected arrival date and time, and the parent's or guardian's name
+ * and phone number (owner 2026-12-10: "they will confirm the parents' details when they are confirming their attendance").
+ */
 export function responseProblems(r: ResponseInput): string[] {
   const problems: string[] = [];
   if (r.attending) {
     if (!r.arrivalDate || !/^\d{4}-\d{2}-\d{2}$/.test(r.arrivalDate) || Number.isNaN(Date.parse(`${r.arrivalDate}T00:00:00Z`))) problems.push('arrivalDate');
     if (!r.arrivalTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(r.arrivalTime)) problems.push('arrivalTime');
-    if (!(r.contactPhone?.trim() || r.guardianPhone?.trim())) problems.push('contactPhone');
+    if (!r.guardianName?.trim()) problems.push('guardianName');
+    if (!r.guardianPhone?.trim()) problems.push('guardianPhone');
   }
   return problems;
 }

@@ -1412,7 +1412,6 @@ model Discipline {
   tests                Test[]
   markerAuthorizations MarkerAuthorization[]
   studentAchievements StudentAchievement[] @relation("StudentAchievementDiscipline")
-  campInvitationCamp CampInvitationCamp?
   campInvitations    CampInvitation[]
 }
 
@@ -4527,11 +4526,10 @@ model CampInvitationTemplate {
   updatedAt             DateTime  @updatedAt
 }
 
-/// The camp of one subject (Olympiad discipline) for a year: what the letters say about it, and the confirmation
-/// deadline after which answers are closed.
-model CampInvitationCamp {
-  disciplineId         String     @id
-  discipline           Discipline @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
+/// An Olympiad camp (owner 2026-12-10: "Olympiad December camp"; every subject together): what the letters say about
+/// it, and the confirmation deadline after which answers are closed. Each invited camper has their own subject.
+model Camp {
+  id                   String           @id @default(uuid())
   year                 Int
   campName             String
   campDates            String
@@ -4539,22 +4537,33 @@ model CampInvitationCamp {
   reportingDate        String
   reportingTime        String
   confirmationDeadline DateTime
-  referencePrefix      String     @default("ROF/CAMP")
+  referencePrefix      String           @default("ROF/CAMP")
+  createdById          String?
+  createdAt            DateTime         @default(now())
   updatedById          String?
-  updatedAt            DateTime   @updatedAt
+  updatedAt            DateTime         @updatedAt
+  invitations          CampInvitation[]
+
+  @@index([year])
 }
 
-/// One student's invitation to one subject's camp in one year (never two: @@unique). The letter is the template and
-/// the values captured at sending, rendered again on demand; the private confirmation link is stored only as a hash.
+/// One student's invitation to one camp (never two: @@unique), for the camper's own subject. Any active student may be
+/// invited (owner 2026-12-10); when the student has a selected paper in that subject, "I will attend" confirms it. The
+/// letter is the template and the values captured at sending, rendered again on demand; the private confirmation link
+/// is stored only as a hash.
 model CampInvitation {
   id                 String                 @id @default(uuid())
   studentId          String
   student            User                   @relation("CampInvitationStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  campId             String
+  camp               Camp                   @relation(fields: [campId], references: [id], onDelete: Restrict)
+  /// The camper's subject (Mathematics, Physics or Computing).
   disciplineId       String
   discipline         Discipline             @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
-  year               Int
-  /// The selected paper whose camp selection this invitation follows (SubmissionCampSelection).
-  submissionId       String
+  /// The student's selected paper in that subject, when there is one (SubmissionCampSelection): "I will attend" confirms it.
+  submissionId       String?
+  /// The camper's stream (group) at the camp, set by the camp staff.
+  stream             String?
   referenceNumber    String                 @unique
   tokenHash          String                 @unique
   templateSubject    String
@@ -4582,8 +4591,9 @@ model CampInvitation {
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
 
-  @@unique([studentId, disciplineId, year])
-  @@index([disciplineId, year])
+  @@unique([studentId, campId])
+  @@index([campId])
+  @@index([disciplineId])
 }
 
 enum GooglePaperCopyStatus {

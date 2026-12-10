@@ -3565,14 +3565,51 @@
         ],
         "x-permission": "campInvitations.manage",
         "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+      },
+      "post": {
+        "operationId": "CampInvitationsController_createCamp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCampDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.manage",
+        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
       }
     },
-    "/api/v1/admin/camp-invitations/camps/{disciplineId}": {
+    "/api/v1/admin/camp-invitations/camps/{campId}": {
       "put": {
         "operationId": "CampInvitationsController_saveCamp",
         "parameters": [
           {
-            "name": "disciplineId",
+            "name": "campId",
             "required": true,
             "in": "path",
             "schema": {
@@ -3605,6 +3642,43 @@
             }
           }
         },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.manage",
+        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+      },
+      "delete": {
+        "operationId": "CampInvitationsController_deleteCamp",
+        "parameters": [
+          {
+            "name": "campId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Only a camp nobody was invited to (409 CAMP_HAS_INVITATIONS otherwise).",
         "tags": [
           "camp-invitations"
         ],
@@ -3719,9 +3793,9 @@
         "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
       }
     },
-    "/api/v1/admin/camp-invitations/subjects": {
+    "/api/v1/admin/camp-invitations/options": {
       "get": {
-        "operationId": "CampInvitationsController_subjects",
+        "operationId": "CampInvitationsController_options",
         "parameters": [],
         "responses": {
           "200": {
@@ -3977,6 +4051,55 @@
         "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/camp-invitations/invitations/{id}": {
+      "patch": {
+        "operationId": "CampInvitationsController_setStream",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStreamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Re-queue this invitation's failed e-mails only.",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/camp-invitations/invitations/{id}/retry": {
       "post": {
         "operationId": "CampInvitationsController_retry",
@@ -4005,7 +4128,6 @@
             }
           }
         },
-        "summary": "Re-queue this invitation's failed e-mails only.",
         "tags": [
           "camp-invitations"
         ],
@@ -68505,6 +68627,10 @@
         "properties": {}
       },
       "SendCampInvitationsDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "SetStreamDto": {
         "type": "object",
         "properties": {}
       },
