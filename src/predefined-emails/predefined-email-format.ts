@@ -9,6 +9,8 @@
  * Everything typed is escaped: no HTML from the body ever reaches the e-mail.
  */
 
+import { BODY_TEXT_ADJUST, PHONE, PHONE_STYLE } from '../email/phone-layout.js';
+
 export const LETTERHEAD_ADDRESS = ['17 KN 16 Ave, Kigali, Nyarugenge District', 'Nyarugenge Sector, Kiyovu Cell', 'P.O. Box 7150 | Kigali, Rwanda'] as const;
 
 const NAVY = '#00428C';
@@ -124,26 +126,26 @@ export function plainInline(text: string): string {
 function blockHtml(b: Block): string {
   const p = `margin:0 0 14px;font-size:15px;line-height:1.6;color:${INK};${FONT}`;
   switch (b.kind) {
-    case 'h1': return `<h1 style="margin:4px 0 16px;font-size:22px;line-height:1.3;color:${NAVY};text-align:center;${FONT}">${inline(b.text)}</h1>`;
-    case 'h2': return `<h2 style="margin:22px 0 10px;font-size:17px;line-height:1.35;color:${NAVY};${FONT}">${inline(b.text)}</h2>`;
-    case 'h3': return `<h3 style="margin:16px 0 8px;font-size:15px;line-height:1.4;color:${NAVY};${FONT}">${inline(b.text)}</h3>`;
-    case 'p': return `<p style="${p}">${inline(b.text).replace(/\n/g, '<br>')}</p>`;
+    case 'h1': return `<h1 class="${PHONE.h1}" style="margin:4px 0 16px;font-size:22px;line-height:1.3;color:${NAVY};text-align:center;${FONT}">${inline(b.text)}</h1>`;
+    case 'h2': return `<h2 class="${PHONE.h2}" style="margin:22px 0 10px;font-size:17px;line-height:1.35;color:${NAVY};${FONT}">${inline(b.text)}</h2>`;
+    case 'h3': return `<h3 class="${PHONE.h3}" style="margin:16px 0 8px;font-size:15px;line-height:1.4;color:${NAVY};${FONT}">${inline(b.text)}</h3>`;
+    case 'p': return `<p class="${PHONE.text}" style="${p}">${inline(b.text).replace(/\n/g, '<br>')}</p>`;
     case 'note':
       return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px"><tr>`
-        + `<td style="border-left:4px solid ${NAVY};background:#EEF3FA;padding:10px 14px;font-size:14px;line-height:1.55;color:${INK};${FONT}">${inline(b.text).replace(/\n/g, '<br>')}</td></tr></table>`;
+        + `<td class="${PHONE.cell}" style="border-left:4px solid ${NAVY};background:#EEF3FA;padding:10px 14px;font-size:14px;line-height:1.55;color:${INK};${FONT}">${inline(b.text).replace(/\n/g, '<br>')}</td></tr></table>`;
     case 'hr': return `<hr style="border:0;border-top:1px solid ${LINE};margin:20px 0">`;
     case 'ul':
     case 'ol': {
       const tag = b.kind;
-      return `<${tag} style="margin:0 0 14px;padding-left:22px;font-size:15px;line-height:1.6;color:${INK};${FONT}">`
+      return `<${tag} class="${PHONE.text}" style="margin:0 0 14px;padding-left:22px;font-size:15px;line-height:1.6;color:${INK};${FONT}">`
         + b.items.map((it) => `<li style="margin:0 0 6px">${inline(it)}</li>`).join('') + `</${tag}>`;
     }
     case 'table': {
       const [head, ...rows] = b.rows;
       const width = Math.max(...b.rows.map((r) => r.length));
       const cell = (c: string, th: boolean) => th
-        ? `<th align="left" style="background:${NAVY};color:#ffffff;padding:8px 10px;font-size:13px;font-weight:600;border:1px solid ${NAVY};${FONT}">${inline(c)}</th>`
-        : `<td style="padding:8px 10px;font-size:14px;line-height:1.45;color:${INK};border:1px solid ${LINE};vertical-align:top;${FONT}">${inline(c)}</td>`;
+        ? `<th class="${PHONE.head}" align="left" style="background:${NAVY};color:#ffffff;padding:8px 10px;font-size:13px;font-weight:600;border:1px solid ${NAVY};${FONT}">${inline(c)}</th>`
+        : `<td class="${PHONE.cell}" style="padding:8px 10px;font-size:14px;line-height:1.45;color:${INK};border:1px solid ${LINE};vertical-align:top;${FONT}">${inline(c)}</td>`;
       const pad = (r: string[]) => [...r, ...Array(width - r.length).fill('')];
       return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:4px 0 18px">`
         + `<tr>${pad(head).map((c) => cell(c, true)).join('')}</tr>`
@@ -178,7 +180,7 @@ function letterhead(brand: LetterheadBrand): string {
     + name.map(esc).join('<br>') + '</span>';
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`
     + `<td valign="middle" style="padding:0">${logo}${nameHtml}</td>`
-    + `<td valign="middle" align="right" style="padding:0;font-size:12px;line-height:1.5;color:${INK};${FONT}">${LETTERHEAD_ADDRESS.map(esc).join('<br>')}</td>`
+    + `<td class="${PHONE.small}" valign="middle" align="right" style="padding:0;font-size:12px;line-height:1.5;color:${INK};${FONT}">${LETTERHEAD_ADDRESS.map(esc).join('<br>')}</td>`
     + `</tr></table>`;
 }
 
@@ -190,7 +192,7 @@ export function renderPredefinedEmail(subject: string, body: string, brand: Lett
   const blocks = parseBody(body);
   const sig = (signature ?? '').replace(/\r\n?/g, '\n').trim();
   const sigHtml = sig
-    ? `<div style="margin:22px 0 6px;padding-top:14px;border-top:1px solid ${LINE};font-size:15px;line-height:1.6;color:${INK};${FONT}">${sig.split('\n').map((l) => inline(l)).join('<br>')}</div>`
+    ? `<div class="${PHONE.text}" style="margin:22px 0 6px;padding-top:14px;border-top:1px solid ${LINE};font-size:15px;line-height:1.6;color:${INK};${FONT}">${sig.split('\n').map((l) => inline(l)).join('<br>')}</div>`
     : '';
   const site = brand.appUrl && /^https:\/\//i.test(brand.appUrl) ? brand.appUrl.replace(/\/$/, '') : null;
   const footer = [
@@ -206,15 +208,16 @@ export function renderPredefinedEmail(subject: string, body: string, brand: Lett
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>${esc(subject)}</title>
+${PHONE_STYLE}
 </head>
-<body style="margin:0;padding:0;background:#E6EEF7">
+<body style="margin:0;padding:0;background:#E6EEF7;${BODY_TEXT_ADJUST}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(plainInline(preview?.text ?? subject).slice(0, 140))}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#E6EEF7">
-  <tr><td align="center" style="padding:24px 10px">
+  <tr><td class="${PHONE.outer}" align="center" style="padding:24px 10px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:680px;background:#ffffff;border-radius:12px">
-      <tr><td style="padding:24px 28px 16px;border-bottom:3px solid ${NAVY}">${letterhead(brand)}</td></tr>
-      <tr><td style="padding:24px 28px 12px">${blocks.map(blockHtml).join('\n')}${sigHtml}</td></tr>
-      <tr><td style="background:#F8FAFC;padding:18px 28px;border-radius:0 0 12px 12px;border-top:1px solid ${LINE};font-size:13px;line-height:1.6;color:${MUTED};${FONT}">${footer}</td></tr>
+      <tr><td class="${PHONE.pad}" style="padding:24px 28px 16px;border-bottom:3px solid ${NAVY}">${letterhead(brand)}</td></tr>
+      <tr><td class="${PHONE.pad}" style="padding:24px 28px 12px">${blocks.map(blockHtml).join('\n')}${sigHtml}</td></tr>
+      <tr><td class="${PHONE.pad}" style="background:#F8FAFC;padding:18px 28px;border-radius:0 0 12px 12px;border-top:1px solid ${LINE};font-size:13px;line-height:1.6;color:${MUTED};${FONT}">${footer}</td></tr>
     </table>
   </td></tr>
 </table>
