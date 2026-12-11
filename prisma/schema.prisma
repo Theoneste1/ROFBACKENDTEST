@@ -4569,8 +4569,12 @@ model Camp {
   arrivalMode            CampArrivalMode @default(EXACT_TIME)
   /// The arrival periods a student chooses from when arrivalMode is PERIODS (e.g. "Morning (8:00–12:00)").
   arrivalPeriods         String[]
+  /// The departure (date and time) shown in the letter, e.g. "27/12/2026, between 6:00 and 9:00 AM".
+  departure              String?
   arrivalInstructions    String?
   additionalInstructions String?
+  /// What the students bring (one item per bullet in the letter).
+  whatToBring            String[]
   confirmationDeadline   DateTime
   referencePrefix        String          @default("ROF/CAMP")
   /// The signatory printed under the signature (owner's official letters: Obed Nsanzimfura, Program Manager).

@@ -44,14 +44,16 @@ export const DEFAULT_SUBJECT = 'Congratulations! You have been selected for the 
  * The letter's text (the designed letter adds the title, the student's name, the camp details, the confirmation box,
  * the closing and the signature around it). Plain text: a blank line between paragraphs, "- " for a bullet, **bold**.
  */
-export const DEFAULT_BODY = `Congratulations! On behalf of the Rwanda Olympiad Foundation, we are delighted to inform you that you have been selected to take part in the **{{camp_name}}**.
+export const DEFAULT_BODY = `Congratulations on reaching this stage! Out of the many participants in this year's Rwanda National Olympiad competition, you are among the students who performed exceptionally well at the national level. We, the Rwanda Olympiad Foundation family, are proud of your achievement, and we are delighted to invite you to the **{{camp_name}}**.
 
-Your selection is a recognition of your talent and hard work in {{subject}}, and of your genuine passion for problem-solving. The camp brings together some of the most promising young students in Rwanda for intensive training with experienced coaches and mentors, challenging problems and new friendships. It is an important step towards representing Rwanda at regional and international Olympiads.
+The camp is specially designed to connect you with like-minded peers and mentors, and to give you an opportunity to enhance your problem-solving skills in {{subject}}. Your selection is a recognition of your talent, courage and genuine passion for problem-solving. Keep it up!
 
 The Rwanda Olympiad Foundation will provide accommodation, meals, training materials and full support during the camp. Be ready to challenge yourself, work with your peers and grow together.`;
 
 /** The letter's closing line, above the signature. */
-export const CLOSING = 'Once again, congratulations. We look forward to welcoming you to the Rwanda Olympiad community.';
+export const CLOSING = 'We look forward to welcoming you to the Rwanda Olympiad community!';
+/** The person students may WhatsApp with questions, as on the foundation's camp letters. */
+export const QUESTIONS_PERSON = 'Theoneste';
 
 // ── Parsing and rendering ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -217,7 +219,7 @@ export function arrivalText(camp: { reportingDate: string; reportingTime: string
     : when;
 }
 
-/** The camp's title in the letter: "Official invitation to the Physics December Camp". */
+/** The letter's subject line: "Invitation to the Physics December Camp 2026" (owner 2026-12-11: as on the foundation's letters). */
 export function letterTitle(campName: string): string {
-  return `Official invitation to the ${campName.replace(/^the\s+/i, '')}`;
+  return `Invitation to the ${campName.replace(/^the\s+/i, '')}`;
 }

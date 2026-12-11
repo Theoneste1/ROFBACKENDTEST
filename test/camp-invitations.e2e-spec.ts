@@ -197,7 +197,7 @@ describe('December Camp management (e2e)', () => {
     const s = await inv(ctx.ids.studentSenior, physicsCamp);
     expect([j.referenceNumber, s.referenceNumber].sort()).toEqual(['ROF/CAMP/2026/PHYS/0001', 'ROF/CAMP/2026/PHYS/0002']);
     expect(j).toMatchObject({ status: 'PUBLISHED', studentEmail: 'student.j@test.local', publicationId: pub.id });
-    expect((j.values as any).letter).toMatchObject({ title: 'Official invitation to the Physics December Camp 2026', subject: 'Physics', signatory: { name: 'Obed Nsanzimfura' } });
+    expect((j.values as any).letter).toMatchObject({ title: 'Invitation to the Physics December Camp 2026', subject: 'Physics', signatory: { name: 'Obed Nsanzimfura' } });
     // The student's e-mail: their own invitation in the LMS (signed in), not the homepage.
     const [studentMail] = await emails({ invitationId: j.id, kind: 'STUDENT_INVITATION' });
     const d = await p().emailDelivery.findUniqueOrThrow({ where: { id: studentMail.deliveryId } });

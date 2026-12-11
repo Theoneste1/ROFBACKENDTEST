@@ -32,8 +32,10 @@ CREATE TABLE "Camp" (
     "reportingTime" TEXT NOT NULL,
     "arrivalMode" "CampArrivalMode" NOT NULL DEFAULT 'EXACT_TIME',
     "arrivalPeriods" TEXT[],
+    "departure" TEXT,
     "arrivalInstructions" TEXT,
     "additionalInstructions" TEXT,
+    "whatToBring" TEXT[],
     "confirmationDeadline" TIMESTAMP(3) NOT NULL,
     "referencePrefix" TEXT NOT NULL DEFAULT 'ROF/CAMP',
     "signatoryName" TEXT,
@@ -50,10 +52,10 @@ CREATE TABLE "Camp" (
 CREATE INDEX "Camp_year_idx" ON "Camp"("year");
 
 -- The camp details filled in per subject become camps of that subject (same details).
-INSERT INTO "Camp" ("id", "year", "campName", "disciplineId", "campDates", "venue", "reportingDate", "reportingTime", "arrivalPeriods",
+INSERT INTO "Camp" ("id", "year", "campName", "disciplineId", "campDates", "venue", "reportingDate", "reportingTime", "arrivalPeriods", "whatToBring",
                     "confirmationDeadline", "referencePrefix", "updatedById", "updatedAt")
 SELECT md5(random()::text || clock_timestamp()::text || "disciplineId")::uuid::text, "year", "campName", "disciplineId", "campDates", "venue",
-       "reportingDate", "reportingTime", ARRAY[]::TEXT[], "confirmationDeadline", "referencePrefix", "updatedById", "updatedAt"
+       "reportingDate", "reportingTime", ARRAY[]::TEXT[], ARRAY[]::TEXT[], "confirmationDeadline", "referencePrefix", "updatedById", "updatedAt"
 FROM "CampInvitationCamp";
 
 -- DropForeignKey

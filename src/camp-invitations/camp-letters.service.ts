@@ -17,7 +17,7 @@ import { AppError } from '../common/errors/app-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import {
-  CLOSING, DEFAULT_BODY, DEFAULT_SUBJECT, PLACEHOLDERS, ROF_ADDRESS, ROF_WEBSITE, arrivalText, fill, fillBlocks, formatLetterDate,
+  CLOSING, DEFAULT_BODY, DEFAULT_SUBJECT, PLACEHOLDERS, QUESTIONS_PERSON, ROF_ADDRESS, ROF_WEBSITE, arrivalText, fill, fillBlocks, formatLetterDate,
   letterTitle, parseBody, subjectName, templateProblems, type LetterValues,
 } from './camp-invitations.rules.js';
 import { DEFAULT_SIGNATURE_PNG_BASE64 } from './default-signature.js';
@@ -32,7 +32,8 @@ const personName = (u: { firstName: string; lastName: string }) => `${u.firstNam
 /** What a letter needs about the camp. */
 export interface LetterCamp {
   campName: string; year: number; campDates: string; venue: string; reportingDate: string; reportingTime: string;
-  arrivalMode: 'EXACT_TIME' | 'PERIODS'; arrivalPeriods: string[]; arrivalInstructions: string | null; additionalInstructions: string | null;
+  arrivalMode: 'EXACT_TIME' | 'PERIODS'; arrivalPeriods: string[]; departure: string | null; arrivalInstructions: string | null; additionalInstructions: string | null;
+  whatToBring: string[];
   confirmationDeadline: Date; signatoryName: string | null; signatoryTitle: string | null;
 }
 
@@ -159,6 +160,7 @@ export class CampLettersService {
       confirmation_deadline: formatLetterDate(a.camp.confirmationDeadline), reference_number: a.reference, letter_date: formatLetterDate(date),
     };
     const arrival = arrivalText(a.camp);
+    const contact = await this.contact();
     const letter: LetterData = {
       reference: a.reference,
       date: `Kigali, ${values.letter_date}`,
@@ -168,18 +170,20 @@ export class CampLettersService {
       greeting: `Dear ${values.student_name},`,
       blocks: fillBlocks(parseBody(t.body), values),
       camp: {
-        name: a.camp.campName, dates: a.camp.campDates, venue: a.camp.venue, arrival,
+        name: a.camp.campName, dates: a.camp.campDates, venue: a.camp.venue, arrival, departure: a.camp.departure?.trim() || null,
         arrivalInstructions: a.camp.arrivalInstructions?.trim() || null, additionalInstructions: a.camp.additionalInstructions?.trim() || null,
+        whatToBring: a.camp.whatToBring.filter((x) => x.trim()),
       },
       confirmation: {
-        deadline: values.confirmation_deadline, link,
+        deadline: values.confirmation_deadline, link, site: this.appUrl().replace(/^https?:\/\//, ''),
         arrivalNote: a.camp.arrivalMode === 'PERIODS'
           ? 'Tell us whether you will attend and choose your expected arrival date and period. If you cannot attend, please tell us why.'
           : 'Tell us whether you will attend and your expected arrival date and time. If you cannot attend, please tell us why.',
       },
       signatory: a.camp.signatoryName?.trim() ? { name: a.camp.signatoryName.trim(), title: a.camp.signatoryTitle?.trim() || '' } : null,
       closing: CLOSING,
-      contact: await this.contact(),
+      contact,
+      questions: { email: contact.email, whatsapp: contact.phone, person: QUESTIONS_PERSON },
     };
     return { letter, values, subject: fill(t.subject, values).slice(0, 200) };
   }

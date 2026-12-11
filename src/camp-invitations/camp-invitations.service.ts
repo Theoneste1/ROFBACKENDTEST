@@ -30,7 +30,8 @@ const REMIND_GAP_MS = 20 * 60 * 60 * 1000;
 
 export interface CampInput {
   year: number; campName: string; disciplineId?: string | null; campDates: string; venue: string; reportingDate: string; reportingTime: string;
-  arrivalMode?: 'EXACT_TIME' | 'PERIODS'; arrivalPeriods?: string[]; arrivalInstructions?: string | null; additionalInstructions?: string | null;
+  arrivalMode?: 'EXACT_TIME' | 'PERIODS'; arrivalPeriods?: string[]; departure?: string | null; arrivalInstructions?: string | null; additionalInstructions?: string | null;
+  whatToBring?: string[];
   confirmationDeadline: string; referencePrefix?: string; signatoryName?: string | null; signatoryTitle?: string | null;
 }
 
@@ -92,7 +93,8 @@ export class CampInvitationsService {
     const data = {
       year: input.year, campName: input.campName.trim(), disciplineId: input.disciplineId ?? null, campDates: input.campDates.trim(), venue: input.venue.trim(),
       reportingDate: input.reportingDate.trim(), reportingTime: input.reportingTime.trim(), arrivalMode: mode, arrivalPeriods: periods,
-      arrivalInstructions: clean(input.arrivalInstructions, 2000), additionalInstructions: clean(input.additionalInstructions, 2000),
+      departure: clean(input.departure, 200), arrivalInstructions: clean(input.arrivalInstructions, 2000), additionalInstructions: clean(input.additionalInstructions, 2000),
+      whatToBring: (input.whatToBring ?? []).map((x) => x.replace(/\p{Cc}/gu, ' ').trim()).filter(Boolean).slice(0, 20),
       confirmationDeadline: deadline, referencePrefix: (input.referencePrefix?.trim() || 'ROF/CAMP').replace(/\/+$/, ''),
       signatoryName: clean(input.signatoryName, 120), signatoryTitle: clean(input.signatoryTitle, 120), updatedById: caller.id,
     };
@@ -147,7 +149,7 @@ export class CampInvitationsService {
     const d = disciplineId ? await this.prisma.discipline.findUnique({ where: { id: disciplineId } }) : camp?.disciplineId ? await this.prisma.discipline.findUnique({ where: { id: camp.disciplineId } }) : await this.prisma.discipline.findFirst({ orderBy: { name: 'asc' } });
     const sample = camp ?? {
       campName: 'Physics December Camp 2026', year: new Date().getFullYear(), campDates: '(camp dates)', venue: '(venue)', reportingDate: '(arrival date)',
-      reportingTime: '(arrival time)', arrivalMode: 'EXACT_TIME' as const, arrivalPeriods: [], arrivalInstructions: null, additionalInstructions: null,
+      reportingTime: '(arrival time)', arrivalMode: 'EXACT_TIME' as const, arrivalPeriods: [], departure: null, arrivalInstructions: null, additionalInstructions: null, whatToBring: [],
       confirmationDeadline: new Date(Date.now() + 7 * 86_400_000), signatoryName: null, signatoryTitle: null,
     };
     return this.letters.samplePdf(sample, subjectName(d?.name ?? 'Physics'), draft);

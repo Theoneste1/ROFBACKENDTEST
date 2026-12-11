@@ -41,8 +41,11 @@ export class SaveCampDto {
   @IsString() @MaxLength(50) reportingTime: string;
   @IsOptional() @IsIn(['EXACT_TIME', 'PERIODS']) arrivalMode?: 'EXACT_TIME' | 'PERIODS';
   @IsOptional() @IsArray() @ArrayMaxSize(12) @IsString({ each: true }) @MaxLength(100, { each: true }) arrivalPeriods?: string[];
+  @IsOptional() @IsString() @MaxLength(200) departure?: string | null;
   @IsOptional() @IsString() @MaxLength(2000) arrivalInstructions?: string | null;
   @IsOptional() @IsString() @MaxLength(2000) additionalInstructions?: string | null;
+  /** What the students bring (one item per bullet in the letter). */
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(200, { each: true }) whatToBring?: string[];
   @IsDateString() confirmationDeadline: string;
   @IsOptional() @IsString() @MaxLength(40) @Matches(/^[A-Za-z0-9/_-]+$/) referencePrefix?: string;
   @IsOptional() @IsString() @MaxLength(120) signatoryName?: string | null;

@@ -70,8 +70,8 @@ describe('December Camp letters and rules (owner 2026-12-11)', () => {
     expect(subjectCode('PHYSICS')).toBe('PHYS');
     expect(subjectName('MATHEMATICS')).toBe('Mathematics');
     expect(formatLetterDate(new Date('2026-12-03T22:30:00Z'))).toBe('Friday, 4 December 2026');   // 00:30 in Kigali
-    expect(letterTitle('Physics December Camp 2026')).toBe('Official invitation to the Physics December Camp 2026');
-    expect(letterTitle('the Olympiad December Camp')).toBe('Official invitation to the Olympiad December Camp');
+    expect(letterTitle('Physics December Camp 2026')).toBe('Invitation to the Physics December Camp 2026');
+    expect(letterTitle('the Olympiad December Camp')).toBe('Invitation to the Olympiad December Camp');
     expect(arrivalText({ reportingDate: '20/12/2026', reportingTime: 'before 11:00', ...EXACT })).toBe('20/12/2026, before 11:00');
     expect(arrivalText({ reportingDate: '20/12/2026', reportingTime: '', ...PERIODS })).toBe('20/12/2026 (arrival periods: Morning (8:00–12:00); Afternoon (12:00–17:00))');
     expect(isUsableEmail('a@b.rw')).toBe(true);

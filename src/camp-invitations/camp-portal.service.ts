@@ -56,7 +56,8 @@ export class CampPortalService {
       schoolName: inv.school?.name ?? null, subject: subjectName(inv.discipline.name), stream: inv.stream,
       camp: {
         id: c.id, name: c.campName, dates: c.campDates, venue: c.venue, reportingDate: c.reportingDate, reportingTime: c.reportingTime,
-        arrivalMode: c.arrivalMode, arrivalPeriods: c.arrivalPeriods, arrivalInstructions: c.arrivalInstructions, additionalInstructions: c.additionalInstructions,
+        arrivalMode: c.arrivalMode, arrivalPeriods: c.arrivalPeriods, departure: c.departure, arrivalInstructions: c.arrivalInstructions,
+        additionalInstructions: c.additionalInstructions, whatToBring: c.whatToBring,
       },
       confirmationDeadline: c.confirmationDeadline, deadlineText: formatLetterDate(c.confirmationDeadline), open: this.isOpen(inv), publishedAt: inv.publishedAt,
       answer: inv.response === 'PENDING' ? null : {

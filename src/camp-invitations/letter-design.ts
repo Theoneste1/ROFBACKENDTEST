@@ -19,6 +19,7 @@ import type { Block, Line } from './camp-invitations.rules.js';
 export interface LetterData {
   reference: string;
   date: string;
+  /** The subject line: "Invitation to the Physics December Camp 2026". */
   title: string;
   student: { name: string; school: string; district: string };
   subject: string;
@@ -30,10 +31,17 @@ export interface LetterData {
     dates: string;
     venue: string;
     arrival: string;
+    /** The departure (date and time), when the camp gives one. */
+    departure?: string | null;
     arrivalInstructions: string | null;
     additionalInstructions: string | null;
+    /** What the student brings (one item per bullet). */
+    whatToBring?: string[];
   };
-  confirmation: { deadline: string; link: string; arrivalNote: string };
+  /** The student's own link, and the LMS address shown in words ("lms.rwandaolympiadfoundation.org"). */
+  confirmation: { deadline: string; link: string; arrivalNote: string; site?: string };
+  /** "If you have any questions, contact us at … or WhatsApp … at …" (the support contacts of the settings). */
+  questions?: { email: string | null; whatsapp: string | null; person: string | null };
   signatory: { name: string; title: string } | null;
   closing: string;
   contact: { address: string | null; email: string | null; phone: string | null; website: string | null };
@@ -88,16 +96,16 @@ function textWidth(font: PDFFont, text: string, size: number): number {
   return w;
 }
 
-interface Word { text: string; font: PDFFont; size: number; color: ReturnType<typeof rgb>; link: boolean; space: boolean }
+interface Word { text: string; font: PDFFont; size: number; color: ReturnType<typeof rgb>; link: boolean; space: boolean; href?: string }
 
 /** Wrap runs into rows of words that fit `max` (a word longer than the line is broken by characters). */
-function wrap(runs: { text: string; font: PDFFont; size: number; color?: ReturnType<typeof rgb> }[], max: number): Word[][] {
+function wrap(runs: { text: string; font: PDFFont; size: number; color?: ReturnType<typeof rgb>; href?: string }[], max: number): Word[][] {
   const words: Word[] = [];
   for (const r of runs) {
     for (const piece of drawable(r.font, r.text).split(/(\s+)/)) {
       if (!piece) continue;
       const space = /^\s+$/.test(piece);
-      words.push({ text: space ? ' ' : piece, font: r.font, size: r.size, color: r.color ?? INK, link: !space && /^https?:\/\//i.test(piece), space });
+      words.push({ text: space ? ' ' : piece, font: r.font, size: r.size, color: r.color ?? INK, link: !space && (!!r.href || /^https?:\/\//i.test(piece)), space, href: r.href });
     }
   }
   const rows: Word[][] = [];
@@ -184,7 +192,7 @@ class Writer {
         const ww = textWidth(w.font, w.text, w.size);
         if (!w.space) {
           this.page.drawText(w.text, { x: cx, y: this.y, size: w.size, font: w.font, color: w.link ? BLUE : w.color });
-          if (w.link) addLink(this.page, w.text, cx, this.y, ww, w.size);
+          if (w.link) addLink(this.page, w.href ?? w.text, cx, this.y, ww, w.size);
         }
         cx += ww;
       }
@@ -193,29 +201,31 @@ class Writer {
   }
 }
 
-/** Draw the header (brand bar, logo, contacts) and return the y below it. */
+/** Draw the header (brand bar, logo, the foundation's name and contacts) and return the y below it. */
 function header(page: PDFPage, f: Fonts, d: LetterData, logo: PDFImage): number {
   page.drawRectangle({ x: 0, y: PAGE.height - 6, width: PAGE.width, height: 6, color: BLUE });
-  const logoH = 46;
+  const logoH = 50;
   const logoW = (logo.width / logo.height) * logoH;
-  const top = PAGE.height - 30;
+  const top = PAGE.height - 28;
   page.drawImage(logo, { x: MARGIN - 6, y: top - logoH, width: logoW, height: logoH });
-  // The foundation's contacts, right-aligned beside the logo.
-  // The address on its own lines (its parts are separated by " · "), then the e-mail, phone and website.
-  const lines = [...(d.contact.address?.split(' · ') ?? []), d.contact.email, d.contact.phone, d.contact.website].filter((x): x is string => !!x);
-  let ly = top - 10;
-  for (const l of lines) {
-    for (const row of wrap([{ text: l, font: f.sans, size: 7.8, color: MUTED }], 210)) {
-      const w = rowWidth(row);
-      let cx = PAGE.width - MARGIN - w;
+  // As on the foundation's letters: its name, the address, then the e-mail, WhatsApp and website, right-aligned.
+  const lines: [string, PDFFont][] = [['Rwanda Olympiad Foundation', f.sansBold]];
+  for (const part of d.contact.address?.split(' · ') ?? []) lines.push([part, f.sans]);
+  if (d.contact.email) lines.push([`Email: ${d.contact.email}`, f.sans]);
+  if (d.contact.phone) lines.push([`WhatsApp: ${d.contact.phone}`, f.sans]);
+  if (d.contact.website) lines.push([`Website: ${d.contact.website}`, f.sans]);
+  let ly = top - 8;
+  for (const [l, font] of lines) {
+    for (const row of wrap([{ text: l, font, size: 7.8, color: font === f.sansBold ? NAVY : MUTED }], 230)) {
+      let cx = PAGE.width - MARGIN - rowWidth(row);
       for (const word of row) {
-        page.drawText(word.text, { x: cx, y: ly, size: 7.8, font: f.sans, color: MUTED });
-        cx += textWidth(f.sans, word.text, 7.8);
+        page.drawText(word.text, { x: cx, y: ly, size: 7.8, font: word.font, color: word.color });
+        cx += textWidth(word.font, word.text, 7.8);
       }
-      ly -= 10.5;
+      ly -= 10.2;
     }
   }
-  const bottom = Math.min(top - logoH, ly + 4) - 12;
+  const bottom = Math.min(top - logoH, ly + 4) - 10;
   page.drawLine({ start: { x: MARGIN, y: bottom }, end: { x: PAGE.width - MARGIN, y: bottom }, thickness: 0.8, color: LINE });
   return bottom;
 }
@@ -241,42 +251,35 @@ function linesOf(block: Block): Line[] {
   return [];
 }
 
+type Runs = Parameters<typeof wrap>[0];
+
 /** Lay out the whole letter at one scale. Returns false when it does not fit (and new pages are not allowed). */
 function layout(w: Writer, f: Fonts, d: LetterData, logo: PDFImage, signature: PDFImage | null, s: Scale): boolean {
   w.y = header(w.page, f, d, logo);
+  const para = (runs: Runs, indent = 0) => w.rows(wrap(runs, WIDTH - indent), MARGIN + indent, s.leading);
+  const plain = (text: string, font = f.serif, color = INK) => ({ text, font, size: s.body, color });
 
-  // Reference and date.
-  w.y -= 16;
-  w.page.drawText(drawable(f.sans, `Ref: ${d.reference}`), { x: MARGIN, y: w.y, size: 8.5, font: f.sans, color: MUTED });
-  const date = drawable(f.sans, d.date);
-  w.page.drawText(date, { x: PAGE.width - MARGIN - textWidth(f.sans, date, 8.5), y: w.y, size: 8.5, font: f.sans, color: MUTED });
-
-  // Title.
-  w.y -= s.gap + 16;
-  const title = d.title.toUpperCase();
-  const titleRows = wrap([{ text: title, font: f.sansBold, size: 13.5, color: BLUE }], WIDTH - 20);
-  if (!w.rows(titleRows, MARGIN, 17, { center: true })) return false;
-  w.y -= 9;
-  const rule = 70;
-  w.page.drawLine({ start: { x: (PAGE.width - rule) / 2, y: w.y }, end: { x: (PAGE.width + rule) / 2, y: w.y }, thickness: 1.6, color: BLUE });
-
-  // The student's name, prominent (shrinks to fit, then wraps).
-  w.y -= s.gap + 12;
-  w.y -= 4;
-  drawTracked(w.page, 'PRESENTED TO', PAGE.width / 2, w.y, f.sans, 7.5, MUTED, 1.6, 'center');
-  let nameSize = s.name;
-  while (nameSize > 13 && textWidth(f.serifBold, drawable(f.serifBold, d.student.name), nameSize) > WIDTH) nameSize -= 1;
-  const nameRows = wrap([{ text: d.student.name, font: f.serifBold, size: nameSize, color: NAVY }], WIDTH);
-  w.y -= 2;
-  if (!w.rows(nameRows, MARGIN, nameSize + 4, { center: true })) return false;
+  // The address block (as on the foundation's letters): date, reference, the student, the school, the copy to its head.
+  w.y -= s.gap + 6;
   const school = [d.student.school, d.student.district].filter(Boolean).join(', ');
-  const sub = `${d.subject}  ·  ${school}`;
-  w.y -= 2;
-  if (!w.rows(wrap([{ text: sub, font: f.serifItalic, size: s.body, color: MUTED }], WIDTH), MARGIN, s.leading, { center: true })) return false;
+  const block: Runs[] = [
+    [plain('Date: '), plain(d.date.replace(/^Kigali,\s*/, ''))],
+    [plain('Ref: '), plain(d.reference)],
+    [plain('To: '), plain(d.student.name, f.serifBold, NAVY)],
+    [plain('Address: '), plain(school || '—')],
+  ];
+  if (d.student.school) block.push([plain('Cc: '), plain(`Head of ${d.student.school}`)]);
+  for (const runs of block) if (!para(runs)) return false;
+
+  // The subject line, followed by a rule.
+  w.y -= s.gap + 4;
+  if (!w.rows(wrap([{ text: `Subject: ${d.title}`, font: f.serifBold, size: s.body + 0.5, color: INK }], WIDTH), MARGIN, s.leading)) return false;
+  w.y -= 7;
+  w.page.drawLine({ start: { x: MARGIN, y: w.y }, end: { x: PAGE.width - MARGIN, y: w.y }, thickness: 0.8, color: LINE });
 
   // Greeting and the template's text.
-  w.y -= s.gap + 6;
-  if (!w.rows(wrap([{ text: d.greeting, font: f.serif, size: s.body }], WIDTH), MARGIN, s.leading)) return false;
+  w.y -= s.gap;
+  if (!para([plain(d.greeting, f.serifItalic)])) return false;
   w.y -= s.gap * 0.6;
   for (const [i, b] of d.blocks.entries()) {
     if (b.kind === 'signature') continue;
@@ -293,22 +296,22 @@ function layout(w: Writer, f: Fonts, d: LetterData, logo: PDFImage, signature: P
   }
 
   // Camp details card.
-  const label = (t: string) => t;
   const details: [string, string][] = [
-    [label('Camp'), d.camp.name],
-    [label('Subject'), d.subject],
-    [label('Dates'), d.camp.dates],
-    [label('Venue'), d.camp.venue],
-    [label('Expected arrival'), d.camp.arrival],
+    ['Camp', d.camp.name],
+    ['Subject', d.subject],
+    ['Venue', d.camp.venue],
+    ['Dates', d.camp.dates],
+    ['Arrival', d.camp.arrival],
   ];
+  if (d.camp.departure) details.push(['Departure', d.camp.departure]);
   if (d.camp.arrivalInstructions) details.push(['Arrival instructions', d.camp.arrivalInstructions]);
   if (d.camp.additionalInstructions) details.push(['Other instructions', d.camp.additionalInstructions]);
   const labelW = 108;
   const pad = 14;
   const valueW = WIDTH - 2 * pad - labelW;
-  const detailRows = details.map(([k, v]) => ({ k, rows: v.split(/\r?\n/).flatMap((para) => wrap([{ text: para, font: f.serif, size: s.body }], valueW)) }));
-  const cardH = 24 + detailRows.reduce((h, r) => h + Math.max(1, r.rows.length) * s.leading + 3, 0) + 8;
-  w.y -= s.gap;
+  const detailRows = details.map(([k, v]) => ({ k, rows: v.split(/\r?\n/).flatMap((p) => wrap([{ text: p, font: f.serif, size: s.body }], valueW)) }));
+  const cardH = 24 + detailRows.reduce((h, r) => h + Math.max(1, r.rows.length) * s.leading + 2, 0) + 8;
+  w.y -= s.gap * 0.9;
   if (!w.need(cardH)) return false;
   const cardTop = w.y;
   w.page.drawRectangle({ x: MARGIN, y: cardTop - cardH, width: WIDTH, height: cardH, color: TINT });
@@ -318,16 +321,32 @@ function layout(w: Writer, f: Fonts, d: LetterData, logo: PDFImage, signature: P
   for (const r of detailRows) {
     w.page.drawText(drawable(f.sansBold, r.k), { x: MARGIN + pad, y: w.y - s.leading + 1, size: 8.2, font: f.sansBold, color: NAVY });
     if (!w.rows(r.rows, MARGIN + pad + labelW, s.leading)) return false;
-    w.y -= 3;
+    w.y -= 2;
   }
   w.y = cardTop - cardH;
 
-  // Attendance confirmation box.
+  // What to bring.
+  const bring = (d.camp.whatToBring ?? []).filter((x) => x.trim());
+  if (bring.length) {
+    w.y -= s.gap + 2;
+    if (!para([plain('What to Bring:', f.serifBold, NAVY)])) return false;
+    for (const item of bring) {
+      if (!w.need(s.leading)) return false;
+      w.page.drawText('•', { x: MARGIN + 3, y: w.y - s.leading, size: s.body, font: f.serif, color: BLUE });
+      if (!para([plain(item)], 14)) return false;
+    }
+  }
+
+  // Attendance confirmation box: the deadline, what to give, and where (the student's own link, in words).
   const boxPad = 12;
+  const site = d.confirmation.site ?? 'the ROF LMS';
   const confirmRows = [
-    ...wrap([{ text: `Please confirm your attendance in the ROF LMS by ${d.confirmation.deadline}.`, font: f.serifBold, size: s.body, color: NAVY }], WIDTH - 2 * boxPad),
+    ...wrap([{ text: `Please confirm your attendance by ${d.confirmation.deadline}.`, font: f.serifBold, size: s.body, color: NAVY }], WIDTH - 2 * boxPad),
     ...wrap([{ text: d.confirmation.arrivalNote, font: f.serif, size: s.body }], WIDTH - 2 * boxPad),
-    ...wrap([{ text: 'Sign in and open your invitation: ', font: f.serif, size: s.body }, { text: d.confirmation.link, font: f.serif, size: s.body }], WIDTH - 2 * boxPad),
+    ...wrap([
+      { text: `Sign in to ${site} and open Camp invitations, or use your personal link: `, font: f.serif, size: s.body },
+      { text: 'Open my invitation', font: f.serifBold, size: s.body, href: d.confirmation.link },
+    ], WIDTH - 2 * boxPad),
   ];
   const boxH = 22 + confirmRows.length * s.leading + 8;
   w.y -= s.gap + 4;
@@ -339,22 +358,33 @@ function layout(w: Writer, f: Fonts, d: LetterData, logo: PDFImage, signature: P
   if (!w.rows(confirmRows, MARGIN + boxPad, s.leading)) return false;
   w.y = boxTop - boxH;
 
+  // Questions (as on the foundation's letters).
+  const q = d.questions;
+  if (q && (q.email || q.whatsapp)) {
+    w.y -= s.gap + 2;
+    const runs: Runs = [plain('If you have any questions, contact us')];
+    if (q.email) runs.push(plain(` at ${q.email}`));
+    if (q.whatsapp) runs.push(plain(`${q.email ? ' or' : ''} WhatsApp ${q.person ? `${q.person} at ` : ''}${q.whatsapp}`));
+    runs.push(plain('.'));
+    if (!para(runs)) return false;
+  }
+
   // Closing, signature and signatory.
   const sigH = signature ? 40 : 0;
   const sigW = signature ? (signature.width / signature.height) * sigH : 0;
   const closingH = s.leading * 3 + sigH + (d.signatory ? s.leading * 3 : s.leading);
-  w.y -= s.gap + 4;
+  w.y -= s.gap * 0.6;
   if (!w.need(closingH)) return false;
-  if (!w.rows(wrap([{ text: d.closing, font: f.serif, size: s.body }], WIDTH), MARGIN, s.leading)) return false;
-  w.y -= s.gap * 0.5;
-  if (!w.rows(wrap([{ text: 'Warm regards,', font: f.serif, size: s.body }], WIDTH), MARGIN, s.leading)) return false;
+  if (!para([plain(d.closing)])) return false;
+  w.y -= s.gap * 0.6;
+  if (!para([plain('Warm regards,')])) return false;
   if (signature) {
     w.y -= sigH + 2;
     w.page.drawImage(signature, { x: MARGIN - 4, y: w.y, width: sigW, height: sigH });
   }
   const sign: [string, PDFFont, ReturnType<typeof rgb>][] = d.signatory
-    ? [[d.signatory.name, f.serifBold, NAVY], [d.signatory.title, f.serif, INK], ['Rwanda Olympiad Foundation', f.serif, MUTED]]
-    : [['Rwanda Olympiad Foundation', f.serifBold, NAVY]];
+    ? [[d.signatory.name, f.serifBold, NAVY], [d.signatory.title, f.serif, INK], ['Rwanda Olympiad Foundation, Kigali, Rwanda', f.serif, MUTED]]
+    : [['Rwanda Olympiad Foundation, Kigali, Rwanda', f.serifBold, NAVY]];
   for (const [text, font, color] of sign) {
     if (!w.rows(wrap([{ text, font, size: s.body, color }], WIDTH), MARGIN, s.leading)) return false;
   }
