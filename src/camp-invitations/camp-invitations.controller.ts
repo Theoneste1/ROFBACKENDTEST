@@ -14,6 +14,7 @@ import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { CampInvitationsService } from './camp-invitations.service.js';
 import { CampLettersService } from './camp-letters.service.js';
+import { CampNoticesService, MAX_ZIP_LETTERS } from './camp-notices.service.js';
 import { CampPortalService } from './camp-portal.service.js';
 
 // ── DTOs ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -102,6 +103,8 @@ export class PublishDto {
   @IsOptional() @IsArray() @ArrayMaxSize(5000) @IsUUID('all', { each: true }) invitationIds?: string[];
   /** The school e-mail recipients chosen: { [schoolId]: e-mail addresses } (the school's default ones otherwise). */
   @IsOptional() @IsObject() schoolRecipients?: Record<string, string[]>;
+  /** E-mail the schools when the publication finishes (default true); false: notify them later (owner 2026-12-11). */
+  @IsOptional() @IsBoolean() notifySchools?: boolean;
 }
 
 export class InvitationQueryDto {
@@ -167,6 +170,38 @@ export class SchoolCampQueryDto {
   @IsOptional() @IsUUID() campId?: string;
 }
 
+export class RecipientSearchDto {
+  @IsOptional() @IsString() @MaxLength(100) search?: string;
+}
+
+/** A notice (owner 2026-12-11): the sent invitations (chosen, or a whole camp) and who is told about them. */
+export class NotifyDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(5000) @IsUUID('all', { each: true }) invitationIds?: string[];
+  @IsOptional() @IsUUID() campId?: string;
+  /** Notify the students' schools (each only its own students, with the school's letter). */
+  @IsOptional() @IsBoolean() schools?: boolean;
+  /** Chosen school addresses: { [schoolId]: e-mail addresses } (the school's default ones otherwise). */
+  @IsOptional() @IsObject() schoolRecipients?: Record<string, string[]>;
+  /** LMS users (Teachers, Coaches, Head Coaches, ROF Staff, Administrators). */
+  @IsOptional() @IsArray() @ArrayMaxSize(50) @IsUUID('all', { each: true }) userIds?: string[];
+  /** Any e-mail addresses. */
+  @IsOptional() @IsArray() @ArrayMaxSize(50) @IsString({ each: true }) @MaxLength(254, { each: true }) emails?: string[];
+  @IsOptional() @IsString() @MaxLength(2000) message?: string;
+}
+
+export class NoticesQueryDto {
+  @IsOptional() @IsUUID() campId?: string;
+}
+
+export class LettersZipDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(MAX_ZIP_LETTERS) @IsUUID('all', { each: true }) invitationIds: string[];
+}
+
+export class SchoolLetterQueryDto {
+  @IsUUID() schoolId: string;
+  @IsOptional() @IsUUID() campId?: string;
+}
+
 const sendPdf = (res: Response, pdf: Uint8Array, fileName: string) => {
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename="${fileName.replace(/[^\w.-]/g, '-')}"`);
@@ -185,7 +220,7 @@ const sendPdf = (res: Response, pdf: Uint8Array, fileName: string) => {
 @ApiTags('camp-invitations')
 @Controller('admin/camp-invitations')
 export class CampInvitationsController {
-  constructor(private readonly service: CampInvitationsService, private readonly letters: CampLettersService) {}
+  constructor(private readonly service: CampInvitationsService, private readonly letters: CampLettersService, private readonly notices: CampNoticesService) {}
 
   @Get('template')
   @RequirePermission('campInvitations.manage')
@@ -328,7 +363,7 @@ export class CampInvitationsController {
   @Post('publish')
   @RequirePermission('campInvitations.send')
   publish(@Body() body: PublishDto, @CurrentUser() user: AuthUser) {
-    return this.service.publish(body.campId, body.invitationIds, body.schoolRecipients, user);
+    return this.service.publish(body.campId, body.invitationIds, body.schoolRecipients, user, body.notifySchools ?? true);
   }
 
   @Get('publications/:id')
@@ -396,6 +431,81 @@ export class CampInvitationsController {
   @RequirePermission('campInvitations.send')
   remindSchools(@Body() body: RemindSchoolsDto, @CurrentUser() user: AuthUser) {
     return this.service.remindSchools(body, user);
+  }
+
+  // ── Notices (owner 2026-12-11): tell chosen schools, LMS users and e-mail addresses, whenever chosen ─────────────
+
+  /** The LMS users a notice may go to (Teachers, Coaches, Head Coaches, ROF Staff, Administrators; never students). */
+  @Get('recipient-users')
+  @RequirePermission('campInvitations.send')
+  recipientUsers(@Query() q: RecipientSearchDto) {
+    return this.notices.recipientUsers(q.search ?? '');
+  }
+
+  @Post('notify')
+  @RequirePermission('campInvitations.send')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  notify(@Body() body: NotifyDto, @CurrentUser() user: AuthUser) {
+    return this.notices.notify(body, user);
+  }
+
+  @Get('notices')
+  @RequirePermission('campInvitations.send')
+  noticeList(@Query() q: NoticesQueryDto) {
+    return this.notices.notices(q);
+  }
+
+  /** Stop showing a notice's students to an LMS user (e-mails already sent stay sent). */
+  @Post('notices/recipients/:recipientId/withdraw')
+  @RequirePermission('campInvitations.send')
+  withdrawNotice(@Param('recipientId', ParseUUIDPipe) recipientId: string, @CurrentUser() user: AuthUser) {
+    return this.notices.withdraw(recipientId, user);
+  }
+
+  /** The chosen students' letters as one ZIP. */
+  @Post('letters.zip')
+  @HttpCode(200)
+  @RequirePermission('campInvitations.send')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async lettersZip(@Body() body: LettersZipDto, @Res() res: Response) {
+    const data = await this.notices.lettersZip(body.invitationIds);
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="camp-letters.zip"');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(data);
+  }
+
+  /** A school's letter about its sent invitations (what the school receives). */
+  @Get('school-letter.pdf')
+  @RequirePermission('campInvitations.send')
+  async schoolLetter(@Query() q: SchoolLetterQueryDto, @Res() res: Response) {
+    const { pdf, fileName } = await this.notices.schoolLetterPdf(q.schoolId, q.campId);
+    sendPdf(res, pdf, fileName);
+  }
+}
+
+// ── What was shared with me ───────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The students an administrator shared with the signed-in user in a notice (owner 2026-12-11): Teachers, Coaches,
+ * Head Coaches, ROF Staff and Administrators. Only the notices to this user that are not withdrawn; never parents'
+ * contacts. Another student's letter is a 404.
+ */
+@ApiTags('camp-invitations')
+@Controller('me/shared-camp-invitations')
+@Roles('TEACHER', 'MENTOR', 'HEAD_COACH', 'ROF_STAFF', 'ADMIN', 'SUPER_ADMIN')
+export class SharedCampInvitationsController {
+  constructor(private readonly notices: CampNoticesService) {}
+
+  @Get()
+  mine(@CurrentUser() user: AuthUser) {
+    return this.notices.mine(user);
+  }
+
+  @Get(':id/letter.pdf')
+  async letter(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
+    const { pdf, fileName } = await this.notices.minePdf(user, id);
+    sendPdf(res, pdf, fileName);
   }
 }
 

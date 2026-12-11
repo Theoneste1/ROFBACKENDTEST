@@ -14560,6 +14560,127 @@
           }
         },
         {
+          "name": "POST /admin/camp-invitations/letters.zip",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/letters.zip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "letters.zip"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/notices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/notices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "notices"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/camp-invitations/notices/recipients/{recipientId}/withdraw",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/notices/recipients/:recipientId/withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "notices",
+                "recipients",
+                ":recipientId",
+                "withdraw"
+              ],
+              "variable": [
+                {
+                  "key": "recipientId",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/camp-invitations/notify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/notify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "notify"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /admin/camp-invitations/options",
           "request": {
             "method": "GET",
@@ -14641,6 +14762,27 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/recipient-users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/recipient-users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "recipient-users"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -14764,6 +14906,27 @@
                 "admin",
                 "camp-invitations",
                 "review"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/camp-invitations/school-letter.pdf",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/school-letter.pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "school-letter.pdf"
               ],
               "variable": [],
               "query": []
@@ -15104,6 +15267,54 @@
               "query": []
             },
             "description": "**Access:** STUDENT"
+          }
+        },
+        {
+          "name": "GET /me/shared-camp-invitations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/shared-camp-invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "shared-camp-invitations"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+          }
+        },
+        {
+          "name": "GET /me/shared-camp-invitations/{id}/letter.pdf",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/shared-camp-invitations/:id/letter.pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "shared-camp-invitations",
+                ":id",
+                "letter.pdf"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
           }
         },
         {

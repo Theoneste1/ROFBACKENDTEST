@@ -2,8 +2,8 @@
  * The December Camp e-mails (owner 2026-12-11, §8): student invitation, school notification, student confirmation,
  * student reminder, school reminder and invitation resend. Every e-mail goes through the existing outbox
  * (EmailDelivery: sent in the background, retried with back-off, failures visible) and is recorded as a CampEmail
- * (the communication history). The letters themselves are never attached: students and school representatives open
- * them in the LMS, signed in.
+ * (the communication history). The letters are attached as PDFs (owner 2026-12-11), made when each e-mail is sent
+ * (CampLettersService.attachments): the student's own letter, the school's letter, or a notice's students' letters.
  */
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -12,10 +12,10 @@ import { loadEmailBrand } from '../email/email-brand.js';
 import { renderEmail, type EmailBrand } from '../email/templates.js';
 import type { CampEmailKind, Prisma } from '../generated/prisma/client.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { CampLettersService } from './camp-letters.service.js';
+import { CampLettersService, MAX_ATTACHED_LETTERS, type CampEmailAttach } from './camp-letters.service.js';
 
 export interface QueueArgs {
-  campId: string;
+  campId: string | null;
   kind: CampEmailKind;
   recipient: string;
   recipientId?: string | null;
@@ -24,12 +24,18 @@ export interface QueueArgs {
   publicationId?: string | null;
   studentCount?: number | null;
   createdById?: string | null;
+  noticeId?: string | null;
+  /** Documents attached when it is sent (the student invitation and its resend attach the student's letter anyway). */
+  attach?: CampEmailAttach | null;
   subject: string;
   content: Parameters<typeof renderEmail>[0];
 }
 
 /** One line per student in a school e-mail. */
-export interface SchoolStudentLine { name: string; camp: string; subject: string; status?: string }
+export interface SchoolStudentLine { name: string; camp: string; subject: string; status?: string; school?: string }
+
+const listOf = (students: SchoolStudentLine[]) => students
+  .map((s) => `• ${s.name}${s.school ? ` (${s.school})` : ''} — ${s.subject} Olympiad, ${s.camp}${s.status ? ` — ${s.status}` : ''}`).join('\n');
 
 @Injectable()
 export class CampMailerService {
@@ -46,14 +52,19 @@ export class CampMailerService {
   /** Queue one e-mail in the outbox and record it (in the caller's transaction). Returns the CampEmail id. */
   async queue(tx: Prisma.TransactionClient, brand: EmailBrand, a: QueueArgs): Promise<string> {
     const mail = renderEmail(a.content, brand);
+    const attaches = a.kind === 'STUDENT_INVITATION' || a.kind === 'STUDENT_RESEND' || !!a.attach?.schoolLetter || !!a.attach?.invitationIds?.length;
     const delivery = await tx.emailDelivery.create({
-      data: { recipientEmail: a.recipient, recipientId: a.recipientId ?? null, subject: a.subject.slice(0, 200), body: mail.text, html: mail.html },
+      data: {
+        recipientEmail: a.recipient, recipientId: a.recipientId ?? null, subject: a.subject.slice(0, 200), body: mail.text, html: mail.html,
+        attachmentSource: attaches ? 'camp' : null,
+      },
       select: { id: true },
     });
     const row = await tx.campEmail.create({
       data: {
         campId: a.campId, kind: a.kind, invitationId: a.invitationId ?? null, schoolId: a.schoolId ?? null, publicationId: a.publicationId ?? null,
         recipient: a.recipient, deliveryId: delivery.id, studentCount: a.studentCount ?? null, createdById: a.createdById ?? null,
+        noticeId: a.noticeId ?? null, ...(a.attach && { attach: a.attach as unknown as Prisma.InputJsonValue }),
       },
       select: { id: true },
     });
@@ -72,7 +83,7 @@ export class CampMailerService {
         body: [
           `Congratulations! You have been selected for the ${v.campName} (${v.campSubject}).`,
           `Dates: ${v.dates}\nVenue: ${v.venue}`,
-          `Your official invitation letter is ready in the ROF LMS. Sign in to read it and download it as a PDF, then confirm whether you will attend and when you expect to arrive. Please confirm before ${v.deadline}.`,
+          `Your official invitation letter is attached to this e-mail (PDF), and it is always in the ROF LMS. Sign in to confirm whether you will attend and when you expect to arrive. Please confirm before ${v.deadline}.`,
           v.resend ? 'This e-mail is sent again: your invitation and any answer you already gave are unchanged.' : '',
         ].filter(Boolean).join('\n\n'),
         action: { label: 'Open my invitation', url: v.link },
@@ -81,23 +92,45 @@ export class CampMailerService {
     };
   }
 
-  /** 2. The school's notification: how many students were selected, who, for which camp, and the link to their letters. */
+  /** 2. The school's notification: thanks for supporting its students, who was invited to which camp; the school letter attached. */
   schoolInvitation(v: { schoolName: string; students: SchoolStudentLine[]; deadline: string }) {
     const n = v.students.length;
-    const subject = `${n} student${n === 1 ? '' : 's'} of ${v.schoolName} selected for the ROF December Camps`;
+    const subject = `${n} student${n === 1 ? '' : 's'} of ${v.schoolName} invited to the Rwanda Olympiad December Camp`;
     return {
       subject,
       content: {
         greeting: `Dear Head of ${v.schoolName},`,
         heading: subject,
         body: [
-          `We are pleased to inform you that ${n} student${n === 1 ? '' : 's'} of ${v.schoolName} ${n === 1 ? 'has' : 'have'} been selected for the Rwanda Olympiad Foundation's December camps:`,
-          v.students.map((s) => `• ${s.name} — ${s.camp} (${s.subject})`).join('\n'),
-          `Each student has received a personal invitation letter and must confirm attendance and expected arrival in the ROF LMS before ${v.deadline}. Your school's camp page shows every letter (to view or download), each student's camp and whether they have confirmed, with their expected arrival.`,
-          'We kindly ask you to inform the students and their parents or guardians, and to encourage them to confirm in time.',
+          `On behalf of the Rwanda Olympiad Foundation, thank you for supporting your students to take part in this year's Rwanda National Olympiad competitions. We are pleased to inform you that the following student${n === 1 ? ' has' : 's have'} been invited to the Rwanda Olympiad December Camp:`,
+          listOf(v.students),
+          `Our letter to the school is attached (PDF). Each student has received a personal invitation letter and must confirm attendance and expected arrival in the ROF LMS before ${v.deadline}. We kindly ask you to inform the students and their parents or guardians, and to support them in attending the camp.`,
         ].join('\n\n'),
         action: { label: "Open your school's camp invitations", url: this.letters.schoolLink() },
-        note: "Sign in with your school's ROF LMS teacher account: you see only your own school's students. If you do not have an account, please reply to this e-mail.",
+        note: "Sign in with your school's ROF LMS teacher account to see each student's letter and confirmation: you see only your own school's students. If you do not have an account, please reply to this e-mail.",
+      },
+    };
+  }
+
+  /**
+   * A notice (owner 2026-12-11) to a person the administrator chose: the students, their school, Olympiad, camp and
+   * answer; their letters attached (up to MAX_ATTACHED_LETTERS); an LMS user also gets the link to the shared page.
+   */
+  notice(v: { firstName?: string | null; students: SchoolStudentLine[]; message?: string | null; lmsLink?: string | null; attached: boolean }) {
+    const n = v.students.length;
+    const subject = `Rwanda Olympiad December Camp: ${n} invited student${n === 1 ? '' : 's'}`;
+    return {
+      subject,
+      content: {
+        ...(v.firstName ? { firstName: v.firstName } : { greeting: 'Dear colleague,' }),
+        heading: subject,
+        body: [
+          v.message?.trim() ?? '',
+          `The Rwanda Olympiad Foundation shares with you the following student${n === 1 ? '' : 's'} invited to the December camp:`,
+          listOf(v.students),
+          v.attached ? `Their invitation letter${n === 1 ? ' is' : 's are'} attached (PDF).` : `There are too many letters to attach (more than ${MAX_ATTACHED_LETTERS}).${v.lmsLink ? ' You can open each of them in the ROF LMS.' : ''}`,
+        ].filter(Boolean).join('\n\n'),
+        ...(v.lmsLink && { action: { label: 'Open in the ROF LMS', url: v.lmsLink } }),
       },
     };
   }
@@ -143,7 +176,7 @@ export class CampMailerService {
         heading: subject,
         body: [
           `The following student${n === 1 ? ' has' : 's have'} not yet confirmed attendance at the ROF December camps:`,
-          v.students.map((s) => `• ${s.name} — ${s.camp} (${s.subject})`).join('\n'),
+          listOf(v.students),
           'We would be grateful if you could remind them to sign in to the ROF LMS and confirm their attendance and expected arrival as soon as possible.',
         ].join('\n\n'),
         action: { label: "Open your school's camp invitations", url: this.letters.schoolLink() },

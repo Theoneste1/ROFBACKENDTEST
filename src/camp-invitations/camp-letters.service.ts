@@ -8,7 +8,7 @@
  *  - Contact details come from the platform settings (support e-mail and phone) and the official letterhead's address;
  *    the signatory from the camp's configuration. Nothing is invented.
  */
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { AuditService } from '../audit/audit.service.js';
@@ -21,7 +21,8 @@ import {
   letterTitle, parseBody, subjectName, templateProblems, type LetterValues,
 } from './camp-invitations.rules.js';
 import { DEFAULT_SIGNATURE_PNG_BASE64 } from './default-signature.js';
-import { campLetterPdf, type LetterData } from './letter-design.js';
+import { registerAttachmentSource, type EmailAttachment } from '../email/attachment-sources.js';
+import { campLetterPdf, schoolLetterPdf, type LetterData, type SchoolLetterData } from './letter-design.js';
 import { ROF_LOGO_JPEG_BASE64 } from './rof-logo.js';
 
 const TEMPLATE_ID = 'default';
@@ -40,8 +41,19 @@ export interface LetterCamp {
 /** A letter's frozen data (CampInvitation.values). */
 export interface FrozenLetter { letter: LetterData; values: LetterValues; subject: string }
 
+/** What a camp e-mail attaches when it is sent (CampEmail.attach). */
+export interface CampEmailAttach { schoolLetter?: SchoolLetterData; invitationIds?: string[] }
+
+/** At most this many students' letters are attached to one e-mail (about 150 KB each); beyond, the e-mail links to the LMS. */
+export const MAX_ATTACHED_LETTERS = 30;
+
+/** "ISHIMWE_ISAAC_Physics_December_Camp_2026.pdf", as the foundation's letters were named. */
+export const letterFileName = (studentName: string, campName: string) =>
+  `${`${studentName}_${campName}`.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 120) || 'camp-letter'}.pdf`;
+
 @Injectable()
-export class CampLettersService {
+export class CampLettersService implements OnModuleInit {
+  private readonly logger = new Logger(CampLettersService.name);
   private logo: Uint8Array | null = null;
   private signature: Uint8Array | null = null;
 
@@ -205,6 +217,81 @@ export class CampLettersService {
       reference: 'ROF/CAMP/(sample)', invitationId: null, template: t,
     });
     return this.pdf(f.letter, `${f.subject} (sample)`);
+  }
+
+  /** The sent letter of an invitation (its frozen data), or null when it is not sent. */
+  async sentLetter(id: string): Promise<{ pdf: Uint8Array; fileName: string } | null> {
+    const inv = await this.prisma.campInvitation.findUnique({ where: { id }, select: { status: true, values: true, camp: { select: { campName: true } } } });
+    const f = inv?.values as unknown as FrozenLetter | null;
+    if (!inv || inv.status !== 'PUBLISHED' || !f) return null;
+    return { pdf: await this.pdf(f.letter, f.subject), fileName: letterFileName(f.letter.student.name, inv.camp.campName) };
+  }
+
+  // ── The school's letter ─────────────────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * The letter to a school about its students (owner 2026-12-11): it thanks the school and lists the students with
+   * their Olympiad and camp. `invitations` must all be this school's (the callers select them by school).
+   */
+  async schoolLetter(school: { name: string; district: string | null }, invitations: {
+    studentName: string; olympiad: string; camp: LetterCamp & { id: string };
+  }[], date = new Date()): Promise<SchoolLetterData> {
+    const camps = [...new Map(invitations.map((i) => [i.camp.id, i.camp])).values()];
+    const first = camps[0];
+    const contact = await this.contact();
+    const year = first?.year ?? date.getFullYear();
+    const deadline = camps.map((c) => c.confirmationDeadline).sort((a, b) => a.getTime() - b.getTime())[0] ?? date;
+    return {
+      date: formatUsDate(date),
+      title: `Students of ${school.name} invited to the Rwanda Olympiad December Camp ${year}`,
+      school: { name: school.name, district: school.district?.trim() ?? '' },
+      students: [...invitations].sort((a, b) => a.olympiad.localeCompare(b.olympiad) || a.studentName.localeCompare(b.studentName))
+        .map((i) => ({ name: i.studentName, olympiad: i.olympiad, camp: i.camp.campName })),
+      camps: camps.map((c) => ({ name: c.campName, dates: c.campDates, venue: c.venue, arrival: arrivalText(c), departure: c.departure?.trim() || null })),
+      deadline: formatDayMonthYear(deadline),
+      link: this.schoolLink(),
+      questions: { email: contact.email, whatsapp: contact.phone, person: QUESTIONS_PERSON },
+      signatory: first?.signatoryName?.trim() ? { name: first.signatoryName.trim(), title: first.signatoryTitle?.trim() || '' } : null,
+      contact,
+    };
+  }
+
+  schoolPdf(d: SchoolLetterData): Promise<Uint8Array> {
+    this.logo ??= new Uint8Array(Buffer.from(ROF_LOGO_JPEG_BASE64, 'base64'));
+    this.signature ??= new Uint8Array(Buffer.from(DEFAULT_SIGNATURE_PNG_BASE64, 'base64'));
+    return schoolLetterPdf(d, { logoJpeg: this.logo, signaturePng: d.signatory ? this.signature : null }, { title: d.title });
+  }
+
+  schoolFileName = (schoolName: string) => `${`${schoolName}_December_Camp_students`.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 120)}.pdf`;
+
+  // ── Letters attached to the camp e-mails (made when each e-mail is sent) ───────────────────────────────────────
+
+  onModuleInit() {
+    registerAttachmentSource('camp', (ids) => this.attachments(ids));
+  }
+
+  /** The documents of camp e-mails: the student's own letter, a school letter, or the students' letters of a notice. */
+  async attachments(deliveryIds: string[]): Promise<Map<string, EmailAttachment[] | null>> {
+    const rows = await this.prisma.campEmail.findMany({ where: { deliveryId: { in: deliveryIds } }, select: { deliveryId: true, kind: true, invitationId: true, attach: true } });
+    const out = new Map<string, EmailAttachment[] | null>();
+    const pdf = (content: Uint8Array, filename: string): EmailAttachment => ({ filename, content: Buffer.from(content), contentType: 'application/pdf' });
+    for (const r of rows) {
+      try {
+        const files: EmailAttachment[] = [];
+        const a = (r.attach ?? {}) as CampEmailAttach;
+        const ids = [...((r.kind === 'STUDENT_INVITATION' || r.kind === 'STUDENT_RESEND') && r.invitationId ? [r.invitationId] : []), ...(a.invitationIds ?? [])];
+        if (a.schoolLetter) files.push(pdf(await this.schoolPdf(a.schoolLetter), this.schoolFileName(a.schoolLetter.school.name)));
+        for (const id of ids.slice(0, MAX_ATTACHED_LETTERS)) {
+          const l = await this.sentLetter(id);
+          if (l) files.push(pdf(l.pdf, l.fileName));
+        }
+        out.set(r.deliveryId, files);
+      } catch (e) {
+        this.logger.error(`Camp e-mail ${r.deliveryId}: its letters could not be made (${(e as Error).message}).`);
+        out.set(r.deliveryId, null);
+      }
+    }
+    return out;
   }
 
   subjectName = subjectName;

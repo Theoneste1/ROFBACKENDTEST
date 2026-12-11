@@ -342,7 +342,7 @@ export class CampInvitationsService {
   // ── Review and publication (campInvitations.send) ──────────────────────────────────────────────────────────────
 
   /** The default school recipients: the school's Olympiad coordinators, then the school's own primary e-mail. */
-  private async defaultRecipients(schoolIds: string[]): Promise<Map<string, { email: string; label: string }[]>> {
+  async defaultRecipients(schoolIds: string[]): Promise<Map<string, { email: string; label: string }[]>> {
     const ids = [...new Set(schoolIds)];
     const out = new Map<string, { email: string; label: string }[]>();
     if (!ids.length) return out;
@@ -386,7 +386,7 @@ export class CampInvitationsService {
    * Publish: the camp's assigned invitations (or the chosen ones) are queued; the publication worker sends them in the
    * background, then one e-mail per school to the recipients chosen here (the school's default ones otherwise).
    */
-  async publish(campId: string, invitationIds: string[] | undefined, schoolRecipients: Record<string, string[]> | undefined, caller: CallerCtx) {
+  async publish(campId: string, invitationIds: string[] | undefined, schoolRecipients: Record<string, string[]> | undefined, caller: CallerCtx, notifySchools = true) {
     const camp = await this.requireCamp(campId);
     if (camp.confirmationDeadline.getTime() <= Date.now()) throw new AppError(HttpStatus.CONFLICT, 'CAMP_NOT_READY', 'The confirmation deadline has passed: update the camp details before publishing.');
     const rows = await this.prisma.campInvitation.findMany({
@@ -403,10 +403,10 @@ export class CampInvitationsService {
       recipients[id] = [...new Set(list)].slice(0, 10);
     }
     const publication = await this.prisma.$transaction(async (tx) => {
-      const pub = await tx.campPublication.create({ data: { campId, createdById: caller.id, total: rows.length, schoolRecipients: recipients } });
+      const pub = await tx.campPublication.create({ data: { campId, createdById: caller.id, total: rows.length, schoolRecipients: recipients, notifySchools } });
       const { count } = await tx.campInvitation.updateMany({ where: { id: { in: rows.map((r) => r.id) }, status: 'ASSIGNED' }, data: { status: 'QUEUED', publicationId: pub.id } });
       if (count !== rows.length) await tx.campPublication.update({ where: { id: pub.id }, data: { total: count } });
-      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATIONS_PUBLISHED', entity: 'Camp', entityId: campId, metadata: { publicationId: pub.id, invitations: count, schools: schoolIds.length } }, tx);
+      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATIONS_PUBLISHED', entity: 'Camp', entityId: campId, metadata: { publicationId: pub.id, invitations: count, schools: schoolIds.length, notifySchools } }, tx);
       return { ...pub, total: count };
     });
     return publication;
@@ -417,7 +417,7 @@ export class CampInvitationsService {
     const pub = await this.prisma.campPublication.findUnique({ where: { id } });
     if (!pub) throw new NotFoundException('Publication not found.');
     const schoolEmails = await this.prisma.campEmail.count({ where: { publicationId: id, kind: 'SCHOOL_INVITATION' } });
-    return { id: pub.id, campId: pub.campId, total: pub.total, processed: pub.processed, finished: !!pub.finishedAt, finishedAt: pub.finishedAt, schoolEmails };
+    return { id: pub.id, campId: pub.campId, total: pub.total, processed: pub.processed, finished: !!pub.finishedAt, finishedAt: pub.finishedAt, schoolEmails, notifySchools: pub.notifySchools };
   }
 
   // ── Follow-up (campInvitations.send) ───────────────────────────────────────────────────────────────────────────
@@ -463,7 +463,8 @@ export class CampInvitationsService {
       this.prisma.campInvitation.findMany({
         where: finalWhere, skip: (page - 1) * limit, take: limit,
         include: {
-          student: { select: { firstName: true, lastName: true, username: true, gender: true } }, school: { select: { id: true, name: true, district: true } },
+          student: { select: { firstName: true, lastName: true, username: true, gender: true, email: true, gradeLevel: true, division: { select: { name: true } } } },
+          school: { select: { id: true, name: true, district: true, code: true } },
           discipline: { select: { name: true } }, camp: { select: { campName: true, arrivalMode: true } },
         },
         orderBy: [{ camp: { createdAt: 'desc' } }, { referenceNumber: 'asc' }, { assignedAt: 'asc' }],
@@ -475,7 +476,8 @@ export class CampInvitationsService {
       invitations: rows.map((r) => ({
         id: r.id, campId: r.campId, campName: r.camp.campName, status: r.status, referenceNumber: r.referenceNumber,
         studentId: r.studentId, studentName: personName(r.student), username: r.student.username, gender: r.student.gender,
-        schoolId: r.school?.id ?? null, schoolName: r.school?.name ?? null, district: r.school?.district ?? null,
+        studentEmail: r.student.email, gradeLevel: r.student.gradeLevel, level: r.student.division?.name ?? null,
+        schoolId: r.school?.id ?? null, schoolName: r.school?.name ?? null, schoolCode: r.school?.code ?? null, district: r.school?.district ?? null,
         subject: subjectName(r.discipline.name), stream: r.stream, assignedAt: r.assignedAt, publishedAt: r.publishedAt,
         emailState: states.get(r.id) ?? 'NONE', resendCount: r.resendCount, reminderCount: r.reminderCount, lastReminderAt: r.lastReminderAt,
         response: r.response, respondedAt: r.respondedAt, responseCount: r.responseCount,
@@ -526,7 +528,15 @@ export class CampInvitationsService {
       orderBy: { _count: { schoolId: 'desc' } }, take: 50,
     });
     const schoolNames = new Map((await this.prisma.school.findMany({ where: { id: { in: pendingSchools.map((s) => s.schoolId!) } }, select: { id: true, name: true, district: true } })).map((s) => [s.id, s]));
+    // Shared with (owner 2026-12-11): the distinct schools, LMS users and addresses notices went to (not withdrawn).
+    const noticeRecipients = await this.prisma.campNoticeRecipient.findMany({
+      where: { withdrawnAt: null, ...(q.campId && { notice: { campId: q.campId } }) }, select: { kind: true, schoolId: true, userId: true, email: true },
+    });
+    const distinct = (kind: string, key: (r: (typeof noticeRecipients)[number]) => string | null) =>
+      new Set(noticeRecipients.filter((r) => r.kind === kind).map(key).filter(Boolean)).size;
+    const shared = { schools: distinct('SCHOOL', (r) => r.schoolId), users: distinct('USER', (r) => r.userId), emails: distinct('EMAIL', (r) => r.email) };
     return {
+      shared,
       totals: { ...breakdown(byStatus), assigned: sum(byStatus, (r) => r.status === 'ASSIGNED'), queued: sum(byStatus, (r) => r.status === 'QUEUED'), emails: delivery, schoolEmailFailures: [...schoolStatuses.values()].filter((s) => s === 'FAILED').length },
       byCamp: camps.map((c) => ({ campId: c.id, campName: c.campName, ...breakdown(byCamp.filter((r) => r.campId === c.id)) })),
       bySubject: subjects.map((s) => ({ subject: subjectName(s.name), ...breakdown(bySubject.filter((r) => r.disciplineId === s.id)) })),

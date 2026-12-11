@@ -15,6 +15,7 @@
  */
 import { randomUUID } from 'crypto';
 
+import { CampLettersService } from '../src/camp-invitations/camp-letters.service.js';
 import { CampPublishWorker } from '../src/camp-invitations/camp-publish.worker.js';
 import { bearer, createTestApp, login, PDF, type TestContext } from './helpers.js';
 
@@ -351,5 +352,100 @@ describe('December Camp management (e2e)', () => {
     const coachId = (await p().user.findUniqueOrThrow({ where: { username: 'mentor.j' } })).id;
     expect(await code(http().post(`${A}/senders`).set(bearer(sa)).send({ userId: coachId, reason: 'try' }))).toEqual([400, 'OVERRIDE_NOT_ALLOWED']);
     expect((await http().get(`${A}/senders`).set(bearer(sa)).expect(200)).body).toEqual([]);
+  });
+
+  it('letters attached when sent: the student their own letter, a school its school letter (its own students only)', async () => {
+    const letters = ctx.app.get(CampLettersService);
+    const j = await inv(ctx.ids.studentJunior, physicsCamp);
+    const [studentMail] = await emails({ invitationId: j.id, kind: 'STUDENT_INVITATION' });
+    expect((await p().emailDelivery.findUniqueOrThrow({ where: { id: studentMail.deliveryId } })).attachmentSource).toBe('camp');
+    const mine = (await letters.attachments([studentMail.deliveryId])).get(studentMail.deliveryId)!;
+    expect(mine.map((a) => a.filename)).toEqual([expect.stringMatching(/_Physics_December_Camp_2026\.pdf$/)]);
+    expect(mine[0].content.subarray(0, 5).toString()).toBe('%PDF-');
+    const schoolMail = (await emails({ kind: 'SCHOOL_INVITATION', schoolId: lonely }))[0];
+    const attach = schoolMail.attach as any;
+    expect(attach.schoolLetter).toMatchObject({ school: { name: 'No Coordinator School' }, students: [{ olympiad: 'Physics', camp: 'Physics December Camp 2026' }] });
+    const files = (await letters.attachments([schoolMail.deliveryId])).get(schoolMail.deliveryId)!;
+    expect(files.map((a) => a.filename)).toEqual(['No_Coordinator_School_December_Camp_students.pdf']);
+  });
+
+  it('notices: chosen schools (own students, school letter), LMS users and typed addresses; shared page; withdrawal', async () => {
+    const coachId = (await p().user.findUniqueOrThrow({ where: { username: 'mentor.j' } })).id;
+    const j = await inv(ctx.ids.studentJunior, physicsCamp);
+    const s = await inv(ctx.ids.studentSenior, physicsCamp);
+    const j2 = await inv(ctx.ids.studentJunior2, mixedCamp);
+    // Who can be chosen: staff and teachers, never students.
+    expect((await http().get(`${A}/recipient-users`).query({ search: 'Jean Coordinator' }).set(bearer(admin)).expect(200)).body).toEqual([expect.objectContaining({ email: 'ci.coord@test.local', role: 'TEACHER' })]);
+    expect((await http().get(`${A}/recipient-users`).query({ search: 'student' }).set(bearer(admin)).expect(200)).body).toEqual([]);
+    expect((await http().get(`${A}/recipient-users`).set(bearer(coach))).status).toBe(403);
+    // Validation.
+    const body = { invitationIds: [j.id, s.id] };
+    expect(await code(http().post(`${A}/notify`).set(bearer(admin)).send(body))).toEqual([400, 'NO_RECIPIENT']);
+    expect(await code(http().post(`${A}/notify`).set(bearer(admin)).send({ ...body, emails: ['partner@example.org', 'nope'] }))).toEqual([400, 'INVALID_EMAIL']);
+    expect(await code(http().post(`${A}/notify`).set(bearer(admin)).send({ ...body, userIds: [ctx.ids.studentJunior] }))).toEqual([400, 'INVALID_RECIPIENT']);
+    expect(await code(http().post(`${A}/notify`).set(bearer(admin)).send({ invitationIds: [randomUUID()], emails: ['partner@example.org'] }))).toEqual([409, 'NOTHING_SENT']);
+    expect((await http().post(`${A}/notify`).set(bearer(coach)).send({ ...body, emails: ['partner@example.org'] })).status).toBe(403);
+    // The notice: the two schools (each its own student), the Coach, a partner's address.
+    const res = (await http().post(`${A}/notify`).set(bearer(admin)).send({
+      ...body, schools: true, schoolRecipients: { [lonely]: ['head@lonely.test'] }, userIds: [coachId], emails: ['Partner@Example.org'], message: 'For the camp team.',
+    }).expect(201)).body;
+    expect(res).toMatchObject({ students: 2, schools: 2, schoolsWithoutAddress: [], users: 1, emails: 1, lettersAttached: true });
+    const mails = await emails({ noticeId: res.noticeId });
+    expect(mails.map((m) => m.recipient).sort()).toEqual(['ci.coord@test.local', 'head@lonely.test', 'mentor.j@test.local', 'partner@example.org']);
+    const lonelyMail = mails.find((m) => m.schoolId === lonely)!;
+    expect((lonelyMail.attach as any).schoolLetter.students).toHaveLength(1);
+    const lonelyBody = (await p().emailDelivery.findUniqueOrThrow({ where: { id: lonelyMail.deliveryId } })).body!;
+    const jName = await p().user.findUniqueOrThrow({ where: { id: ctx.ids.studentJunior }, select: { firstName: true, lastName: true } });
+    expect(lonelyBody).toContain('For the camp team.');
+    expect(lonelyBody).not.toContain(`${jName.firstName} ${jName.lastName}`);   // the other school's student
+    const partner = mails.find((m) => m.recipient === 'partner@example.org')!;
+    expect((partner.attach as any).invitationIds.sort()).toEqual([j.id, s.id].sort());
+    const partnerBody = (await p().emailDelivery.findUniqueOrThrow({ where: { id: partner.deliveryId } })).body!;
+    expect(partnerBody).toContain(`${jName.firstName} ${jName.lastName}`);
+    expect(partnerBody).not.toContain('/mentor/camp-shared');   // no LMS access for an address
+    const files = (await ctx.app.get(CampLettersService).attachments([partner.deliveryId])).get(partner.deliveryId)!;
+    expect(files).toHaveLength(2);
+    expect((await p().notification.findFirstOrThrow({ where: { userId: coachId, type: 'camp.notice.shared' } })).link).toBe('/mentor/camp-shared');
+    expect(JSON.stringify(await p().auditLog.findMany({ where: { action: 'CAMP_NOTICE_SENT' } }))).not.toContain('partner@example.org');
+    // The Coach sees the two students (no family phone numbers) and their letters, nothing else.
+    const SHARED = '/api/v1/me/shared-camp-invitations';
+    const shared = (await http().get(SHARED).set(bearer(coach)).expect(200)).body;
+    expect(shared.invitations.map((i: any) => i.id).sort()).toEqual([j.id, s.id].sort());
+    expect(JSON.stringify(shared)).not.toMatch(/guardianPhone|contactPhone|\+250788/);
+    await http().get(`${SHARED}/${j.id}/letter.pdf`).set(bearer(coach)).expect(200);
+    expect((await http().get(`${SHARED}/${j2.id}/letter.pdf`).set(bearer(coach))).status).toBe(404);
+    expect((await http().get(SHARED).set(bearer(teacher)).expect(200)).body.invitations).toEqual([]);   // not a recipient
+    expect((await http().get(SHARED).set(bearer(sj))).status).toBe(403);
+    // The history; the dashboard; withdrawal ends the Coach's access (e-mails already sent stay sent).
+    const list = (await http().get(`${A}/notices`).set(bearer(admin)).expect(200)).body;
+    const n = list.find((x: any) => x.id === res.noticeId);
+    expect(n.recipients.map((r: any) => r.kind).sort()).toEqual(['EMAIL', 'SCHOOL', 'SCHOOL', 'USER']);
+    expect((await http().get(`${A}/dashboard`).set(bearer(admin)).expect(200)).body.shared).toEqual({ schools: 2, users: 1, emails: 1 });
+    const coachRecipient = n.recipients.find((r: any) => r.kind === 'USER');
+    await http().post(`${A}/notices/recipients/${coachRecipient.id}/withdraw`).set(bearer(admin)).expect(201);
+    expect((await http().get(SHARED).set(bearer(coach)).expect(200)).body.invitations).toEqual([]);
+    expect((await http().get(`${SHARED}/${j.id}/letter.pdf`).set(bearer(coach))).status).toBe(404);
+    expect((await http().get(`${A}/dashboard`).set(bearer(admin)).expect(200)).body.shared).toEqual({ schools: 2, users: 0, emails: 1 });
+  });
+
+  it("letters as one ZIP; a school's letter; publishing without notifying the schools", async () => {
+    const j = await inv(ctx.ids.studentJunior, physicsCamp);
+    const s = await inv(ctx.ids.studentSenior, physicsCamp);
+    const zipRes = await http().post(`${A}/letters.zip`).set(bearer(admin)).send({ invitationIds: [j.id, s.id] }).buffer(true)
+      .parse((res, cb) => { const chunks: Buffer[] = []; res.on('data', (c: Buffer) => chunks.push(c)); res.on('end', () => cb(null, Buffer.concat(chunks))); }).expect(200);
+    expect(zipRes.headers['content-type']).toContain('application/zip');
+    expect((zipRes.body as Buffer).subarray(0, 2).toString()).toBe('PK');
+    expect((zipRes.body as Buffer).readUInt16LE((zipRes.body as Buffer).length - 22 + 10)).toBe(2);
+    expect((await http().post(`${A}/letters.zip`).set(bearer(teacher)).send({ invitationIds: [j.id] })).status).toBe(403);
+    expect((await http().get(`${A}/school-letter.pdf`).query({ schoolId: jSchool }).set(bearer(admin)).expect(200)).headers['content-type']).toContain('application/pdf');
+    const empty = (await p().school.create({ data: { name: 'Empty School', location: 'Musanze', district: 'Musanze' } })).id;
+    expect((await http().get(`${A}/school-letter.pdf`).query({ schoolId: empty }).set(bearer(admin))).status).toBe(404);
+    // A new camp published without the school e-mails: the students are e-mailed, the schools wait for a notice.
+    const later = (await http().post(`${A}/camps`).set(bearer(sa)).send(details({ campName: 'Maths Camp Later', disciplineId: maths, confirmationDeadline: minutes(60 * 24) })).expect(201)).body.id;
+    await http().post(`${A}/assignments`).set(bearer(admin)).send({ campId: later, studentIds: [ctx.ids.studentJunior2] }).expect(201);
+    const pub = (await http().post(`${A}/publish`).set(bearer(admin)).send({ campId: later, notifySchools: false }).expect(201)).body;
+    expect(await drain()).toBe(1);
+    expect((await http().get(`${A}/publications/${pub.id}`).set(bearer(admin)).expect(200)).body).toMatchObject({ finished: true, schoolEmails: 0, notifySchools: false });
+    expect(await p().campEmail.count({ where: { publicationId: pub.id, kind: 'STUDENT_INVITATION' } })).toBe(1);
   });
 });

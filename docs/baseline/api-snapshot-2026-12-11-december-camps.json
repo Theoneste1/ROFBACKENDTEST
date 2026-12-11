@@ -6,11 +6,11 @@
     "openapi": "3.0.0"
   },
   "counts": {
-    "operations": 735,
-    "paths": 622,
-    "schemas": 284
+    "operations": 743,
+    "paths": 630,
+    "schemas": 286
   },
-  "fingerprint": "085902cbf856af744907174008711784ff2ae7289b0e22e5711c5d19ebe24acb",
+  "fingerprint": "4448eb79d3933ceac0769c2b73c99c9a2b1a6b60eb29c3d1ce95454071cc6bc7",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -2881,6 +2881,117 @@
       }
     },
     {
+      "key": "POST /api/v1/admin/camp-invitations/letters.zip",
+      "operationId": "CampInvitationsController_lettersZip",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "LettersZipDto"
+          }
+        }
+      },
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/camp-invitations/notices",
+      "operationId": "CampInvitationsController_noticeList",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/admin/camp-invitations/notices/recipients/{recipientId}/withdraw",
+      "operationId": "CampInvitationsController_withdrawNotice",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "recipientId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "201": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/admin/camp-invitations/notify",
+      "operationId": "CampInvitationsController_notify",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "ref": "NotifyDto"
+          }
+        }
+      },
+      "responses": {
+        "201": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
       "key": "GET /api/v1/admin/camp-invitations/options",
       "operationId": "CampInvitationsController_options",
       "tags": [
@@ -2955,6 +3066,28 @@
       },
       "responses": {
         "201": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/camp-invitations/recipient-users",
+      "operationId": "CampInvitationsController_recipientUsers",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
         "default": {
           "application/json": {
             "ref": "Error"
@@ -3052,6 +3185,28 @@
     {
       "key": "GET /api/v1/admin/camp-invitations/review",
       "operationId": "CampInvitationsController_review",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/camp-invitations/school-letter.pdf",
+      "operationId": "CampInvitationsController_schoolLetter",
       "tags": [
         "camp-invitations"
       ],
@@ -46186,6 +46341,67 @@
       }
     },
     {
+      "key": "GET /api/v1/me/shared-camp-invitations",
+      "operationId": "SharedCampInvitationsController_mine",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "HEAD_COACH",
+        "MENTOR",
+        "ROF_STAFF",
+        "SUPER_ADMIN",
+        "TEACHER"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/me/shared-camp-invitations/{id}/letter.pdf",
+      "operationId": "SharedCampInvitationsController_letter",
+      "tags": [
+        "camp-invitations"
+      ],
+      "roles": [
+        "ADMIN",
+        "HEAD_COACH",
+        "MENTOR",
+        "ROF_STAFF",
+        "SUPER_ADMIN",
+        "TEACHER"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
       "key": "GET /api/v1/me/sidebar",
       "operationId": "SidebarVisibilityController_mine",
       "tags": [
@@ -63528,6 +63744,11 @@
         }
       }
     },
+    "LettersZipDto": {
+      "type": "object",
+      "required": [],
+      "properties": {}
+    },
     "LevelInputDto": {
       "type": "object",
       "required": [
@@ -64045,6 +64266,11 @@
           "maxLength": 1000
         }
       }
+    },
+    "NotifyDto": {
+      "type": "object",
+      "required": [],
+      "properties": {}
     },
     "OverridePublicationDto": {
       "type": "object",

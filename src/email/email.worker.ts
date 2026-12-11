@@ -24,6 +24,7 @@ import { Interval } from '@nestjs/schedule';
 import { StorageService } from '../common/storage/storage.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
+import { attachmentSource } from './attachment-sources.js';
 import { MailerService } from './mailer.service.js';
 import { loadEmailBrand } from './email-brand.js';
 import { SUBSCRIBED_BECAUSE, renderEmail, type EmailBrand } from './templates.js';
@@ -45,6 +46,7 @@ interface ClaimedDelivery {
   html:           string | null;
   attempts:       number;
   subscriberId:   string | null;
+  attachmentSource: string | null;
 }
 
 interface SubscriberOfDelivery {
@@ -109,7 +111,7 @@ export class EmailWorker {
         LIMIT ${this.mailer.batchSize}
         FOR UPDATE SKIP LOCKED
       )
-      RETURNING d."id", d."jobId", d."recipientEmail", d."recipientId", d."subject", d."body", d."html", d."attempts", d."subscriberId"`;
+      RETURNING d."id", d."jobId", d."recipientEmail", d."recipientId", d."subject", d."body", d."html", d."attempts", d."subscriberId", d."attachmentSource"`;
 
     if (claimed.length === 0) return 0;
 
@@ -141,6 +143,21 @@ export class EmailWorker {
       }
     }
 
+    // Documents made at send time (owner 2026-12-11: camp letters), by their source; null: not now, retried later.
+    const madeFor = new Map<string, Attachment[] | null>();
+    const bySource = new Map<string, string[]>();
+    for (const c of claimed) if (c.attachmentSource) bySource.set(c.attachmentSource, [...(bySource.get(c.attachmentSource) ?? []), c.id]);
+    for (const [name, ids] of bySource) {
+      const source = attachmentSource(name);
+      try {
+        const made = source ? await source(ids) : new Map<string, Attachment[] | null>();
+        for (const id of ids) madeFor.set(id, source ? made.get(id) ?? null : null);
+      } catch (e) {
+        this.logger.error(`E-mail documents (${name}) could not be made (${(e as Error).message}); those e-mails wait and retry.`);
+        for (const id of ids) madeFor.set(id, null);
+      }
+    }
+
     // E-mails to news subscribers: who they are now (a mailing is never sent to someone who unsubscribed meanwhile).
     const subscriberIds = [...new Set(claimed.map((c) => c.subscriberId).filter((id): id is string => !!id))];
     const subscribers = new Map<string, SubscriberOfDelivery>(
@@ -165,7 +182,7 @@ export class EmailWorker {
     for (let i = 0; i < claimed.length; i += CONCURRENCY) {
       await Promise.all(claimed.slice(i, i + CONCURRENCY).map((d) =>
         this.deliver(d, d.jobId ? jobs.get(d.jobId) : undefined, brand, d.subscriberId ? subscribers.get(d.subscriberId) ?? null : undefined,
-          d.recipientId ? firstNames.get(d.recipientId) ?? null : null, d.jobId ? attachmentsOf.get(d.jobId) : undefined)));
+          d.recipientId ? firstNames.get(d.recipientId) ?? null : null, d.jobId ? attachmentsOf.get(d.jobId) : madeFor.has(d.id) ? madeFor.get(d.id) : undefined)));
     }
 
     for (const jobId of jobIds) await this.refreshJob(jobId);

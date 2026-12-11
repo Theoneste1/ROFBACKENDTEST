@@ -2298,6 +2298,8 @@ model EmailDelivery {
   /// the List-Unsubscribe headers at send time, and never sends a mailing to someone who unsubscribed meanwhile.
   subscriberId   String?
   subscriber     Subscriber?         @relation(fields: [subscriberId], references: [id], onDelete: SetNull)
+  /// Documents made when the e-mail is sent (not stored): "camp" = the camp letters of its CampEmail (owner 2026-12-11).
+  attachmentSource String?
 
   @@index([status, nextAttemptAt])
   @@index([jobId, status])
@@ -4550,6 +4552,7 @@ enum CampEmailKind {
   STUDENT_CONFIRMATION
   SCHOOL_INVITATION
   SCHOOL_REMINDER
+  NOTICE
 }
 
 /// An Olympiad camp (owner 2026-12-10/11): Mathematics, Physics or Computing December Camp — or a camp for every
@@ -4587,6 +4590,7 @@ model Camp {
   invitations            CampInvitation[]
   publications           CampPublication[]
   emails                 CampEmail[]
+  notices                CampNotice[]
 
   @@index([year])
 }
@@ -4602,6 +4606,8 @@ model CampPublication {
   total             Int
   processed         Int              @default(0)
   schoolRecipients  Json
+  /// Whether the schools are e-mailed when the publication finishes (owner 2026-12-11: they may be notified later).
+  notifySchools     Boolean          @default(true)
   /// Set when every invitation is sent and the school e-mails are queued.
   finishedAt        DateTime?
   invitations       CampInvitation[]
@@ -4674,8 +4680,9 @@ model CampInvitation {
 /// A school e-mail of one publication goes once per recipient (@@unique), so a retried run never sends it twice.
 model CampEmail {
   id            String          @id @default(uuid())
-  campId        String
-  camp          Camp            @relation(fields: [campId], references: [id], onDelete: Restrict)
+  /// Null for a notice covering several camps.
+  campId        String?
+  camp          Camp?           @relation(fields: [campId], references: [id], onDelete: Restrict)
   kind          CampEmailKind
   invitationId  String?
   invitation    CampInvitation? @relation(fields: [invitationId], references: [id], onDelete: Cascade)
@@ -4685,6 +4692,11 @@ model CampEmail {
   deliveryId    String          @unique
   /// How many students a school e-mail lists.
   studentCount  Int?
+  /// A notice's e-mail.
+  noticeId      String?
+  notice        CampNotice?     @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  /// What is attached when it is sent: { schoolLetter?: SchoolLetterData, invitationIds?: string[] }.
+  attach        Json?
   createdById   String?
   createdAt     DateTime        @default(now())
 
@@ -4692,6 +4704,51 @@ model CampEmail {
   @@index([campId, kind])
   @@index([invitationId])
   @@index([schoolId])
+  @@index([noticeId])
+}
+
+enum CampNoticeRecipientKind {
+  SCHOOL
+  USER
+  EMAIL
+}
+
+/// A notice (owner 2026-12-11): the administrator chooses sent invitations and who is told about them — schools (each
+/// only its own students, with the school letter), LMS users (e-mail, in-app notification and a signed-in page) and any
+/// typed e-mail address — whenever they choose.
+model CampNotice {
+  id            String                @id @default(uuid())
+  /// The camp when every invitation is of one camp.
+  campId        String?
+  camp          Camp?                 @relation(fields: [campId], references: [id], onDelete: Restrict)
+  /// The published invitations the notice is about.
+  invitationIds String[]
+  message       String?
+  createdById   String?
+  createdAt     DateTime              @default(now())
+  recipients    CampNoticeRecipient[]
+  emails        CampEmail[]
+
+  @@index([createdAt])
+}
+
+model CampNoticeRecipient {
+  id            String                  @id @default(uuid())
+  noticeId      String
+  notice        CampNotice              @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  kind          CampNoticeRecipientKind
+  /// SCHOOL: the school (its addresses receive its own students only).
+  schoolId      String?
+  /// USER: the LMS user (they also see the notice's students in the LMS until it is withdrawn).
+  userId        String?
+  /// The address(es) e-mailed (SCHOOL: several, comma-separated).
+  email         String
+  label         String
+  withdrawnAt   DateTime?
+  withdrawnById String?
+
+  @@index([noticeId])
+  @@index([userId])
 }
 
 enum GooglePaperCopyStatus {

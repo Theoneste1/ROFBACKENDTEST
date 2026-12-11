@@ -3670,6 +3670,42 @@
     "tag": "camp-invitations"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/camp-invitations/letters.zip",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/notices",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/camp-invitations/notices/recipients/{recipientId}/withdraw",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/camp-invitations/notify",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/camp-invitations/options",
     "roles": [
@@ -3690,6 +3726,15 @@
   {
     "method": "POST",
     "path": "/api/v1/admin/camp-invitations/publish",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/recipient-users",
     "roles": [
       "ADMIN",
       "SUPER_ADMIN"
@@ -3726,6 +3771,15 @@
   {
     "method": "GET",
     "path": "/api/v1/admin/camp-invitations/review",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/camp-invitations/school-letter.pdf",
     "roles": [
       "ADMIN",
       "SUPER_ADMIN"
@@ -3833,6 +3887,32 @@
     "path": "/api/v1/me/camp-invitations/{id}/letter.pdf",
     "roles": [
       "STUDENT"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/shared-camp-invitations",
+    "roles": [
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/shared-camp-invitations/{id}/letter.pdf",
+    "roles": [
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
     ],
     "tag": "camp-invitations"
   },

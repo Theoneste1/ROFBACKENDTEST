@@ -598,6 +598,19 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/admin/camp-invitations/invitations/:id/resend  CampInvitationsController.resend':                ADMINISTRATORS,
   'POST /api/v1/admin/camp-invitations/reminders/students  CampInvitationsController.remindStudents':            ADMINISTRATORS,
   'POST /api/v1/admin/camp-invitations/reminders/schools  CampInvitationsController.remindSchools':              ADMINISTRATORS,
+  // Camp notices (owner 2026-12-11): tell chosen schools, LMS users and e-mail addresses about sent invitations, whenever
+  // chosen; the letters as a ZIP; a school's letter. campInvitations.send (of the baseline callers: ADMIN).
+  'GET /api/v1/admin/camp-invitations/recipient-users  CampInvitationsController.recipientUsers':                ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/notify  CampInvitationsController.notify':                                ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/notices  CampInvitationsController.noticeList':                            ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/notices/recipients/:recipientId/withdraw  CampInvitationsController.withdrawNotice': ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/letters.zip  CampInvitationsController.lettersZip':                       ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/school-letter.pdf  CampInvitationsController.schoolLetter':                ADMINISTRATORS,
+  // What a notice shared with the signed-in user (owner 2026-12-11): @Roles('TEACHER', 'MENTOR', 'HEAD_COACH',
+  // 'ROF_STAFF', 'ADMIN', 'SUPER_ADMIN') — of the baseline callers, MENTOR and ADMIN; the service shows only the notices
+  // to this user that are not withdrawn (another student's letter: 404).
+  'GET /api/v1/me/shared-camp-invitations  SharedCampInvitationsController.mine':                                ADMINS_AND_COACHES,
+  'GET /api/v1/me/shared-camp-invitations/:id/letter.pdf  SharedCampInvitationsController.letter':               ADMINS_AND_COACHES,
   // The signed-in student's own camp invitations (owner 2026-12-10): @Roles('STUDENT'); the service returns only the
   // caller's own published invitations (another student's is a 404).
   'GET /api/v1/me/camp-invitations  MyCampInvitationsController.mine':                                           STUDENTS_ONLY,

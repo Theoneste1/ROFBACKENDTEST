@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 735 endpoints — 41 public, 358 administrator-only (Admin and / or Super Admin).
+Totals: 743 endpoints — 41 public, 364 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -592,13 +592,19 @@ Totals: 735 endpoints — 41 public, 358 administrator-only (Admin and / or Supe
 | GET | `/api/v1/admin/camp-invitations/invitations/{id}/letter.pdf` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/camp-invitations/invitations/{id}/resend` |  |  |  |  |  | ✓ | ✓ |
 | PATCH | `/api/v1/admin/camp-invitations/invitations/{id}/response` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/letters.zip` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/notices` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/notices/recipients/{recipientId}/withdraw` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/notify` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/camp-invitations/options` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/camp-invitations/publications/{id}` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/camp-invitations/publish` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/recipient-users` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/camp-invitations/reminders/schools` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/camp-invitations/reminders/students` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/camp-invitations/retry` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/camp-invitations/review` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/school-letter.pdf` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/camp-invitations/schools` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/camp-invitations/senders` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/camp-invitations/senders` |  |  |  |  |  | ✓ | ✓ |
@@ -611,6 +617,8 @@ Totals: 735 endpoints — 41 public, 358 administrator-only (Admin and / or Supe
 | GET | `/api/v1/me/camp-invitations/{id}` |  | ✓ |  |  |  |  |  |
 | POST | `/api/v1/me/camp-invitations/{id}/answer` |  | ✓ |  |  |  |  |  |
 | GET | `/api/v1/me/camp-invitations/{id}/letter.pdf` |  | ✓ |  |  |  |  |  |
+| GET | `/api/v1/me/shared-camp-invitations` |  |  | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/me/shared-camp-invitations/{id}/letter.pdf` |  |  | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/school/camp-invitations` |  |  | ✓ |  |  |  |  |
 | GET | `/api/v1/school/camp-invitations/{id}/letter.pdf` |  |  | ✓ |  |  |  |  |
 | POST | `/api/v1/school/camp-invitations/remind` |  |  | ✓ |  |  |  |  |
