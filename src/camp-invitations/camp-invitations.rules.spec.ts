@@ -64,6 +64,17 @@ describe('December Camp letters and rules (owner 2026-12-11)', () => {
     expect(parseBody('a ** b')).toEqual([{ kind: 'paragraph', lines: [[{ text: 'a ** b', bold: false }]] }]);
   });
 
+  it('italics and the camp details marker, as on the foundation\'s camp letters', () => {
+    expect(parseBody('**{{camp_name}}!** is *specially* designed')).toEqual([{ kind: 'paragraph', lines: [[
+      { text: '{{camp_name}}!', bold: true }, { text: ' is ', bold: false }, { text: 'specially', bold: false, italic: true }, { text: ' designed', bold: false },
+    ]] }]);
+    expect(parseBody('a * b')).toEqual([{ kind: 'paragraph', lines: [[{ text: 'a * b', bold: false }]] }]);
+    expect(parseBody('One\n\n{{camp_details}}\n\nTwo').map((b) => b.kind)).toEqual(['paragraph', 'details', 'paragraph']);
+    expect(templateProblems('S', 'Body\n{{camp_details}}').unknown).toEqual([]);
+    expect(parseBody(DEFAULT_BODY).map((b) => b.kind)).toEqual(['paragraph', 'details', 'paragraph']);
+    expect(DEFAULT_BODY).not.toMatch(/\d{2,}/);   // no participant numbers (owner 2026-12-11)
+  });
+
   it('reference numbers, subjects, dates in Kigali time, titles, arrival and e-mail checks', () => {
     expect(referenceNumber('ROF/CAMP', 2026, 'MATHEMATICS', 7)).toBe('ROF/CAMP/2026/MATH/0007');
     expect(referenceNumber('ROF/CAMP/', 2026, 'COMPUTING', 123)).toBe('ROF/CAMP/2026/COMP/0123');

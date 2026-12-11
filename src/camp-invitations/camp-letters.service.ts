@@ -17,7 +17,7 @@ import { AppError } from '../common/errors/app-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import {
-  CLOSING, DEFAULT_BODY, DEFAULT_SUBJECT, PLACEHOLDERS, QUESTIONS_PERSON, ROF_ADDRESS, ROF_WEBSITE, arrivalText, fill, fillBlocks, formatLetterDate,
+  CLOSING, DEFAULT_BODY, DEFAULT_SUBJECT, PLACEHOLDERS, QUESTIONS_PERSON, ROF_ADDRESS, ROF_WEBSITE, arrivalText, fill, fillBlocks, formatDayMonthYear, formatLetterDate, formatUsDate,
   letterTitle, parseBody, subjectName, templateProblems, type LetterValues,
 } from './camp-invitations.rules.js';
 import { DEFAULT_SIGNATURE_PNG_BASE64 } from './default-signature.js';
@@ -163,7 +163,7 @@ export class CampLettersService {
     const contact = await this.contact();
     const letter: LetterData = {
       reference: a.reference,
-      date: `Kigali, ${values.letter_date}`,
+      date: formatUsDate(date),
       title: letterTitle(a.camp.campName),
       student: { name: values.student_name, school: values.school_name, district: values.school_district },
       subject: a.subjectName,
@@ -175,7 +175,7 @@ export class CampLettersService {
         whatToBring: a.camp.whatToBring.filter((x) => x.trim()),
       },
       confirmation: {
-        deadline: values.confirmation_deadline, link, site: this.appUrl().replace(/^https?:\/\//, ''),
+        deadline: formatDayMonthYear(a.camp.confirmationDeadline), link, site: this.appUrl().replace(/^https?:\/\//, ''),
         arrivalNote: a.camp.arrivalMode === 'PERIODS'
           ? 'Tell us whether you will attend and choose your expected arrival date and period. If you cannot attend, please tell us why.'
           : 'Tell us whether you will attend and your expected arrival date and time. If you cannot attend, please tell us why.',
