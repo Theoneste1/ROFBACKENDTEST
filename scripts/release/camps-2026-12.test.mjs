@@ -17,12 +17,12 @@ test('the target guard: only the expected endpoint (pooled or direct), local onl
 });
 
 const migrations = (names) => names.map((migration_name) => ({ migration_name, finished_at: new Date(), rolled_back_at: null }));
-const RELEASE = ['20270129000000_newsletters', '20270130000000_camps', '20270131000000_camp_notices'];
+const RELEASE = ['20270129000000_newsletters', '20270130000000_camps', '20270131000000_camp_notices', '20270201000000_camp_notice_delivery'];
 const detail = { disciplineId: 'd1', year: 2026, campName: 'Physics December Camp 2026', campDates: '20 – 27 December', venue: 'X', reportingDate: 'Sun', reportingTime: '11:00', confirmationDeadline: '2026-12-16T00:00:00.000Z', referencePrefix: 'ROF/CAMP' };
 const before = { tables: { User: { count: 10, checksum: 'a' }, EmailDelivery: { count: 3, checksum: 'b' }, CampInvitation: { count: 0, checksum: '' }, CampInvitationCamp: { count: 1, checksum: 'c' } }, campDetails: [detail] };
 const after = (over = {}) => ({ tables: {
   User: { count: 10, checksum: 'a' }, EmailDelivery: { count: 3, checksum: 'b' }, CampInvitation: { count: 0, checksum: '' },
-  Newsletter: { count: 0 }, NewsletterImage: { count: 0 }, Camp: { count: 1 }, CampPublication: { count: 0 }, CampEmail: { count: 0 }, CampNotice: { count: 0 }, CampNoticeRecipient: { count: 0 }, ...over,
+  Newsletter: { count: 0 }, NewsletterImage: { count: 0 }, Camp: { count: 1 }, CampPublication: { count: 0 }, CampEmail: { count: 0 }, CampNotice: { count: 0 }, CampNoticeRecipient: { count: 0 }, CampNoticeCamp: { count: 0 }, CampSchoolReminder: { count: 0 }, ...over,
 } });
 
 test('postcheck: a correct release passes', () => {
@@ -32,7 +32,7 @@ test('postcheck: a correct release passes', () => {
 test('postcheck: lost or changed records, a missing migration, wrong or duplicate camps, a leftover table all fail', () => {
   assert.match(compare(before, after({ User: { count: 9, checksum: 'a' } }), migrations(RELEASE), [detail], 0).join(), /User: 10 rows before, 9 after/);
   assert.match(compare(before, after({ EmailDelivery: { count: 3, checksum: 'z' } }), migrations(RELEASE), [detail], 0).join(), /EmailDelivery: same count but different content/);
-  assert.match(compare(before, after(), migrations(RELEASE.slice(0, 2)), [detail], 0).join(), /not applied: 20270131000000_camp_notices/);
+  assert.match(compare(before, after(), migrations(RELEASE.slice(0, 3)), [detail], 0).join(), /not applied: 20270201000000_camp_notice_delivery/);
   assert.match(compare(before, after(), migrations(RELEASE), [detail, detail], 0).join(), /do not match one to one/);
   assert.match(compare(before, after(), migrations(RELEASE), [{ ...detail, venue: 'Y' }], 0).join(), /do not match/);
   assert.match(compare(before, after({ CampInvitationCamp: { count: 1 } }), migrations(RELEASE), [detail], 0).join(), /still exists/);

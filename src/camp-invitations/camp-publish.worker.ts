@@ -11,6 +11,8 @@
  *     school in its own transaction (one school's problem never stops the others); the database refuses a second e-mail
  *     of the same publication, school and recipient, so a retried run never sends twice.
  *
+ *
+ * (Notices have their own background queueing: CampNoticesService.tick.)
  * The outbox (EmailWorker) then sends, retries and records failures; administrators retry failed e-mails.
  */
 import { Injectable, Logger } from '@nestjs/common';

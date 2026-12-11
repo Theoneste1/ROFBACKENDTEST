@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Release checks for the December Camp release (owner 2026-12-11): the three migrations
- *   20270129000000_newsletters → 20270130000000_camps → 20270131000000_camp_notices
+ * Release checks for the December Camp release (owner 2026-12-11): the four migrations
+ *   20270129000000_newsletters → 20270130000000_camps → 20270131000000_camp_notices → 20270201000000_camp_notice_delivery
  * Runbook: docs/releases/camps-2026-12.md. precheck, snapshot and postcheck are READ ONLY (a READ ONLY transaction);
  * only `apply` writes. Prints counts, table names and checksums only — never connection strings or record contents.
  *
@@ -11,7 +11,7 @@
  *   RELEASE_DATABASE_URL=… node scripts/release/camps-2026-12.mjs postcheck --expect-endpoint <ep-id> --before before.json
  *
  * apply: `prisma migrate deploy` does NOT run a migration in a transaction (rehearsed: a failure halfway leaves the
- * first statements applied and a failed history row that blocks every later deploy). apply runs each of the three
+ * first statements applied and a failed history row that blocks every later deploy). apply runs each of the four
  * migration files, in order, in ONE transaction of its own (a failure leaves nothing of that file), then records it
  * with `prisma migrate resolve --applied` (Prisma's own history row and checksum). A file already recorded is skipped;
  * it stops at the first failure. Use the DIRECT endpoint (not "-pooler") for apply.
@@ -23,7 +23,7 @@
  * snapshot: every table's row count and checksum (md5 of every row as JSON, in a stable order; the column
  * "attachmentSource" that the release adds to EmailDelivery is left out, so an unchanged row has the same checksum
  * before and after) and the per-subject camp details (CampInvitationCamp) the release turns into camps.
- * postcheck --before: the release's three migrations are finished; every table of the snapshot except
+ * postcheck --before: the release's four migrations are finished; every table of the snapshot except
  * CampInvitationCamp still exists with the SAME count and checksum; the camp details became exactly one Camp each
  * (same values, nothing duplicated); every new table is empty; EmailDelivery.attachmentSource is empty.
  *
@@ -37,9 +37,9 @@ import pg from 'pg';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-const RELEASE = ['20270129000000_newsletters', '20270130000000_camps', '20270131000000_camp_notices'];
+const RELEASE = ['20270129000000_newsletters', '20270130000000_camps', '20270131000000_camp_notices', '20270201000000_camp_notice_delivery'];
 const LAST_BEFORE = '20270128000000_email_custom_groups';
-const NEW_TABLES = ['Newsletter', 'NewsletterImage', 'Camp', 'CampPublication', 'CampEmail', 'CampNotice', 'CampNoticeRecipient'];
+const NEW_TABLES = ['Newsletter', 'NewsletterImage', 'Camp', 'CampPublication', 'CampEmail', 'CampNotice', 'CampNoticeRecipient', 'CampNoticeCamp', 'CampSchoolReminder'];
 const ADDED_COLUMNS = ['attachmentSource'];
 const CAMP_FIELDS = ['disciplineId', 'year', 'campName', 'campDates', 'venue', 'reportingDate', 'reportingTime', 'confirmationDeadline', 'referencePrefix'];
 

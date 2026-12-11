@@ -28,6 +28,12 @@ const MAX_ASSIGN = 5000;
 /** A student or a school is not reminded twice within this time. */
 const REMIND_GAP_MS = 20 * 60 * 60 * 1000;
 
+/**
+ * A camp's e-mails: those of the camp, and those of every notice covering it (a notice across camps has no single
+ * camp on its e-mails; review fix 2026-12-12) — for the history and the retry of a camp.
+ */
+const campEmailOfCamp = (campId: string): Prisma.CampEmailWhereInput => ({ OR: [{ campId }, { notice: { camps: { some: { campId } } } }] });
+
 export interface CampInput {
   year: number; campName: string; disciplineId?: string | null; campDates: string; venue: string; reportingDate: string; reportingTime: string;
   arrivalMode?: 'EXACT_TIME' | 'PERIODS'; arrivalPeriods?: string[]; departure?: string | null; arrivalInstructions?: string | null; additionalInstructions?: string | null;
@@ -530,7 +536,7 @@ export class CampInvitationsService {
     const schoolNames = new Map((await this.prisma.school.findMany({ where: { id: { in: pendingSchools.map((s) => s.schoolId!) } }, select: { id: true, name: true, district: true } })).map((s) => [s.id, s]));
     // Shared with (owner 2026-12-11): the distinct schools, LMS users and addresses notices went to (not withdrawn).
     const noticeRecipients = await this.prisma.campNoticeRecipient.findMany({
-      where: { withdrawnAt: null, ...(q.campId && { notice: { campId: q.campId } }) }, select: { kind: true, schoolId: true, userId: true, email: true },
+      where: { withdrawnAt: null, ...(q.campId && { notice: { camps: { some: { campId: q.campId } } } }) }, select: { kind: true, schoolId: true, userId: true, email: true },
     });
     const distinct = (kind: string, key: (r: (typeof noticeRecipients)[number]) => string | null) =>
       new Set(noticeRecipients.filter((r) => r.kind === kind).map(key).filter(Boolean)).size;
@@ -562,7 +568,7 @@ export class CampInvitationsService {
   async emails(q: { campId?: string; invitationId?: string }) {
     if (!q.campId && !q.invitationId) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_QUERY', 'Choose a camp or an invitation.');
     const rows = await this.prisma.campEmail.findMany({
-      where: { ...(q.campId && { campId: q.campId }), ...(q.invitationId && { invitationId: q.invitationId }) },
+      where: { ...(q.campId && campEmailOfCamp(q.campId)), ...(q.invitationId && { invitationId: q.invitationId }) },
       orderBy: { createdAt: 'desc' }, take: 500,
     });
     const deliveries = await this.prisma.emailDelivery.findMany({ where: { id: { in: rows.map((r) => r.deliveryId) } }, select: { id: true, status: true, attempts: true, errorMessage: true, attemptedAt: true } });
@@ -579,7 +585,10 @@ export class CampInvitationsService {
   async retry(q: { campId?: string; schoolId?: string; invitationId?: string }, caller: CallerCtx) {
     if (!q.campId && !q.invitationId) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_QUERY', 'Choose a camp or an invitation.');
     const rows = await this.prisma.campEmail.findMany({
-      where: { ...(q.campId && { campId: q.campId }), ...(q.invitationId && { invitationId: q.invitationId }), ...(q.schoolId && { OR: [{ schoolId: q.schoolId }, { invitation: { schoolId: q.schoolId } }] }) },
+      where: { AND: [
+        ...(q.campId ? [campEmailOfCamp(q.campId)] : []), ...(q.invitationId ? [{ invitationId: q.invitationId }] : []),
+        ...(q.schoolId ? [{ OR: [{ schoolId: q.schoolId }, { invitation: { schoolId: q.schoolId } }] }] : []),
+      ] },
       select: { deliveryId: true },
     });
     const { count } = await this.prisma.emailDelivery.updateMany({
@@ -642,6 +651,14 @@ export class CampInvitationsService {
   }
 
   /** One consolidated reminder per school with students who have not answered (each school at most once in 20 hours). */
+  /**
+   * Remind schools of their students who have not answered (owner 2026-12-11; review fix 2026-12-12). Each school is
+   * reminded at most once per REMIND_GAP_MS for a camp, whoever asks and on whichever backend instance: the reminder
+   * is CLAIMED atomically on its (camp, school) row — a conditional upsert that only succeeds when the last reminder is
+   * older than the interval — in the same transaction that queues the e-mails to all of the school's addresses. Two
+   * simultaneous requests: the second waits on the row lock, then finds the claim taken and queues nothing. A school
+   * with several addresses is one reminder event (one claim, one e-mail per address).
+   */
   async remindSchools(q: { campId: string; schoolIds?: string[] }, caller: CallerCtx) {
     const camp = await this.requireCamp(q.campId);
     if (camp.confirmationDeadline.getTime() <= Date.now()) throw new AppError(HttpStatus.CONFLICT, 'RESPONSES_CLOSED', 'The confirmation deadline has passed.');
@@ -656,23 +673,32 @@ export class CampInvitationsService {
       s.students.push({ name: personName(r.student), camp: camp.campName, subject: subjectName(r.discipline.name) });
       bySchool.set(r.schoolId!, s);
     }
-    const since = new Date(Date.now() - REMIND_GAP_MS);
-    const recent = new Set((await this.prisma.campEmail.findMany({ where: { campId: camp.id, kind: 'SCHOOL_REMINDER', createdAt: { gt: since } }, select: { schoolId: true } })).map((e) => e.schoolId));
     const recipients = await this.lastSchoolRecipients(camp.id, [...bySchool.keys()]);
     const brand = await this.mailer.brand();
+    const gapSeconds = Math.round(REMIND_GAP_MS / 1000);
     let schools = 0;
     const skipped: { schoolId: string; reason: 'RECENTLY_REMINDED' | 'NO_RECIPIENT' }[] = [];
     for (const [schoolId, school] of bySchool) {
-      if (recent.has(schoolId)) { skipped.push({ schoolId, reason: 'RECENTLY_REMINDED' }); continue; }
       const to = recipients.get(schoolId) ?? [];
       if (!to.length) { skipped.push({ schoolId, reason: 'NO_RECIPIENT' }); continue; }
-      await this.prisma.$transaction(async (tx) => {
+      const queued = await this.prisma.$transaction(async (tx) => {
+        // The claim: inserted the first time; afterwards updated only when the last reminder is older than the interval.
+        const claimed = await tx.$queryRaw<{ campId: string }[]>`
+          INSERT INTO "CampSchoolReminder" ("campId", "schoolId", "lastRemindedAt", "reminderCount")
+          VALUES (${camp.id}, ${schoolId}, (NOW() AT TIME ZONE 'UTC'), 1)
+          ON CONFLICT ("campId", "schoolId") DO UPDATE
+            SET "lastRemindedAt" = EXCLUDED."lastRemindedAt", "reminderCount" = "CampSchoolReminder"."reminderCount" + 1
+            WHERE "CampSchoolReminder"."lastRemindedAt" <= (NOW() AT TIME ZONE 'UTC') - make_interval(secs => ${gapSeconds})
+          RETURNING "campId"`;
+        if (!claimed.length) return false;
+        const m = this.mailer.schoolReminder({ schoolName: school.name, students: school.students });
         for (const recipient of to) {
-          const m = this.mailer.schoolReminder({ schoolName: school.name, students: school.students });
           await this.mailer.queue(tx, brand, { campId: camp.id, kind: 'SCHOOL_REMINDER', recipient, schoolId, studentCount: school.students.length, createdById: caller.id, subject: m.subject, content: m.content });
         }
+        return true;
       });
-      schools++;
+      if (queued) schools++;
+      else skipped.push({ schoolId, reason: 'RECENTLY_REMINDED' });
     }
     await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_REMINDERS_SENT', entity: 'Camp', entityId: camp.id, metadata: { schools, skipped: skipped.length } });
     return { schools, skipped };

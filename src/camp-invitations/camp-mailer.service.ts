@@ -25,6 +25,8 @@ export interface QueueArgs {
   studentCount?: number | null;
   createdById?: string | null;
   noticeId?: string | null;
+  /** The notice recipient (school, person or address): one e-mail per recipient, address and part (unique). */
+  noticeRecipientId?: string | null;
   /** A school's or a person's letters over several e-mails: 1, 2, … */
   part?: number;
   /** Documents attached when it is sent (the student invitation and its resend attach the student's letter anyway). */
@@ -73,7 +75,7 @@ export class CampMailerService {
       data: {
         campId: a.campId, kind: a.kind, invitationId: a.invitationId ?? null, schoolId: a.schoolId ?? null, publicationId: a.publicationId ?? null,
         recipient: a.recipient, deliveryId: delivery.id, studentCount: a.studentCount ?? null, createdById: a.createdById ?? null,
-        noticeId: a.noticeId ?? null, part: a.part ?? 1, ...(a.attach && { attach: a.attach as unknown as Prisma.InputJsonValue }),
+        noticeId: a.noticeId ?? null, noticeRecipientId: a.noticeRecipientId ?? null, part: a.part ?? 1, ...(a.attach && { attach: a.attach as unknown as Prisma.InputJsonValue }),
       },
       select: { id: true },
     });

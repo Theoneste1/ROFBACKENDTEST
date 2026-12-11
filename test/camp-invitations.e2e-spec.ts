@@ -16,6 +16,9 @@
 import { randomUUID } from 'crypto';
 
 import { CampLettersService } from '../src/camp-invitations/camp-letters.service.js';
+import { CampInvitationsService } from '../src/camp-invitations/camp-invitations.service.js';
+import { CampMailerService } from '../src/camp-invitations/camp-mailer.service.js';
+import { CampNoticesService } from '../src/camp-invitations/camp-notices.service.js';
 import { CampPublishWorker } from '../src/camp-invitations/camp-publish.worker.js';
 import { bearer, createTestApp, login, PDF, type TestContext } from './helpers.js';
 
@@ -493,7 +496,7 @@ describe('December Camp management (e2e)', () => {
     const notice = await emails({ noticeId: res.noticeId });
     expect(notice.map((m) => [m.recipient, m.part])).toEqual([['head@big.test', 1], ['head@big.test', 2]]);
     expect((notice[0].attach as any).schoolLetter.school.name).toBe('Big Camp School');
-  });
+  }, 90_000);   // 31 students' PDF letters are drawn
 
   it('accidental repeats are never sent twice; a deliberate repeat and any different notice go out', async () => {
     const j = await inv(ctx.ids.studentJunior, physicsCamp);
@@ -523,5 +526,130 @@ describe('December Camp management (e2e)', () => {
     await http().post(`${A}/notify`).set(bearer(sa)).send({ ...body, requestKey: randomUUID() }).expect(201);
     expect(await count()).toBe(4);
     expect(await p().auditLog.count({ where: { action: 'CAMP_NOTICE_SENT', metadata: { path: ['repeatConfirmed'], equals: true } } })).toBe(1);
+  });
+
+  // ── Review fixes (2026-12-12) ─────────────────────────────────────────────────────────────────────────────────────
+
+  it('school reminders: simultaneous requests (any administrator, any instance) queue ONE reminder per school, to all its addresses', async () => {
+    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash!;
+    const { divisionId, gradeLevel } = await p().user.findUniqueOrThrow({ where: { id: ctx.ids.studentJunior }, select: { divisionId: true, gradeLevel: true } });
+    const school = (await p().school.create({ data: { name: 'Reminder School', location: 'Nyagatare', district: 'Nyagatare' } })).id;
+    const ids: string[] = [];
+    for (let i = 1; i <= 2; i++) {
+      ids.push((await p().user.create({ data: { username: `ci.rem${i}`, firstName: `Rem${i}`, lastName: 'Student', email: `ci.rem${i}@test.local`, role: 'STUDENT', passwordHash: hash, activatedAt: new Date(), schoolId: school, divisionId, gradeLevel } })).id);
+    }
+    const camp = (await http().post(`${A}/camps`).set(bearer(sa)).send(details({ campName: 'Reminder Camp', confirmationDeadline: minutes(60 * 24) })).expect(201)).body.id;
+    await http().post(`${A}/assignments`).set(bearer(admin)).send({ campId: camp, studentIds: ids }).expect(201);
+    await http().post(`${A}/publish`).set(bearer(admin)).send({ campId: camp, schoolRecipients: { [school]: ['head@rem.test', 'office@rem.test'] } }).expect(201);
+    await drain();
+    // Eight requests at once, from two administrators: one reminder event, one e-mail per address.
+    const res = await Promise.all(Array.from({ length: 8 }, (_, i) => http().post(`${A}/reminders/schools`).set(bearer(i % 2 ? sa : admin)).send({ campId: camp })));
+    expect(res.map((r) => r.status)).toEqual(Array(8).fill(201));
+    expect(res.reduce((n, r) => n + r.body.schools, 0)).toBe(1);
+    expect(res.flatMap((r) => r.body.skipped).filter((s: any) => s.reason === 'RECENTLY_REMINDED')).toHaveLength(7);
+    const reminders = () => p().campEmail.findMany({ where: { campId: camp, kind: 'SCHOOL_REMINDER' }, orderBy: { recipient: 'asc' } });
+    expect((await reminders()).map((e) => e.recipient)).toEqual(['head@rem.test', 'office@rem.test']);
+    expect(await p().campSchoolReminder.findUniqueOrThrow({ where: { campId_schoolId: { campId: camp, schoolId: school } } })).toMatchObject({ reminderCount: 1 });
+    // After the interval: the service called concurrently (as two instances would) reminds once more, again once.
+    await p().campSchoolReminder.update({ where: { campId_schoolId: { campId: camp, schoolId: school } }, data: { lastRemindedAt: new Date(Date.now() - 21 * 3600_000) } });
+    const service = ctx.app.get(CampInvitationsService);
+    const caller = { id: ctx.ids.admin, role: 'ADMIN' } as any;
+    const again = await Promise.all(Array.from({ length: 6 }, () => service.remindSchools({ campId: camp }, caller)));
+    expect(again.reduce((n, r) => n + r.schools, 0)).toBe(1);
+    expect(await reminders()).toHaveLength(4);
+    expect(await p().campSchoolReminder.findUniqueOrThrow({ where: { campId_schoolId: { campId: camp, schoolId: school } } })).toMatchObject({ reminderCount: 2 });
+  });
+
+  it('a notice across camps is in the history of EACH of its camps (and of no other), with consistent counts and e-mail history', async () => {
+    const j = await inv(ctx.ids.studentJunior, physicsCamp);
+    const j2 = await inv(ctx.ids.studentJunior2, mixedCamp);
+    const res = (await http().post(`${A}/notify`).set(bearer(admin)).send({ invitationIds: [j.id, j2.id], schools: true, emails: ['multi@example.org'], requestKey: randomUUID() }).expect(201)).body;
+    expect(res).toMatchObject({ students: 2, emails: 1, pending: 0 });
+    expect((await p().campNoticeCamp.findMany({ where: { noticeId: res.noticeId } })).map((c) => c.campId).sort()).toEqual([physicsCamp, mixedCamp].sort());
+    const listed = async (campId: string) => (await http().get(`${A}/notices`).query({ campId }).set(bearer(admin)).expect(200)).body.map((n: any) => n.id);
+    expect(await listed(physicsCamp)).toContain(res.noticeId);
+    expect(await listed(mixedCamp)).toContain(res.noticeId);
+    const other = (await p().camp.findFirstOrThrow({ where: { campName: 'Maths Camp Later' } })).id;
+    expect(await listed(other)).not.toContain(res.noticeId);
+    const entry = (await http().get(`${A}/notices`).set(bearer(admin)).expect(200)).body.find((n: any) => n.id === res.noticeId);
+    expect(entry.campIds).toEqual([physicsCamp, mixedCamp].sort());
+    // Its e-mails (for two camps, so without a single campId) are in each camp's e-mail history, and in no other.
+    const mails = await emails({ noticeId: res.noticeId });
+    const multi = mails.find((m) => m.recipient === 'multi@example.org')!;
+    expect(multi.campId).toBeNull();
+    for (const campId of [physicsCamp, mixedCamp]) {
+      expect((await http().get(`${A}/emails`).query({ campId }).set(bearer(admin)).expect(200)).body.map((e: any) => e.id)).toContain(multi.id);
+    }
+    expect((await http().get(`${A}/emails`).query({ campId: other }).set(bearer(admin)).expect(200)).body.map((e: any) => e.id)).not.toContain(multi.id);
+    // The school (student.j and student.j2 are both of it) gets one letter listing both camps.
+    const schoolMail = mails.find((m) => m.schoolId === jSchool)!;
+    expect((schoolMail.attach as any).schoolLetter.camps.map((c: any) => c.name).sort()).toEqual(['Olympiad December Camp 2026', 'Physics December Camp 2026']);
+    // The dashboard counts the notice in each of its camps.
+    for (const campId of [physicsCamp, mixedCamp]) {
+      expect((await http().get(`${A}/dashboard`).query({ campId }).set(bearer(admin)).expect(200)).body.shared.emails).toBeGreaterThanOrEqual(1);
+    }
+    expect((await http().get(`${A}/dashboard`).query({ campId: other }).set(bearer(admin)).expect(200)).body.shared).toEqual({ schools: 0, users: 0, emails: 0 });
+  });
+
+  it('a large notice is queued one recipient at a time: a crash, a failure and concurrent workers never lose or duplicate anything', async () => {
+    const notices = ctx.app.get(CampNoticesService);
+    const mailer = ctx.app.get(CampMailerService);
+    const bigCamp = (await p().camp.findFirstOrThrow({ where: { campName: 'Physics Camp Big School' } })).id;
+    const coachId = (await p().user.findUniqueOrThrow({ where: { username: 'mentor.j' } })).id;
+    const key = randomUUID();
+    // The request ends right after stage 1 (as if the process stopped): the notice and its recipients exist, nothing is queued.
+    notices.deferQueueing = true;
+    let res: any;
+    try {
+      res = (await http().post(`${A}/notify`).set(bearer(admin)).send({
+        campId: bigCamp, schools: true, userIds: [coachId], emails: ['one@example.org', 'two@example.org', 'fail@example.org'], requestKey: key,
+      }).expect(201)).body;
+    } finally { notices.deferQueueing = false; }
+    expect(res).toMatchObject({ students: 31, schools: 1, users: 1, emails: 3, pending: 5 });
+    expect(await p().campEmail.count({ where: { noticeId: res.noticeId } })).toBe(0);
+    // The same request again (a retry): the first answer, no second notice.
+    const replay = (await http().post(`${A}/notify`).set(bearer(admin)).send({ campId: bigCamp, schools: true, userIds: [coachId], emails: ['one@example.org', 'two@example.org', 'fail@example.org'], requestKey: key }).expect(201)).body;
+    expect(replay).toMatchObject({ noticeId: res.noticeId, repeated: true, pending: 5 });
+    expect(await p().campNotice.count({ where: { requestKey: key } })).toBe(1);
+    // The worker, twice at once, while one recipient's queueing fails: the others are queued once each.
+    const original = mailer.queue.bind(mailer);
+    const spy = vi.spyOn(mailer, 'queue').mockImplementation(async (tx, brand, a) => {
+      if (a.recipient === 'fail@example.org') throw new Error('mail outbox unavailable');
+      return original(tx, brand, a);
+    });
+    try {
+      await Promise.all([notices.drainNotices(), notices.drainNotices()]);
+    } finally { spy.mockRestore(); }
+    const recipients = () => p().campNoticeRecipient.findMany({ where: { noticeId: res.noticeId }, orderBy: { email: 'asc' } });
+    const failed = (await recipients()).find((r) => r.email === 'fail@example.org')!;
+    expect(failed).toMatchObject({ queuedAt: null });
+    expect(failed.attempts).toBeGreaterThanOrEqual(1);
+    expect(failed.lastError).toContain('mail outbox unavailable');
+    expect(await p().campEmail.count({ where: { noticeRecipientId: failed.id } })).toBe(0);   // nothing half-queued
+    expect((await p().campNotice.findUniqueOrThrow({ where: { id: res.noticeId } })).queuedAt).toBeNull();
+    // The worker's next tick retries it; then the notice is complete. Further runs queue nothing more.
+    expect(await notices.drainNotices()).toBe(1);
+    expect(await notices.drainNotices()).toBe(0);
+    expect((await p().campNotice.findUniqueOrThrow({ where: { id: res.noticeId } })).queuedAt).not.toBeNull();
+    // Exactly: the school 2 e-mails (31 letters: 30 + 1), each address 2, the coach 2 and ONE notification.
+    const byRecipient = await p().campEmail.groupBy({ by: ['recipient'], where: { noticeId: res.noticeId }, _count: { _all: true } });
+    expect(Object.fromEntries(byRecipient.map((g) => [g.recipient, g._count._all]))).toEqual({
+      'head@big.test': 2, 'one@example.org': 2, 'two@example.org': 2, 'fail@example.org': 2, 'mentor.j@test.local': 2,
+    });
+    expect(await p().notification.count({ where: { userId: coachId, type: 'camp.notice.shared', data: { path: ['noticeId'], equals: res.noticeId } } })).toBe(1);
+    // The database itself refuses a second e-mail for the same recipient, address and part.
+    const one = (await p().campEmail.findFirstOrThrow({ where: { noticeId: res.noticeId, recipient: 'one@example.org', part: 1 } }));
+    await expect(p().campEmail.create({ data: { kind: 'NOTICE', recipient: 'one@example.org', deliveryId: randomUUID(), noticeId: res.noticeId, noticeRecipientId: one.noticeRecipientId, part: 1 } })).rejects.toThrow();
+    // A recipient withdrawn before it was queued is never queued; the notice still completes.
+    notices.deferQueueing = true;
+    let late: any;
+    try {
+      late = (await http().post(`${A}/notify`).set(bearer(admin)).send({ campId: bigCamp, userIds: [coachId], message: 'Withdrawn before queueing.', requestKey: randomUUID() }).expect(201)).body;
+    } finally { notices.deferQueueing = false; }
+    const r = await p().campNoticeRecipient.findFirstOrThrow({ where: { noticeId: late.noticeId } });
+    await http().post(`${A}/notices/recipients/${r.id}/withdraw`).set(bearer(admin)).expect(201);
+    expect(await notices.drainNotices({ noticeId: late.noticeId })).toBe(0);
+    expect(await p().campEmail.count({ where: { noticeId: late.noticeId } })).toBe(0);
+    expect(await p().notification.count({ where: { type: 'camp.notice.shared', data: { path: ['noticeId'], equals: late.noticeId } } })).toBe(0);
   });
 });

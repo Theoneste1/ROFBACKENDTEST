@@ -4590,7 +4590,8 @@ model Camp {
   invitations            CampInvitation[]
   publications           CampPublication[]
   emails                 CampEmail[]
-  notices                CampNotice[]
+  notices                CampNoticeCamp[]
+  schoolReminders        CampSchoolReminder[]
 
   @@index([year])
 }
@@ -4695,6 +4696,9 @@ model CampEmail {
   /// A notice's e-mail.
   noticeId      String?
   notice        CampNotice?     @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  /// The notice recipient (school, person or address) this e-mail is for: never twice per address and part.
+  noticeRecipientId String?
+  noticeRecipient   CampNoticeRecipient? @relation(fields: [noticeRecipientId], references: [id], onDelete: Cascade)
   /// What is attached when it is sent: { schoolLetter?: SchoolLetterData, invitationIds?: string[] }.
   attach        Json?
   /// A school's letters split over several e-mails (owner 2026-12-11: more than 30 students): 1, 2, …
@@ -4703,6 +4707,7 @@ model CampEmail {
   createdAt     DateTime        @default(now())
 
   @@unique([publicationId, schoolId, kind, recipient, part])
+  @@unique([noticeRecipientId, recipient, part])
   @@index([campId, kind])
   @@index([invitationId])
   @@index([schoolId])
@@ -4720,9 +4725,8 @@ enum CampNoticeRecipientKind {
 /// typed e-mail address — whenever they choose.
 model CampNotice {
   id            String                @id @default(uuid())
-  /// The camp when every invitation is of one camp.
-  campId        String?
-  camp          Camp?                 @relation(fields: [campId], references: [id], onDelete: Restrict)
+  /// Every camp of the notice's invitations (owner review 2026-12-12: a notice across camps is in each camp's history).
+  camps         CampNoticeCamp[]
   /// The published invitations the notice is about.
   invitationIds String[]
   message       String?
@@ -4734,11 +4738,25 @@ model CampNotice {
   result        Json?
   createdById   String?
   createdAt     DateTime              @default(now())
+  /// Set when every recipient's e-mails and notification are queued (they are queued one recipient at a time).
+  queuedAt      DateTime?
   recipients    CampNoticeRecipient[]
   emails        CampEmail[]
 
   @@index([createdAt])
+  @@index([queuedAt])
   @@index([createdById, fingerprint, createdAt])
+}
+
+/// The camps a notice covers (one row per camp).
+model CampNoticeCamp {
+  noticeId String
+  notice   CampNotice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  campId   String
+  camp     Camp       @relation(fields: [campId], references: [id], onDelete: Restrict)
+
+  @@id([noticeId, campId])
+  @@index([campId])
 }
 
 model CampNoticeRecipient {
@@ -4755,9 +4773,28 @@ model CampNoticeRecipient {
   label         String
   withdrawnAt   DateTime?
   withdrawnById String?
+  /// Set (in the same transaction) when this recipient's e-mails and notification are queued: claimed once, never twice.
+  queuedAt      DateTime?
+  /// Failed queueing attempts (retried by the worker) and the last error.
+  attempts      Int                     @default(0)
+  lastError     String?
+  emails        CampEmail[]
 
   @@index([noticeId])
   @@index([userId])
+  @@index([queuedAt])
+}
+
+/// The last reminder to a school for a camp (owner review 2026-12-12): claimed atomically (one row per camp and school),
+/// so two administrators or two backend instances never queue the same reminder twice within the interval.
+model CampSchoolReminder {
+  campId         String
+  camp           Camp     @relation(fields: [campId], references: [id], onDelete: Cascade)
+  schoolId       String
+  lastRemindedAt DateTime
+  reminderCount  Int      @default(1)
+
+  @@id([campId, schoolId])
 }
 
 enum GooglePaperCopyStatus {
