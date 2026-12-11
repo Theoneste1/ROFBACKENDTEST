@@ -119,8 +119,8 @@ permission guard.
 | `tests.viewProgrammeResults` | — | — | programme | — | — | — | — |
 | `subscribers.manage` | — | — | — | — | — | all | all |
 | `users.impersonate` | — | — | — | — | — | all | all |
-| `campInvitations.manage` | — | — | — | — | — | — | all |
-| `campInvitations.send` | — | — | — | — | — | — | all |
+| `campInvitations.manage` | — | — | — | — | — | all | all |
+| `campInvitations.send` | — | — | — | — | — | all | all |
 | `emails.sendPredefined` | — | — | — | — | — | all | all |
 | `emails.sendToGroups` | — | — | — | — | — | all | all |
 | `competitions.registrations.view` | — | — | — | all | all | all | all |

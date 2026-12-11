@@ -98,6 +98,8 @@ describe('permissions', () => {
       'competitions.registrations.view', 'competitions.registrations.manage', 'competitions.resources.view', 'competitions.resources.manage',
       // appended 2026-12-09 (owner): predefined e-mails — send, and send to whole groups
       'emails.sendPredefined', 'emails.sendToGroups',
+      // appended 2026-12-11 (owner): December Camp management
+      'campInvitations.manage', 'campInvitations.send',
     ]);
   });
 
@@ -122,7 +124,9 @@ describe('permissions', () => {
       // Competitions (owner 2026-12-08)
       'competitions.registrations.view', 'competitions.registrations.manage', 'competitions.resources.view', 'competitions.resources.manage',
       // Predefined e-mails (owner 2026-12-09)
-      'emails.sendPredefined', 'emails.sendToGroups'] as const;   // Test Management (2026-11-19, Phases 1–4; 2026-11-21 locked submissions, Olympiad levels), after countries
+      'emails.sendPredefined', 'emails.sendToGroups',
+      // December Camp management (owner 2026-12-11)
+      'campInvitations.manage', 'campInvitations.send'] as const;   // Test Management (2026-11-19, Phases 1–4; 2026-11-21 locked submissions, Olympiad levels), after countries
     expect(ROLE_PERMISSIONS.ADMIN.slice(-TM.length)).toEqual([...TM]);
     for (const p of TM) expect([p, ROLE_GRANTS.ADMIN[p]]).toEqual([p, 'global']);
     const tail = FORMS.length + REF.length + TM.length;
@@ -261,6 +265,8 @@ describe('permissions', () => {
       'competitions.registrations.view': G, 'competitions.registrations.manage': G, 'competitions.resources.view': G, 'competitions.resources.manage': G,
       // Predefined e-mails (owner 2026-12-09)
       'emails.sendPredefined': G, 'emails.sendToGroups': G,
+      // December Camp management (owner 2026-12-11): Administrators by default.
+      'campInvitations.manage': G, 'campInvitations.send': G,
     };
     const EXPECTED: Record<AppRole, Record<string, ScopeKind>> = {
       STUDENT: {

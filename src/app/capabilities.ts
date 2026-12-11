@@ -348,6 +348,19 @@ export const FEATURES = {
    */
   campInvitations: 'always',
   /**
+   * The signed-in student's camp invitations (owner 2026-12-10): GET /me/camp-invitations, GET /me/camp-invitations/:id/letter.pdf,
+   * POST /me/camp-invitations/:id/answer (the same answer and deadline as the private link), and the in-app notification
+   * (type camp.invitation.sent, link /student/camp-invitations) with every invitation and resend.
+   */
+  studentCampInvitations: 'always',
+  /**
+   * December Camp management (owner 2026-12-11): camps (optionally one subject's), assignments (draft invitations),
+   * review and background publication (/admin/camp-invitations/{assignments,review,publish,publications,dashboard,…}),
+   * one e-mail per school, the school representatives' page (/school/camp-invitations), designed letters, answers with
+   * arrival periods and a reason to decline, corrections, reminders. The private no-sign-in link is gone.
+   */
+  campManagement: 'always',
+  /**
    * Competitions (owner 2026-12-08): the public school registration per edition (/competitions/registrations, the check,
    * the current edition, the bank list, a directory school's facts), the administrators' registrations
    * (/admin/competitions/registrations, editions; competitions.registrations.view / .manage) and competition resources

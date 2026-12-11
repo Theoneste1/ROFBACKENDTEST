@@ -3342,10 +3342,11 @@
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
       },
       "put": {
         "operationId": "CampInvitationsController_saveTemplate",
@@ -3379,10 +3380,11 @@
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
       },
       "delete": {
         "operationId": "CampInvitationsController_restoreTemplate",
@@ -3402,15 +3404,15 @@
             }
           }
         },
-        "summary": "The template text back to the official default.",
         "tags": [
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/template/preview": {
@@ -3428,36 +3430,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "A sample letter (PDF) of the saved template, or of a draft given in the body, for one subject.",
-        "tags": [
-          "camp-invitations"
-        ],
-        "x-roles": [
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
-      }
-    },
-    "/api/v1/admin/camp-invitations/letterhead": {
-      "get": {
-        "operationId": "CampInvitationsController_letterhead",
-        "parameters": [],
-        "responses": {
           "200": {
             "description": ""
           },
@@ -3472,70 +3444,16 @@
             }
           }
         },
+        "summary": "A sample letter (PDF) of the saved template or a draft, for a camp and a subject.",
         "tags": [
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
-      },
-      "put": {
-        "operationId": "CampInvitationsController_replaceLetterhead",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "A replacement letterhead: one PDF file (\"file\", multipart, one page, at most 2 MB).",
-        "tags": [
-          "camp-invitations"
-        ],
-        "x-roles": [
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
-      },
-      "delete": {
-        "operationId": "CampInvitationsController_restoreLetterhead",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Back to the official ROF letterhead.",
-        "tags": [
-          "camp-invitations"
-        ],
-        "x-roles": [
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/camps": {
@@ -3561,18 +3479,57 @@
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
+      },
+      "post": {
+        "operationId": "CampInvitationsController_createCamp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCampDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.manage",
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
       }
     },
-    "/api/v1/admin/camp-invitations/camps/{disciplineId}": {
+    "/api/v1/admin/camp-invitations/camps/{campId}": {
       "put": {
         "operationId": "CampInvitationsController_saveCamp",
         "parameters": [
           {
-            "name": "disciplineId",
+            "name": "campId",
             "required": true,
             "in": "path",
             "schema": {
@@ -3609,10 +3566,49 @@
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
+      },
+      "delete": {
+        "operationId": "CampInvitationsController_deleteCamp",
+        "parameters": [
+          {
+            "name": "campId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Only a camp nobody is assigned to (409 CAMP_HAS_INVITATIONS otherwise).",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.manage",
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/senders": {
@@ -3638,10 +3634,11 @@
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
       },
       "post": {
         "operationId": "CampInvitationsController_grantSender",
@@ -3675,10 +3672,11 @@
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/senders/{overrideId}": {
@@ -3713,16 +3711,76 @@
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.manage",
-        "description": "**Access:** permission `campInvitations.manage` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
       }
     },
-    "/api/v1/admin/camp-invitations/subjects": {
+    "/api/v1/admin/camp-invitations/invitations/{id}/response": {
+      "patch": {
+        "operationId": "CampInvitationsController_correctResponse",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Correct a student's answer (audited: original and new values, who, when, why).",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.manage",
+        "description": "**Access:** permission `campInvitations.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/invitations/{id}/corrections": {
       "get": {
-        "operationId": "CampInvitationsController_subjects",
-        "parameters": [],
+        "operationId": "CampInvitationsController_corrections",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -3742,10 +3800,73 @@
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/options": {
+      "get": {
+        "operationId": "CampInvitationsController_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The camps, subjects and levels a sender chooses from.",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/schools": {
+      "get": {
+        "operationId": "CampInvitationsController_schools",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Schools with students, by name (the school filter).",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/candidates": {
@@ -3771,15 +3892,16 @@
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
       }
     },
-    "/api/v1/admin/camp-invitations/preview": {
+    "/api/v1/admin/camp-invitations/candidates/ids": {
       "get": {
-        "operationId": "CampInvitationsController_preview",
+        "operationId": "CampInvitationsController_candidateIds",
         "parameters": [],
         "responses": {
           "200": {
@@ -3796,55 +3918,28 @@
             }
           }
         },
+        "summary": "The ids of every student matching the filters (select all), at most 5,000.",
         "tags": [
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
       }
     },
-    "/api/v1/admin/camp-invitations/preview.pdf": {
-      "get": {
-        "operationId": "CampInvitationsController_previewPdf",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "camp-invitations"
-        ],
-        "x-roles": [
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
-      }
-    },
-    "/api/v1/admin/camp-invitations/send": {
+    "/api/v1/admin/camp-invitations/assignments": {
       "post": {
-        "operationId": "CampInvitationsController_send",
+        "operationId": "CampInvitationsController_assign",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SendCampInvitationsDto"
+                "$ref": "#/components/schemas/AssignDto"
               }
             }
           }
@@ -3864,14 +3959,254 @@
             }
           }
         },
+        "summary": "Assign students to a camp (draft invitations: nothing is sent).",
         "tags": [
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/assignments/{id}": {
+      "delete": {
+        "operationId": "CampInvitationsController_unassign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Take a student out of a camp before publication.",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/invitations/{id}": {
+      "patch": {
+        "operationId": "CampInvitationsController_updateInvitation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A camper's stream, and (before publication, camps for every subject) subject.",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/review": {
+      "get": {
+        "operationId": "CampInvitationsController_review",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Before publishing: the assigned students by school, with the proposed school recipients and warnings.",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/publish": {
+      "post": {
+        "operationId": "CampInvitationsController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Publish (in the background): the students' e-mails, then one e-mail per school.",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/publications/{id}": {
+      "get": {
+        "operationId": "CampInvitationsController_publication",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/dashboard": {
+      "get": {
+        "operationId": "CampInvitationsController_dashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/invitations": {
@@ -3897,10 +4232,11 @@
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/invitations.csv": {
@@ -3933,10 +4269,11 @@
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/invitations/{id}/letter.pdf": {
@@ -3967,29 +4304,63 @@
             }
           }
         },
+        "summary": "The letter: the sent one once published, else the current draft.",
         "tags": [
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
       }
     },
-    "/api/v1/admin/camp-invitations/invitations/{id}/retry": {
-      "post": {
-        "operationId": "CampInvitationsController_retry",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
+    "/api/v1/admin/camp-invitations/emails": {
+      "get": {
+        "operationId": "CampInvitationsController_emails",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
             }
           }
+        },
+        "summary": "The communication history (a camp's or an invitation's e-mails and their delivery).",
+        "tags": [
+          "camp-invitations"
         ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/retry": {
+      "post": {
+        "operationId": "CampInvitationsController_retry",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -4005,15 +4376,16 @@
             }
           }
         },
-        "summary": "Re-queue this invitation's failed e-mails only.",
+        "summary": "Re-queue the failed e-mails of a camp, a school or an invitation.",
         "tags": [
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/invitations/{id}/resend": {
@@ -4034,7 +4406,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResendCampInvitationDto"
+                "$ref": "#/components/schemas/ReasonDto"
               }
             }
           }
@@ -4054,107 +4426,27 @@
             }
           }
         },
-        "summary": "Send again on purpose (a reason is required; a new private link replaces the old one).",
         "tags": [
           "camp-invitations"
         ],
         "x-roles": [
+          "ADMIN",
           "SUPER_ADMIN"
         ],
         "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (SUPER_ADMIN)"
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
       }
     },
-    "/api/v1/camp-invitations/respond/view": {
+    "/api/v1/admin/camp-invitations/reminders/students": {
       "post": {
-        "operationId": "CampInvitationResponseController_view",
+        "operationId": "CampInvitationsController_remindStudents",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CampTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "The invitation behind a link code (in the body).",
-        "tags": [
-          "camp-invitations"
-        ],
-        "x-roles": [
-          "PUBLIC"
-        ],
-        "description": "**Access:** Public (no token)",
-        "security": []
-      }
-    },
-    "/api/v1/camp-invitations/respond/letter": {
-      "post": {
-        "operationId": "CampInvitationResponseController_letter",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CampTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "The official letter (PDF) behind a link code (in the body).",
-        "tags": [
-          "camp-invitations"
-        ],
-        "x-roles": [
-          "PUBLIC"
-        ],
-        "description": "**Access:** Public (no token)",
-        "security": []
-      }
-    },
-    "/api/v1/camp-invitations/respond/answer": {
-      "post": {
-        "operationId": "CampInvitationResponseController_respond",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CampResponseDto"
+                "$ref": "#/components/schemas/RemindStudentsDto"
               }
             }
           }
@@ -4174,15 +4466,601 @@
             }
           }
         },
-        "summary": "The student's answer (the link code in the body with it).",
         "tags": [
           "camp-invitations"
         ],
         "x-roles": [
-          "PUBLIC"
+          "ADMIN",
+          "SUPER_ADMIN"
         ],
-        "description": "**Access:** Public (no token)",
-        "security": []
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/reminders/schools": {
+      "post": {
+        "operationId": "CampInvitationsController_remindSchools",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemindSchoolsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/recipient-users": {
+      "get": {
+        "operationId": "CampInvitationsController_recipientUsers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/notify": {
+      "post": {
+        "operationId": "CampInvitationsController_notify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/notices": {
+      "get": {
+        "operationId": "CampInvitationsController_noticeList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/notices/recipients/{recipientId}/withdraw": {
+      "post": {
+        "operationId": "CampInvitationsController_withdrawNotice",
+        "parameters": [
+          {
+            "name": "recipientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stop showing a notice's students to an LMS user (e-mails already sent stay sent).",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/letters.zip": {
+      "post": {
+        "operationId": "CampInvitationsController_lettersZip",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LettersZipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The chosen students' letters as one ZIP.",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/camp-invitations/school-letter.pdf": {
+      "get": {
+        "operationId": "CampInvitationsController_schoolLetter",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A school's letter about its sent invitations (what the school receives).",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/me/camp-invitations": {
+      "get": {
+        "operationId": "MyCampInvitationsController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
+    "/api/v1/me/camp-invitations/{id}": {
+      "get": {
+        "operationId": "MyCampInvitationsController_one",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
+    "/api/v1/me/camp-invitations/{id}/letter.pdf": {
+      "get": {
+        "operationId": "MyCampInvitationsController_letter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
+    "/api/v1/me/camp-invitations/{id}/answer": {
+      "post": {
+        "operationId": "MyCampInvitationsController_answer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
+    "/api/v1/school/camp-invitations": {
+      "get": {
+        "operationId": "SchoolCampInvitationsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "TEACHER"
+        ],
+        "description": "**Access:** TEACHER"
+      }
+    },
+    "/api/v1/school/camp-invitations/{id}/letter.pdf": {
+      "get": {
+        "operationId": "SchoolCampInvitationsController_letter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "TEACHER"
+        ],
+        "description": "**Access:** TEACHER"
+      }
+    },
+    "/api/v1/school/camp-invitations/remind": {
+      "post": {
+        "operationId": "SchoolCampInvitationsController_remind",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampIdDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "TEACHER"
+        ],
+        "description": "**Access:** TEACHER"
+      }
+    },
+    "/api/v1/me/shared-camp-invitations": {
+      "get": {
+        "operationId": "SharedCampInvitationsController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/me/shared-camp-invitations/{id}/letter.pdf": {
+      "get": {
+        "operationId": "SharedCampInvitationsController_letter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
       }
     },
     "/api/v1/admin/google-workspace": {
@@ -68392,19 +69270,60 @@
         "type": "object",
         "properties": {}
       },
-      "SendCampInvitationsDto": {
+      "CorrectAnswerDto": {
         "type": "object",
         "properties": {}
       },
-      "ResendCampInvitationDto": {
+      "AssignDto": {
         "type": "object",
         "properties": {}
       },
-      "CampTokenDto": {
+      "UpdateInvitationDto": {
         "type": "object",
         "properties": {}
       },
-      "CampResponseDto": {
+      "PublishDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RetryDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "RemindStudentsDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RemindSchoolsDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "NotifyDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "LettersZipDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CampAnswerDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CampIdDto": {
         "type": "object",
         "properties": {}
       },
@@ -76062,19 +76981,6 @@
         },
         "required": [
           "coachId",
-          "reason"
-        ]
-      },
-      "ReasonDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 500
-          }
-        },
-        "required": [
           "reason"
         ]
       },

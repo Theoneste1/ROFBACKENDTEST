@@ -15,6 +15,8 @@ const ADMINISTRATORS:   AddedRouteDecisions = { anonymous: '401', STUDENT: '403'
 /** courses.view: every known role that views courses; an unknown role holds nothing. */
 /** @Roles('STUDENT'): students only. */
 const STUDENTS_ONLY: AddedRouteDecisions = { anonymous: '401', STUDENT: 'allow', MENTOR: '403', ADMIN: '403', UNKNOWN_ROLE: '403' };
+/** @Roles('TEACHER'): of the baseline callers (none is a Teacher), nobody. */
+const TEACHERS_ONLY: AddedRouteDecisions = { anonymous: '401', STUDENT: '403', MENTOR: '403', ADMIN: '403', UNKNOWN_ROLE: '403' };
 /** @Public: everyone, signed in or not. */
 const PUBLIC: AddedRouteDecisions = { anonymous: 'allow', STUDENT: 'allow', MENTOR: 'allow', ADMIN: 'allow', UNKNOWN_ROLE: 'allow' };
 /** Granted only by an individual delegation (P1-11): no baseline caller holds it. */
@@ -561,35 +563,65 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/admin/sidebar-visibility  SidebarVisibilityController.list':                                     ADMINISTRATORS,
   'PUT /api/v1/admin/sidebar-visibility/:role  SidebarVisibilityController.save':                               ADMINISTRATORS,
   'DELETE /api/v1/admin/sidebar-visibility/:role  SidebarVisibilityController.reset':                           ADMINISTRATORS,
-  // Olympiad Camp Invitations (owner 2026-12-06): campInvitations.manage / campInvitations.send are the Super Admin's by default;
-  // Administrators, ROF Staff and Head Coaches only by an individual grant (so of the baseline callers: none). The student's
-  // private confirmation link is @Public (a 43-character code in the request BODY, never the URL — SEC-05; looked up by its
-  // hash, rate-limited).
-  'GET /api/v1/admin/camp-invitations/template  CampInvitationsController.template':                             SUPER_ADMIN_ONLY,
-  'PUT /api/v1/admin/camp-invitations/template  CampInvitationsController.saveTemplate':                         SUPER_ADMIN_ONLY,
-  'DELETE /api/v1/admin/camp-invitations/template  CampInvitationsController.restoreTemplate':                   SUPER_ADMIN_ONLY,
-  'POST /api/v1/admin/camp-invitations/template/preview  CampInvitationsController.templatePreview':             SUPER_ADMIN_ONLY,
-  'GET /api/v1/admin/camp-invitations/letterhead  CampInvitationsController.letterhead':                         SUPER_ADMIN_ONLY,
-  'PUT /api/v1/admin/camp-invitations/letterhead  CampInvitationsController.replaceLetterhead':                  SUPER_ADMIN_ONLY,
-  'DELETE /api/v1/admin/camp-invitations/letterhead  CampInvitationsController.restoreLetterhead':               SUPER_ADMIN_ONLY,
-  'GET /api/v1/admin/camp-invitations/camps  CampInvitationsController.camps':                                   SUPER_ADMIN_ONLY,
-  'PUT /api/v1/admin/camp-invitations/camps/:disciplineId  CampInvitationsController.saveCamp':                  SUPER_ADMIN_ONLY,
-  'GET /api/v1/admin/camp-invitations/senders  CampInvitationsController.senders':                               SUPER_ADMIN_ONLY,
-  'POST /api/v1/admin/camp-invitations/senders  CampInvitationsController.grantSender':                          SUPER_ADMIN_ONLY,
-  'DELETE /api/v1/admin/camp-invitations/senders/:overrideId  CampInvitationsController.revokeSender':           SUPER_ADMIN_ONLY,
-  'GET /api/v1/admin/camp-invitations/subjects  CampInvitationsController.subjects':                             SUPER_ADMIN_ONLY,
-  'GET /api/v1/admin/camp-invitations/candidates  CampInvitationsController.candidates':                         SUPER_ADMIN_ONLY,
-  'GET /api/v1/admin/camp-invitations/preview  CampInvitationsController.preview':                               SUPER_ADMIN_ONLY,
-  'GET /api/v1/admin/camp-invitations/preview.pdf  CampInvitationsController.previewPdf':                        SUPER_ADMIN_ONLY,
-  'POST /api/v1/admin/camp-invitations/send  CampInvitationsController.send':                                    SUPER_ADMIN_ONLY,
-  'GET /api/v1/admin/camp-invitations/invitations  CampInvitationsController.invitations':                       SUPER_ADMIN_ONLY,
-  'GET /api/v1/admin/camp-invitations/invitations.csv  CampInvitationsController.invitationsCsv':                SUPER_ADMIN_ONLY,
-  'GET /api/v1/admin/camp-invitations/invitations/:id/letter.pdf  CampInvitationsController.invitationPdf':      SUPER_ADMIN_ONLY,
-  'POST /api/v1/admin/camp-invitations/invitations/:id/retry  CampInvitationsController.retry':                  SUPER_ADMIN_ONLY,
-  'POST /api/v1/admin/camp-invitations/invitations/:id/resend  CampInvitationsController.resend':                SUPER_ADMIN_ONLY,
-  'POST /api/v1/camp-invitations/respond/view  CampInvitationResponseController.view':                           PUBLIC,
-  'POST /api/v1/camp-invitations/respond/letter  CampInvitationResponseController.letter':                       PUBLIC,
-  'POST /api/v1/camp-invitations/respond/answer  CampInvitationResponseController.respond':                      PUBLIC,
+  // December Camp management (owner 2026-12-06/10/11): campInvitations.manage / .send are the Super Administrators' and,
+  // since 2026-12-11, the Administrators' by default; ROF Staff and Head Coaches only by an individual grant (so of the
+  // baseline callers: ADMIN). The private no-sign-in link is gone: students confirm signed in.
+  'GET /api/v1/admin/camp-invitations/template  CampInvitationsController.template':                             ADMINISTRATORS,
+  'PUT /api/v1/admin/camp-invitations/template  CampInvitationsController.saveTemplate':                         ADMINISTRATORS,
+  'DELETE /api/v1/admin/camp-invitations/template  CampInvitationsController.restoreTemplate':                   ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/template/preview  CampInvitationsController.templatePreview':             ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/camps  CampInvitationsController.camps':                                   ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/camps  CampInvitationsController.createCamp':                             ADMINISTRATORS,
+  'PUT /api/v1/admin/camp-invitations/camps/:campId  CampInvitationsController.saveCamp':                        ADMINISTRATORS,
+  'DELETE /api/v1/admin/camp-invitations/camps/:campId  CampInvitationsController.deleteCamp':                   ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/senders  CampInvitationsController.senders':                               ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/senders  CampInvitationsController.grantSender':                          ADMINISTRATORS,
+  'DELETE /api/v1/admin/camp-invitations/senders/:overrideId  CampInvitationsController.revokeSender':           ADMINISTRATORS,
+  'PATCH /api/v1/admin/camp-invitations/invitations/:id/response  CampInvitationsController.correctResponse':    ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/invitations/:id/corrections  CampInvitationsController.corrections':       ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/options  CampInvitationsController.options':                               ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/schools  CampInvitationsController.schools':                               ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/candidates  CampInvitationsController.candidates':                         ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/candidates/ids  CampInvitationsController.candidateIds':                   ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/assignments  CampInvitationsController.assign':                           ADMINISTRATORS,
+  'DELETE /api/v1/admin/camp-invitations/assignments/:id  CampInvitationsController.unassign':                   ADMINISTRATORS,
+  'PATCH /api/v1/admin/camp-invitations/invitations/:id  CampInvitationsController.updateInvitation':            ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/review  CampInvitationsController.review':                                 ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/publish  CampInvitationsController.publish':                              ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/publications/:id  CampInvitationsController.publication':                  ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/dashboard  CampInvitationsController.dashboard':                           ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/invitations  CampInvitationsController.invitations':                       ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/invitations.csv  CampInvitationsController.invitationsCsv':                ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/invitations/:id/letter.pdf  CampInvitationsController.invitationPdf':      ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/emails  CampInvitationsController.emails':                                 ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/retry  CampInvitationsController.retry':                                  ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/invitations/:id/resend  CampInvitationsController.resend':                ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/reminders/students  CampInvitationsController.remindStudents':            ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/reminders/schools  CampInvitationsController.remindSchools':              ADMINISTRATORS,
+  // Camp notices (owner 2026-12-11): tell chosen schools, LMS users and e-mail addresses about sent invitations, whenever
+  // chosen; the letters as a ZIP; a school's letter. campInvitations.send (of the baseline callers: ADMIN).
+  'GET /api/v1/admin/camp-invitations/recipient-users  CampInvitationsController.recipientUsers':                ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/notify  CampInvitationsController.notify':                                ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/notices  CampInvitationsController.noticeList':                            ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/notices/recipients/:recipientId/withdraw  CampInvitationsController.withdrawNotice': ADMINISTRATORS,
+  'POST /api/v1/admin/camp-invitations/letters.zip  CampInvitationsController.lettersZip':                       ADMINISTRATORS,
+  'GET /api/v1/admin/camp-invitations/school-letter.pdf  CampInvitationsController.schoolLetter':                ADMINISTRATORS,
+  // What a notice shared with the signed-in user (owner 2026-12-11): @Roles('TEACHER', 'MENTOR', 'HEAD_COACH',
+  // 'ROF_STAFF', 'ADMIN', 'SUPER_ADMIN') — of the baseline callers, MENTOR and ADMIN; the service shows only the notices
+  // to this user that are not withdrawn (another student's letter: 404).
+  'GET /api/v1/me/shared-camp-invitations  SharedCampInvitationsController.mine':                                ADMINS_AND_COACHES,
+  'GET /api/v1/me/shared-camp-invitations/:id/letter.pdf  SharedCampInvitationsController.letter':               ADMINS_AND_COACHES,
+  // The signed-in student's own camp invitations (owner 2026-12-10): @Roles('STUDENT'); the service returns only the
+  // caller's own published invitations (another student's is a 404).
+  'GET /api/v1/me/camp-invitations  MyCampInvitationsController.mine':                                           STUDENTS_ONLY,
+  'GET /api/v1/me/camp-invitations/:id  MyCampInvitationsController.one':                                        STUDENTS_ONLY,
+  'GET /api/v1/me/camp-invitations/:id/letter.pdf  MyCampInvitationsController.letter':                          STUDENTS_ONLY,
+  'POST /api/v1/me/camp-invitations/:id/answer  MyCampInvitationsController.answer':                             STUDENTS_ONLY,
+  // The school representatives (owner 2026-12-11): @Roles('TEACHER') — of the baseline callers, nobody; the service limits
+  // a Teacher to the published invitations of the schools they are actively assigned to.
+  'GET /api/v1/school/camp-invitations  SchoolCampInvitationsController.list':                                   TEACHERS_ONLY,
+  'GET /api/v1/school/camp-invitations/:id/letter.pdf  SchoolCampInvitationsController.letter':                  TEACHERS_ONLY,
+  'POST /api/v1/school/camp-invitations/remind  SchoolCampInvitationsController.remind':                         TEACHERS_ONLY,
   // Competitions (owner 2026-12-08). Public form, notice, bank list, school facts and check: @Public (rate-limited; the check
   // shows only status and date). competitions.registrations.view: Administrators, Super Admins, Head Coaches, ROF Staff
   // (of the baseline callers: ADMIN); .manage: Administrators and Super Admins. competitions.resources.view: every role;

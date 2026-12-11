@@ -8,11 +8,12 @@ describe('approved override list (plan §6.3)', () => {
     // Predefined e-mails (owner 2026-12-09): sending, to a chosen Teacher, Coach, Head Coach or ROF Staff.
     const TEACHER_GRANTS = ['students.viewProfile', 'emails.sendPredefined', 'emails.sendToGroups'];
     const COACH_GRANTS = ['emails.sendPredefined', 'emails.sendToGroups'];
-    // Camp invitations (owner 2026-12-06): sending to chosen Head Coaches and ROF Staff; managing and sending to chosen Administrators.
+    // Camp invitations (owner 2026-12-06): sending to chosen Head Coaches and ROF Staff. Administrators manage and send by
+    // default since 2026-12-11: nothing to grant them.
     const HEAD_COACH_GRANTS = ['users.impersonate', 'campInvitations.send', 'emails.sendPredefined', 'emails.sendToGroups'];
-    const ADMIN_GRANTS = ['campInvitations.manage', 'campInvitations.send'];
+    const ADMIN_GRANTS: string[] = [];
     // ROF Staff (owner 2026-12-03): as a Head Coach.
-    expect(GRANTABLE).toEqual({ TEACHER: TEACHER_GRANTS, MENTOR: COACH_GRANTS, HEAD_COACH: HEAD_COACH_GRANTS, ROF_STAFF: HEAD_COACH_GRANTS, ADMIN: ADMIN_GRANTS });
+    expect(GRANTABLE).toEqual({ TEACHER: TEACHER_GRANTS, MENTOR: COACH_GRANTS, HEAD_COACH: HEAD_COACH_GRANTS, ROF_STAFF: HEAD_COACH_GRANTS });
     for (const role of APP_ROLES) {
       for (const p of PERMISSIONS) {
         const ok = (role === 'TEACHER' && TEACHER_GRANTS.includes(p)) || (role === 'MENTOR' && COACH_GRANTS.includes(p))

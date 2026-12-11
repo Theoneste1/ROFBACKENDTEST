@@ -241,6 +241,9 @@ const ADMIN_GRANTS: Grants = {
   'competitions.resources.view': 'global', 'competitions.resources.manage': 'global',
   // Predefined e-mails (owner 2026-12-09).
   'emails.sendPredefined': 'global', 'emails.sendToGroups': 'global',
+  // December Camp management (owner 2026-12-11: "Administrators: manage camps, assignments, invitations, communications
+  // and confirmations"): by default, as for the Super Administrator (no longer only by an individual grant).
+  'campInvitations.manage': 'global', 'campInvitations.send': 'global',
 };
 
 /**
@@ -478,6 +481,8 @@ export const ROLE_PERMISSIONS: Record<LegacyRole, readonly Permission[]> = {
     'competitions.registrations.view', 'competitions.registrations.manage', 'competitions.resources.view', 'competitions.resources.manage',
     // appended 2026-12-09 (owner): predefined e-mails — send, and send to whole groups
     'emails.sendPredefined', 'emails.sendToGroups',
+    // appended 2026-12-11 (owner): December Camp management — camps, assignments, invitations, communications, confirmations
+    'campInvitations.manage', 'campInvitations.send',
   ],
 };
 

@@ -468,7 +468,9 @@ const EMAIL_GROUPS_SIGNATURE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-e
 const EMAIL_CUSTOM_GROUPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-email-custom-groups.json';
 /** Newsletters (owner 2026-12-10): the Super Administrator's newsletter drafts (8 routes). Additive only. */
 const NEWSLETTERS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-10-newsletters.json';
-const CURRENT_SNAPSHOT = NEWSLETTERS_SNAPSHOT;
+/** December Camp management (owner 2026-12-06/10/11): camps, notices, letters attached, the shared page. */
+const DECEMBER_CAMPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-11-december-camps.json';
+const CURRENT_SNAPSHOT = DECEMBER_CAMPS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2465,6 +2467,36 @@ describe('approved API contract history', () => {
     ]);
   });
 
+  test('Newsletters → December Camp management (owner 2026-12-06/10/11): the old camp routes replaced; exactly these 14 approved breaking changes; nothing for review', () => {
+    for (const f of [NEWSLETTERS_SNAPSHOT, DECEMBER_CAMPS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(NEWSLETTERS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(DECEMBER_CAMPS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    // Approved: no camp invitation was ever sent (owner 2026-12-10); the private no-sign-in link, the letterhead upload and
+    // the per-subject camp details are replaced by camps, assignments, publication and the signed-in student page.
+    assert.deepEqual(res.breaking, [
+      'DELETE /api/v1/admin/camp-invitations/letterhead: operation removed',
+      'GET /api/v1/admin/camp-invitations/letterhead: operation removed',
+      'GET /api/v1/admin/camp-invitations/preview.pdf: operation removed',
+      'GET /api/v1/admin/camp-invitations/preview: operation removed',
+      'GET /api/v1/admin/camp-invitations/subjects: operation removed',
+      'POST /api/v1/admin/camp-invitations/invitations/{id}/resend › request application/json.reason: new required field',
+      'POST /api/v1/admin/camp-invitations/invitations/{id}/retry: operation removed',
+      'POST /api/v1/admin/camp-invitations/send: operation removed',
+      'POST /api/v1/admin/camp-invitations/template/preview: response 201 removed',
+      'POST /api/v1/camp-invitations/respond/answer: operation removed',
+      'POST /api/v1/camp-invitations/respond/letter: operation removed',
+      'POST /api/v1/camp-invitations/respond/view: operation removed',
+      'PUT /api/v1/admin/camp-invitations/camps/{disciplineId}: operation removed',
+      'PUT /api/v1/admin/camp-invitations/letterhead: operation removed',
+    ]);
+    assert.deepEqual(res.review, []);
+    assert.equal(res.additive.length, 63);
+    for (const a of [
+      'POST /api/v1/admin/camp-invitations/notify: operation added', 'GET /api/v1/me/shared-camp-invitations: operation added',
+      'POST /api/v1/admin/camp-invitations/letters.zip: operation added', 'GET /api/v1/school/camp-invitations: operation added',
+      'POST /api/v1/me/camp-invitations/{id}/answer: operation added', 'schema NotifyDto: added',
+    ]) assert.ok(res.additive.includes(a), a);
+  });
   test('Custom groups → newsletters (owner 2026-12-10): the 8 newsletter routes and their bodies; nothing breaking or for review', () => {
     for (const f of [EMAIL_CUSTOM_GROUPS_SNAPSHOT, NEWSLETTERS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
     const res = compare(JSON.parse(readFileSync(EMAIL_CUSTOM_GROUPS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(NEWSLETTERS_SNAPSHOT, 'utf8')));

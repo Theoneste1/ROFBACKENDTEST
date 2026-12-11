@@ -32,11 +32,10 @@ export const GRANTABLE: Readonly<Partial<Record<AppRole, readonly Permission[]>>
   TEACHER: ['students.viewProfile', 'emails.sendPredefined', 'emails.sendToGroups'],
   MENTOR: ['emails.sendPredefined', 'emails.sendToGroups'],
   // View as, read only (owner 2026-11-23): never to Students, Teachers or Coaches.
-  // Camp invitations (owner 2026-12-06): sending to chosen ROF Staff and Head Coaches; managing (template, letterhead,
-  // camps, who may send) and sending to chosen Administrators. Never to everyone in a role.
+  // Camp invitations (owner 2026-12-06): sending to chosen ROF Staff and Head Coaches. Never to everyone in a role.
+  // Administrators manage and send by default since 2026-12-11 (permissions.ts): nothing to grant them.
   HEAD_COACH: ['users.impersonate', 'campInvitations.send', 'emails.sendPredefined', 'emails.sendToGroups'],
   ROF_STAFF: ['users.impersonate', 'campInvitations.send', 'emails.sendPredefined', 'emails.sendToGroups'],
-  ADMIN: ['campInvitations.manage', 'campInvitations.send'],
 };
 
 /** GRANTs that apply everywhere (no course × division, no school): limited by their own rules instead. */

@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 721 endpoints — 44 public, 348 administrator-only (Admin and / or Super Admin).
+Totals: 743 endpoints — 41 public, 364 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -575,31 +575,53 @@ Totals: 721 endpoints — 44 public, 348 administrator-only (Admin and / or Supe
 
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| GET | `/api/v1/admin/camp-invitations/camps` |  |  |  |  |  |  | ✓ |
-| PUT | `/api/v1/admin/camp-invitations/camps/{disciplineId}` |  |  |  |  |  |  | ✓ |
-| GET | `/api/v1/admin/camp-invitations/candidates` |  |  |  |  |  |  | ✓ |
-| GET | `/api/v1/admin/camp-invitations/invitations` |  |  |  |  |  |  | ✓ |
-| GET | `/api/v1/admin/camp-invitations/invitations.csv` |  |  |  |  |  |  | ✓ |
-| GET | `/api/v1/admin/camp-invitations/invitations/{id}/letter.pdf` |  |  |  |  |  |  | ✓ |
-| POST | `/api/v1/admin/camp-invitations/invitations/{id}/resend` |  |  |  |  |  |  | ✓ |
-| POST | `/api/v1/admin/camp-invitations/invitations/{id}/retry` |  |  |  |  |  |  | ✓ |
-| GET | `/api/v1/admin/camp-invitations/letterhead` |  |  |  |  |  |  | ✓ |
-| PUT | `/api/v1/admin/camp-invitations/letterhead` |  |  |  |  |  |  | ✓ |
-| DELETE | `/api/v1/admin/camp-invitations/letterhead` |  |  |  |  |  |  | ✓ |
-| GET | `/api/v1/admin/camp-invitations/preview` |  |  |  |  |  |  | ✓ |
-| GET | `/api/v1/admin/camp-invitations/preview.pdf` |  |  |  |  |  |  | ✓ |
-| POST | `/api/v1/admin/camp-invitations/send` |  |  |  |  |  |  | ✓ |
-| GET | `/api/v1/admin/camp-invitations/senders` |  |  |  |  |  |  | ✓ |
-| POST | `/api/v1/admin/camp-invitations/senders` |  |  |  |  |  |  | ✓ |
-| DELETE | `/api/v1/admin/camp-invitations/senders/{overrideId}` |  |  |  |  |  |  | ✓ |
-| GET | `/api/v1/admin/camp-invitations/subjects` |  |  |  |  |  |  | ✓ |
-| GET | `/api/v1/admin/camp-invitations/template` |  |  |  |  |  |  | ✓ |
-| PUT | `/api/v1/admin/camp-invitations/template` |  |  |  |  |  |  | ✓ |
-| DELETE | `/api/v1/admin/camp-invitations/template` |  |  |  |  |  |  | ✓ |
-| POST | `/api/v1/admin/camp-invitations/template/preview` |  |  |  |  |  |  | ✓ |
-| POST | `/api/v1/camp-invitations/respond/answer` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| POST | `/api/v1/camp-invitations/respond/letter` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| POST | `/api/v1/camp-invitations/respond/view` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/assignments` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/camp-invitations/assignments/{id}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/camps` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/camps` |  |  |  |  |  | ✓ | ✓ |
+| PUT | `/api/v1/admin/camp-invitations/camps/{campId}` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/camp-invitations/camps/{campId}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/candidates` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/candidates/ids` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/dashboard` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/emails` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/invitations` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/invitations.csv` |  |  |  |  |  | ✓ | ✓ |
+| PATCH | `/api/v1/admin/camp-invitations/invitations/{id}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/invitations/{id}/corrections` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/invitations/{id}/letter.pdf` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/invitations/{id}/resend` |  |  |  |  |  | ✓ | ✓ |
+| PATCH | `/api/v1/admin/camp-invitations/invitations/{id}/response` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/letters.zip` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/notices` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/notices/recipients/{recipientId}/withdraw` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/notify` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/options` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/publications/{id}` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/publish` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/recipient-users` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/reminders/schools` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/reminders/students` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/retry` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/review` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/school-letter.pdf` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/schools` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/senders` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/senders` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/camp-invitations/senders/{overrideId}` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/template` |  |  |  |  |  | ✓ | ✓ |
+| PUT | `/api/v1/admin/camp-invitations/template` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/camp-invitations/template` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/template/preview` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/me/camp-invitations` |  | ✓ |  |  |  |  |  |
+| GET | `/api/v1/me/camp-invitations/{id}` |  | ✓ |  |  |  |  |  |
+| POST | `/api/v1/me/camp-invitations/{id}/answer` |  | ✓ |  |  |  |  |  |
+| GET | `/api/v1/me/camp-invitations/{id}/letter.pdf` |  | ✓ |  |  |  |  |  |
+| GET | `/api/v1/me/shared-camp-invitations` |  |  | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/me/shared-camp-invitations/{id}/letter.pdf` |  |  | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/school/camp-invitations` |  |  | ✓ |  |  |  |  |
+| GET | `/api/v1/school/camp-invitations/{id}/letter.pdf` |  |  | ✓ |  |  |  |  |
+| POST | `/api/v1/school/camp-invitations/remind` |  |  | ✓ |  |  |  |  |
 
 ## Coach
 
