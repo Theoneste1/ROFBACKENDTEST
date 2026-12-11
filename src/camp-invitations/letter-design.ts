@@ -57,6 +57,9 @@ const RULE = rgb(0.62, 0.62, 0.62);
 const BULLET = rgb(0.29, 0.44, 0.69);
 const ACCENT = rgb(0.2, 0.33, 0.49);   // the camp's name in the text
 const LINK = rgb(0.1, 0.4, 0.8);
+const SHADE = rgb(0.94, 0.95, 0.97);   // the school letter's table header
+
+type HasContact = { contact: LetterData['contact'] };
 
 const PAGE = { width: 595.28, height: 841.89 };
 const MARGIN = 57;
@@ -151,7 +154,7 @@ class Writer {
   y: number;
   pages = 1;
 
-  constructor(private readonly doc: PDFDocument, private readonly f: Fonts, private readonly data: LetterData, private readonly allowNewPage: boolean) {
+  constructor(private readonly doc: PDFDocument, private readonly f: Fonts, private readonly allowNewPage: boolean) {
     this.page = doc.addPage([PAGE.width, PAGE.height]);
     this.y = PAGE.height;
   }
@@ -188,7 +191,7 @@ class Writer {
 }
 
 /** The header, as on the foundation's camp letters: the logo on the left, the name and contacts right-aligned, a rule. */
-function header(page: PDFPage, f: Fonts, d: LetterData, logo: PDFImage): number {
+function header(page: PDFPage, f: Fonts, d: HasContact, logo: PDFImage): number {
   const logoW = 168;
   const logoH = (logo.height / logo.width) * logoW;
   const top = PAGE.height - 30;
@@ -212,7 +215,7 @@ function header(page: PDFPage, f: Fonts, d: LetterData, logo: PDFImage): number 
 const fullUrl = (site: string) => (/^https?:\/\//i.test(site) ? site : `https://${site.replace(/^www\./i, '')}`);
 
 /** Footer: a rule, the foundation's name, its address, website and e-mail (centered). Drawn on every page. */
-function footer(page: PDFPage, f: Fonts, d: LetterData) {
+function footer(page: PDFPage, f: Fonts, d: HasContact) {
   page.drawLine({ start: { x: MARGIN, y: FOOTER_TOP - 26 }, end: { x: PAGE.width - MARGIN, y: FOOTER_TOP - 26 }, thickness: 0.5, color: RULE });
   const name = 'Rwanda Olympiad Foundation';
   page.drawText(name, { x: (PAGE.width - textWidth(f.serif, name, 7.4)) / 2, y: FOOTER_TOP - 37, size: 7.4, font: f.serif, color: INK });
@@ -315,7 +318,14 @@ function layout(w: Writer, f: Fonts, d: LetterData, logo: PDFImage, signature: P
   w.y -= s.gap * 0.6;
   if (!para([plain(d.closing)])) return false;
 
-  // Warm regards, the signature and the signatory.
+  return closing(w, f, d.signatory, signature, s, para);
+}
+
+
+/** Warm regards, the signature and the signatory (both letters). */
+function closing(w: Writer, f: Fonts, signatory: { name: string; title: string } | null, signature: PDFImage | null, s: Scale,
+  para: (runs: Runs, indent?: number, leading?: number) => boolean): boolean {
+  const plain = (text: string): Runs[number] => ({ text, font: f.serif, size: s.body, color: INK });
   const sigH = signature ? 46 : 0;
   const sigW = signature ? (signature.width / signature.height) * sigH : 0;
   const closingH = s.leading * 2 + s.gap * 4.5 + sigH + 28 + s.leading * 3;
@@ -329,14 +339,17 @@ function layout(w: Writer, f: Fonts, d: LetterData, logo: PDFImage, signature: P
   } else {
     w.y -= s.gap * 2;
   }
-  const sign = d.signatory
-    ? [d.signatory.name, d.signatory.title, 'Rwanda Olympiad Foundation, Kigali, Rwanda'].filter(Boolean)
+  const sign = signatory
+    ? [signatory.name, signatory.title, 'Rwanda Olympiad Foundation, Kigali, Rwanda'].filter(Boolean)
     : ['Rwanda Olympiad Foundation, Kigali, Rwanda'];
   for (const text of sign) if (!para([plain(text)])) return false;
   return true;
 }
 
-export async function campLetterPdf(d: LetterData, assets: LetterAssets, meta: { title: string }): Promise<Uint8Array> {
+type LayoutFn = (w: Writer, f: Fonts, logo: PDFImage, signature: PDFImage | null, s: Scale) => boolean;
+
+/** Lay a letter out at the largest scale that fits one page (the smallest may continue on a second page). */
+async function render(assets: LetterAssets, meta: { title: string }, layoutFn: LayoutFn, d: HasContact): Promise<Uint8Array> {
   for (const [i, s] of SCALES.entries()) {
     const last = i === SCALES.length - 1;
     const doc = await PDFDocument.create();
@@ -351,10 +364,129 @@ export async function campLetterPdf(d: LetterData, assets: LetterAssets, meta: {
     };
     const logo = await doc.embedJpg(assets.logoJpeg);
     const signature = assets.signaturePng ? await doc.embedPng(assets.signaturePng) : null;
-    const w = new Writer(doc, f, d, last);
-    if (!layout(w, f, d, logo, signature, s)) continue;
+    const w = new Writer(doc, f, last);
+    if (!layoutFn(w, f, logo, signature, s)) continue;
     for (const page of doc.getPages()) footer(page, f, d);
     return doc.save();
   }
   throw new Error('The letter could not be laid out.');
+}
+
+export async function campLetterPdf(d: LetterData, assets: LetterAssets, meta: { title: string }): Promise<Uint8Array> {
+  return render(assets, meta, (w, f, logo, signature, s) => layout(w, f, d, logo, signature, s), d);
+}
+
+// ── The school's letter ───────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The letter to a school (owner 2026-12-11): it thanks the school for supporting its students in the Olympiad
+ * competitions and lists its students invited to the December camps, each with their Olympiad (Mathematics, Physics or
+ * Computing). Same design as the students' letters.
+ */
+export interface SchoolLetterData {
+  date: string;
+  /** The subject line. */
+  title: string;
+  school: { name: string; district: string };
+  /** Each student invited (this school's only), in the order to list them. */
+  students: { name: string; olympiad: string; camp: string }[];
+  /** The camps of these students: where and when. */
+  camps: { name: string; dates: string; venue: string; arrival: string; departure: string | null }[];
+  deadline: string;
+  /** The page where the school's representatives see the letters and the answers. */
+  link: string;
+  questions?: { email: string | null; whatsapp: string | null; person: string | null };
+  signatory: { name: string; title: string } | null;
+  contact: LetterData['contact'];
+}
+
+function schoolLayout(w: Writer, f: Fonts, d: SchoolLetterData, logo: PDFImage, signature: PDFImage | null, s: Scale): boolean {
+  w.y = header(w.page, f, d, logo);
+  const plain = (text: string, font = f.serif, color = INK): Runs[number] => ({ text, font, size: s.body, color });
+  const para = (runs: Runs, indent = 0, leading = s.leading) => w.rows(wrap(runs, WIDTH - indent), MARGIN + indent, leading);
+  const bullet = (runs: Runs): boolean => {
+    if (!w.need(s.leading)) return false;
+    w.page.drawText('•', { x: MARGIN + 5, y: w.y - s.leading, size: s.body, font: f.serif, color: BULLET });
+    return para(runs, 23);
+  };
+  const n = d.students.length;
+
+  // Date, To, Address.
+  w.y -= s.gap * 2;
+  const address = [d.school.name, d.school.district].filter(Boolean).join(', ');
+  for (const t of [`Date: ${d.date}`, `To: The Head of ${d.school.name}`, `Address: ${address}`]) if (!para([plain(t)], 0, s.leading + 2.6)) return false;
+
+  w.y -= s.gap * 2.8;
+  if (!para([plain(`Subject: ${d.title}`, f.serifBold)])) return false;
+  w.y -= s.gap * 3;
+  w.page.drawLine({ start: { x: MARGIN, y: w.y }, end: { x: PAGE.width - MARGIN, y: w.y }, thickness: 0.9, color: RULE });
+  w.y -= s.gap * 1.5;
+  if (!para([plain(`Dear Head of ${d.school.name},`, f.serifItalic)])) return false;
+  w.y -= s.gap * 1.6;
+
+  // Appreciation.
+  if (!para([plain(`On behalf of the Rwanda Olympiad Foundation, we sincerely thank you, the teachers and the whole ${d.school.name} community for supporting your students to take part in this year's Rwanda National Olympiad competitions. Your encouragement and guidance made a real difference, and we are proud of what your students achieved.`)])) return false;
+  w.y -= s.gap * 1.2;
+  if (!para([
+    plain(`We are pleased to inform you that the following ${n === 1 ? 'student' : `${n} students`} of ${d.school.name} performed exceptionally well and ${n === 1 ? 'has' : 'have'} been invited to the `),
+    plain('Rwanda Olympiad December Camp', f.serifBold, ACCENT), plain(':'),
+  ])) return false;
+
+  // The students: No., name, Olympiad, camp.
+  const cols = [{ label: 'No.', w: 30 }, { label: 'Student', w: 190 }, { label: 'Olympiad', w: 90 }, { label: 'Camp', w: WIDTH - 310 }];
+  const pad = 5;
+  const cellRows = (texts: string[], font: PDFFont) => texts.map((t, i) => wrap([{ text: t, font, size: s.body - 0.5 }], cols[i].w - 2 * pad));
+  const rowH = (cells: Word[][][]) => Math.max(...cells.map((c) => Math.max(1, c.length))) * (s.leading - 1) + 6;
+  const drawRow = (cells: Word[][][], shade: boolean): boolean => {
+    const h = rowH(cells);
+    if (!w.need(h)) return false;
+    if (shade) w.page.drawRectangle({ x: MARGIN, y: w.y - h, width: WIDTH, height: h, color: SHADE });
+    let x = MARGIN;
+    const top = w.y;
+    for (const [i, c] of cells.entries()) {
+      w.y = top - 2;
+      w.rows(c, x + pad, s.leading - 1);
+      x += cols[i].w;
+    }
+    w.y = top - h;
+    w.page.drawLine({ start: { x: MARGIN, y: w.y }, end: { x: PAGE.width - MARGIN, y: w.y }, thickness: 0.4, color: RULE });
+    return true;
+  };
+  w.y -= s.gap * 1.2;
+  w.page.drawLine({ start: { x: MARGIN, y: w.y }, end: { x: PAGE.width - MARGIN, y: w.y }, thickness: 0.6, color: RULE });
+  if (!drawRow(cellRows(cols.map((c) => c.label), f.serifBold), true)) return false;
+  for (const [i, st] of d.students.entries()) {
+    if (!drawRow(cellRows([`${i + 1}.`, st.name, st.olympiad, st.camp], f.serif), false)) return false;
+  }
+
+  // Camp details (one line per camp).
+  w.y -= s.gap * 2.2;
+  if (!para([plain('Camp Details:', f.serifBold)])) return false;
+  w.y -= s.gap * 0.6;
+  for (const c of d.camps) {
+    const parts = [`${c.dates}, at ${c.venue}`, `arrival ${c.arrival}`, c.departure && `departure ${c.departure}`].filter(Boolean).join('; ');
+    if (!bullet([plain(`${c.name}: `, f.serifBold), plain(`${parts}.`)])) return false;
+  }
+
+  // What we ask of the school.
+  w.y -= s.gap * 1.6;
+  if (!para([plain(`Each student has received a personal invitation letter and must confirm their attendance and expected arrival in the ROF LMS before ${d.deadline}. We kindly ask you to inform the ${n === 1 ? 'student' : 'students'} and their parents or guardians, and to support ${n === 1 ? 'them' : 'them'} in attending the camp. The Rwanda Olympiad Foundation will provide accommodation, meals, training materials, and full support during the camp.`)])) return false;
+  w.y -= s.gap * 0.6;
+  if (!para([plain("You can see each student's letter and confirmation at any time: "), { ...plain(d.link), color: LINK, href: d.link }])) return false;
+  const q = d.questions;
+  if (q && (q.email || q.whatsapp)) {
+    w.y -= s.gap * 0.6;
+    const runs: Runs = [plain('If you have any questions, contact us')];
+    if (q.email) runs.push(plain(' at '), { ...plain(q.email), color: LINK, href: `mailto:${q.email}` });
+    if (q.whatsapp) runs.push(plain(`${q.email ? ' or' : ''} WhatsApp ${q.person ? `${q.person} at ` : ''}${q.whatsapp}`));
+    runs.push(plain('.'));
+    if (!para(runs)) return false;
+  }
+  w.y -= s.gap * 0.6;
+  if (!para([plain('Thank you once again for your continued support of the Rwanda Olympiad.')])) return false;
+  return closing(w, f, d.signatory, signature, s, para);
+}
+
+export async function schoolLetterPdf(d: SchoolLetterData, assets: LetterAssets, meta: { title: string }): Promise<Uint8Array> {
+  return render(assets, meta, (w, f, logo, signature, s) => schoolLayout(w, f, d, logo, signature, s), d);
 }
