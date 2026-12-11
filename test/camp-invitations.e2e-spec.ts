@@ -387,11 +387,12 @@ describe('December Camp management (e2e)', () => {
     expect((await http().post(`${A}/notify`).set(bearer(coach)).send({ ...body, emails: ['partner@example.org'] })).status).toBe(403);
     // The notice: the two schools (each its own student), the Coach, a partner's address.
     const res = (await http().post(`${A}/notify`).set(bearer(admin)).send({
-      ...body, schools: true, schoolRecipients: { [lonely]: ['head@lonely.test'] }, userIds: [coachId], emails: ['Partner@Example.org'], message: 'For the camp team.',
+      ...body, schools: true, userIds: [coachId], emails: ['Partner@Example.org'], message: 'For the camp team.',
     }).expect(201)).body;
     expect(res).toMatchObject({ students: 2, schools: 2, schoolsWithoutAddress: [], users: 1, emails: 1, lettersAttached: true });
     const mails = await emails({ noticeId: res.noticeId });
-    expect(mails.map((m) => m.recipient).sort()).toEqual(['ci.coord@test.local', 'head@lonely.test', 'mentor.j@test.local', 'partner@example.org']);
+    // The school's addresses: its coordinator and e-mail, and those chosen for it at publication (office@lonely.test).
+    expect(mails.map((m) => m.recipient).sort()).toEqual(['ci.coord@test.local', 'head@lonely.test', 'mentor.j@test.local', 'office@lonely.test', 'partner@example.org']);
     const lonelyMail = mails.find((m) => m.schoolId === lonely)!;
     expect((lonelyMail.attach as any).schoolLetter.students).toHaveLength(1);
     const lonelyBody = (await p().emailDelivery.findUniqueOrThrow({ where: { id: lonelyMail.deliveryId } })).body!;

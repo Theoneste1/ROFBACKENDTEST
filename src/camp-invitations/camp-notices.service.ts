@@ -123,9 +123,16 @@ export class CampNoticesService {
     const schoolsWithoutAddress: string[] = [];
     if (input.schools) {
       const defaults = await this.invitations.defaultRecipients([...bySchool.keys()]);
+      const publicationRecipients = new Map((await this.prisma.campPublication.findMany({
+        where: { id: { in: [...new Set(rows.map((r) => r.publicationId).filter((x): x is string => !!x))] } }, select: { id: true, schoolRecipients: true },
+      })).map((p) => [p.id, (p.schoolRecipients ?? {}) as Record<string, string[]>]));
       for (const [schoolId, list] of bySchool) {
         const chosen = input.schoolRecipients?.[schoolId];
-        const to = [...new Set((chosen ?? (defaults.get(schoolId) ?? []).map((x) => x.email)).map((e) => e.trim().toLowerCase()).filter(isUsableEmail))].slice(0, 10);
+        // Default: the school's coordinator and e-mail, plus the addresses chosen for it when these invitations were published.
+        const published = [...new Set(list.map((r) => r.publicationId).filter((x): x is string => !!x))]
+          .flatMap((id) => publicationRecipients.get(id)?.[schoolId] ?? []);
+        const proposed = [...(defaults.get(schoolId) ?? []).map((x) => x.email), ...published];
+        const to = [...new Set((chosen ?? proposed).map((e) => e.trim().toLowerCase()).filter(isUsableEmail))].slice(0, 10);
         if (!to.length) { schoolsWithoutAddress.push(list[0].school!.name); continue; }
         schoolTargets.push({ schoolId, name: list[0].school!.name, district: list[0].school!.district, to, rows: list });
       }
