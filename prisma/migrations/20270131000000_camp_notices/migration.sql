@@ -4,7 +4,7 @@
 CREATE TYPE "CampNoticeRecipientKind" AS ENUM ('SCHOOL', 'USER', 'EMAIL');
 
 -- AlterEnum
-ALTER TYPE "CampEmailKind" ADD VALUE 'NOTICE';
+ALTER TYPE "CampEmailKind" ADD VALUE IF NOT EXISTS 'NOTICE';   -- IF NOT EXISTS: a rollback cannot remove it
 
 -- AlterTable
 ALTER TABLE "CampEmail" ADD COLUMN     "attach" JSONB,
@@ -65,3 +65,15 @@ ALTER TABLE "CampNotice" ADD CONSTRAINT "CampNotice_campId_fkey" FOREIGN KEY ("c
 -- AddForeignKey
 ALTER TABLE "CampNoticeRecipient" ADD CONSTRAINT "CampNoticeRecipient_noticeId_fkey" FOREIGN KEY ("noticeId") REFERENCES "CampNotice"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+
+-- A school's letters over several e-mails (more than 30 students): one e-mail per publication, school, recipient and part.
+DROP INDEX "CampEmail_publicationId_schoolId_kind_recipient_key";
+ALTER TABLE "CampEmail" ADD COLUMN "part" INTEGER NOT NULL DEFAULT 1;
+CREATE UNIQUE INDEX "CampEmail_publicationId_schoolId_kind_recipient_part_key" ON "CampEmail"("publicationId", "schoolId", "kind", "recipient", "part");
+
+-- Accidental repeated notices: the sender's one-time key, the notice's fingerprint and the answer given.
+ALTER TABLE "CampNotice" ADD COLUMN "fingerprint" TEXT,
+ADD COLUMN "requestKey" TEXT,
+ADD COLUMN "result" JSONB;
+CREATE UNIQUE INDEX "CampNotice_requestKey_key" ON "CampNotice"("requestKey");
+CREATE INDEX "CampNotice_createdById_fingerprint_createdAt_idx" ON "CampNotice"("createdById", "fingerprint", "createdAt");

@@ -3,25 +3,29 @@
  * people about sent invitations:
  *
  *  - schools: each school's addresses receive ITS OWN students only, with the school's letter (it thanks the school and
- *    lists the students, their Olympiad and camp) attached;
+ *    lists the students, their Olympiad and camp) and every one of those students' letters attached — over several
+ *    e-mails above 30 students — so a school without an LMS account has them all;
  *  - LMS users (Teachers, Coaches, Head Coaches, ROF Staff, Administrators): an e-mail with the students' letters
  *    attached, an in-app notification, and the students on a signed-in page until the notice is withdrawn;
  *  - any typed e-mail address: the e-mail with the letters attached (no LMS access).
  *
  * Nothing is shared automatically: only the invitations chosen, only to the recipients chosen. Every notice and every
- * withdrawal is audited. E-mails go through the outbox; the letters are made when each e-mail is sent.
+ * withdrawal is audited. E-mails go through the outbox; the letters are made when each e-mail is sent. Accidental
+ * repeats are never sent twice (see notify).
  */
+import { createHash } from 'node:crypto';
+
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthUser, CallerCtx } from '../common/auth-user.js';
 import { AppError } from '../common/errors/app-error.js';
-import type { Role } from '../generated/prisma/client.js';
+import type { Prisma, Role } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isUsableEmail, subjectName } from './camp-invitations.rules.js';
 import { CampInvitationsService } from './camp-invitations.service.js';
-import { CampLettersService, MAX_ATTACHED_LETTERS, letterFileName } from './camp-letters.service.js';
-import { CampMailerService, type SchoolStudentLine } from './camp-mailer.service.js';
+import { CampLettersService, letterFileName } from './camp-letters.service.js';
+import { CampMailerService, letterParts, type SchoolStudentLine } from './camp-mailer.service.js';
 import { zip } from '../common/zip.js';
 
 export const CAMP_NOTICE_NOTIFICATION = 'camp.notice.shared';
@@ -54,6 +58,28 @@ export interface NotifyInput {
   userIds?: string[];
   emails?: string[];
   message?: string | null;
+  /** The sender's one-time key for this submission (a new one per notice): the same key never sends twice. */
+  requestKey?: string;
+  /** Send an identical notice again on purpose (within DUPLICATE_WINDOW_MS of the first). */
+  confirmRepeat?: boolean;
+}
+
+export interface NotifyResult {
+  noticeId: string; students: number; schools: number; schoolsWithoutAddress: string[]; users: number; emails: number; lettersAttached: boolean;
+  /** The answer to an earlier submission with the same key (nothing was sent again). */
+  repeated?: boolean;
+}
+
+/** An identical notice by the same person within this time needs a confirmation. */
+export const DUPLICATE_WINDOW_MS = 10 * 60_000;
+
+/** What a notice shares with whom: the same students, recipients and message give the same fingerprint. */
+export function noticeFingerprint(n: { invitationIds: string[]; schools: boolean; schoolRecipients?: Record<string, string[]>; userIds: string[]; emails: string[]; message: string | null }): string {
+  const sorted = (a: string[]) => [...new Set(a.map((x) => x.trim().toLowerCase()))].sort();
+  const recipients = Object.entries(n.schoolRecipients ?? {}).map(([k, v]) => [k, sorted(v)] as const).sort(([a], [b]) => a.localeCompare(b));
+  return createHash('sha256').update(JSON.stringify({
+    i: sorted(n.invitationIds), s: n.schools, r: recipients, u: sorted(n.userIds), e: sorted(n.emails), m: (n.message ?? '').trim(),
+  })).digest('hex');
 }
 
 @Injectable()
@@ -101,7 +127,18 @@ export class CampNoticesService {
     return rows;
   }
 
-  async notify(input: NotifyInput, caller: CallerCtx) {
+  /**
+   * Send a notice. Accidental repeats (owner 2026-12-11) are never sent twice:
+   *  - the same `requestKey` (a double-click, a retried request) returns the first answer, nothing is sent again;
+   *  - an identical notice (same students, recipients and message) by the same person within DUPLICATE_WINDOW_MS is
+   *    refused (409 DUPLICATE_NOTICE) unless they confirm it (`confirmRepeat`), so it is never sent by accident.
+   * Any different notice (other students, recipients or message) goes out at once: follow-ups are never blocked.
+   */
+  async notify(input: NotifyInput, caller: CallerCtx): Promise<NotifyResult> {
+    if (input.requestKey) {
+      const seen = await this.prisma.campNotice.findUnique({ where: { requestKey: input.requestKey }, select: { createdById: true, result: true } });
+      if (seen) return this.replay(seen, caller);
+    }
     const rows = await this.sentInvitations(input);
     const emails = [...new Set((input.emails ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean))];
     const bad = emails.filter((e) => !isUsableEmail(e));
@@ -143,32 +180,65 @@ export class CampNoticesService {
     });
     const campIds = [...new Set(rows.map((r) => r.campId))];
     const invitationIds = rows.map((r) => r.id);
-    const attachIds = invitationIds.length <= MAX_ATTACHED_LETTERS ? invitationIds : [];
     const schoolLetters = new Map<string, Awaited<ReturnType<CampLettersService['schoolLetter']>>>();
     for (const t of schoolTargets) {
       schoolLetters.set(t.schoolId, await this.letters.schoolLetter({ name: t.name, district: t.district },
         t.rows.map((r) => ({ studentName: personName(r.student), olympiad: subjectName(r.discipline.name), camp: r.camp }))));
     }
+    const fingerprint = noticeFingerprint({ invitationIds, schools: !!input.schools, schoolRecipients: input.schools ? input.schoolRecipients : undefined, userIds, emails, message });
     const brand = await this.mailer.brand();
 
-    const notice = await this.prisma.$transaction(async (tx) => {
-      const n = await tx.campNotice.create({
-        data: { campId: campIds.length === 1 ? campIds[0] : null, invitationIds, message, createdById: caller.id },
-      });
-      const base = { campId: n.campId, noticeId: n.id, createdById: caller.id };
-      for (const t of schoolTargets) {
-        await tx.campNoticeRecipient.create({ data: { noticeId: n.id, kind: 'SCHOOL', schoolId: t.schoolId, email: t.to.join(', '), label: t.name } });
-        const deadline = schoolLetters.get(t.schoolId)!.deadline;
-        const m = this.mailer.schoolInvitation({ schoolName: t.name, students: t.rows.map((r) => line(r, false)), deadline });
-        const body = message ? { ...m.content, body: `${message}\n\n${m.content.body}` } : m.content;
-        for (const recipient of t.to) {
-          await this.mailer.queue(tx, brand, {
-            ...base, kind: 'NOTICE', recipient, schoolId: t.schoolId, studentCount: t.rows.length, subject: m.subject, content: body,
-            attach: { schoolLetter: schoolLetters.get(t.schoolId)! },
-          });
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      // One notice at a time per sender: a repeated request waits for the first and then sees it.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`camp-notice:${caller.id}`})::bigint)`;
+      if (input.requestKey) {
+        const seen = await tx.campNotice.findUnique({ where: { requestKey: input.requestKey }, select: { createdById: true, result: true } });
+        if (seen) return { seen };
+      }
+      if (!input.confirmRepeat) {
+        const twin = await tx.campNotice.findFirst({
+          where: { createdById: caller.id, fingerprint, createdAt: { gte: new Date(Date.now() - DUPLICATE_WINDOW_MS) } },
+          orderBy: { createdAt: 'desc' }, select: { id: true, createdAt: true },
+        });
+        if (twin) {
+          throw new AppError(HttpStatus.CONFLICT, 'DUPLICATE_NOTICE',
+            'You sent this same notice (same students, recipients and message) a few minutes ago. Confirm to send it again.', { noticeId: twin.id, sentAt: twin.createdAt });
         }
       }
+      const n = await tx.campNotice.create({
+        data: { campId: campIds.length === 1 ? campIds[0] : null, invitationIds, message, createdById: caller.id, requestKey: input.requestKey ?? null, fingerprint },
+      });
+      const base = { campId: n.campId, noticeId: n.id, createdById: caller.id };
+      // Schools: the school letter and every one of the school's students' letters (several e-mails above the limit).
+      for (const t of schoolTargets) {
+        await tx.campNoticeRecipient.create({ data: { noticeId: n.id, kind: 'SCHOOL', schoolId: t.schoolId, email: t.to.join(', '), label: t.name } });
+        const schoolLetter = schoolLetters.get(t.schoolId)!;
+        const parts = letterParts(t.rows);
+        for (const recipient of t.to) {
+          for (const [i, partRows] of parts.entries()) {
+            const m = i === 0
+              ? this.mailer.schoolInvitation({ schoolName: t.name, students: t.rows.map((r) => line(r, false)), deadline: schoolLetter.deadline, parts: parts.length })
+              : this.mailer.schoolLettersPart({ schoolName: t.name, students: partRows.map((r) => line(r, false)), part: i + 1, parts: parts.length });
+            const content = message && i === 0 ? { ...m.content, body: `${message}\n\n${m.content.body}` } : m.content;
+            await this.mailer.queue(tx, brand, {
+              ...base, kind: 'NOTICE', recipient, schoolId: t.schoolId, studentCount: t.rows.length, subject: m.subject, content, part: i + 1,
+              attach: { ...(i === 0 && { schoolLetter }), invitationIds: partRows.map((r) => r.id) },
+            });
+          }
+        }
+      }
+      // People in the LMS and typed addresses: everyone's letters (several e-mails above the limit).
       const students = rows.map((r) => line(r, true));
+      const parts = letterParts(rows);
+      const toPerson = async (recipient: string, recipientId: string | null, firstName: string | null, lmsLink: string | null) => {
+        for (const [i, partRows] of parts.entries()) {
+          const m = this.mailer.notice({ firstName, students, message, lmsLink, part: i + 1, parts: parts.length, partStudents: partRows.map((r) => line(r, true)) });
+          await this.mailer.queue(tx, brand, {
+            ...base, kind: 'NOTICE', recipient, recipientId, studentCount: rows.length, subject: m.subject, content: m.content, part: i + 1,
+            attach: { invitationIds: partRows.map((r) => r.id) },
+          });
+        }
+      };
       for (const u of users) {
         await tx.campNoticeRecipient.create({ data: { noticeId: n.id, kind: 'USER', userId: u.id, email: u.email ?? '', label: personName(u) } });
         await tx.notification.create({
@@ -179,31 +249,30 @@ export class CampNoticesService {
             data: { noticeId: n.id }, link: sharedPageFor(u.role),
           },
         });
-        if (isUsableEmail(u.email)) {
-          const m = this.mailer.notice({ firstName: u.firstName, students, message, lmsLink: `${this.letters.appUrl()}${sharedPageFor(u.role)}`, attached: attachIds.length > 0 });
-          await this.mailer.queue(tx, brand, {
-            ...base, kind: 'NOTICE', recipient: u.email!.toLowerCase(), recipientId: u.id, studentCount: rows.length, subject: m.subject, content: m.content,
-            attach: { invitationIds: attachIds },
-          });
-        }
+        if (isUsableEmail(u.email)) await toPerson(u.email!.toLowerCase(), u.id, u.firstName, `${this.letters.appUrl()}${sharedPageFor(u.role)}`);
       }
       for (const e of emails) {
         await tx.campNoticeRecipient.create({ data: { noticeId: n.id, kind: 'EMAIL', email: e, label: e } });
-        const m = this.mailer.notice({ students, message, lmsLink: null, attached: attachIds.length > 0 });
-        await this.mailer.queue(tx, brand, {
-          ...base, kind: 'NOTICE', recipient: e, studentCount: rows.length, subject: m.subject, content: m.content, attach: { invitationIds: attachIds },
-        });
+        await toPerson(e, null, null, null);
       }
+      const result: NotifyResult = {
+        noticeId: n.id, students: rows.length, schools: schoolTargets.length, schoolsWithoutAddress,
+        users: users.length, emails: emails.length, lettersAttached: true,
+      };
+      await tx.campNotice.update({ where: { id: n.id }, data: { result: result as unknown as Prisma.InputJsonValue } });
       await this.audit.log({
         actorId: caller.id, actorRole: caller.role, action: 'CAMP_NOTICE_SENT', entity: 'CampNotice', entityId: n.id,
-        metadata: { invitations: rows.length, camps: campIds, schools: schoolTargets.length, users: users.map((u) => u.id), emails: emails.length, schoolsWithoutAddress: schoolsWithoutAddress.length },
+        metadata: { invitations: rows.length, camps: campIds, schools: schoolTargets.length, users: users.map((u) => u.id), emails: emails.length, schoolsWithoutAddress: schoolsWithoutAddress.length, repeatConfirmed: !!input.confirmRepeat },
       }, tx);
-      return n;
-    }, { timeout: 60_000 });
-    return {
-      noticeId: notice.id, students: rows.length, schools: schoolTargets.length, schoolsWithoutAddress,
-      users: users.length, emails: emails.length, lettersAttached: attachIds.length > 0,
-    };
+      return { result };
+    }, { timeout: 120_000 });
+    return 'seen' in outcome ? this.replay(outcome.seen!, caller) : outcome.result;
+  }
+
+  /** The first answer to a repeated request (the same key): nothing is sent again. */
+  private replay(seen: { createdById: string | null; result: unknown }, caller: CallerCtx): NotifyResult {
+    if (seen.createdById !== caller.id || !seen.result) throw new AppError(HttpStatus.CONFLICT, 'REQUEST_KEY_USED', 'This request was already used.');
+    return { ...(seen.result as NotifyResult), repeated: true };
   }
 
   /** The notices sent (newest first), with each recipient and the delivery of its e-mails. */

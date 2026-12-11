@@ -4697,10 +4697,12 @@ model CampEmail {
   notice        CampNotice?     @relation(fields: [noticeId], references: [id], onDelete: Cascade)
   /// What is attached when it is sent: { schoolLetter?: SchoolLetterData, invitationIds?: string[] }.
   attach        Json?
+  /// A school's letters split over several e-mails (owner 2026-12-11: more than 30 students): 1, 2, …
+  part          Int             @default(1)
   createdById   String?
   createdAt     DateTime        @default(now())
 
-  @@unique([publicationId, schoolId, kind, recipient])
+  @@unique([publicationId, schoolId, kind, recipient, part])
   @@index([campId, kind])
   @@index([invitationId])
   @@index([schoolId])
@@ -4724,12 +4726,19 @@ model CampNotice {
   /// The published invitations the notice is about.
   invitationIds String[]
   message       String?
+  /// The sender's one-time key for this submission (owner 2026-12-11): the same key never sends twice.
+  requestKey    String?               @unique
+  /// What was shared with whom (students, recipients, message): an identical notice within minutes needs a confirmation.
+  fingerprint   String?
+  /// The answer given to the sender (returned again for a repeated submission).
+  result        Json?
   createdById   String?
   createdAt     DateTime              @default(now())
   recipients    CampNoticeRecipient[]
   emails        CampEmail[]
 
   @@index([createdAt])
+  @@index([createdById, fingerprint, createdAt])
 }
 
 model CampNoticeRecipient {

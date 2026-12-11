@@ -25,10 +25,19 @@ export interface QueueArgs {
   studentCount?: number | null;
   createdById?: string | null;
   noticeId?: string | null;
+  /** A school's or a person's letters over several e-mails: 1, 2, … */
+  part?: number;
   /** Documents attached when it is sent (the student invitation and its resend attach the student's letter anyway). */
   attach?: CampEmailAttach | null;
   subject: string;
   content: Parameters<typeof renderEmail>[0];
+}
+
+/** Split letters over e-mails of at most MAX_ATTACHED_LETTERS (always at least one, possibly empty). */
+export function letterParts<T>(items: T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += MAX_ATTACHED_LETTERS) out.push(items.slice(i, i + MAX_ATTACHED_LETTERS));
+  return out.length ? out : [[]];
 }
 
 /** One line per student in a school e-mail. */
@@ -64,7 +73,7 @@ export class CampMailerService {
       data: {
         campId: a.campId, kind: a.kind, invitationId: a.invitationId ?? null, schoolId: a.schoolId ?? null, publicationId: a.publicationId ?? null,
         recipient: a.recipient, deliveryId: delivery.id, studentCount: a.studentCount ?? null, createdById: a.createdById ?? null,
-        noticeId: a.noticeId ?? null, ...(a.attach && { attach: a.attach as unknown as Prisma.InputJsonValue }),
+        noticeId: a.noticeId ?? null, part: a.part ?? 1, ...(a.attach && { attach: a.attach as unknown as Prisma.InputJsonValue }),
       },
       select: { id: true },
     });
@@ -92,10 +101,16 @@ export class CampMailerService {
     };
   }
 
-  /** 2. The school's notification: thanks for supporting its students, who was invited to which camp; the school letter attached. */
-  schoolInvitation(v: { schoolName: string; students: SchoolStudentLine[]; deadline: string }) {
+  /**
+   * 2. The school's notification (owner 2026-12-11): thanks for supporting its students, who was invited to which camp;
+   * attached, the school letter and every one of its students' letters, so a school without an LMS account has them
+   * all. Above MAX_ATTACHED_LETTERS students, the letters come in several e-mails: e-mail 1 has the school letter and
+   * the first letters, the next ones (schoolLettersPart) the following letters.
+   */
+  schoolInvitation(v: { schoolName: string; students: SchoolStudentLine[]; deadline: string; parts?: number }) {
     const n = v.students.length;
-    const subject = `${n} student${n === 1 ? '' : 's'} of ${v.schoolName} invited to the Rwanda Olympiad December Camp`;
+    const parts = v.parts ?? 1;
+    const subject = `${n} student${n === 1 ? '' : 's'} of ${v.schoolName} invited to the Rwanda Olympiad December Camp${parts > 1 ? ` (e-mail 1 of ${parts})` : ''}`;
     return {
       subject,
       content: {
@@ -104,32 +119,60 @@ export class CampMailerService {
         body: [
           `On behalf of the Rwanda Olympiad Foundation, thank you for supporting your students to take part in this year's Rwanda National Olympiad competitions. We are pleased to inform you that the following student${n === 1 ? ' has' : 's have'} been invited to the Rwanda Olympiad December Camp:`,
           listOf(v.students),
-          `Our letter to the school is attached (PDF). Each student has received a personal invitation letter and must confirm attendance and expected arrival in the ROF LMS before ${v.deadline}. We kindly ask you to inform the students and their parents or guardians, and to support them in attending the camp.`,
+          parts > 1
+            ? `Attached: our letter to the school and the first ${MAX_ATTACHED_LETTERS} students' invitation letters (PDF). The other students' letters follow in ${parts - 1} more e-mail${parts > 2 ? 's' : ''} with the same subject.`
+            : `Attached: our letter to the school and ${n === 1 ? "the student's invitation letter" : "each student's invitation letter"} (PDF).`,
+          `Each student must confirm attendance and expected arrival in the ROF LMS before ${v.deadline}. We kindly ask you to inform the students and their parents or guardians, and to support them in attending the camp.`,
         ].join('\n\n'),
         action: { label: "Open your school's camp invitations", url: this.letters.schoolLink() },
-        note: "Sign in with your school's ROF LMS teacher account to see each student's letter and confirmation: you see only your own school's students. If you do not have an account, please reply to this e-mail.",
+        note: "School representatives with an ROF LMS teacher account can also see each letter and confirmation there (only your own school's students). Without an account, the attached letters are all you need; reply to this e-mail with any question.",
+      },
+    };
+  }
+
+  /** The following letters of a school (e-mail `part` of `parts`): that e-mail's students, their letters attached. */
+  schoolLettersPart(v: { schoolName: string; students: SchoolStudentLine[]; part: number; parts: number }) {
+    const subject = `Invitation letters for ${v.schoolName}: Rwanda Olympiad December Camp (e-mail ${v.part} of ${v.parts})`;
+    return {
+      subject,
+      content: {
+        greeting: `Dear Head of ${v.schoolName},`,
+        heading: subject,
+        body: [
+          `Following our e-mail about your students invited to the Rwanda Olympiad December Camp, here are the invitation letters (PDF) of:`,
+          listOf(v.students),
+        ].join('\n\n'),
+        action: { label: "Open your school's camp invitations", url: this.letters.schoolLink() },
       },
     };
   }
 
   /**
    * A notice (owner 2026-12-11) to a person the administrator chose: the students, their school, Olympiad, camp and
-   * answer; their letters attached (up to MAX_ATTACHED_LETTERS); an LMS user also gets the link to the shared page.
+   * answer, with their letters attached — over several e-mails above MAX_ATTACHED_LETTERS (e-mail 1 lists everyone);
+   * an LMS user also gets the link to the shared page.
    */
-  notice(v: { firstName?: string | null; students: SchoolStudentLine[]; message?: string | null; lmsLink?: string | null; attached: boolean }) {
+  notice(v: { firstName?: string | null; students: SchoolStudentLine[]; message?: string | null; lmsLink?: string | null; part?: number; parts?: number; partStudents?: SchoolStudentLine[] }) {
     const n = v.students.length;
-    const subject = `Rwanda Olympiad December Camp: ${n} invited student${n === 1 ? '' : 's'}`;
+    const part = v.part ?? 1;
+    const parts = v.parts ?? 1;
+    const subject = `Rwanda Olympiad December Camp: ${n} invited student${n === 1 ? '' : 's'}${parts > 1 ? ` (e-mail ${part} of ${parts})` : ''}`;
+    const body = part === 1
+      ? [
+        v.message?.trim() ?? '',
+        `The Rwanda Olympiad Foundation shares with you the following student${n === 1 ? '' : 's'} invited to the December camp:`,
+        listOf(v.students),
+        parts > 1
+          ? `The first ${MAX_ATTACHED_LETTERS} invitation letters are attached (PDF); the others follow in ${parts - 1} more e-mail${parts > 2 ? 's' : ''} with the same subject.`
+          : `Their invitation letter${n === 1 ? ' is' : 's are'} attached (PDF).`,
+      ]
+      : ['The invitation letters (PDF) of the following students, continued:', listOf(v.partStudents ?? [])];
     return {
       subject,
       content: {
         ...(v.firstName ? { firstName: v.firstName } : { greeting: 'Dear colleague,' }),
         heading: subject,
-        body: [
-          v.message?.trim() ?? '',
-          `The Rwanda Olympiad Foundation shares with you the following student${n === 1 ? '' : 's'} invited to the December camp:`,
-          listOf(v.students),
-          v.attached ? `Their invitation letter${n === 1 ? ' is' : 's are'} attached (PDF).` : `There are too many letters to attach (more than ${MAX_ATTACHED_LETTERS}).${v.lmsLink ? ' You can open each of them in the ROF LMS.' : ''}`,
-        ].filter(Boolean).join('\n\n'),
+        body: body.filter(Boolean).join('\n\n'),
         ...(v.lmsLink && { action: { label: 'Open in the ROF LMS', url: v.lmsLink } }),
       },
     };

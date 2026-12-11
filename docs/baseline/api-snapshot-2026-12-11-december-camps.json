@@ -10,7 +10,7 @@
     "paths": 630,
     "schemas": 286
   },
-  "fingerprint": "4448eb79d3933ceac0769c2b73c99c9a2b1a6b60eb29c3d1ce95454071cc6bc7",
+  "fingerprint": "94a6e3ff281b59245baf88ce7c63531f496bf2d2498f34eea9087119437fc3b7",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -2983,7 +2983,13 @@
         }
       },
       "responses": {
-        "201": null,
+        "201": {
+          "application/json": {
+            "type": "object",
+            "required": [],
+            "properties": {}
+          }
+        },
         "default": {
           "application/json": {
             "ref": "Error"

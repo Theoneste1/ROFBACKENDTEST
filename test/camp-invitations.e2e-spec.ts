@@ -366,7 +366,9 @@ describe('December Camp management (e2e)', () => {
     const attach = schoolMail.attach as any;
     expect(attach.schoolLetter).toMatchObject({ school: { name: 'No Coordinator School' }, students: [{ olympiad: 'Physics', camp: 'Physics December Camp 2026' }] });
     const files = (await letters.attachments([schoolMail.deliveryId])).get(schoolMail.deliveryId)!;
-    expect(files.map((a) => a.filename)).toEqual(['No_Coordinator_School_December_Camp_students.pdf']);
+    // The school letter and the school's students' letters (here, one).
+    expect(files.map((a) => a.filename)).toEqual(['No_Coordinator_School_December_Camp_students.pdf', expect.stringMatching(/_Physics_December_Camp_2026\.pdf$/)]);
+    expect(attach.invitationIds).toEqual([(await inv(ctx.ids.studentSenior, physicsCamp)).id]);
   });
 
   it('notices: chosen schools (own students, school letter), LMS users and typed addresses; shared page; withdrawal', async () => {
@@ -395,6 +397,7 @@ describe('December Camp management (e2e)', () => {
     expect(mails.map((m) => m.recipient).sort()).toEqual(['ci.coord@test.local', 'head@lonely.test', 'mentor.j@test.local', 'office@lonely.test', 'partner@example.org']);
     const lonelyMail = mails.find((m) => m.schoolId === lonely)!;
     expect((lonelyMail.attach as any).schoolLetter.students).toHaveLength(1);
+    expect((lonelyMail.attach as any).invitationIds).toEqual([s.id]);   // its own student's letter only
     const lonelyBody = (await p().emailDelivery.findUniqueOrThrow({ where: { id: lonelyMail.deliveryId } })).body!;
     const jName = await p().user.findUniqueOrThrow({ where: { id: ctx.ids.studentJunior }, select: { firstName: true, lastName: true } });
     expect(lonelyBody).toContain('For the camp team.');
@@ -448,5 +451,77 @@ describe('December Camp management (e2e)', () => {
     expect(await drain()).toBe(1);
     expect((await http().get(`${A}/publications/${pub.id}`).set(bearer(admin)).expect(200)).body).toMatchObject({ finished: true, schoolEmails: 0, notifySchools: false });
     expect(await p().campEmail.count({ where: { publicationId: pub.id, kind: 'STUDENT_INVITATION' } })).toBe(1);
+  });
+
+  it('a school with more than 30 students: the school letter and every letter, over numbered e-mails; never queued twice; only its own students', async () => {
+    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash!;
+    const big = (await p().school.create({ data: { name: 'Big Camp School', location: 'Rubavu', district: 'Rubavu' } })).id;
+    const { divisionId, gradeLevel } = await p().user.findUniqueOrThrow({ where: { id: ctx.ids.studentJunior }, select: { divisionId: true, gradeLevel: true } });
+    const ids: string[] = [];
+    for (let i = 1; i <= 31; i++) {
+      const u = await p().user.create({ data: { username: `ci.big${i}`, firstName: `Big${i}`, lastName: 'Camper', email: `ci.big${i}@test.local`, role: 'STUDENT', passwordHash: hash, activatedAt: new Date(), schoolId: big, divisionId, gradeLevel } });
+      ids.push(u.id);
+    }
+    const bigCamp = (await http().post(`${A}/camps`).set(bearer(sa)).send(details({ campName: 'Physics Camp Big School', confirmationDeadline: minutes(60 * 24) })).expect(201)).body.id;
+    await http().post(`${A}/assignments`).set(bearer(admin)).send({ campId: bigCamp, studentIds: ids }).expect(201);
+    const pub = (await http().post(`${A}/publish`).set(bearer(admin)).send({ campId: bigCamp, schoolRecipients: { [big]: ['head@big.test'] } }).expect(201)).body;
+    expect(await drain()).toBe(31);
+    const mails = await p().campEmail.findMany({ where: { publicationId: pub.id, kind: 'SCHOOL_INVITATION' }, orderBy: { part: 'asc' } });
+    expect(mails.map((m) => [m.recipient, m.part, m.schoolId === big])).toEqual([['head@big.test', 1, true], ['head@big.test', 2, true]]);
+    const [one, two] = mails.map((m) => m.attach as any);
+    expect(one.schoolLetter.students).toHaveLength(31);
+    expect(one.invitationIds).toHaveLength(30);
+    expect(two.schoolLetter).toBeUndefined();
+    expect(two.invitationIds).toHaveLength(1);
+    // Every letter of the school exactly once, and only this school's students.
+    const all = [...one.invitationIds, ...two.invitationIds];
+    expect(new Set(all).size).toBe(31);
+    expect(await p().campInvitation.count({ where: { id: { in: all }, schoolId: big } })).toBe(31);
+    const d1 = await p().emailDelivery.findUniqueOrThrow({ where: { id: mails[0].deliveryId } });
+    expect(d1.subject).toContain('(e-mail 1 of 2)');
+    expect(d1.body).toContain('The other students\' letters follow in 1 more e-mail');
+    const files = await ctx.app.get(CampLettersService).attachments(mails.map((m) => m.deliveryId));
+    expect(files.get(mails[0].deliveryId)!.map((f) => f.filename)).toEqual(['Big_Camp_School_December_Camp_students.pdf', ...Array.from({ length: 30 }, () => expect.stringMatching(/^Big\d+_Camper_Physics_Camp_Big_School\.pdf$/))]);
+    expect(files.get(mails[1].deliveryId)).toHaveLength(1);
+    // A second run (a retry) queues nothing more.
+    await p().campPublication.update({ where: { id: pub.id }, data: { finishedAt: null } });
+    await drain();
+    expect(await p().campEmail.count({ where: { publicationId: pub.id, kind: 'SCHOOL_INVITATION' } })).toBe(2);
+    // A notice to the school: the same letters over two e-mails, to its addresses only.
+    const res = (await http().post(`${A}/notify`).set(bearer(admin)).send({ campId: bigCamp, schools: true, requestKey: randomUUID() }).expect(201)).body;
+    expect(res).toMatchObject({ students: 31, schools: 1, lettersAttached: true });
+    const notice = await emails({ noticeId: res.noticeId });
+    expect(notice.map((m) => [m.recipient, m.part])).toEqual([['head@big.test', 1], ['head@big.test', 2]]);
+    expect((notice[0].attach as any).schoolLetter.school.name).toBe('Big Camp School');
+  });
+
+  it('accidental repeats are never sent twice; a deliberate repeat and any different notice go out', async () => {
+    const j = await inv(ctx.ids.studentJunior, physicsCamp);
+    const body = { invitationIds: [j.id], emails: ['repeat@example.org'], message: 'First message.' };
+    const key = randomUUID();
+    const first = (await http().post(`${A}/notify`).set(bearer(admin)).send({ ...body, requestKey: key }).expect(201)).body;
+    const count = () => p().campEmail.count({ where: { recipient: 'repeat@example.org' } });
+    expect(await count()).toBe(1);
+    // The same submission again (double-click, retried request): the first answer, nothing sent again.
+    const again = (await http().post(`${A}/notify`).set(bearer(admin)).send({ ...body, requestKey: key }).expect(201)).body;
+    expect(again).toMatchObject({ noticeId: first.noticeId, repeated: true });
+    const both = await Promise.all([1, 2].map(() => http().post(`${A}/notify`).set(bearer(admin)).send({ ...body, requestKey: key })));
+    expect(both.map((r) => r.body.noticeId)).toEqual([first.noticeId, first.noticeId]);
+    expect(await count()).toBe(1);
+    // Someone else cannot reuse the key.
+    expect(await code(http().post(`${A}/notify`).set(bearer(sa)).send({ ...body, requestKey: key }))).toEqual([409, 'REQUEST_KEY_USED']);
+    // The identical notice again (a new page, a new key) within minutes: refused until confirmed.
+    expect(await code(http().post(`${A}/notify`).set(bearer(admin)).send({ ...body, requestKey: randomUUID() }))).toEqual([409, 'DUPLICATE_NOTICE']);
+    expect(await count()).toBe(1);
+    const confirmed = (await http().post(`${A}/notify`).set(bearer(admin)).send({ ...body, requestKey: randomUUID(), confirmRepeat: true }).expect(201)).body;
+    expect(confirmed.noticeId).not.toBe(first.noticeId);
+    expect(await count()).toBe(2);
+    // A follow-up with something different goes out at once.
+    await http().post(`${A}/notify`).set(bearer(admin)).send({ ...body, message: 'Updated arrival time.', requestKey: randomUUID() }).expect(201);
+    expect(await count()).toBe(3);
+    // Another administrator sending the same notice is not blocked by the first one's.
+    await http().post(`${A}/notify`).set(bearer(sa)).send({ ...body, requestKey: randomUUID() }).expect(201);
+    expect(await count()).toBe(4);
+    expect(await p().auditLog.count({ where: { action: 'CAMP_NOTICE_SENT', metadata: { path: ['repeatConfirmed'], equals: true } } })).toBe(1);
   });
 });

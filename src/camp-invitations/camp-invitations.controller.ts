@@ -187,6 +187,10 @@ export class NotifyDto {
   /** Any e-mail addresses. */
   @IsOptional() @IsArray() @ArrayMaxSize(50) @IsString({ each: true }) @MaxLength(254, { each: true }) emails?: string[];
   @IsOptional() @IsString() @MaxLength(2000) message?: string;
+  /** A new key per notice (the dialog makes it): a repeated submission with the same key sends nothing again. */
+  @IsOptional() @IsUUID() requestKey?: string;
+  /** Send an identical notice again on purpose (an identical one went out minutes ago). */
+  @IsOptional() @IsBoolean() confirmRepeat?: boolean;
 }
 
 export class NoticesQueryDto {

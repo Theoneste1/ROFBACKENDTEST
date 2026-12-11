@@ -6,7 +6,8 @@
  *     then in ONE transaction: its reference number, its letter frozen, PUBLISHED, the student's e-mail queued in the
  *     outbox and the in-app notification. A crash leaves it QUEUED (nothing half-done) and the next tick takes it again.
  *  2. Schools (unless the administrator chose to notify them later): when a publication has no QUEUED invitation
- *     left, one consolidated e-mail per school and recipient with the school's letter attached, each
+ *     left, one consolidated e-mail per school and recipient with the school's letter and every one of its students'
+ *     letters attached (above 30 students, the letters over several numbered e-mails: owner 2026-12-11), each
  *     school in its own transaction (one school's problem never stops the others); the database refuses a second e-mail
  *     of the same publication, school and recipient, so a retried run never sends twice.
  *
@@ -21,7 +22,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { formatLetterDate, isUsableEmail, referenceNumber, subjectName } from './camp-invitations.rules.js';
 import { CampLettersService } from './camp-letters.service.js';
-import { CampMailerService, type SchoolStudentLine } from './camp-mailer.service.js';
+import { CampMailerService, letterParts, type SchoolStudentLine } from './camp-mailer.service.js';
 
 export const CAMP_INVITATION_NOTIFICATION = 'camp.invitation.sent';
 /** Invitations published per tick (the rest wait for the next one, 5 s later). */
@@ -142,13 +143,13 @@ export class CampPublishWorker {
       }
       const rows = await this.prisma.campInvitation.findMany({
         where: { publicationId: id, status: 'PUBLISHED', schoolId: { not: null } },
-        select: { schoolId: true, student: { select: { firstName: true, lastName: true } }, discipline: { select: { name: true } }, school: { select: { name: true, district: true } } },
+        select: { id: true, schoolId: true, student: { select: { firstName: true, lastName: true } }, discipline: { select: { name: true } }, school: { select: { name: true, district: true } } },
         orderBy: [{ student: { lastName: 'asc' } }, { student: { firstName: 'asc' } }],
       });
-      const bySchool = new Map<string, { name: string; district: string | null; students: SchoolStudentLine[] }>();
+      const bySchool = new Map<string, { name: string; district: string | null; students: (SchoolStudentLine & { id: string })[] }>();
       for (const r of rows) {
         const s = bySchool.get(r.schoolId!) ?? { name: r.school!.name, district: r.school!.district, students: [] };
-        s.students.push({ name: personName(r.student), camp: pub.camp.campName, subject: subjectName(r.discipline.name) });
+        s.students.push({ id: r.id, name: personName(r.student), camp: pub.camp.campName, subject: subjectName(r.discipline.name) });
         bySchool.set(r.schoolId!, s);
       }
       const recipients = (pub.schoolRecipients ?? {}) as Record<string, string[]>;
@@ -159,21 +160,27 @@ export class CampPublishWorker {
         const schoolLetter = to.length
           ? await this.letters.schoolLetter({ name: school.name, district: school.district }, school.students.map((st) => ({ studentName: st.name, olympiad: st.subject, camp: pub.camp })))
           : null;
+        const parts = letterParts(school.students);
         for (const recipient of to) {
-          try {
-            await this.prisma.$transaction(async (tx) => {
-              const m = this.mailer.schoolInvitation({ schoolName: school.name, students: school.students, deadline: formatLetterDate(pub.camp.confirmationDeadline) });
-              await this.mailer.queue(tx, brand, {
-                campId: pub.campId, kind: 'SCHOOL_INVITATION', recipient, schoolId, publicationId: id, studentCount: school.students.length,
-                createdById: pub.createdById, subject: m.subject, content: m.content, attach: schoolLetter ? { schoolLetter } : null,
+          for (const [i, part] of parts.entries()) {
+            try {
+              await this.prisma.$transaction(async (tx) => {
+                const m = i === 0
+                  ? this.mailer.schoolInvitation({ schoolName: school.name, students: school.students, deadline: formatLetterDate(pub.camp.confirmationDeadline), parts: parts.length })
+                  : this.mailer.schoolLettersPart({ schoolName: school.name, students: part, part: i + 1, parts: parts.length });
+                await this.mailer.queue(tx, brand, {
+                  campId: pub.campId, kind: 'SCHOOL_INVITATION', recipient, schoolId, publicationId: id, studentCount: school.students.length, part: i + 1,
+                  createdById: pub.createdById, subject: m.subject, content: m.content,
+                  attach: { ...(i === 0 && schoolLetter && { schoolLetter }), invitationIds: part.map((st) => st.id) },
+                });
               });
-            });
-          } catch (e) {
-            // Already queued by an earlier run of this publication: never twice.
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') continue;
-            // Another school is not stopped; this one is tried again at the next tick (the publication stays open).
-            failed = true;
-            this.logger.error(`School e-mail for publication ${id}, school ${schoolId}: ${(e as Error).message}`);
+            } catch (e) {
+              // Already queued by an earlier run of this publication (this school, recipient and part): never twice.
+              if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') continue;
+              // Another school is not stopped; this one is tried again at the next tick (the publication stays open).
+              failed = true;
+              this.logger.error(`School e-mail for publication ${id}, school ${schoolId}: ${(e as Error).message}`);
+            }
           }
         }
       }

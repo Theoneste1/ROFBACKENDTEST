@@ -6240,7 +6240,7 @@ Returns `201` with no body.
 
 **Access:** ADMIN, SUPER_ADMIN
 
-Returns `201` with no body.
+Returns `201` JSON.
 
 ### GET `/api/v1/admin/camp-invitations/options`
 

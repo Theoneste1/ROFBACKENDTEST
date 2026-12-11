@@ -1,11 +1,23 @@
 /**
  * The signature on the camp invitation letter (owner 2026-12-10: "I hope you are also considering the signature"):
  * Obed Nsanzimfura, Program Manager, the same image as the April / summer camp letters of the Rwanda Mathematics
- * Olympiad website (742 x 336 PNG, transparent). Drawn where the template has a line with only {{signature}}.
+ * Olympiad website (742 x 336 PNG, transparent). Its use in the LMS letters was approved by the owner on 2026-12-11,
+ * ONLY under Obed Nsanzimfura's own name: the letters draw it when the signatory is him (signatureAllowed), never under
+ * another person's name.
  *
  * SHA-256: ce1057b7f1d46ad5b0a2f992dc775c4d1b8c997ca88cc1f588045623a2dddab6
  */
 export const DEFAULT_SIGNATURE_SHA256 = 'ce1057b7f1d46ad5b0a2f992dc775c4d1b8c997ca88cc1f588045623a2dddab6';
+
+/** The only person whose signature image the letters hold. */
+export const SIGNATURE_OWNER = 'Obed Nsanzimfura';
+
+const comparable = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}]+/gu, ' ').trim().toLowerCase();
+
+/** Whether the signature image may be drawn above this signatory: only Obed Nsanzimfura (case, accents and spacing aside). */
+export function signatureAllowed(signatory: { name: string } | null | undefined): boolean {
+  return !!signatory && comparable(signatory.name) === comparable(SIGNATURE_OWNER);
+}
 
 export const DEFAULT_SIGNATURE_PNG_BASE64 = [
   'iVBORw0KGgoAAAANSUhEUgAAAuYAAAFQCAYAAADz4rumAAAAAXNSR0IArs4c6QAAIABJREFUeF7s3XecFUW6OPyqrurcJ05ghiHnHERAkiKiImJCB9e4urqD',

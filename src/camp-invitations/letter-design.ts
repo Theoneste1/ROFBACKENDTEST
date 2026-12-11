@@ -7,8 +7,10 @@
  *   the confirmation link · questions · closing · Warm regards, the signature and the signatory · footer.
  *
  * Everything shown comes from the data given (camp configuration, the student, the foundation's settings): nothing is
- * invented here. The layout fits one page: it tries a few type sizes, largest first, and only when even the smallest
- * does not fit (a very long letter) does it continue on a second page.
+ * invented or shortened here. A student's letter fits one page: it tries a few type sizes and spacings, largest first,
+ * and only when even the most compact does not fit does it continue on a second page. The last paragraphs and the
+ * signature block always stay together (owner 2026-12-11). A school's letter keeps the normal size and continues on
+ * further pages when its list is long, the table header repeated on each.
  */
 import { PDFDocument, PDFName, PDFString, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
 
@@ -67,15 +69,18 @@ const WIDTH = PAGE.width - 2 * MARGIN;
 const FOOTER_TOP = 64;   // the footer block occupies the bottom of the page up to here
 
 interface Fonts { serif: PDFFont; serifBold: PDFFont; serifItalic: PDFFont; serifBoldItalic: PDFFont }
-interface Scale { body: number; leading: number; gap: number }
+interface Scale { body: number; leading: number; gap: number; sig: number }
 
 /** Largest first; the last one may continue on a second page. */
 const SCALES: Scale[] = [
-  { body: 11, leading: 13.9, gap: 5.5 },
-  { body: 10.5, leading: 13.3, gap: 5 },
-  { body: 10, leading: 12.7, gap: 4.5 },
-  { body: 9.5, leading: 12, gap: 4 },
-];
+  { body: 11, leading: 13.9, gap: 5.5, sig: 46 },
+  { body: 10.5, leading: 13.3, gap: 5, sig: 44 },
+  { body: 10, leading: 12.7, gap: 4.5, sig: 42 },
+  // Compact: tighter spacing first, then a smaller type (never below 9 pt).
+  { body: 10, leading: 12.2, gap: 3.4, sig: 40 },
+  { body: 9.5, leading: 11.7, gap: 3, sig: 38 },
+  { body: 9, leading: 11.1, gap: 2.6, sig: 36 },
+]
 
 /** The characters the standard PDF fonts can draw; anything else becomes "?" (a name is never dropped silently). */
 function drawable(font: PDFFont, s: string): string {
@@ -154,7 +159,7 @@ class Writer {
   y: number;
   pages = 1;
 
-  constructor(private readonly doc: PDFDocument, private readonly f: Fonts, private readonly allowNewPage: boolean) {
+  constructor(private readonly doc: PDFDocument, private readonly f: Fonts, readonly allowNewPage: boolean) {
     this.page = doc.addPage([PAGE.width, PAGE.height]);
     this.y = PAGE.height;
   }
@@ -303,22 +308,42 @@ function layout(w: Writer, f: Fonts, d: LetterData, logo: PDFImage, signature: P
   }
   if (!detailsDrawn && !details()) return false;
 
-  // Confirmation, questions and the closing line.
-  w.y -= s.gap * 0.6;
-  if (!para([plain(`Please confirm your attendance before ${d.confirmation.deadline} by using this link: `), { ...plain(d.confirmation.link), color: LINK, href: d.confirmation.link }])) return false;
-  const q = d.questions;
-  if (q && (q.email || q.whatsapp)) {
-    w.y -= s.gap * 0.6;
-    const runs: Runs = [plain('If you have any questions, contact us')];
-    if (q.email) runs.push(plain(' at '), { ...plain(q.email), color: LINK, href: `mailto:${q.email}` });
-    if (q.whatsapp) runs.push(plain(`${q.email ? ' or' : ''} WhatsApp ${q.person ? `${q.person} at ` : ''}${q.whatsapp}`));
-    runs.push(plain('.'));
-    if (!para(runs)) return false;
-  }
-  w.y -= s.gap * 0.6;
-  if (!para([plain(d.closing)])) return false;
+  // Confirmation, questions and the closing line, kept together with the signature block.
+  const last: Runs[] = [[plain(`Please confirm your attendance before ${d.confirmation.deadline} by using this link: `), { ...plain(d.confirmation.link), color: LINK, href: d.confirmation.link }]];
+  const q = questionsRuns(d.questions, plain);
+  if (q) last.push(q);
+  last.push([plain(d.closing)]);
+  return ending(w, f, s, last, d.signatory, signature, para);
+}
 
-  return closing(w, f, d.signatory, signature, s, para);
+type Plain = (text: string, font?: PDFFont, color?: ReturnType<typeof rgb>) => Runs[number];
+
+/** "If you have any questions, contact us at … or WhatsApp … at …." (null when no contact is known). */
+function questionsRuns(q: LetterData['questions'], plain: Plain): Runs | null {
+  if (!q || (!q.email && !q.whatsapp)) return null;
+  const runs: Runs = [plain('If you have any questions, contact us')];
+  if (q.email) runs.push(plain(' at '), { ...plain(q.email), color: LINK, href: `mailto:${q.email}` });
+  if (q.whatsapp) runs.push(plain(`${q.email ? ' or' : ''} WhatsApp ${q.person ? `${q.person} at ` : ''}${q.whatsapp}`));
+  runs.push(plain('.'));
+  return runs;
+}
+
+/** The signature block's height (Warm regards, the signature or a space, the signatory's lines). */
+function closingHeight(s: Scale, signatory: { name: string; title: string } | null, signature: PDFImage | null): number {
+  const lines = signatory ? [signatory.name, signatory.title].filter(Boolean).length + 1 : 1;
+  return s.gap * 4.5 + s.leading + (signature ? s.sig + 28 : s.gap * 2) + s.leading * lines;
+}
+
+/** The last paragraphs and the signature block, measured and placed as one block (never split across pages). */
+function ending(w: Writer, f: Fonts, s: Scale, paragraphs: Runs[], signatory: { name: string; title: string } | null, signature: PDFImage | null,
+  para: (runs: Runs, indent?: number, leading?: number) => boolean): boolean {
+  const rows = paragraphs.reduce((n, r) => n + wrap(r, WIDTH).length, 0);
+  if (!w.need(rows * s.leading + paragraphs.length * s.gap * 0.6 + closingHeight(s, signatory, signature))) return false;
+  for (const r of paragraphs) {
+    w.y -= s.gap * 0.6;
+    if (!para(r)) return false;
+  }
+  return closing(w, f, signatory, signature, s, para);
 }
 
 
@@ -326,11 +351,10 @@ function layout(w: Writer, f: Fonts, d: LetterData, logo: PDFImage, signature: P
 function closing(w: Writer, f: Fonts, signatory: { name: string; title: string } | null, signature: PDFImage | null, s: Scale,
   para: (runs: Runs, indent?: number, leading?: number) => boolean): boolean {
   const plain = (text: string): Runs[number] => ({ text, font: f.serif, size: s.body, color: INK });
-  const sigH = signature ? 46 : 0;
+  const sigH = signature ? s.sig : 0;
   const sigW = signature ? (signature.width / signature.height) * sigH : 0;
-  const closingH = s.leading * 2 + s.gap * 4.5 + sigH + 28 + s.leading * 3;
+  if (!w.need(closingHeight(s, signatory, signature))) return false;
   w.y -= s.gap * 4.5;
-  if (!w.need(closingH)) return false;
   if (!para([plain('Warm regards,')])) return false;
   if (signature) {
     w.y -= sigH + 26;
@@ -348,10 +372,13 @@ function closing(w: Writer, f: Fonts, signatory: { name: string; title: string }
 
 type LayoutFn = (w: Writer, f: Fonts, logo: PDFImage, signature: PDFImage | null, s: Scale) => boolean;
 
-/** Lay a letter out at the largest scale that fits one page (the smallest may continue on a second page). */
-async function render(assets: LetterAssets, meta: { title: string }, layoutFn: LayoutFn, d: HasContact): Promise<Uint8Array> {
-  for (const [i, s] of SCALES.entries()) {
-    const last = i === SCALES.length - 1;
+/**
+ * Lay a letter out at the largest scale that fits one page. When none does, `overflow` decides: a student's letter
+ * continues at the most compact scale, a school's letter (a long list) at the normal one.
+ */
+async function render(assets: LetterAssets, meta: { title: string }, layoutFn: LayoutFn, d: HasContact, overflow: 'compact' | 'normal'): Promise<Uint8Array> {
+  const attempts = [...SCALES.map((s) => ({ s, newPages: false })), { s: overflow === 'compact' ? SCALES[SCALES.length - 1] : SCALES[0], newPages: true }];
+  for (const { s, newPages } of attempts) {
     const doc = await PDFDocument.create();
     doc.setTitle(meta.title);
     doc.setAuthor('Rwanda Olympiad Foundation');
@@ -364,7 +391,7 @@ async function render(assets: LetterAssets, meta: { title: string }, layoutFn: L
     };
     const logo = await doc.embedJpg(assets.logoJpeg);
     const signature = assets.signaturePng ? await doc.embedPng(assets.signaturePng) : null;
-    const w = new Writer(doc, f, last);
+    const w = new Writer(doc, f, newPages);
     if (!layoutFn(w, f, logo, signature, s)) continue;
     for (const page of doc.getPages()) footer(page, f, d);
     return doc.save();
@@ -373,7 +400,7 @@ async function render(assets: LetterAssets, meta: { title: string }, layoutFn: L
 }
 
 export async function campLetterPdf(d: LetterData, assets: LetterAssets, meta: { title: string }): Promise<Uint8Array> {
-  return render(assets, meta, (w, f, logo, signature, s) => layout(w, f, d, logo, signature, s), d);
+  return render(assets, meta, (w, f, logo, signature, s) => layout(w, f, d, logo, signature, s), d, 'compact');
 }
 
 // ── The school's letter ───────────────────────────────────────────────────────────────────────────────────────────
@@ -437,9 +464,13 @@ function schoolLayout(w: Writer, f: Fonts, d: SchoolLetterData, logo: PDFImage, 
   const pad = 5;
   const cellRows = (texts: string[], font: PDFFont) => texts.map((t, i) => wrap([{ text: t, font, size: s.body - 0.5 }], cols[i].w - 2 * pad));
   const rowH = (cells: Word[][][]) => Math.max(...cells.map((c) => Math.max(1, c.length))) * (s.leading - 1) + 6;
+  const headerCells = () => cellRows(cols.map((c) => c.label), f.serifBold);
   const drawRow = (cells: Word[][][], shade: boolean): boolean => {
     const h = rowH(cells);
+    const pages = w.pages;
     if (!w.need(h)) return false;
+    // A new page: the table header again, then the row.
+    if (w.pages !== pages && !shade) { w.y -= 4; if (!drawRow(headerCells(), true)) return false; }
     if (shade) w.page.drawRectangle({ x: MARGIN, y: w.y - h, width: WIDTH, height: h, color: SHADE });
     let x = MARGIN;
     const top = w.y;
@@ -454,7 +485,7 @@ function schoolLayout(w: Writer, f: Fonts, d: SchoolLetterData, logo: PDFImage, 
   };
   w.y -= s.gap * 1.2;
   w.page.drawLine({ start: { x: MARGIN, y: w.y }, end: { x: PAGE.width - MARGIN, y: w.y }, thickness: 0.6, color: RULE });
-  if (!drawRow(cellRows(cols.map((c) => c.label), f.serifBold), true)) return false;
+  if (!drawRow(headerCells(), true)) return false;
   for (const [i, st] of d.students.entries()) {
     if (!drawRow(cellRows([`${i + 1}.`, st.name, st.olympiad, st.camp], f.serif), false)) return false;
   }
@@ -468,25 +499,18 @@ function schoolLayout(w: Writer, f: Fonts, d: SchoolLetterData, logo: PDFImage, 
     if (!bullet([plain(`${c.name}: `, f.serifBold), plain(`${parts}.`)])) return false;
   }
 
-  // What we ask of the school.
-  w.y -= s.gap * 1.6;
-  if (!para([plain(`Each student has received a personal invitation letter and must confirm their attendance and expected arrival in the ROF LMS before ${d.deadline}. We kindly ask you to inform the ${n === 1 ? 'student' : 'students'} and their parents or guardians, and to support ${n === 1 ? 'them' : 'them'} in attending the camp. The Rwanda Olympiad Foundation will provide accommodation, meals, training materials, and full support during the camp.`)])) return false;
-  w.y -= s.gap * 0.6;
-  if (!para([plain("You can see each student's letter and confirmation at any time: "), { ...plain(d.link), color: LINK, href: d.link }])) return false;
-  const q = d.questions;
-  if (q && (q.email || q.whatsapp)) {
-    w.y -= s.gap * 0.6;
-    const runs: Runs = [plain('If you have any questions, contact us')];
-    if (q.email) runs.push(plain(' at '), { ...plain(q.email), color: LINK, href: `mailto:${q.email}` });
-    if (q.whatsapp) runs.push(plain(`${q.email ? ' or' : ''} WhatsApp ${q.person ? `${q.person} at ` : ''}${q.whatsapp}`));
-    runs.push(plain('.'));
-    if (!para(runs)) return false;
-  }
-  w.y -= s.gap * 0.6;
-  if (!para([plain('Thank you once again for your continued support of the Rwanda Olympiad.')])) return false;
-  return closing(w, f, d.signatory, signature, s, para);
+  // What we ask of the school, kept together with the signature block.
+  w.y -= s.gap;
+  if (!para([plain(`Each student has received a personal invitation letter and must confirm their attendance and expected arrival in the ROF LMS before ${d.deadline}. We kindly ask you to inform the ${n === 1 ? 'student' : 'students'} and their parents or guardians, and to support them in attending the camp. The Rwanda Olympiad Foundation will provide accommodation, meals, training materials, and full support during the camp.`)])) return false;
+  const last: Runs[] = [
+    [plain(`${n === 1 ? "The student's invitation letter is" : "Each student's invitation letter is"} attached to our e-mail to the school. School representatives with an ROF LMS account can also see the letters and the confirmations at `), { ...plain(d.link), color: LINK, href: d.link }, plain('.')],
+  ];
+  const q = questionsRuns(d.questions, plain);
+  if (q) last.push(q);
+  last.push([plain('Thank you once again for your continued support of the Rwanda Olympiad.')]);
+  return ending(w, f, s, last, d.signatory, signature, para);
 }
 
 export async function schoolLetterPdf(d: SchoolLetterData, assets: LetterAssets, meta: { title: string }): Promise<Uint8Array> {
-  return render(assets, meta, (w, f, logo, signature, s) => schoolLayout(w, f, d, logo, signature, s), d);
+  return render(assets, meta, (w, f, logo, signature, s) => schoolLayout(w, f, d, logo, signature, s), d, 'normal');
 }

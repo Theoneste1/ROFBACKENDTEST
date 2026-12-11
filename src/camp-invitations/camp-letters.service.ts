@@ -20,7 +20,7 @@ import {
   CLOSING, DEFAULT_BODY, DEFAULT_SUBJECT, PLACEHOLDERS, QUESTIONS_PERSON, ROF_ADDRESS, ROF_WEBSITE, arrivalText, fill, fillBlocks, formatDayMonthYear, formatLetterDate, formatUsDate,
   letterTitle, parseBody, subjectName, templateProblems, type LetterValues,
 } from './camp-invitations.rules.js';
-import { DEFAULT_SIGNATURE_PNG_BASE64 } from './default-signature.js';
+import { DEFAULT_SIGNATURE_PNG_BASE64, signatureAllowed } from './default-signature.js';
 import { registerAttachmentSource, type EmailAttachment } from '../email/attachment-sources.js';
 import { campLetterPdf, schoolLetterPdf, type LetterData, type SchoolLetterData } from './letter-design.js';
 import { ROF_LOGO_JPEG_BASE64 } from './rof-logo.js';
@@ -204,8 +204,8 @@ export class CampLettersService implements OnModuleInit {
   pdf(letter: LetterData, title: string): Promise<Uint8Array> {
     this.logo ??= new Uint8Array(Buffer.from(ROF_LOGO_JPEG_BASE64, 'base64'));
     this.signature ??= new Uint8Array(Buffer.from(DEFAULT_SIGNATURE_PNG_BASE64, 'base64'));
-    // The signature image belongs to the signatory of the official letters: printed only when a signatory is named.
-    return campLetterPdf(letter, { logoJpeg: this.logo, signaturePng: letter.signatory ? this.signature : null }, { title });
+    // Obed Nsanzimfura's signature, only under his own name (owner 2026-12-11); another signatory: name and title only.
+    return campLetterPdf(letter, { logoJpeg: this.logo, signaturePng: signatureAllowed(letter.signatory) ? this.signature : null }, { title });
   }
 
   /** A sample letter (sample student and school), for a camp and a subject, of the current or a draft template. */
@@ -259,7 +259,7 @@ export class CampLettersService implements OnModuleInit {
   schoolPdf(d: SchoolLetterData): Promise<Uint8Array> {
     this.logo ??= new Uint8Array(Buffer.from(ROF_LOGO_JPEG_BASE64, 'base64'));
     this.signature ??= new Uint8Array(Buffer.from(DEFAULT_SIGNATURE_PNG_BASE64, 'base64'));
-    return schoolLetterPdf(d, { logoJpeg: this.logo, signaturePng: d.signatory ? this.signature : null }, { title: d.title });
+    return schoolLetterPdf(d, { logoJpeg: this.logo, signaturePng: signatureAllowed(d.signatory) ? this.signature : null }, { title: d.title });
   }
 
   schoolFileName = (schoolName: string) => `${`${schoolName}_December_Camp_students`.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 120)}.pdf`;

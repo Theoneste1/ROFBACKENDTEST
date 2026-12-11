@@ -223,9 +223,14 @@ describe('expected state — derived from this checkout only', () => {
     assert.equal(base.models.length, 46);
   });
   test('the subtraction is exact: Phase 1 never drops or renames a table, and every table it creates is a model', () => {
+    // The ONE approved drop (owner 2026-12-11, 20270130000000_camps): the per-subject camp details, copied into "Camp" by the
+    // same migration (rehearsed: every row converted, docs/releases/camps-2026-12.md). Any other drop or rename still fails.
+    const APPROVED_DROPS = ['DROP TABLE "CampInvitationCamp";'];
+    const withoutApproved = (sql) => APPROVED_DROPS.reduce((x, d) => x.split(d).join(''), sql);
     // Schema tables are always quoted in the migrations; M8's unquoted temporary table does not count.
-    for (const sql of [...phase1Sql, ...laterSql]) assert.doesNotMatch(sql, /DROP TABLE (IF EXISTS )?(public\.)?"|ALTER TABLE (public\.)?"\w+" RENAME TO/);
-    const created = [...new Set([...phase1Sql, ...laterSql].flatMap((s) => [...s.matchAll(/CREATE TABLE "(\w+)"/g)].map((m) => m[1])))].sort();
+    for (const sql of [...phase1Sql, ...laterSql]) assert.doesNotMatch(withoutApproved(sql), /DROP TABLE (IF EXISTS )?(public\.)?"|ALTER TABLE (public\.)?"\w+" RENAME TO/);
+    const dropped = new Set(APPROVED_DROPS.map((d) => /"(\w+)"/.exec(d)[1]));
+    const created = [...new Set([...phase1Sql, ...laterSql].flatMap((s) => [...s.matchAll(/CREATE TABLE "(\w+)"/g)].map((m) => m[1])))].filter((t) => !dropped.has(t)).sort();
     assert.deepEqual(full.models.filter((m) => !base.models.includes(m)).sort(), created);
   });
   test('pre-post-phase1 = production after Phase 1: 31 migrations ending with M14; the nine post-Phase-1 tables absent', () => {
