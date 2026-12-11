@@ -1,4 +1,4 @@
--- December Camp review fixes (2026-12-12):
+-- December Camp review fixes (2026-12-11):
 --  1. School reminders are claimed atomically: one row per camp and school (CampSchoolReminder), claimed with a
 --     conditional upsert, so concurrent requests on any number of backend instances never queue the same reminder twice.
 --  2. A notice covers every camp of its invitations (CampNoticeCamp) instead of one nullable campId.

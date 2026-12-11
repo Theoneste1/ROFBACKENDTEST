@@ -30,7 +30,7 @@ const REMIND_GAP_MS = 20 * 60 * 60 * 1000;
 
 /**
  * A camp's e-mails: those of the camp, and those of every notice covering it (a notice across camps has no single
- * camp on its e-mails; review fix 2026-12-12) — for the history and the retry of a camp.
+ * camp on its e-mails; review fix 2026-12-11) — for the history and the retry of a camp.
  */
 const campEmailOfCamp = (campId: string): Prisma.CampEmailWhereInput => ({ OR: [{ campId }, { notice: { camps: { some: { campId } } } }] });
 
@@ -652,7 +652,7 @@ export class CampInvitationsService {
 
   /** One consolidated reminder per school with students who have not answered (each school at most once in 20 hours). */
   /**
-   * Remind schools of their students who have not answered (owner 2026-12-11; review fix 2026-12-12). Each school is
+   * Remind schools of their students who have not answered (owner 2026-12-11; review fix 2026-12-11). Each school is
    * reminded at most once per REMIND_GAP_MS for a camp, whoever asks and on whichever backend instance: the reminder
    * is CLAIMED atomically on its (camp, school) row — a conditional upsert that only succeeds when the last reminder is
    * older than the interval — in the same transaction that queues the e-mails to all of the school's addresses. Two

@@ -4725,7 +4725,7 @@ enum CampNoticeRecipientKind {
 /// typed e-mail address — whenever they choose.
 model CampNotice {
   id            String                @id @default(uuid())
-  /// Every camp of the notice's invitations (owner review 2026-12-12: a notice across camps is in each camp's history).
+  /// Every camp of the notice's invitations (owner review 2026-12-11: a notice across camps is in each camp's history).
   camps         CampNoticeCamp[]
   /// The published invitations the notice is about.
   invitationIds String[]
@@ -4785,7 +4785,7 @@ model CampNoticeRecipient {
   @@index([queuedAt])
 }
 
-/// The last reminder to a school for a camp (owner review 2026-12-12): claimed atomically (one row per camp and school),
+/// The last reminder to a school for a camp (owner review 2026-12-11): claimed atomically (one row per camp and school),
 /// so two administrators or two backend instances never queue the same reminder twice within the interval.
 model CampSchoolReminder {
   campId         String

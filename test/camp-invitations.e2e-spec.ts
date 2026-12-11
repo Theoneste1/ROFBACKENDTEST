@@ -528,7 +528,7 @@ describe('December Camp management (e2e)', () => {
     expect(await p().auditLog.count({ where: { action: 'CAMP_NOTICE_SENT', metadata: { path: ['repeatConfirmed'], equals: true } } })).toBe(1);
   });
 
-  // ── Review fixes (2026-12-12) ─────────────────────────────────────────────────────────────────────────────────────
+  // ── Review fixes (2026-12-11) ─────────────────────────────────────────────────────────────────────────────────────
 
   it('school reminders: simultaneous requests (any administrator, any instance) queue ONE reminder per school, to all its addresses', async () => {
     const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash!;

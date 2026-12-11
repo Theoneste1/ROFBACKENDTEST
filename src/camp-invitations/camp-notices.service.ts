@@ -108,7 +108,7 @@ export class CampNoticesService {
   ) {}
 
   /**
-   * The background queueing of notices (review fix 2026-12-12): the recipients a notify request did not finish (a large
+   * The background queueing of notices (review fix 2026-12-11): the recipients a notify request did not finish (a large
    * notice, a crash, a failure) are queued here, each in a transaction of its own and claimed in it — on any number of
    * instances at once, never twice.
    */
@@ -167,7 +167,7 @@ export class CampNoticesService {
    *    refused (409 DUPLICATE_NOTICE) unless they confirm it (`confirmRepeat`), so it is never sent by accident.
    * Any different notice (other students, recipients or message) goes out at once: follow-ups are never blocked.
    *
-   * Reliable for any size (review fix 2026-12-12), in two stages:
+   * Reliable for any size (review fix 2026-12-11), in two stages:
    *  1. ONE short transaction records the notice, every camp it covers (CampNoticeCamp) and one row per recipient
    *     (school, person or address) — under the sender's lock, after the duplicate checks. Nothing is queued yet.
    *  2. Each recipient is then queued in a transaction OF ITS OWN (processRecipient): claimed (queuedAt) in the same
