@@ -22,7 +22,7 @@ import { AppError } from '../common/errors/app-error.js';
 import { pageArgs, paginated } from '../common/pagination.js';
 import { parseCsv } from '../common/csv-parse.js';
 import { keysetBatches, mapBatches, type CsvExport } from '../reports/csv.js';
-import { loadEmailBrand } from '../email/email-brand.js';
+import { emailSiteUrl, loadEmailBrand } from '../email/email-brand.js';
 import { renderEmail } from '../email/templates.js';
 import { EmailWorker } from '../email/email.worker.js';
 import type { AuthUser } from '../common/auth-user.js';
@@ -161,7 +161,7 @@ export class SubscribersService {
   }
 
   private async queueWelcome(email: string, row: { id: string; fullName: string | null; interests: OlympiadSubject[] }) {
-    const links = unsubscribeLinks({ secret: this.secret, appUrl: this.config.get<string>('APP_URL') }, row.id);
+    const links = unsubscribeLinks({ secret: this.secret, appUrl: emailSiteUrl(this.config.get<string>('APP_URL')) }, row.id);
     const subjects = row.interests.length ? ` (${row.interests.map((s) => SUBJECT_LABEL[s]).join(', ')})` : '';
     const subject = 'You are subscribed to Rwanda Olympiad Foundation news';
     const mail = renderEmail({

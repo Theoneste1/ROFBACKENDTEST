@@ -17,7 +17,7 @@ import { SettingsService } from '../settings/settings.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AppError, invalidState } from '../common/errors/app-error.js';
 import { pageArgs, paginated } from '../common/pagination.js';
-import { loadEmailBrand } from '../email/email-brand.js';
+import { emailSiteUrl, loadEmailBrand } from '../email/email-brand.js';
 import { renderEmail } from '../email/templates.js';
 import { EmailWorker } from '../email/email.worker.js';
 import type { AuthUser } from '../common/auth-user.js';
@@ -62,7 +62,7 @@ export class MailingsService {
   /** The e-mail exactly as a subscriber gets it, to the caller's own address only (an inactive sample unsubscribe link). */
   async sendTest(dto: TestMailingDto, user: AuthUser) {
     const me = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { email: true, firstName: true } });
-    const appUrl = this.config.get<string>('APP_URL');
+    const appUrl = emailSiteUrl(this.config.get<string>('APP_URL'));
     const mail = renderEmail({
       heading: dto.subject, body: dto.body, greeting: greetingFor(me.firstName),
       unsubscribeUrl: appUrl ? `${appUrl.replace(/\/+$/, '')}/unsubscribe` : null,

@@ -14474,6 +14474,35 @@
           }
         },
         {
+          "name": "GET /admin/camp-invitations/invitations/{id}/parental-form",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/camp-invitations/invitations/:id/parental-form",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "camp-invitations",
+                "invitations",
+                ":id",
+                "parental-form"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
           "name": "POST /admin/camp-invitations/invitations/{id}/resend",
           "request": {
             "method": "POST",
@@ -15270,6 +15299,90 @@
           }
         },
         {
+          "name": "GET /me/camp-invitations/{id}/parental-form",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/camp-invitations/:id/parental-form",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "camp-invitations",
+                ":id",
+                "parental-form"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** STUDENT"
+          }
+        },
+        {
+          "name": "POST /me/camp-invitations/{id}/parental-form",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/camp-invitations/:id/parental-form",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "camp-invitations",
+                ":id",
+                "parental-form"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** STUDENT"
+          }
+        },
+        {
+          "name": "GET /me/camp-invitations/{id}/parental-form-blank.pdf",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/camp-invitations/:id/parental-form-blank.pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "camp-invitations",
+                ":id",
+                "parental-form-blank.pdf"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** STUDENT"
+          }
+        },
+        {
           "name": "GET /me/shared-camp-invitations",
           "request": {
             "method": "GET",
@@ -15352,6 +15465,34 @@
                 "camp-invitations",
                 ":id",
                 "letter.pdf"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** TEACHER"
+          }
+        },
+        {
+          "name": "GET /school/camp-invitations/{id}/parental-form",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/school/camp-invitations/:id/parental-form",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "school",
+                "camp-invitations",
+                ":id",
+                "parental-form"
               ],
               "variable": [
                 {

@@ -95,6 +95,7 @@ export class CampMailerService {
           `Congratulations! You have been selected for the ${v.campName} (${v.campSubject}).`,
           `Dates: ${v.dates}\nVenue: ${v.venue}`,
           `Your official invitation letter is attached to this e-mail (PDF), and it is always in the ROF LMS. Sign in to confirm whether you will attend and when you expect to arrive. Please confirm before ${v.deadline}.`,
+          `The Parental Release Form is also attached. Ask your parent or guardian to fill it in and sign it, then upload it in the ROF LMS on your invitation page (a PDF or a clear photo) before ${v.deadline}. You may confirm your attendance first and upload the signed form later.`,
           v.resend ? 'This e-mail is sent again: your invitation and any answer you already gave are unchanged.' : '',
         ].filter(Boolean).join('\n\n'),
         action: { label: 'Open my invitation', url: v.link },
@@ -206,6 +207,22 @@ export class CampMailerService {
         heading: subject,
         body: `You have been selected for the ${v.campName}, and we have not yet received your answer.\n\nPlease sign in to the ROF LMS, read your invitation letter and confirm whether you will attend, and when you expect to arrive, before ${v.deadline}.`,
         action: { label: 'Confirm my attendance', url: v.link },
+      },
+    };
+  }
+
+  /** 4b. A reminder to a student who will attend but has not uploaded the signed parental release form (owner 2026-12-12). */
+  studentFormReminder(v: { firstName: string; campName: string; deadline: string; link: string }) {
+    const subject = `Reminder: please upload your signed Parental Release Form for the ${v.campName}`;
+    return {
+      subject,
+      content: {
+        firstName: v.firstName,
+        heading: subject,
+        body: `Thank you for confirming that you will attend the ${v.campName}. We have not yet received your Parental Release Form.
+
+Please ask your parent or guardian to fill in and sign the form (it was attached to your invitation e-mail, and you can download it again on your invitation page), then upload it in the ROF LMS (a PDF or a clear photo) before ${v.deadline}.`,
+        action: { label: 'Upload my signed form', url: v.link },
       },
     };
   }

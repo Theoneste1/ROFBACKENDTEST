@@ -51,6 +51,8 @@ export interface CandidateQuery {
 export interface InvitationQuery {
   campId?: string; schoolId?: string; search?: string; status?: 'ASSIGNED' | 'QUEUED' | 'PUBLISHED'; response?: 'PENDING' | 'ATTENDING' | 'DECLINED';
   delivery?: 'FAILED' | 'PENDING' | 'SENT' | 'NONE'; page?: number; limit?: number;
+  /** The signed parental release form (owner 2026-12-12): uploaded, or not yet (sent invitations only). */
+  parentalForm?: 'UPLOADED' | 'MISSING';
 }
 
 type Coordinator = { name: string; email: string | null };
@@ -442,6 +444,7 @@ export class CampInvitationsService {
       ...(q.schoolId && { schoolId: q.schoolId }),
       ...(q.status && { status: q.status }),
       ...(q.response && { response: q.response, status: 'PUBLISHED' }),
+      ...(q.parentalForm && { status: 'PUBLISHED', consentFileId: q.parentalForm === 'UPLOADED' ? { not: null } : null }),
       ...(search && {
         OR: [
           { student: { firstName: { contains: search, mode: 'insensitive' } } }, { student: { lastName: { contains: search, mode: 'insensitive' } } },
@@ -489,6 +492,7 @@ export class CampInvitationsService {
         response: r.response, respondedAt: r.respondedAt, responseCount: r.responseCount,
         arrivalDate: r.arrivalDate, arrivalTime: r.arrivalTime, arrivalPeriod: r.arrivalPeriod,
         contactPhone: r.contactPhone, guardianName: r.guardianName, guardianPhone: r.guardianPhone, declineReason: r.declineReason, notes: r.notes,
+        parentalForm: { uploaded: !!r.consentFileId, uploadedAt: r.consentUploadedAt },
       })),
     };
   }
@@ -624,11 +628,15 @@ export class CampInvitationsService {
    * Remind the students who have not answered (of a camp, optionally of one school or chosen invitations), each at most
    * once in 20 hours. Returns how many were reminded and skipped.
    */
-  async remindStudents(q: { campId: string; schoolId?: string; invitationIds?: string[] }, caller: CallerCtx | null, viaSchool = false) {
+  /**
+   * Remind students by e-mail (each at most once in 20 hours): those who have not answered, or (missingForm, owner
+   * 2026-12-12) those who will attend but have not uploaded their signed parental release form.
+   */
+  async remindStudents(q: { campId: string; schoolId?: string; invitationIds?: string[]; missingForm?: boolean }, caller: CallerCtx | null, viaSchool = false) {
     const camp = await this.requireCamp(q.campId);
     if (camp.confirmationDeadline.getTime() <= Date.now()) throw new AppError(HttpStatus.CONFLICT, 'RESPONSES_CLOSED', 'The confirmation deadline has passed.');
     const rows = await this.prisma.campInvitation.findMany({
-      where: { campId: q.campId, status: 'PUBLISHED', response: 'PENDING', ...(q.schoolId && { schoolId: q.schoolId }), ...(q.invitationIds?.length && { id: { in: q.invitationIds } }) },
+      where: { campId: q.campId, status: 'PUBLISHED', ...(q.missingForm ? { response: 'ATTENDING', consentFileId: null } : { response: 'PENDING' }), ...(q.schoolId && { schoolId: q.schoolId }), ...(q.invitationIds?.length && { id: { in: q.invitationIds } }) },
       include: { student: { select: { id: true, firstName: true, email: true, isActive: true } } },
     });
     const since = new Date(Date.now() - REMIND_GAP_MS);
@@ -641,12 +649,13 @@ export class CampInvitationsService {
         // Claim the reminder (a concurrent run skips it), then queue it.
         const { count } = await tx.campInvitation.updateMany({ where: { id: r.id, OR: [{ lastReminderAt: null }, { lastReminderAt: { lte: since } }] }, data: { lastReminderAt: new Date(), reminderCount: { increment: 1 } } });
         if (!count) { skipped++; return; }
-        const m = this.mailer.studentReminder({ firstName: r.student.firstName, campName: camp.campName, deadline: formatLetterDate(camp.confirmationDeadline), link: this.letters.studentLink(r.id) });
+        const v = { firstName: r.student.firstName, campName: camp.campName, deadline: formatLetterDate(camp.confirmationDeadline), link: this.letters.studentLink(r.id) };
+        const m = q.missingForm ? this.mailer.studentFormReminder(v) : this.mailer.studentReminder(v);
         await this.mailer.queue(tx, brand, { campId: camp.id, kind: 'STUDENT_REMINDER', recipient: r.student.email!, recipientId: r.student.id, invitationId: r.id, createdById: caller?.id ?? null, subject: m.subject, content: m.content });
         reminded++;
       });
     }
-    await this.audit.log({ actorId: caller?.id ?? null, actorRole: caller?.role, action: 'CAMP_REMINDERS_SENT', entity: 'Camp', entityId: camp.id, metadata: { students: reminded, skipped, schoolId: q.schoolId ?? null, viaSchool } });
+    await this.audit.log({ actorId: caller?.id ?? null, actorRole: caller?.role, action: 'CAMP_REMINDERS_SENT', entity: 'Camp', entityId: camp.id, metadata: { students: reminded, skipped, schoolId: q.schoolId ?? null, viaSchool, ...(q.missingForm && { missingForm: true }) } });
     return { reminded, skipped };
   }
 
@@ -751,7 +760,7 @@ export class CampInvitationsService {
     let all = invitations;
     const total = (await this.invitations({ ...q, page: 1, limit: 1 })).total;
     for (let page = 2; all.length < total; page++) all = all.concat((await this.invitations({ ...q, page, limit: 200 })).invitations);
-    const head = ['Camp', 'Reference', 'Student', 'Username', 'Gender', 'School', 'District', 'Subject', 'Stream', 'Status', 'E-mail', 'Answer', 'Answered', 'Arrival date', 'Arrival time', 'Arrival period', 'Student phone', 'Parent or guardian', 'Parent or guardian phone', 'Reason for not attending', 'Notes'];
+    const head = ['Camp', 'Reference', 'Student', 'Username', 'Gender', 'School', 'District', 'Subject', 'Stream', 'Status', 'E-mail', 'Answer', 'Answered', 'Arrival date', 'Arrival time', 'Arrival period', 'Student phone', 'Parent or guardian', 'Parent or guardian phone', 'Reason for not attending', 'Notes', 'Parental form'];
     const cell = (v: unknown) => {
       const s = v === null || v === undefined ? '' : v instanceof Date ? v.toISOString() : String(v);
       const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
@@ -760,6 +769,7 @@ export class CampInvitationsService {
     const lines = all.map((i) => [
       i.campName, i.referenceNumber, i.studentName, i.username, i.gender, i.schoolName, i.district, i.subject, i.stream, i.status, i.emailState, i.response,
       i.respondedAt, i.arrivalDate, i.arrivalTime, i.arrivalPeriod, i.contactPhone, i.guardianName, i.guardianPhone, i.declineReason, i.notes,
+      i.status !== 'PUBLISHED' ? '' : i.parentalForm.uploaded ? `Uploaded ${i.parentalForm.uploadedAt?.toISOString().slice(0, 10) ?? ''}`.trim() : 'Missing',
     ].map(cell).join(','));
     await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATIONS_EXPORTED', entity: 'Camp', entityId: q.campId ?? 'all', metadata: { rows: all.length, schoolId: q.schoolId ?? null } });
     return `﻿${[head.join(','), ...lines].join('\r\n')}\r\n`;

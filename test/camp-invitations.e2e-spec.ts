@@ -336,16 +336,66 @@ describe('December Camp management (e2e)', () => {
     expect(await code(http().patch(`${A}/invitations/${s.id}`).set(bearer(admin)).send({ disciplineId: maths }))).toEqual([409, 'ALREADY_PUBLISHED']);
   });
 
+  it("the Parental Release Form (owner 2026-12-12): printed for the student, uploaded later, opened by the student's school and staff only", async () => {
+    const j = await inv(ctx.ids.studentJunior, physicsCamp);
+    const s = await inv(ctx.ids.studentSenior, physicsCamp);
+    expect((await http().get(`${ME}/${j.id}`).set(bearer(sj)).expect(200)).body.parentalForm).toEqual({ uploaded: false, uploadedAt: null, fileName: null });
+    // The blank form, with the student's name and the camp: only for the student's own invitation.
+    const blank = await http().get(`${ME}/${j.id}/parental-form-blank.pdf`).set(bearer(sj)).expect(200);
+    expect(blank.headers['content-type']).toContain('application/pdf');
+    expect(blank.headers['content-disposition']).toMatch(/Parental_Release_Form_/);
+    expect((await http().get(`${ME}/${j.id}/parental-form-blank.pdf`).set(bearer(sj2))).status).toBe(404);
+    // Nothing uploaded yet: listed as missing; a reminder to the students who will attend without a form.
+    const missing = (await http().get(`${A}/invitations`).query({ campId: physicsCamp, parentalForm: 'MISSING' }).set(bearer(admin)).expect(200)).body;
+    expect(missing.invitations.map((i: any) => i.id)).toContain(j.id);
+    expect(missing.invitations.every((i: any) => i.parentalForm.uploaded === false)).toBe(true);
+    expect(await code(http().get(`${ME}/${j.id}/parental-form`).set(bearer(sj)))).toEqual([404, 'NO_PARENTAL_FORM']);
+    await p().campInvitation.update({ where: { id: j.id }, data: { lastReminderAt: null } });
+    const reminded = (await http().post(`${A}/reminders/students`).set(bearer(admin)).send({ campId: physicsCamp, missingForm: true }).expect(201)).body;
+    expect(reminded.reminded).toBeGreaterThanOrEqual(1);
+    const [formReminder] = await p().campEmail.findMany({ where: { invitationId: j.id, kind: 'STUDENT_REMINDER' }, orderBy: { createdAt: 'desc' }, take: 1 });
+    expect((await p().emailDelivery.findUniqueOrThrow({ where: { id: formReminder.deliveryId } })).subject).toBe('Reminder: please upload your signed Parental Release Form for the Physics December Camp 2026');
+    // Uploading: a file is needed, of an allowed type, on the student's own invitation only.
+    expect(await code(http().post(`${ME}/${j.id}/parental-form`).set(bearer(sj)))).toEqual([400, 'FILE_REQUIRED']);
+    expect(await code(http().post(`${ME}/${j.id}/parental-form`).set(bearer(sj)).attach('file', Buffer.from('just text'), 'form.txt'))).toEqual([415, 'FILE_TYPE_NOT_ALLOWED']);
+    expect((await http().post(`${ME}/${j.id}/parental-form`).set(bearer(sj2)).attach('file', PDF, 'form.pdf')).status).toBe(404);
+    const up = (await http().post(`${ME}/${j.id}/parental-form`).set(bearer(sj)).attach('file', PDF, 'signed form.pdf').expect(201)).body;
+    expect(up.parentalForm).toMatchObject({ uploaded: true, uploadedAt: expect.any(String) });
+    const first = (await inv(ctx.ids.studentJunior, physicsCamp)).consentFileId;
+    expect((await p().fileObject.findUniqueOrThrow({ where: { id: first! } })).purpose).toBe('CAMP_CONSENT_FORM');
+    // The student, their school and staff open it; another school, another student and a Coach never.
+    expect(Buffer.compare((await http().get(`${ME}/${j.id}/parental-form`).set(bearer(sj)).buffer(true).expect(200)).body, PDF)).toBe(0);
+    expect((await http().get(`${SCHOOL}/${j.id}/parental-form`).set(bearer(teacher)).expect(200)).headers['content-disposition']).toMatch(/Parental_Release_Form_.+_signed\.pdf/);
+    expect((await http().get(`${SCHOOL}/${s.id}/parental-form`).set(bearer(teacher))).status).toBe(404);
+    await http().get(`${A}/invitations/${j.id}/parental-form`).set(bearer(admin)).expect(200);
+    expect((await http().get(`${A}/invitations/${j.id}/parental-form`).set(bearer(coach))).status).toBe(403);
+    expect((await http().get(`${ME}/${j.id}/parental-form`).set(bearer(sj2))).status).toBe(404);
+    expect((await http().get(`${A}/invitations/${s.id}/parental-form`).set(bearer(admin))).status).toBe(404);
+    // The school sees that it is uploaded; staff see it in the list (filter) and every opening is audited.
+    expect((await http().get(SCHOOL).set(bearer(teacher)).expect(200)).body.invitations.find((i: any) => i.id === j.id).parentalForm.uploaded).toBe(true);
+    const uploaded = (await http().get(`${A}/invitations`).query({ campId: physicsCamp, parentalForm: 'UPLOADED' }).set(bearer(admin)).expect(200)).body;
+    expect(uploaded.invitations.map((i: any) => i.id)).toEqual([j.id]);
+    expect(await p().auditLog.count({ where: { action: 'CAMP_CONSENT_FORM_VIEWED', entityId: j.id } })).toBe(2);
+    // A new upload replaces the earlier one (the earlier file is left for the nightly clean-up).
+    await http().post(`${ME}/${j.id}/parental-form`).set(bearer(sj)).attach('file', PDF, 'again.pdf').expect(201);
+    const second = (await inv(ctx.ids.studentJunior, physicsCamp)).consentFileId;
+    expect(second).not.toBe(first);
+    expect(await p().auditLog.count({ where: { action: { in: ['CAMP_CONSENT_FORM_UPLOADED', 'CAMP_CONSENT_FORM_REPLACED'] }, entityId: j.id } })).toBe(2);
+  });
+
   it('the CSV (no spreadsheet formula); the deadline closes answers, publication and reminders', async () => {
     await p().campInvitation.updateMany({ where: { studentId: ctx.ids.studentSenior }, data: { notes: '=HYPERLINK("x")' } });
     const csv = (await http().get(`${A}/invitations.csv`).query({ campId: physicsCamp }).set(bearer(admin)).expect(200)).text;
     expect(csv.split('\r\n')[0]).toContain('Subject,Stream,Status');
+    expect(csv.split('\r\n')[0]).toMatch(/,Parental form$/);
+    expect(csv).toMatch(/,Uploaded \d{4}-\d{2}-\d{2}\r\n/);
     expect(csv).toContain('Stream A');
     expect(csv).toContain(`'=HYPERLINK`);
     await p().camp.update({ where: { id: physicsCamp }, data: { confirmationDeadline: new Date(Date.now() - 60_000) } });
     const j = await inv(ctx.ids.studentJunior, physicsCamp);
     expect((await http().get(`${ME}/${j.id}`).set(bearer(sj)).expect(200)).body.open).toBe(false);
     expect(await code(http().post(`${ME}/${j.id}/answer`).set(bearer(sj)).send({ attending: false, declineReason: 'x' }))).toEqual([409, 'RESPONSES_CLOSED']);
+    expect(await code(http().post(`${ME}/${j.id}/parental-form`).set(bearer(sj)).attach('file', PDF, 'late.pdf'))).toEqual([409, 'RESPONSES_CLOSED']);
     await http().post(`${A}/assignments`).set(bearer(admin)).send({ campId: physicsCamp, studentIds: [ctx.ids.studentJunior2] }).expect(201);
     expect(await code(http().post(`${A}/publish`).set(bearer(admin)).send({ campId: physicsCamp }))).toEqual([409, 'CAMP_NOT_READY']);
     expect(await code(http().post(`${A}/reminders/students`).set(bearer(admin)).send({ campId: physicsCamp }))).toEqual([409, 'RESPONSES_CLOSED']);
@@ -363,8 +413,10 @@ describe('December Camp management (e2e)', () => {
     const [studentMail] = await emails({ invitationId: j.id, kind: 'STUDENT_INVITATION' });
     expect((await p().emailDelivery.findUniqueOrThrow({ where: { id: studentMail.deliveryId } })).attachmentSource).toBe('camp');
     const mine = (await letters.attachments([studentMail.deliveryId])).get(studentMail.deliveryId)!;
-    expect(mine.map((a) => a.filename)).toEqual([expect.stringMatching(/_Physics_December_Camp_2026\.pdf$/)]);
-    expect(mine[0].content.subarray(0, 5).toString()).toBe('%PDF-');
+    // The student's letter, then the Parental Release Form to sign (owner 2026-12-12).
+    expect(mine.map((a) => a.filename)).toEqual([expect.stringMatching(/_Physics_December_Camp_2026\.pdf$/), expect.stringMatching(/^Parental_Release_Form_.+\.pdf$/)]);
+    expect(mine.map((a) => a.content.subarray(0, 5).toString())).toEqual(['%PDF-', '%PDF-']);
+    expect((await p().emailDelivery.findUniqueOrThrow({ where: { id: studentMail.deliveryId } })).body).toContain('Parental Release Form is also attached');
     const schoolMail = (await emails({ kind: 'SCHOOL_INVITATION', schoolId: lonely }))[0];
     const attach = schoolMail.attach as any;
     expect(attach.schoolLetter).toMatchObject({ school: { name: 'No Coordinator School' }, students: [{ olympiad: 'Physics', camp: 'Physics December Camp 2026' }] });

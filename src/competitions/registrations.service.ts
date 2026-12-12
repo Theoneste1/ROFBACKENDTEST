@@ -758,7 +758,7 @@ const LEVEL_MISMATCH_WHERE: Prisma.CompetitionRegistrationWhereInput = {
 
 function alreadyRegistered(editionName: string, submittedAt: Date) {
   return new AppError(HttpStatus.CONFLICT, 'ALREADY_REGISTERED',
-    `This school is already registered for ${editionName}. Use 'Check registration' to see its status, or contact ROF to change details.`,
+    `This school is already registered for ${editionName}. Use 'Check registered schools' to see its status, or contact ROF to change details.`,
     { submittedAt });
 }
 

@@ -9,16 +9,19 @@
  *    The school boundary is the invitation's school, checked on every request.
  */
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import type { Response } from 'express';
 
 import { AuditService } from '../audit/audit.service.js';
 import type { CallerCtx } from '../common/auth-user.js';
 import { AppError } from '../common/errors/app-error.js';
+import { StorageService } from '../common/storage/storage.service.js';
 import { CampSelectionService } from '../google-workspace/camp-selection.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { formatLetterDate, isUsableEmail, responseProblems, subjectName, type ResponseInput } from './camp-invitations.rules.js';
 import { CampInvitationsService, answerData } from './camp-invitations.service.js';
 import { CampLettersService, type FrozenLetter } from './camp-letters.service.js';
+import { consentFileName } from './consent-form.js';
 import { CampMailerService } from './camp-mailer.service.js';
 
 export const CAMP_RESPONSE_NOTIFICATION = 'camp.invitation.answered';
@@ -30,6 +33,7 @@ const INCLUDE = {
   discipline: { select: { name: true } },
   school: { select: { id: true, name: true, district: true } },
   student: { select: { id: true, firstName: true, lastName: true, email: true, isActive: true } },
+  consentFile: { select: { storageKey: true, mimeType: true, originalName: true, size: true } },
 } as const;
 type Inv = Prisma.CampInvitationGetPayload<{ include: typeof INCLUDE }>;
 
@@ -42,6 +46,7 @@ export class CampPortalService {
     private readonly letters: CampLettersService,
     private readonly mailer: CampMailerService,
     private readonly admin: CampInvitationsService,
+    private readonly storage: StorageService,
   ) {}
 
   private isOpen(inv: Inv) {
@@ -60,6 +65,8 @@ export class CampPortalService {
         additionalInstructions: c.additionalInstructions, whatToBring: c.whatToBring,
       },
       confirmationDeadline: c.confirmationDeadline, deadlineText: formatLetterDate(c.confirmationDeadline), open: this.isOpen(inv), publishedAt: inv.publishedAt,
+      /** The signed parental release form (owner 2026-12-12): uploaded or not (the school may open it too). */
+      parentalForm: { uploaded: !!inv.consentFile, uploadedAt: inv.consentFile ? inv.consentUploadedAt : null, fileName: inv.consentFile?.originalName ?? null },
       answer: inv.response === 'PENDING' ? null : {
         response: inv.response, arrivalDate: inv.arrivalDate, arrivalTime: inv.arrivalTime, arrivalPeriod: inv.arrivalPeriod, respondedAt: inv.respondedAt,
         declineReason: inv.declineReason,
@@ -159,6 +166,59 @@ export class CampPortalService {
       metadata: { response: data.response, referenceNumber: inv.referenceNumber, campSelection: selection },
     });
     return this.one(studentId, id);
+  }
+
+  // ── The parental release form (owner 2026-12-12) ───────────────────────────────────────────────────────────────
+
+  /** The blank form for the student's invitation (their name, the camp's name and campsite), to print and sign. */
+  async mineConsentBlank(studentId: string, id: string) {
+    const inv = await this.own(studentId, id);
+    const f = inv.values as unknown as FrozenLetter;
+    return { pdf: await this.letters.consentPdf(f.letter), fileName: consentFileName(f.letter.student.name) };
+  }
+
+  /**
+   * The student uploads the form their parent signed (a PDF or a photo), until the deadline; a new upload replaces the
+   * earlier one (removed by the nightly clean-up). "I will attend" does not need it (owner: confirm now, upload later).
+   */
+  async uploadConsent(studentId: string, id: string, file: Express.Multer.File | undefined) {
+    const inv = await this.own(studentId, id);
+    if (!this.isOpen(inv)) throw new AppError(HttpStatus.CONFLICT, 'RESPONSES_CLOSED', 'The confirmation deadline has passed. Please send the signed form to the organisers.');
+    if (!file) throw new AppError(HttpStatus.BAD_REQUEST, 'FILE_REQUIRED', 'Choose the signed form (a PDF or a clear photo) and upload it again.');
+    const stored = await this.storage.store(file, 'CAMP_CONSENT_FORM', studentId);
+    await this.prisma.campInvitation.update({ where: { id }, data: { consentFileId: stored.id, consentUploadedAt: new Date() } });
+    await this.audit.log({
+      actorId: studentId, actorRole: 'STUDENT', action: inv.consentFileId ? 'CAMP_CONSENT_FORM_REPLACED' : 'CAMP_CONSENT_FORM_UPLOADED',
+      entity: 'CampInvitation', entityId: id, metadata: { fileId: stored.id, size: stored.size, type: stored.mimeType, previousFileId: inv.consentFileId ?? null },
+    });
+    return this.one(studentId, id);
+  }
+
+  private async sendConsent(inv: Inv, res: Response) {
+    if (!inv.consentFile) throw new AppError(HttpStatus.NOT_FOUND, 'NO_PARENTAL_FORM', 'The signed parental release form has not been uploaded yet.');
+    const ext = inv.consentFile.originalName.match(/\.[A-Za-z0-9]{1,5}$/)?.[0] ?? '';
+    const name = consentFileName(personName(inv.student)).replace(/\.pdf$/, ext ? `_signed${ext}` : '_signed');
+    await this.storage.send(res, { ...inv.consentFile, originalName: name }, { download: true });
+  }
+
+  /** The student's own uploaded form. */
+  async mineConsent(studentId: string, id: string, res: Response) {
+    return this.sendConsent(await this.own(studentId, id), res);
+  }
+
+  /** A school representative opens a form of their own school's student (owner 2026-12-12: staff and the school). */
+  async schoolConsent(teacher: CallerCtx, id: string, res: Response) {
+    const inv = await this.schoolInvitation(teacher, id);
+    await this.sendConsent(inv, res);
+    await this.audit.log({ actorId: teacher.id, actorRole: teacher.role, action: 'CAMP_CONSENT_FORM_VIEWED', entity: 'CampInvitation', entityId: id, metadata: { via: 'SCHOOL' } });
+  }
+
+  /** ROF staff with camp access open any uploaded form. */
+  async staffConsent(caller: CallerCtx, id: string, res: Response) {
+    const inv = await this.prisma.campInvitation.findUnique({ where: { id }, include: INCLUDE });
+    if (!inv) throw new NotFoundException('Invitation not found.');
+    await this.sendConsent(inv, res);
+    await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_CONSENT_FORM_VIEWED', entity: 'CampInvitation', entityId: id, metadata: { via: 'STAFF' } });
   }
 
   // ── School representatives (Teachers of the school) ────────────────────────────────────────────────────────────

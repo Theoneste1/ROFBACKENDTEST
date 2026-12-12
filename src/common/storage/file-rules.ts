@@ -103,6 +103,12 @@ export const FILE_RULES: Record<FilePurpose, FileRule> = {
     maxBytes: 5 * MB,
     folder:   'newsletters/images',
   },
+  // December Camp (owner 2026-12-12): the signed parental release form, uploaded by the student (a scan or a phone photo).
+  CAMP_CONSENT_FORM: {
+    allowed:  new Set([MIME.PDF, ...IMAGES]),
+    maxBytes: 10 * MB,
+    folder:   'camps/consent-forms',
+  },
 };
 
 /** Types a browser may display inline. Everything else is forced to download. */
