@@ -22,6 +22,7 @@ import {
 } from './camp-invitations.rules.js';
 import { DEFAULT_SIGNATURE_PNG_BASE64, signatureAllowed } from './default-signature.js';
 import { registerAttachmentSource, type EmailAttachment } from '../email/attachment-sources.js';
+import { OFFICIAL_SITE_URL, emailSiteUrl } from '../email/email-brand.js';
 import { campLetterPdf, schoolLetterPdf, type LetterData, type SchoolLetterData } from './letter-design.js';
 import { ROF_LOGO_JPEG_BASE64 } from './rof-logo.js';
 
@@ -66,8 +67,14 @@ export class CampLettersService implements OnModuleInit {
 
   // ── Links ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
+  /** The LMS address in letters and e-mails: the official one, never the hosting address (owner 2026-12-12: no Netlify link). */
   appUrl(): string {
-    return (this.config.get<string>('APP_URL') ?? 'https://lms.rwandaolympiadfoundation.org').replace(/\/+$/, '');
+    return (emailSiteUrl(this.config.get<string>('APP_URL')) ?? OFFICIAL_SITE_URL).replace(/\/+$/, '');
+  }
+
+  /** The short address printed in letters (owner 2026-12-12): the website forwards /camp to the student's invitations. */
+  shortLink(): string {
+    return `${this.appUrl().replace(/^https?:\/\//, '')}/camp`;
   }
 
   /** The student's own invitation (signed in): /student/camp-confirmation/<id>; another student's is refused. */
@@ -187,7 +194,7 @@ export class CampLettersService implements OnModuleInit {
         whatToBring: a.camp.whatToBring.filter((x) => x.trim()),
       },
       confirmation: {
-        deadline: formatDayMonthYear(a.camp.confirmationDeadline), link, site: this.appUrl().replace(/^https?:\/\//, ''),
+        deadline: formatDayMonthYear(a.camp.confirmationDeadline), link, site: this.appUrl().replace(/^https?:\/\//, ''), shortLink: this.shortLink(),
         arrivalNote: a.camp.arrivalMode === 'PERIODS'
           ? 'Tell us whether you will attend and choose your expected arrival date and period. If you cannot attend, please tell us why.'
           : 'Tell us whether you will attend and your expected arrival date and time. If you cannot attend, please tell us why.',

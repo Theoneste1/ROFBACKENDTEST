@@ -40,7 +40,9 @@ export interface LetterData {
     whatToBring?: string[];
   };
   /** The student's own link, and the LMS address shown in words ("lms.rwandaolympiadfoundation.org"). */
-  confirmation: { deadline: string; link: string; arrivalNote: string; site?: string };
+  /** shortLink: the address printed in the letter (owner 2026-12-12: "show the shortened link"), e.g.
+   *  "lms.rwandaolympiadfoundation.org/camp" — it works when typed; clicking it opens `link`, the student's own page. */
+  confirmation: { deadline: string; link: string; arrivalNote: string; site?: string; shortLink?: string };
   /** "If you have any questions, contact us at … or WhatsApp … at …" (the support contacts of the settings). */
   questions?: { email: string | null; whatsapp: string | null; person: string | null };
   signatory: { name: string; title: string } | null;
@@ -309,7 +311,7 @@ function layout(w: Writer, f: Fonts, d: LetterData, logo: PDFImage, signature: P
   if (!detailsDrawn && !details()) return false;
 
   // Confirmation, questions and the closing line, kept together with the signature block.
-  const last: Runs[] = [[plain(`Please confirm your attendance before ${d.confirmation.deadline} by using this link: `), { ...plain(d.confirmation.link), color: LINK, href: d.confirmation.link }]];
+  const last: Runs[] = [[plain(`Please confirm your attendance before ${d.confirmation.deadline} by using this link: `), { ...plain(d.confirmation.shortLink || d.confirmation.link), color: LINK, href: d.confirmation.link }]];
   const q = questionsRuns(d.questions, plain);
   if (q) last.push(q);
   last.push([plain(d.closing)]);

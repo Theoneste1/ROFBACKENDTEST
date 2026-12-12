@@ -26,7 +26,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { attachmentSource } from './attachment-sources.js';
 import { MailerService } from './mailer.service.js';
-import { loadEmailBrand } from './email-brand.js';
+import { emailSiteUrl, loadEmailBrand } from './email-brand.js';
 import { SUBSCRIBED_BECAUSE, renderEmail, type EmailBrand } from './templates.js';
 import { withUnsubscribe } from '../predefined-emails/predefined-email-format.js';
 import { greetingFor, listUnsubscribeHeaders, unsubscribeLinks } from '../subscribers/subscriber-rules.js';
@@ -216,7 +216,7 @@ export class EmailWorker {
         return;
       }
       const links = unsubscribeLinks({
-        secret: this.config.get<string>('JWT_SECRET') ?? '', appUrl: this.config.get<string>('APP_URL'), apiPublicUrl: this.config.get<string>('API_PUBLIC_URL'),
+        secret: this.config.get<string>('JWT_SECRET') ?? '', appUrl: emailSiteUrl(this.config.get<string>('APP_URL')), apiPublicUrl: this.config.get<string>('API_PUBLIC_URL'),
       }, d.subscriberId!);
       headers = listUnsubscribeHeaders(links);
       if (job && brand && d.body === null) {
