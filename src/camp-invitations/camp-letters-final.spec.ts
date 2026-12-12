@@ -106,4 +106,14 @@ describe('camp letters: the final safeguards (owner 2026-12-11)', () => {
       expect(noticeFingerprint({ ...base, ...change })).not.toBe(noticeFingerprint(base));
     }
   });
+
+  it('letters and e-mails link to the official LMS address, never the Netlify hosting address (owner 2026-12-12)', () => {
+    const at = (appUrl: string | undefined) => new CampLettersService(prisma as never, {} as never, settings as never, { get: () => appUrl } as never);
+    for (const hosting of ['https://roflms.netlify.app', 'https://roflms.netlify.app/', 'https://ROFLMS.netlify.app']) {
+      expect(at(hosting).studentLink('inv-1')).toBe('https://lms.rwandaolympiadfoundation.org/student/camp-confirmation/inv-1');
+      expect(at(hosting).schoolLink()).toBe('https://lms.rwandaolympiadfoundation.org/teacher/camp-invitations');
+    }
+    expect(at(undefined).appUrl()).toBe('https://lms.rwandaolympiadfoundation.org');
+    expect(at('https://rof-staging.example.org/').appUrl()).toBe('https://rof-staging.example.org');   // staging keeps its own
+  });
 });

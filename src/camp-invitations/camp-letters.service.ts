@@ -22,6 +22,7 @@ import {
 } from './camp-invitations.rules.js';
 import { DEFAULT_SIGNATURE_PNG_BASE64, signatureAllowed } from './default-signature.js';
 import { registerAttachmentSource, type EmailAttachment } from '../email/attachment-sources.js';
+import { OFFICIAL_SITE_URL, emailSiteUrl } from '../email/email-brand.js';
 import { campLetterPdf, schoolLetterPdf, type LetterData, type SchoolLetterData } from './letter-design.js';
 import { ROF_LOGO_JPEG_BASE64 } from './rof-logo.js';
 
@@ -66,8 +67,9 @@ export class CampLettersService implements OnModuleInit {
 
   // ── Links ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
+  /** The LMS address in letters and e-mails: the official one, never the hosting address (owner 2026-12-12: no Netlify link). */
   appUrl(): string {
-    return (this.config.get<string>('APP_URL') ?? 'https://lms.rwandaolympiadfoundation.org').replace(/\/+$/, '');
+    return (emailSiteUrl(this.config.get<string>('APP_URL')) ?? OFFICIAL_SITE_URL).replace(/\/+$/, '');
   }
 
   /** The student's own invitation (signed in): /student/camp-confirmation/<id>; another student's is refused. */
