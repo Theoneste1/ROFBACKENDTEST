@@ -4316,6 +4316,46 @@
         "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/camp-invitations/invitations/{id}/parental-form": {
+      "get": {
+        "operationId": "CampInvitationsController_parentalForm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The signed parental release form the student uploaded (owner 2026-12-12); audited.",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/camp-invitations/emails": {
       "get": {
         "operationId": "CampInvitationsController_emails",
@@ -4885,6 +4925,118 @@
         "description": "**Access:** STUDENT"
       }
     },
+    "/api/v1/me/camp-invitations/{id}/parental-form-blank.pdf": {
+      "get": {
+        "operationId": "MyCampInvitationsController_parentalFormBlank",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The Parental Release Form to print, with the student's name and the camp (owner 2026-12-12).",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
+    "/api/v1/me/camp-invitations/{id}/parental-form": {
+      "post": {
+        "operationId": "MyCampInvitationsController_uploadParentalForm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upload the form the parent signed (field \"file\": a PDF or a photo, at most 10 MB); replaces an earlier upload.",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      },
+      "get": {
+        "operationId": "MyCampInvitationsController_parentalForm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The student's own uploaded form.",
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "STUDENT"
+        ],
+        "description": "**Access:** STUDENT"
+      }
+    },
     "/api/v1/school/camp-invitations": {
       "get": {
         "operationId": "SchoolCampInvitationsController_list",
@@ -4941,6 +5093,44 @@
             }
           }
         },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "TEACHER"
+        ],
+        "description": "**Access:** TEACHER"
+      }
+    },
+    "/api/v1/school/camp-invitations/{id}/parental-form": {
+      "get": {
+        "operationId": "SchoolCampInvitationsController_parentalForm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A student's signed parental release form (owner 2026-12-12: the school may open its own students' forms).",
         "tags": [
           "camp-invitations"
         ],

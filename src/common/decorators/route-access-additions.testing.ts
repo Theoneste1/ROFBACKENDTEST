@@ -606,6 +606,8 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/admin/camp-invitations/notices/recipients/:recipientId/withdraw  CampInvitationsController.withdrawNotice': ADMINISTRATORS,
   'POST /api/v1/admin/camp-invitations/letters.zip  CampInvitationsController.lettersZip':                       ADMINISTRATORS,
   'GET /api/v1/admin/camp-invitations/school-letter.pdf  CampInvitationsController.schoolLetter':                ADMINISTRATORS,
+  // The signed parental release form (owner 2026-12-12): campInvitations.send.
+  'GET /api/v1/admin/camp-invitations/invitations/:id/parental-form  CampInvitationsController.parentalForm':     ADMINISTRATORS,
   // What a notice shared with the signed-in user (owner 2026-12-11): @Roles('TEACHER', 'MENTOR', 'HEAD_COACH',
   // 'ROF_STAFF', 'ADMIN', 'SUPER_ADMIN') — of the baseline callers, MENTOR and ADMIN; the service shows only the notices
   // to this user that are not withdrawn (another student's letter: 404).
@@ -617,10 +619,15 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/me/camp-invitations/:id  MyCampInvitationsController.one':                                        STUDENTS_ONLY,
   'GET /api/v1/me/camp-invitations/:id/letter.pdf  MyCampInvitationsController.letter':                          STUDENTS_ONLY,
   'POST /api/v1/me/camp-invitations/:id/answer  MyCampInvitationsController.answer':                             STUDENTS_ONLY,
+  // The parental release form (owner 2026-12-12): the blank form, the upload and the student's own upload.
+  'GET /api/v1/me/camp-invitations/:id/parental-form-blank.pdf  MyCampInvitationsController.parentalFormBlank':   STUDENTS_ONLY,
+  'POST /api/v1/me/camp-invitations/:id/parental-form  MyCampInvitationsController.uploadParentalForm':          STUDENTS_ONLY,
+  'GET /api/v1/me/camp-invitations/:id/parental-form  MyCampInvitationsController.parentalForm':                 STUDENTS_ONLY,
   // The school representatives (owner 2026-12-11): @Roles('TEACHER') — of the baseline callers, nobody; the service limits
   // a Teacher to the published invitations of the schools they are actively assigned to.
   'GET /api/v1/school/camp-invitations  SchoolCampInvitationsController.list':                                   TEACHERS_ONLY,
   'GET /api/v1/school/camp-invitations/:id/letter.pdf  SchoolCampInvitationsController.letter':                  TEACHERS_ONLY,
+  'GET /api/v1/school/camp-invitations/:id/parental-form  SchoolCampInvitationsController.parentalForm':          TEACHERS_ONLY,
   'POST /api/v1/school/camp-invitations/remind  SchoolCampInvitationsController.remind':                         TEACHERS_ONLY,
   // Competitions (owner 2026-12-08). Public form, notice, bank list, school facts and check: @Public (rate-limited; the check
   // shows only status and date). competitions.registrations.view: Administrators, Super Admins, Head Coaches, ROF Staff

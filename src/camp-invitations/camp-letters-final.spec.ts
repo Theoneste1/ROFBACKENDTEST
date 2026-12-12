@@ -4,7 +4,7 @@
  * most 30; the fingerprint that recognises an accidentally repeated notice.
  */
 import 'reflect-metadata';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName } from 'pdf-lib';
 
 import { CampLettersService, MAX_ATTACHED_LETTERS, letterFileName } from './camp-letters.service.js';
 import { letterParts } from './camp-mailer.service.js';
@@ -105,5 +105,27 @@ describe('camp letters: the final safeguards (owner 2026-12-11)', () => {
     for (const change of [{ message: 'Hello again' }, { invitationIds: ['a'] }, { emails: [] }, { schools: false }, { userIds: ['u1'] }]) {
       expect(noticeFingerprint({ ...base, ...change })).not.toBe(noticeFingerprint(base));
     }
+  });
+
+  it('letters and e-mails link to the official LMS address, never the Netlify hosting address (owner 2026-12-12)', () => {
+    const at = (appUrl: string | undefined) => new CampLettersService(prisma as never, {} as never, settings as never, { get: () => appUrl } as never);
+    for (const hosting of ['https://roflms.netlify.app', 'https://roflms.netlify.app/', 'https://ROFLMS.netlify.app']) {
+      expect(at(hosting).studentLink('inv-1')).toBe('https://lms.rwandaolympiadfoundation.org/student/camp-confirmation/inv-1');
+      expect(at(hosting).schoolLink()).toBe('https://lms.rwandaolympiadfoundation.org/teacher/camp-invitations');
+    }
+    expect(at(undefined).appUrl()).toBe('https://lms.rwandaolympiadfoundation.org');
+    expect(at('https://rof-staging.example.org/').appUrl()).toBe('https://rof-staging.example.org');   // staging keeps its own
+  });
+
+  it("the letter prints the short address and its link opens the student's own invitation (owner 2026-12-12)", async () => {
+    const { f, pdf } = await studentPdf(camp());
+    expect(f.letter.confirmation.shortLink).toBe('lms.rwandaolympiadfoundation.org/camp');
+    expect(f.letter.confirmation.link).toBe('https://lms.rwandaolympiadfoundation.org/student/camp-confirmation/3f2a9c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b');
+    const doc = await PDFDocument.load(pdf);
+    const uris = doc.getPages().flatMap((p) => {
+      const annots = p.node.Annots();
+      return annots ? annots.asArray().map((r) => String((doc.context.lookup(r) as any).get(PDFName.of('A'))?.get(PDFName.of('URI')) ?? '')) : [];
+    });
+    expect(uris.some((u) => u.includes('/student/camp-confirmation/3f2a9c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b'))).toBe(true);
   });
 });
