@@ -243,6 +243,8 @@ export class StorageService implements OnModuleInit {
         // Predefined e-mails (owner 2026-12-09): a predefined e-mail's document, and every document a sending carried.
         predefinedEmailAttachments: { none: {} },
         emailJobAttachments:        { none: {} },
+        // Newsletters (owner 2026-12-10): a photo uploaded to a newsletter.
+        newsletterImages:           { none: {} },
       },
       select: { id: true, storageKey: true },
       take:   500,

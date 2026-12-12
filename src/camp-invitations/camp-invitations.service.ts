@@ -1,229 +1,164 @@
 /**
- * Olympiad Camp Invitations (owner 2026-12-06).
+ * December Camp management (owner 2026-12-06, 2026-12-10, 2026-12-11), for staff.
  *
- *  - campInvitations.manage (the Super Admin; granted to chosen Administrators): the official template, the
- *    letterhead, each subject's camp details, and who may send (grants of campInvitations.send, as ordinary
- *    individual overrides — the one exception to "overrides are Super Admin only", for this permission alone).
- *  - campInvitations.send (the Super Admin; granted to chosen Administrators, ROF Staff and Head Coaches): preview and
- *    send to the students selected for a subject's camp, follow deliveries and answers, retry, resend.
- *  - Nothing is ever sent automatically: a person previews and presses Send. One invitation per student per subject's
- *    camp and year (the database refuses a second); retry re-queues only failed e-mails.
- *  - The e-mail goes to the student, and a copy to the school's active PRIMARY coordinator(s) when there are any. Both
- *    go through the existing e-mail outbox (EmailDelivery), so delivery, failures and retries work as for every e-mail.
- *  - The student answers with a private link (no sign-in). "I will attend" sets THAT paper's camp selection to
- *    CONFIRMED (only from SELECTED; through the camp selection service: locked, versioned, audited, sheets refreshed);
- *    a later "I will not attend" puts back the SELECTED this invitation had changed. Other papers, subjects and camps
- *    are never touched.
- *  - Personal data: e-mail addresses and phone numbers are never written to the audit log.
+ *  - campInvitations.manage (Super Administrators and Administrators; chosen people by grant): the camps, the letter
+ *    text, corrections of answers (audited: original value, new value, who and when), and who may send.
+ *  - campInvitations.send (the same, plus chosen ROF Staff and Head Coaches): select students (every active student,
+ *    filtered; one by one or in bulk; several camps per student possible, never twice in one camp), review, preview
+ *    the letters, publish (in the background: CampPublishWorker), follow deliveries and answers, resend, retry failed
+ *    e-mails, remind students and schools, export.
+ *  - Nothing is sent without a person pressing Publish (or Resend / Remind). Personal data (e-mail addresses, phone
+ *    numbers) never goes to the audit log.
  */
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 
 import { AuditService } from '../audit/audit.service.js';
 import type { CallerCtx } from '../common/auth-user.js';
 import { AppError } from '../common/errors/app-error.js';
-import { loadEmailBrand } from '../email/email-brand.js';
-import { renderEmail, type EmailBrand } from '../email/templates.js';
-import { CampSelectionService } from '../google-workspace/camp-selection.service.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PermissionOverridesService } from '../permission-overrides/permission-overrides.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { SettingsService } from '../settings/settings.service.js';
-import { Prisma } from '../generated/prisma/client.js';
-import {
-  DEFAULT_BODY, DEFAULT_SUBJECT, NO_COORDINATOR, PLACEHOLDERS, blocksToText, fill, fillBlocks, formatLetterDate, hashToken,
-  isTokenShape, isUsableEmail, newToken, parseBody, referenceNumber, responseProblems, subjectName, templateProblems,
-  type LetterValues, type ResponseInput,
-} from './camp-invitations.rules.js';
-import { DEFAULT_LETTERHEAD_PDF_BASE64 } from './default-letterhead.js';
-import { LetterheadError, checkLetterhead, letterPdf } from './letter-pdf.js';
+import { arrivalText, formatLetterDate, isUsableEmail, responseProblems, subjectName, type ResponseInput } from './camp-invitations.rules.js';
+import { CampLettersService, type FrozenLetter } from './camp-letters.service.js';
+import { CampMailerService, type SchoolStudentLine } from './camp-mailer.service.js';
+import { CampPublishWorker } from './camp-publish.worker.js';
 
-const TEMPLATE_ID = 'default';
 const SEND_PERMISSION = 'campInvitations.send';
-const MAX_LETTERHEAD_BYTES = 2 * 1024 * 1024;
-const MAX_SEND = 200;
-const LINK_PLACEHOLDER = '[personal confirmation link]';
+const MAX_ASSIGN = 5000;
+/** A student or a school is not reminded twice within this time. */
+const REMIND_GAP_MS = 20 * 60 * 60 * 1000;
+
+/**
+ * A camp's e-mails: those of the camp, and those of every notice covering it (a notice across camps has no single
+ * camp on its e-mails; review fix 2026-12-11) — for the history and the retry of a camp.
+ */
+const campEmailOfCamp = (campId: string): Prisma.CampEmailWhereInput => ({ OR: [{ campId }, { notice: { camps: { some: { campId } } } }] });
 
 export interface CampInput {
-  year: number; campName: string; campDates: string; venue: string; reportingDate: string; reportingTime: string;
-  confirmationDeadline: string; referencePrefix?: string;
+  year: number; campName: string; disciplineId?: string | null; campDates: string; venue: string; reportingDate: string; reportingTime: string;
+  arrivalMode?: 'EXACT_TIME' | 'PERIODS'; arrivalPeriods?: string[]; departure?: string | null; arrivalInstructions?: string | null; additionalInstructions?: string | null;
+  whatToBring?: string[];
+  confirmationDeadline: string; referencePrefix?: string; signatoryName?: string | null; signatoryTitle?: string | null;
+}
+
+/** The filters of the list of students to select (every active student). */
+export interface CandidateQuery {
+  campId: string; disciplineId?: string; search?: string; schoolId?: string; district?: string; divisionId?: string; gradeLevel?: string;
+  gender?: string; selected?: 'yes' | 'no'; assigned?: 'yes' | 'no'; page?: number; limit?: number;
+}
+
+/** The filters of the invitations list and dashboard. */
+export interface InvitationQuery {
+  campId?: string; schoolId?: string; search?: string; status?: 'ASSIGNED' | 'QUEUED' | 'PUBLISHED'; response?: 'PENDING' | 'ATTENDING' | 'DECLINED';
+  delivery?: 'FAILED' | 'PENDING' | 'SENT' | 'NONE'; page?: number; limit?: number;
 }
 
 type Coordinator = { name: string; email: string | null };
 
 const personName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`.replace(/\s+/g, ' ').trim();
+const clean = (s: string | null | undefined, max: number) => (s?.replace(/\p{Cc}/gu, ' ').trim().slice(0, max) || null);
 
 @Injectable()
 export class CampInvitationsService {
-  private defaultLetterhead: Uint8Array | null = null;
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    private readonly settings: SettingsService,
-    private readonly config: ConfigService,
-    private readonly campSelection: CampSelectionService,
     private readonly overrides: PermissionOverridesService,
+    private readonly letters: CampLettersService,
+    private readonly mailer: CampMailerService,
+    readonly worker: CampPublishWorker,
   ) {}
 
-  // ── Template and letterhead (campInvitations.manage) ───────────────────────────────────────────────────────────
+  // ── Camps (campInvitations.manage; listed for senders) ─────────────────────────────────────────────────────────
 
-  private async templateRow() {
-    return this.prisma.campInvitationTemplate.findUnique({ where: { id: TEMPLATE_ID } });
-  }
-
-  /** The template in use: the saved one, else the built-in default. */
-  private async currentTemplate(): Promise<{ subject: string; body: string }> {
-    const row = await this.templateRow();
-    return row ? { subject: row.subject, body: row.body } : { subject: DEFAULT_SUBJECT, body: DEFAULT_BODY };
-  }
-
-  private async letterheadBytes(): Promise<Uint8Array> {
-    const row = await this.prisma.campInvitationTemplate.findUnique({ where: { id: TEMPLATE_ID }, select: { letterheadPdf: true } });
-    if (row?.letterheadPdf) return new Uint8Array(row.letterheadPdf);
-    this.defaultLetterhead ??= new Uint8Array(Buffer.from(DEFAULT_LETTERHEAD_PDF_BASE64, 'base64'));
-    return this.defaultLetterhead;
-  }
-
-  async template() {
-    const row = await this.templateRow();
-    const people = await this.names([row?.createdById, row?.updatedById, row?.letterheadUpdatedById]);
-    return {
-      subject: row?.subject ?? DEFAULT_SUBJECT,
-      body: row?.body ?? DEFAULT_BODY,
-      isDefault: !row || (row.subject === DEFAULT_SUBJECT && row.body === DEFAULT_BODY),
-      defaultSubject: DEFAULT_SUBJECT,
-      defaultBody: DEFAULT_BODY,
-      placeholders: Object.entries(PLACEHOLDERS).map(([key, description]) => ({ key, description })),
-      createdBy: row?.createdById ? people.get(row.createdById) ?? null : null,
-      createdAt: row?.createdAt ?? null,
-      updatedBy: row?.updatedById ? people.get(row.updatedById) ?? null : null,
-      updatedAt: row?.updatedAt ?? null,
-      letterhead: {
-        isDefault: !row?.letterheadPdf,
-        name: row?.letterheadPdf ? row.letterheadName : 'ROF Letterhead.pdf (official)',
-        updatedAt: row?.letterheadUpdatedAt ?? null,
-        updatedBy: row?.letterheadUpdatedById ? people.get(row.letterheadUpdatedById) ?? null : null,
-      },
-    };
-  }
-
-  async saveTemplate(subject: string, body: string, caller: CallerCtx) {
-    const p = templateProblems(subject, body);
-    if (p.empty || p.tooLong || p.unknown.length || p.missing.length) {
-      throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_CAMP_TEMPLATE', this.templateMessage(p), p);
-    }
-    await this.prisma.$transaction(async (tx) => {
-      const before = await tx.campInvitationTemplate.findUnique({ where: { id: TEMPLATE_ID }, select: { subject: true, body: true } });
-      await tx.campInvitationTemplate.upsert({
-        where: { id: TEMPLATE_ID },
-        create: { id: TEMPLATE_ID, subject, body, createdById: caller.id, updatedById: caller.id },
-        update: { subject, body, updatedById: caller.id },
-      });
-      await this.audit.log({
-        actorId: caller.id, actorRole: caller.role, action: 'CAMP_TEMPLATE_UPDATED', entity: 'CampInvitationTemplate', entityId: TEMPLATE_ID,
-        metadata: { subjectChanged: (before?.subject ?? DEFAULT_SUBJECT) !== subject, bodyChanged: (before?.body ?? DEFAULT_BODY) !== body },
-      }, tx);
-    });
-    return this.template();
-  }
-
-  /** The template text back to the built-in default (the letterhead is kept). */
-  async restoreTemplate(caller: CallerCtx) {
-    await this.prisma.$transaction(async (tx) => {
-      const row = await tx.campInvitationTemplate.findUnique({ where: { id: TEMPLATE_ID }, select: { subject: true, body: true } });
-      if (!row || (row.subject === DEFAULT_SUBJECT && row.body === DEFAULT_BODY)) return;
-      await tx.campInvitationTemplate.update({ where: { id: TEMPLATE_ID }, data: { subject: DEFAULT_SUBJECT, body: DEFAULT_BODY, updatedById: caller.id } });
-      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_TEMPLATE_RESTORED', entity: 'CampInvitationTemplate', entityId: TEMPLATE_ID, metadata: {} }, tx);
-    });
-    return this.template();
-  }
-
-  async replaceLetterhead(file: Buffer, fileName: string, caller: CallerCtx) {
-    const bytes = Buffer.from(file);
-    if (!bytes.length || bytes.length > MAX_LETTERHEAD_BYTES) {
-      throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_LETTERHEAD', 'Upload a one-page PDF of at most 2 MB.');
-    }
-    try {
-      await checkLetterhead(bytes);
-    } catch (e) {
-      throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_LETTERHEAD', e instanceof LetterheadError ? e.message : 'This file cannot be used as a letterhead.');
-    }
-    const name = fileName.replace(/[^\w .()-]/g, '').slice(0, 120) || 'letterhead.pdf';
-    await this.prisma.$transaction(async (tx) => {
-      await tx.campInvitationTemplate.upsert({
-        where: { id: TEMPLATE_ID },
-        create: { id: TEMPLATE_ID, subject: DEFAULT_SUBJECT, body: DEFAULT_BODY, createdById: caller.id, updatedById: caller.id, letterheadPdf: bytes, letterheadName: name, letterheadUpdatedAt: new Date(), letterheadUpdatedById: caller.id },
-        update: { letterheadPdf: bytes, letterheadName: name, letterheadUpdatedAt: new Date(), letterheadUpdatedById: caller.id },
-      });
-      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_LETTERHEAD_REPLACED', entity: 'CampInvitationTemplate', entityId: TEMPLATE_ID, metadata: { fileName: name, bytes: bytes.length } }, tx);
-    });
-    return this.template();
-  }
-
-  async restoreLetterhead(caller: CallerCtx) {
-    await this.prisma.$transaction(async (tx) => {
-      const row = await tx.campInvitationTemplate.findUnique({ where: { id: TEMPLATE_ID }, select: { letterheadPdf: true } });
-      if (!row?.letterheadPdf) return;
-      await tx.campInvitationTemplate.update({ where: { id: TEMPLATE_ID }, data: { letterheadPdf: null, letterheadName: null, letterheadUpdatedAt: new Date(), letterheadUpdatedById: caller.id } });
-      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_LETTERHEAD_RESTORED', entity: 'CampInvitationTemplate', entityId: TEMPLATE_ID, metadata: {} }, tx);
-    });
-    return this.template();
-  }
-
-  async letterheadPdf(): Promise<Uint8Array> {
-    return this.letterheadBytes();
-  }
-
-  /** A sample letter of the CURRENT template (or of a draft, before saving) for one subject, with sample values. */
-  async templatePreviewPdf(disciplineId: string | undefined, draft?: { subject?: string; body?: string }) {
-    const t = await this.currentTemplate();
-    const body = draft?.body ?? t.body;
-    const discipline = disciplineId ? await this.prisma.discipline.findUnique({ where: { id: disciplineId } }) : await this.prisma.discipline.findFirst({ orderBy: { name: 'asc' } });
-    const camp = discipline ? await this.prisma.campInvitationCamp.findUnique({ where: { disciplineId: discipline.id } }) : null;
-    const values = this.valuesFor({
-      student: { firstName: 'Aline', lastName: 'Uwase (sample)' }, schoolName: 'Sample Secondary School', subject: subjectName(discipline?.name ?? 'Mathematics'),
-      coordinators: [{ name: 'Jean Habimana (sample)', email: null }], camp, reference: referenceNumber(camp?.referencePrefix ?? 'ROF/CAMP', camp?.year ?? new Date().getFullYear(), discipline?.code ?? 'MATH', 1), date: new Date(),
-    });
-    return letterPdf(await this.letterheadBytes(), fillBlocks(parseBody(body), { ...values, confirmation_link: this.link('sample-link') }), { title: 'Camp invitation (sample)' });
-  }
-
-  private templateMessage(p: ReturnType<typeof templateProblems>): string {
-    if (p.empty) return 'The subject and the letter cannot be empty.';
-    if (p.tooLong) return 'The subject (200 characters) or the letter (20,000 characters) is too long.';
-    if (p.unknown.length) return `Unknown placeholder${p.unknown.length > 1 ? 's' : ''}: ${p.unknown.map((x) => `{{${x}}}`).join(', ')}.`;
-    return `The template must contain ${p.missing.join(' and ')}.`;
-  }
-
-  // ── Camp details (campInvitations.manage) ──────────────────────────────────────────────────────────────────────
-
+  /** Every camp, newest first, with its subject and counts. */
   async camps() {
-    const [disciplines, camps] = await Promise.all([
-      this.prisma.discipline.findMany({ orderBy: { name: 'asc' }, select: { id: true, code: true, name: true } }),
-      this.prisma.campInvitationCamp.findMany(),
-    ]);
-    const byId = new Map(camps.map((c) => [c.disciplineId, c]));
-    return disciplines.map((d) => ({ discipline: { ...d, subject: subjectName(d.name) }, camp: byId.get(d.id) ?? null }));
+    const camps = await this.prisma.camp.findMany({ orderBy: [{ year: 'desc' }, { createdAt: 'desc' }], include: { discipline: { select: { id: true, name: true } } } });
+    const counts = await this.prisma.campInvitation.groupBy({ by: ['campId', 'status', 'response'], _count: { _all: true } });
+    return camps.map((c) => {
+      const mine = counts.filter((x) => x.campId === c.id);
+      const n = (f: (x: (typeof mine)[number]) => boolean) => mine.filter(f).reduce((s, x) => s + x._count._all, 0);
+      return {
+        ...c, subject: c.discipline ? subjectName(c.discipline.name) : null, discipline: undefined,
+        open: c.confirmationDeadline.getTime() > Date.now(),
+        selected: n(() => true), assigned: n((x) => x.status === 'ASSIGNED'), published: n((x) => x.status === 'PUBLISHED'),
+        attending: n((x) => x.response === 'ATTENDING'), declined: n((x) => x.response === 'DECLINED'),
+      };
+    });
   }
 
-  async saveCamp(disciplineId: string, input: CampInput, caller: CallerCtx) {
-    const discipline = await this.prisma.discipline.findUnique({ where: { id: disciplineId } });
-    if (!discipline) throw new NotFoundException('Subject not found.');
+  private async campData(input: CampInput, caller: CallerCtx) {
     const deadline = new Date(input.confirmationDeadline);
     if (Number.isNaN(deadline.getTime())) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_CAMP', 'The confirmation deadline is not a valid date.');
+    if (input.disciplineId && !(await this.prisma.discipline.findUnique({ where: { id: input.disciplineId }, select: { id: true } }))) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_CAMP', 'This subject does not exist.');
+    }
+    const periods = [...new Set((input.arrivalPeriods ?? []).map((p) => p.replace(/\p{Cc}/gu, ' ').trim()).filter(Boolean))].slice(0, 12);
+    const mode = input.arrivalMode ?? 'EXACT_TIME';
+    if (mode === 'PERIODS' && periods.length === 0) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_CAMP', 'Give at least one arrival period.');
     const data = {
-      year: input.year, campName: input.campName.trim(), campDates: input.campDates.trim(), venue: input.venue.trim(),
-      reportingDate: input.reportingDate.trim(), reportingTime: input.reportingTime.trim(), confirmationDeadline: deadline,
-      referencePrefix: (input.referencePrefix?.trim() || 'ROF/CAMP').replace(/\/+$/, ''), updatedById: caller.id,
+      year: input.year, campName: input.campName.trim(), disciplineId: input.disciplineId ?? null, campDates: input.campDates.trim(), venue: input.venue.trim(),
+      reportingDate: input.reportingDate.trim(), reportingTime: input.reportingTime.trim(), arrivalMode: mode, arrivalPeriods: periods,
+      departure: clean(input.departure, 200), arrivalInstructions: clean(input.arrivalInstructions, 2000), additionalInstructions: clean(input.additionalInstructions, 2000),
+      whatToBring: (input.whatToBring ?? []).map((x) => x.replace(/\p{Cc}/gu, ' ').trim()).filter(Boolean).slice(0, 20),
+      confirmationDeadline: deadline, referencePrefix: (input.referencePrefix?.trim() || 'ROF/CAMP').replace(/\/+$/, ''),
+      signatoryName: clean(input.signatoryName, 120), signatoryTitle: clean(input.signatoryTitle, 120), updatedById: caller.id,
     };
-    if (Object.entries(data).some(([k, v]) => typeof v === 'string' && k !== 'updatedById' && !v)) {
+    if (!data.campName || !data.campDates || !data.venue || !data.reportingDate || (mode === 'EXACT_TIME' && !data.reportingTime)) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_CAMP', 'Fill in every camp detail.');
     }
-    const camp = await this.prisma.$transaction(async (tx) => {
-      const saved = await tx.campInvitationCamp.upsert({ where: { disciplineId }, create: { disciplineId, ...data }, update: data });
-      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_DETAILS_UPDATED', entity: 'CampInvitationCamp', entityId: disciplineId, metadata: { subject: discipline.code, year: data.year } }, tx);
-      return saved;
+    return data;
+  }
+
+  async createCamp(input: CampInput, caller: CallerCtx) {
+    const data = await this.campData(input, caller);
+    return this.prisma.$transaction(async (tx) => {
+      const camp = await tx.camp.create({ data: { ...data, createdById: caller.id } });
+      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_DETAILS_UPDATED', entity: 'Camp', entityId: camp.id, metadata: { created: true, campName: camp.campName, year: camp.year } }, tx);
+      return camp;
     });
-    return { discipline: { id: discipline.id, code: discipline.code, name: discipline.name, subject: subjectName(discipline.name) }, camp };
+  }
+
+  /**
+   * Change a camp: letters not yet published follow the new details; published letters keep theirs. Its subject can
+   * change only while nobody is assigned to it (the assignments carry the subject).
+   */
+  async saveCamp(campId: string, input: CampInput, caller: CallerCtx) {
+    const data = await this.campData(input, caller);
+    const before = await this.prisma.camp.findUnique({ where: { id: campId }, select: { disciplineId: true, _count: { select: { invitations: true } } } });
+    if (!before) throw new NotFoundException('Camp not found.');
+    if ((before.disciplineId ?? null) !== data.disciplineId && before._count.invitations > 0) {
+      throw new AppError(HttpStatus.CONFLICT, 'CAMP_HAS_INVITATIONS', "Students are assigned to this camp: its subject cannot change.");
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const camp = await tx.camp.update({ where: { id: campId }, data });
+      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_DETAILS_UPDATED', entity: 'Camp', entityId: camp.id, metadata: { campName: camp.campName, year: camp.year } }, tx);
+      return camp;
+    });
+  }
+
+  /** Delete a camp nobody is assigned to (assignments and letters are records). */
+  async deleteCamp(campId: string, caller: CallerCtx) {
+    const camp = await this.prisma.camp.findUnique({ where: { id: campId }, select: { id: true, campName: true, _count: { select: { invitations: true } } } });
+    if (!camp) throw new NotFoundException('Camp not found.');
+    if (camp._count.invitations > 0) throw new AppError(HttpStatus.CONFLICT, 'CAMP_HAS_INVITATIONS', 'Students are assigned to this camp: it cannot be deleted.');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.camp.delete({ where: { id: campId } });
+      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_DETAILS_UPDATED', entity: 'Camp', entityId: campId, metadata: { deleted: true, campName: camp.campName } }, tx);
+    });
+    return { deleted: true };
+  }
+
+  /** A sample letter for a camp and a subject (the current template or a draft). */
+  async samplePdf(campId: string | undefined, disciplineId: string | undefined, draft?: { subject?: string; body?: string }) {
+    const camp = campId ? await this.requireCamp(campId) : await this.prisma.camp.findFirst({ orderBy: { createdAt: 'desc' } });
+    const d = disciplineId ? await this.prisma.discipline.findUnique({ where: { id: disciplineId } }) : camp?.disciplineId ? await this.prisma.discipline.findUnique({ where: { id: camp.disciplineId } }) : await this.prisma.discipline.findFirst({ orderBy: { name: 'asc' } });
+    const sample = camp ?? {
+      campName: 'Physics December Camp 2026', year: new Date().getFullYear(), campDates: '(camp dates)', venue: '(venue)', reportingDate: '(arrival date)',
+      reportingTime: '(arrival time)', arrivalMode: 'EXACT_TIME' as const, arrivalPeriods: [], departure: null, arrivalInstructions: null, additionalInstructions: null, whatToBring: [],
+      confirmationDeadline: new Date(Date.now() + 7 * 86_400_000), signatoryName: null, signatoryTitle: null,
+    };
+    return this.letters.samplePdf(sample, subjectName(d?.name ?? 'Physics'), draft);
   }
 
   // ── Who may send (campInvitations.manage) ──────────────────────────────────────────────────────────────────────
@@ -238,13 +173,11 @@ export class CampInvitationsService {
     return rows.map((r) => ({ overrideId: r.id, user: r.user, reason: r.reason, expiresAt: r.expiresAt, grantedAt: r.createdAt, grantedBy: r.createdBy ? personName(r.createdBy) : null }));
   }
 
-  /** Grant campInvitations.send to one person (an ordinary individual override: audited, can expire, revocable). */
   async grantSender(userId: string, reason: string, expiresAt: string | undefined, caller: CallerCtx) {
     await this.overrides.create(userId, { permission: SEND_PERMISSION, effect: 'GRANT', reason, ...(expiresAt && { expiresAt }) } as never, caller);
     return this.senders();
   }
 
-  /** Revoke one sending access (the override service records who revoked it and when). */
   async revokeSender(overrideId: string, caller: CallerCtx) {
     const o = await this.prisma.userPermissionOverride.findFirst({ where: { id: overrideId, permission: SEND_PERMISSION, effect: 'GRANT' }, select: { userId: true } });
     if (!o) throw new NotFoundException('This sending access does not exist.');
@@ -252,304 +185,603 @@ export class CampInvitationsService {
     return this.senders();
   }
 
-  // ── Selected students and sending (campInvitations.send) ───────────────────────────────────────────────────────
+  // ── Selecting the campers (campInvitations.send) ───────────────────────────────────────────────────────────────
 
-  private async requireCamp(disciplineId: string) {
-    const discipline = await this.prisma.discipline.findUnique({ where: { id: disciplineId } });
-    if (!discipline) throw new NotFoundException('Subject not found.');
-    const camp = await this.prisma.campInvitationCamp.findUnique({ where: { disciplineId } });
-    return { discipline, camp };
+  /** What a sender chooses from: the camps, the subjects, the schools with students, the levels. */
+  async options() {
+    const [camps, subjects, divisions] = await Promise.all([
+      this.camps(),
+      this.prisma.discipline.findMany({ orderBy: { name: 'asc' }, select: { id: true, code: true, name: true } }),
+      this.prisma.division.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } }),
+    ]);
+    return { camps, subjects: subjects.map((d) => ({ ...d, subject: subjectName(d.name) })), levels: divisions };
   }
 
-  /** The students selected (SELECTED or CONFIRMED) for this subject, once each, with their invitation if any. */
-  async candidates(disciplineId: string) {
-    const { discipline, camp } = await this.requireCamp(disciplineId);
-    const selections = await this.prisma.submissionCampSelection.findMany({
-      where: { status: { in: ['SELECTED', 'CONFIRMED'] }, submission: { test: { disciplineId } } },
-      select: {
-        submissionId: true, status: true,
-        submission: { select: { test: { select: { id: true, title: true } }, student: { select: { id: true, firstName: true, lastName: true, email: true, isActive: true, school: { select: { id: true, name: true } } } } } },
-      },
-      orderBy: [{ submission: { student: { lastName: 'asc' } } }, { submission: { student: { firstName: 'asc' } } }],
+  /** Schools whose name matches (for the school filter): only schools with active students. */
+  async schools(search: string) {
+    const q = search.trim();
+    return this.prisma.school.findMany({
+      where: { students: { some: { role: 'STUDENT', isActive: true } }, ...(q && { name: { contains: q, mode: 'insensitive' } }) },
+      select: { id: true, name: true, district: true }, orderBy: { name: 'asc' }, take: 20,
     });
-    const seen = new Set<string>();
-    const unique = selections.filter((s) => (seen.has(s.submission.student.id) ? false : (seen.add(s.submission.student.id), true)));
-    const coordinators = await this.coordinatorsBySchool(unique.map((s) => s.submission.student.school?.id).filter((x): x is string => !!x));
-    const invitations = camp ? await this.prisma.campInvitation.findMany({ where: { disciplineId, year: camp.year, studentId: { in: [...seen] } } }) : [];
-    const invByStudent = new Map(invitations.map((i) => [i.studentId, i]));
-    const statuses = await this.deliveryStatuses(invitations.flatMap((i) => [i.studentDeliveryId, ...i.teacherDeliveryIds]));
+  }
+
+  private async requireCamp(campId: string) {
+    const camp = await this.prisma.camp.findUnique({ where: { id: campId } });
+    if (!camp) throw new NotFoundException('Camp not found.');
+    return camp;
+  }
+
+  private candidateWhere(q: CandidateQuery, campId: string): Prisma.UserWhereInput {
+    const selectedPaper: Prisma.TestSubmissionListRelationFilter = {
+      some: { campSelection: { status: { in: ['SELECTED', 'CONFIRMED'] } }, ...(q.disciplineId && { test: { disciplineId: q.disciplineId } }) },
+    };
+    const search = q.search?.trim();
     return {
-      discipline: { id: discipline.id, code: discipline.code, name: discipline.name, subject: subjectName(discipline.name) },
-      camp,
-      campReady: !!camp && camp.confirmationDeadline.getTime() > Date.now(),
-      students: unique.map((s) => {
-        const st = s.submission.student;
-        const coords = st.school ? coordinators.get(st.school.id) ?? [] : [];
-        const inv = invByStudent.get(st.id);
+      role: 'STUDENT', isActive: true,
+      ...(q.schoolId && { schoolId: q.schoolId }),
+      ...(q.district && { school: { district: { equals: q.district, mode: 'insensitive' } } }),
+      ...(q.divisionId && { divisionId: q.divisionId }),
+      ...(q.gradeLevel && { gradeLevel: q.gradeLevel as Prisma.EnumGradeLevelNullableFilter['equals'] }),
+      ...(q.gender && { gender: q.gender as Prisma.EnumGenderNullableFilter['equals'] }),
+      ...(q.selected === 'yes' && { testSubmissions: selectedPaper }),
+      ...(q.selected === 'no' && { NOT: { testSubmissions: selectedPaper } }),
+      ...(q.assigned === 'yes' && { campInvitations: { some: { campId } } }),
+      ...(q.assigned === 'no' && { campInvitations: { none: { campId } } }),
+      ...(search && {
+        OR: [
+          { firstName: { contains: search, mode: 'insensitive' } }, { lastName: { contains: search, mode: 'insensitive' } },
+          { username: { contains: search, mode: 'insensitive' } }, { school: { name: { contains: search, mode: 'insensitive' } } },
+        ],
+      }),
+    };
+  }
+
+  /** Every active student, filtered, a page at a time: school, level, reachability, selected papers, this camp's assignment. */
+  async candidates(q: CandidateQuery) {
+    const camp = await this.requireCamp(q.campId);
+    const where = this.candidateWhere(q, camp.id);
+    const page = Math.max(1, q.page ?? 1);
+    const limit = Math.min(100, Math.max(1, q.limit ?? 50));
+    const [total, students] = await Promise.all([
+      this.prisma.user.count({ where }),
+      this.prisma.user.findMany({
+        where, skip: (page - 1) * limit, take: limit,
+        orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
+        select: {
+          id: true, firstName: true, lastName: true, username: true, email: true, gender: true, gradeLevel: true,
+          division: { select: { name: true } }, school: { select: { id: true, name: true, district: true } },
+          testSubmissions: {
+            where: { campSelection: { status: { in: ['SELECTED', 'CONFIRMED'] } } },
+            select: { campSelection: { select: { status: true } }, test: { select: { title: true, disciplineId: true, discipline: { select: { name: true } } } } },
+          },
+          campInvitations: { select: { campId: true, status: true, response: true, discipline: { select: { name: true } }, camp: { select: { campName: true } } } },
+        },
+      }),
+    ]);
+    return {
+      camp: { ...camp, open: camp.confirmationDeadline.getTime() > Date.now() },
+      page, limit, total,
+      students: students.map((st) => {
+        const here = st.campInvitations.find((i) => i.campId === camp.id);
         return {
-          studentId: st.id, name: personName(st), schoolName: st.school?.name ?? null, test: s.submission.test.title, campStatus: s.status,
-          hasEmail: isUsableEmail(st.email) && st.isActive,
-          coordinators: coords.map((c) => ({ name: c.name, hasEmail: isUsableEmail(c.email) })),
-          invitation: inv ? this.invitationSummary(inv, statuses) : null,
+          studentId: st.id, name: personName(st), username: st.username, gender: st.gender, gradeLevel: st.gradeLevel, level: st.division?.name ?? null,
+          schoolId: st.school?.id ?? null, schoolName: st.school?.name ?? null, district: st.school?.district ?? null, hasEmail: isUsableEmail(st.email),
+          selectedPapers: st.testSubmissions.map((s) => ({ test: s.test.title, subject: subjectName(s.test.discipline.name), status: s.campSelection!.status })),
+          thisCamp: here ? { status: here.status, response: here.response, subject: subjectName(here.discipline.name) } : null,
+          otherCamps: st.campInvitations.filter((i) => i.campId !== camp.id).map((i) => i.camp.campName),
         };
       }),
     };
   }
 
-  /** What one student's e-mail and letter would say, and who would receive it (nothing is sent). */
-  async preview(disciplineId: string, studentId: string) {
-    const ctx = await this.letterContext(disciplineId, studentId, LINK_PLACEHOLDER);
-    return {
-      subject: ctx.subject, emailText: ctx.emailText,
-      to: ctx.studentEmail ? [ctx.studentEmail] : [],
-      teacherCopies: ctx.coordinators.filter((c) => isUsableEmail(c.email)).map((c) => ({ name: c.name, email: c.email })),
-      warnings: ctx.warnings,
-    };
+  /** The ids of every student matching the filters ("select all eligible students of a school"), at most 5,000. */
+  async candidateIds(q: CandidateQuery) {
+    const camp = await this.requireCamp(q.campId);
+    const rows = await this.prisma.user.findMany({ where: this.candidateWhere(q, camp.id), select: { id: true }, take: MAX_ASSIGN + 1, orderBy: { id: 'asc' } });
+    return { ids: rows.slice(0, MAX_ASSIGN).map((r) => r.id), truncated: rows.length > MAX_ASSIGN };
   }
 
-  async previewPdf(disciplineId: string, studentId: string) {
-    const ctx = await this.letterContext(disciplineId, studentId, LINK_PLACEHOLDER);
-    return letterPdf(await this.letterheadBytes(), ctx.blocks, { title: ctx.subject });
-  }
-
-  /** Everything needed for one student's letter, from the CURRENT template and camp details. */
-  private async letterContext(disciplineId: string, studentId: string, link: string) {
-    const { discipline, camp } = await this.requireCamp(disciplineId);
-    const sel = await this.prisma.submissionCampSelection.findFirst({
-      where: { status: { in: ['SELECTED', 'CONFIRMED'] }, submission: { studentId, test: { disciplineId } } },
-      select: { submissionId: true, submission: { select: { student: { select: { id: true, firstName: true, lastName: true, email: true, isActive: true, school: { select: { id: true, name: true } } } } } } },
-      orderBy: { createdAt: 'asc' },
-    });
-    if (!sel) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_SELECTED', 'This student is not selected for this camp.');
-    const st = sel.submission.student;
-    const coordinators = st.school ? (await this.coordinatorsBySchool([st.school.id])).get(st.school.id) ?? [] : [];
-    const t = await this.currentTemplate();
-    const values = this.valuesFor({
-      student: st, schoolName: st.school?.name ?? '', subject: subjectName(discipline.name), coordinators, camp,
-      reference: camp ? referenceNumber(camp.referencePrefix, camp.year, discipline.code, 0).replace(/0000$/, '(assigned when sent)') : '(assigned when sent)', date: new Date(),
-    });
-    const warnings: string[] = [];
-    if (!camp) warnings.push('The camp details of this subject are not filled in yet.');
-    else if (camp.confirmationDeadline.getTime() <= Date.now()) warnings.push('The confirmation deadline has passed: update the camp details first.');
-    if (!isUsableEmail(st.email) || !st.isActive) warnings.push('This student has no usable e-mail address: the invitation cannot be sent.');
-    if (!coordinators.some((c) => isUsableEmail(c.email))) warnings.push("The student's school has no active Olympiad coordinator (main teacher) with an e-mail address: only the student will receive the invitation.");
-    const blocks = fillBlocks(parseBody(t.body), { ...values, confirmation_link: link });
-    const subject = fill(t.subject, values);
-    return {
-      discipline, camp, submissionId: sel.submissionId, student: st, coordinators, template: t, values, warnings,
-      studentEmail: isUsableEmail(st.email) && st.isActive ? st.email : null, subject, blocks, emailText: blocksToText(blocks),
-    };
-  }
-
-  private valuesFor(a: {
-    student: { firstName: string; lastName: string }; schoolName: string; subject: string; coordinators: Coordinator[];
-    camp: { campName: string; campDates: string; venue: string; reportingDate: string; reportingTime: string; confirmationDeadline: Date } | null;
-    reference: string; date: Date;
-  }): Omit<LetterValues, 'confirmation_link'> {
-    const missing = '(to be confirmed)';
-    return {
-      student_name: personName(a.student), student_first_name: a.student.firstName.trim(), school_name: a.schoolName || 'your school', subject: a.subject,
-      teacher_name: a.coordinators.length ? a.coordinators.map((c) => c.name).join(' and ') : NO_COORDINATOR,
-      camp_name: a.camp?.campName ?? missing, camp_dates: a.camp?.campDates ?? missing, venue: a.camp?.venue ?? missing,
-      reporting_date: a.camp?.reportingDate ?? missing, reporting_time: a.camp?.reportingTime ?? missing,
-      confirmation_deadline: a.camp ? formatLetterDate(a.camp.confirmationDeadline) : missing,
-      reference_number: a.reference, letter_date: formatLetterDate(a.date),
-    };
-  }
-
-  /** Send to the chosen students: one invitation each (never a second), e-mails queued in the outbox. */
-  async send(disciplineId: string, studentIds: string[], caller: CallerCtx) {
+  /**
+   * Assign students to a camp for a subject (the camp's own subject when it has one): draft invitations, nothing sent.
+   * A student already in the camp is skipped; only active students are assigned. Each keeps the school they had.
+   */
+  async assign(campId: string, disciplineId: string | undefined, studentIds: string[], caller: CallerCtx) {
+    const camp = await this.requireCamp(campId);
+    const subjectId = camp.disciplineId ?? disciplineId;
+    if (!subjectId) throw new AppError(HttpStatus.BAD_REQUEST, 'SUBJECT_REQUIRED', 'Choose the subject of these campers (this camp is for every subject).');
+    if (camp.disciplineId && disciplineId && disciplineId !== camp.disciplineId) throw new AppError(HttpStatus.BAD_REQUEST, 'SUBJECT_MISMATCH', "This camp is for one subject: its campers have the camp's subject.");
+    if (!(await this.prisma.discipline.findUnique({ where: { id: subjectId }, select: { id: true } }))) throw new NotFoundException('Subject not found.');
     const ids = [...new Set(studentIds)];
-    if (!ids.length || ids.length > MAX_SEND) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_SELECTION', `Choose between 1 and ${MAX_SEND} students.`);
-    const { camp } = await this.requireCamp(disciplineId);
-    if (!camp) throw new AppError(HttpStatus.CONFLICT, 'CAMP_NOT_READY', 'Fill in the camp details of this subject before sending.');
-    if (camp.confirmationDeadline.getTime() <= Date.now()) throw new AppError(HttpStatus.CONFLICT, 'CAMP_NOT_READY', 'The confirmation deadline has passed: update the camp details before sending.');
-    const sent: { studentId: string; invitationId: string; referenceNumber: string; teacherCopies: number }[] = [];
-    const skipped: { studentId: string; reason: string }[] = [];
-    for (const studentId of ids) {
-      const existing = await this.prisma.campInvitation.findUnique({ where: { studentId_disciplineId_year: { studentId, disciplineId, year: camp.year } }, select: { id: true } });
-      if (existing) { skipped.push({ studentId, reason: 'ALREADY_INVITED' }); continue; }
-      let ctxTokenless;
-      try {
-        ctxTokenless = await this.letterContext(disciplineId, studentId, LINK_PLACEHOLDER);
-      } catch (e) {
-        if (e instanceof AppError && e.getStatus() === HttpStatus.NOT_FOUND) { skipped.push({ studentId, reason: 'NOT_SELECTED' }); continue; }
-        throw e;
-      }
-      if (!ctxTokenless.studentEmail) { skipped.push({ studentId, reason: 'NO_EMAIL' }); continue; }
-      try {
-        sent.push(await this.createInvitation(ctxTokenless, caller));
-      } catch (e) {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') { skipped.push({ studentId, reason: 'ALREADY_INVITED' }); continue; }
-        throw e;
-      }
-    }
-    return { sent, skipped };
-  }
-
-  private async createInvitation(ctx: Awaited<ReturnType<CampInvitationsService['letterContext']>>, caller: CallerCtx) {
-    const camp = ctx.camp!;
-    const { token, hash } = newToken();
-    // Read before the transaction: inside it, every query must use the transaction's own connection.
-    const brand = await loadEmailBrand(this.settings, this.config);
-    return this.prisma.$transaction(async (tx) => {
-      // One sender at a time per subject's camp: reference numbers are consecutive and never reused.
-      await tx.$queryRaw`SELECT 1 FROM "CampInvitationCamp" WHERE "disciplineId" = ${ctx.discipline.id} FOR UPDATE`;
-      const sequence = (await tx.campInvitation.count({ where: { disciplineId: ctx.discipline.id, year: camp.year } })) + 1;
-      const reference = referenceNumber(camp.referencePrefix, camp.year, ctx.discipline.code, sequence);
-      const values = { ...ctx.values, reference_number: reference };
-      const teacherEmails = ctx.coordinators.map((c) => c.email).filter(isUsableEmail);
-      const inv = await tx.campInvitation.create({
-        data: {
-          studentId: ctx.student.id, disciplineId: ctx.discipline.id, year: camp.year, submissionId: ctx.submissionId, referenceNumber: reference, tokenHash: hash,
-          templateSubject: ctx.template.subject, templateBody: ctx.template.body, values, studentEmail: ctx.studentEmail!, teacherEmails, teacherDeliveryIds: [], sentById: caller.id,
-        },
-      });
-      const ids = await this.queueEmails(tx, brand, { ...values, confirmation_link: this.link(token) }, ctx.template, ctx.studentEmail!, ctx.student.id, ctx.coordinators.filter((c) => isUsableEmail(c.email)) as { name: string; email: string }[]);
-      await tx.campInvitation.update({ where: { id: inv.id }, data: { studentDeliveryId: ids.student, teacherDeliveryIds: ids.teachers } });
-      await this.audit.log({
-        actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATION_SENT', entity: 'CampInvitation', entityId: inv.id,
-        metadata: { studentId: ctx.student.id, subject: ctx.discipline.code, year: camp.year, referenceNumber: reference, teacherCopies: ids.teachers.length },
-      }, tx);
-      return { studentId: ctx.student.id, invitationId: inv.id, referenceNumber: reference, teacherCopies: ids.teachers.length };
+    if (!ids.length || ids.length > MAX_ASSIGN) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_SELECTION', `Choose between 1 and ${MAX_ASSIGN} students.`);
+    const students = await this.prisma.user.findMany({
+      where: { id: { in: ids }, role: 'STUDENT', isActive: true },
+      select: { id: true, schoolId: true, testSubmissions: { where: { test: { disciplineId: subjectId }, campSelection: { status: { in: ['SELECTED', 'CONFIRMED'] } } }, select: { id: true }, take: 1, orderBy: { createdAt: 'asc' } } },
     });
+    const { count } = await this.prisma.campInvitation.createMany({
+      data: students.map((s) => ({ studentId: s.id, campId, disciplineId: subjectId, schoolId: s.schoolId, submissionId: s.testSubmissions[0]?.id ?? null, assignedById: caller.id })),
+      skipDuplicates: true,
+    });
+    await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_STUDENTS_ASSIGNED', entity: 'Camp', entityId: campId, metadata: { requested: ids.length, assigned: count, subjectId } });
+    return { assigned: count, alreadyInCamp: students.length - count, notStudents: ids.length - students.length };
   }
 
-  /** Queue the student's e-mail and one copy per coordinator; returns the outbox row ids. */
-  private async queueEmails(
-    tx: Prisma.TransactionClient, brand: EmailBrand, values: LetterValues, template: { subject: string; body: string },
-    studentEmail: string, studentId: string, coordinators: { name: string; email: string }[],
-  ) {
-    const subject = fill(template.subject, values).slice(0, 200);
-    const letter = blocksToText(fillBlocks(parseBody(template.body), values));
-    const note = 'Your personal link also shows the official letter with the ROF letterhead, which you can download as a PDF.';
-    const action = { label: 'Confirm attendance', url: values.confirmation_link };
-    const toStudent = renderEmail({
-      firstName: values.student_first_name, heading: subject,
-      body: `Please find below your official letter of selection. Kindly confirm your attendance before ${values.confirmation_deadline}.\n\n${letter}`,
-      action, note,
-    }, brand);
-    const student = await tx.emailDelivery.create({ data: { recipientEmail: studentEmail, recipientId: studentId, subject, body: toStudent.text, html: toStudent.html }, select: { id: true } });
-    const teachers: string[] = [];
-    for (const c of coordinators) {
-      const copy = renderEmail({
-        greeting: `Dear ${c.name},`, heading: `Copy for the School Olympiad Coordinator: ${subject}`,
-        body: `${values.student_name} of ${values.school_name} has been selected for the ${values.camp_name}. The invitation below has been sent to the student through you. Please inform the student, share the letter with their parents or guardians, and help them confirm attendance and their expected arrival before ${values.confirmation_deadline}.\n\n${letter}`,
-        action: { label: "Open the student's confirmation page", url: values.confirmation_link },
-        note: 'This copy contains the student\'s personal confirmation link. Please share it only with the student and their family.',
-      }, brand);
-      const row = await tx.emailDelivery.create({ data: { recipientEmail: c.email, subject: `Copy: ${subject}`.slice(0, 200), body: copy.text, html: copy.html }, select: { id: true } });
-      teachers.push(row.id);
+  /** Take a student out of a camp before publication (a published invitation is a record: never removed). */
+  async unassign(id: string, caller: CallerCtx) {
+    const inv = await this.prisma.campInvitation.findUnique({ where: { id }, select: { status: true, campId: true, studentId: true } });
+    if (!inv) throw new NotFoundException('Invitation not found.');
+    if (inv.status !== 'ASSIGNED') throw new AppError(HttpStatus.CONFLICT, 'ALREADY_PUBLISHED', 'This invitation is already being sent or sent: it cannot be removed.');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.campInvitation.delete({ where: { id } });
+      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATION_UPDATED', entity: 'CampInvitation', entityId: id, metadata: { unassigned: true, campId: inv.campId, studentId: inv.studentId } }, tx);
+    });
+    return { removed: true };
+  }
+
+  /** A camper's stream (any time) and, before publication, subject (camps for every subject only). */
+  async updateInvitation(id: string, input: { stream?: string | null; disciplineId?: string }, caller: CallerCtx) {
+    const inv = await this.prisma.campInvitation.findUnique({ where: { id }, include: { camp: { select: { disciplineId: true } } } });
+    if (!inv) throw new NotFoundException('Invitation not found.');
+    const data: Prisma.CampInvitationUpdateInput = {};
+    const changes: Record<string, { from: unknown; to: unknown }> = {};
+    if (input.stream !== undefined) {
+      const stream = clean(input.stream, 60);
+      data.stream = stream;
+      changes.stream = { from: inv.stream, to: stream };
     }
-    return { student: student.id, teachers };
+    if (input.disciplineId && input.disciplineId !== inv.disciplineId) {
+      if (inv.status !== 'ASSIGNED') throw new AppError(HttpStatus.CONFLICT, 'ALREADY_PUBLISHED', 'The subject of a sent invitation cannot change.');
+      if (inv.camp.disciplineId) throw new AppError(HttpStatus.BAD_REQUEST, 'SUBJECT_MISMATCH', "This camp is for one subject: its campers have the camp's subject.");
+      if (!(await this.prisma.discipline.findUnique({ where: { id: input.disciplineId }, select: { id: true } }))) throw new NotFoundException('Subject not found.');
+      data.discipline = { connect: { id: input.disciplineId } };
+      changes.subject = { from: inv.disciplineId, to: input.disciplineId };
+    }
+    if (!Object.keys(changes).length) return { id, stream: inv.stream };
+    const saved = await this.prisma.$transaction(async (tx) => {
+      const s = await tx.campInvitation.update({ where: { id }, data, select: { id: true, stream: true, disciplineId: true } });
+      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATION_UPDATED', entity: 'CampInvitation', entityId: id, metadata: { changes } }, tx);
+      return s;
+    });
+    return saved;
   }
 
-  /** The invitations of a subject's camp, with deliveries and answers. */
-  async invitations(disciplineId: string) {
-    const { camp, discipline } = await this.requireCamp(disciplineId);
-    if (!camp) return { discipline: { id: discipline.id, subject: subjectName(discipline.name) }, invitations: [] };
+  // ── Review and publication (campInvitations.send) ──────────────────────────────────────────────────────────────
+
+  /** The default school recipients: the school's Olympiad coordinators, then the school's own primary e-mail. */
+  async defaultRecipients(schoolIds: string[]): Promise<Map<string, { email: string; label: string }[]>> {
+    const ids = [...new Set(schoolIds)];
+    const out = new Map<string, { email: string; label: string }[]>();
+    if (!ids.length) return out;
+    const [coordinators, schoolEmails] = await Promise.all([this.coordinatorsBySchool(ids), this.schoolEmailsBySchool(ids)]);
+    for (const id of ids) {
+      const list: { email: string; label: string }[] = [];
+      for (const c of coordinators.get(id) ?? []) if (isUsableEmail(c.email)) list.push({ email: c.email.toLowerCase(), label: `${c.name} (Olympiad coordinator)` });
+      for (const e of schoolEmails.get(id) ?? []) if (!list.some((x) => x.email === e.toLowerCase())) list.push({ email: e.toLowerCase(), label: "The school's e-mail" });
+      out.set(id, list);
+    }
+    return out;
+  }
+
+  /** Before publishing: the camp's assigned (unsent) students grouped by school, with the proposed school recipients. */
+  async review(campId: string) {
+    const camp = await this.requireCamp(campId);
     const rows = await this.prisma.campInvitation.findMany({
-      where: { disciplineId, year: camp.year },
-      include: { student: { select: { firstName: true, lastName: true, school: { select: { name: true } } } } },
-      orderBy: { referenceNumber: 'asc' },
+      where: { campId, status: 'ASSIGNED' },
+      include: { student: { select: { id: true, firstName: true, lastName: true, email: true, isActive: true } }, school: { select: { id: true, name: true, district: true } }, discipline: { select: { name: true } } },
+      orderBy: [{ school: { name: 'asc' } }, { student: { lastName: 'asc' } }, { student: { firstName: 'asc' } }],
     });
-    const statuses = await this.deliveryStatuses(rows.flatMap((i) => [i.studentDeliveryId, ...i.teacherDeliveryIds]));
-    const senders = await this.names(rows.map((r) => r.sentById));
+    const recipients = await this.defaultRecipients(rows.map((r) => r.schoolId).filter((x): x is string => !!x));
+    const groups = new Map<string, { schoolId: string | null; schoolName: string; district: string | null; recipients: { email: string; label: string }[]; students: unknown[] }>();
+    for (const r of rows) {
+      const key = r.schoolId ?? 'none';
+      const g = groups.get(key) ?? { schoolId: r.schoolId, schoolName: r.school?.name ?? 'No school', district: r.school?.district ?? null, recipients: r.schoolId ? recipients.get(r.schoolId) ?? [] : [], students: [] };
+      g.students.push({ id: r.id, studentId: r.student.id, name: personName(r.student), subject: subjectName(r.discipline.name), stream: r.stream, hasEmail: isUsableEmail(r.student.email) && r.student.isActive });
+      groups.set(key, g);
+    }
+    const list = [...groups.values()];
     return {
-      discipline: { id: discipline.id, subject: subjectName(discipline.name) },
+      camp: { ...camp, open: camp.confirmationDeadline.getTime() > Date.now() },
+      total: rows.length,
+      withoutEmail: rows.filter((r) => !isUsableEmail(r.student.email) || !r.student.isActive).length,
+      schoolsWithoutRecipient: list.filter((g) => g.schoolId && g.recipients.length === 0).length,
+      schools: list,
+    };
+  }
+
+  /**
+   * Publish: the camp's assigned invitations (or the chosen ones) are queued; the publication worker sends them in the
+   * background, then one e-mail per school to the recipients chosen here (the school's default ones otherwise).
+   */
+  async publish(campId: string, invitationIds: string[] | undefined, schoolRecipients: Record<string, string[]> | undefined, caller: CallerCtx, notifySchools = true) {
+    const camp = await this.requireCamp(campId);
+    if (camp.confirmationDeadline.getTime() <= Date.now()) throw new AppError(HttpStatus.CONFLICT, 'CAMP_NOT_READY', 'The confirmation deadline has passed: update the camp details before publishing.');
+    const rows = await this.prisma.campInvitation.findMany({
+      where: { campId, status: 'ASSIGNED', ...(invitationIds?.length && { id: { in: invitationIds } }) },
+      select: { id: true, schoolId: true },
+    });
+    if (!rows.length) throw new AppError(HttpStatus.CONFLICT, 'NOTHING_TO_PUBLISH', 'There is no assigned student to publish.');
+    const schoolIds = [...new Set(rows.map((r) => r.schoolId).filter((x): x is string => !!x))];
+    const defaults = await this.defaultRecipients(schoolIds);
+    const recipients: Record<string, string[]> = {};
+    for (const id of schoolIds) {
+      const chosen = schoolRecipients?.[id];
+      const list = (chosen ?? (defaults.get(id) ?? []).map((r) => r.email)).map((e) => e.trim().toLowerCase()).filter(isUsableEmail);
+      recipients[id] = [...new Set(list)].slice(0, 10);
+    }
+    const publication = await this.prisma.$transaction(async (tx) => {
+      const pub = await tx.campPublication.create({ data: { campId, createdById: caller.id, total: rows.length, schoolRecipients: recipients, notifySchools } });
+      const { count } = await tx.campInvitation.updateMany({ where: { id: { in: rows.map((r) => r.id) }, status: 'ASSIGNED' }, data: { status: 'QUEUED', publicationId: pub.id } });
+      if (count !== rows.length) await tx.campPublication.update({ where: { id: pub.id }, data: { total: count } });
+      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATIONS_PUBLISHED', entity: 'Camp', entityId: campId, metadata: { publicationId: pub.id, invitations: count, schools: schoolIds.length, notifySchools } }, tx);
+      return { ...pub, total: count };
+    });
+    return publication;
+  }
+
+  /** A publication's progress (the page polls it while the worker sends). */
+  async publication(id: string) {
+    const pub = await this.prisma.campPublication.findUnique({ where: { id } });
+    if (!pub) throw new NotFoundException('Publication not found.');
+    const schoolEmails = await this.prisma.campEmail.count({ where: { publicationId: id, kind: 'SCHOOL_INVITATION' } });
+    return { id: pub.id, campId: pub.campId, total: pub.total, processed: pub.processed, finished: !!pub.finishedAt, finishedAt: pub.finishedAt, schoolEmails, notifySchools: pub.notifySchools };
+  }
+
+  // ── Follow-up (campInvitations.send) ───────────────────────────────────────────────────────────────────────────
+
+  /** Delivery status of e-mails, by id. */
+  private async deliveryStatuses(ids: string[]): Promise<Map<string, string>> {
+    if (!ids.length) return new Map();
+    const rows = await this.prisma.emailDelivery.findMany({ where: { id: { in: ids } }, select: { id: true, status: true } });
+    return new Map(rows.map((r) => [r.id, r.status]));
+  }
+
+  private invitationWhere(q: InvitationQuery): Prisma.CampInvitationWhereInput {
+    const search = q.search?.trim();
+    return {
+      ...(q.campId && { campId: q.campId }),
+      ...(q.schoolId && { schoolId: q.schoolId }),
+      ...(q.status && { status: q.status }),
+      ...(q.response && { response: q.response, status: 'PUBLISHED' }),
+      ...(search && {
+        OR: [
+          { student: { firstName: { contains: search, mode: 'insensitive' } } }, { student: { lastName: { contains: search, mode: 'insensitive' } } },
+          { student: { username: { contains: search, mode: 'insensitive' } } }, { referenceNumber: { contains: search, mode: 'insensitive' } },
+          { school: { name: { contains: search, mode: 'insensitive' } } },
+        ],
+      }),
+    };
+  }
+
+  /** The invitations (filters: camp, school, student, status, answer, delivery), with the latest student e-mail's state. */
+  async invitations(q: InvitationQuery) {
+    const where = this.invitationWhere(q);
+    const page = Math.max(1, q.page ?? 1);
+    const limit = Math.min(200, Math.max(1, q.limit ?? 50));
+    const all = q.delivery ? await this.prisma.campInvitation.findMany({ where, select: { id: true } }) : null;
+    let ids: string[] | null = null;
+    if (all) {
+      const states = await this.studentEmailStates(all.map((r) => r.id));
+      ids = all.map((r) => r.id).filter((id) => (states.get(id) ?? 'NONE') === q.delivery);
+    }
+    const finalWhere: Prisma.CampInvitationWhereInput = ids ? { id: { in: ids } } : where;
+    const [total, rows] = await Promise.all([
+      this.prisma.campInvitation.count({ where: finalWhere }),
+      this.prisma.campInvitation.findMany({
+        where: finalWhere, skip: (page - 1) * limit, take: limit,
+        include: {
+          student: { select: { firstName: true, lastName: true, username: true, gender: true, email: true, gradeLevel: true, division: { select: { name: true } } } },
+          school: { select: { id: true, name: true, district: true, code: true } },
+          discipline: { select: { name: true } }, camp: { select: { campName: true, arrivalMode: true } },
+        },
+        orderBy: [{ camp: { createdAt: 'desc' } }, { referenceNumber: 'asc' }, { assignedAt: 'asc' }],
+      }),
+    ]);
+    const states = await this.studentEmailStates(rows.map((r) => r.id));
+    return {
+      page, limit, total,
       invitations: rows.map((r) => ({
-        ...this.invitationSummary(r, statuses),
-        studentName: personName(r.student), schoolName: r.student.school?.name ?? null,
-        sentBy: r.sentById ? senders.get(r.sentById) ?? null : null,
-        arrivalDate: r.arrivalDate, arrivalTime: r.arrivalTime, contactPhone: r.contactPhone, guardianName: r.guardianName, guardianPhone: r.guardianPhone, notes: r.notes,
+        id: r.id, campId: r.campId, campName: r.camp.campName, status: r.status, referenceNumber: r.referenceNumber,
+        studentId: r.studentId, studentName: personName(r.student), username: r.student.username, gender: r.student.gender,
+        studentEmail: r.student.email, gradeLevel: r.student.gradeLevel, level: r.student.division?.name ?? null,
+        schoolId: r.school?.id ?? null, schoolName: r.school?.name ?? null, schoolCode: r.school?.code ?? null, district: r.school?.district ?? null,
+        subject: subjectName(r.discipline.name), stream: r.stream, assignedAt: r.assignedAt, publishedAt: r.publishedAt,
+        emailState: states.get(r.id) ?? 'NONE', resendCount: r.resendCount, reminderCount: r.reminderCount, lastReminderAt: r.lastReminderAt,
+        response: r.response, respondedAt: r.respondedAt, responseCount: r.responseCount,
+        arrivalDate: r.arrivalDate, arrivalTime: r.arrivalTime, arrivalPeriod: r.arrivalPeriod,
+        contactPhone: r.contactPhone, guardianName: r.guardianName, guardianPhone: r.guardianPhone, declineReason: r.declineReason, notes: r.notes,
       })),
     };
   }
 
-  async invitationsCsv(disciplineId: string, caller: CallerCtx): Promise<string> {
-    const { invitations, discipline } = await this.invitations(disciplineId);
-    const head = ['Reference', 'Student', 'School', 'Sent', 'E-mail', 'Coordinator copies', 'Answer', 'Answered', 'Arrival date', 'Arrival time', 'Phone', 'Guardian', 'Guardian phone', 'Notes'];
-    const cell = (v: unknown) => {
-      const s = v === null || v === undefined ? '' : String(v);
-      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;   // never a formula in a spreadsheet
-      return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  /** The state of each invitation's latest student invitation e-mail (NONE: not sent, e.g. no e-mail address). */
+  private async studentEmailStates(invitationIds: string[]): Promise<Map<string, string>> {
+    if (!invitationIds.length) return new Map();
+    const emails = await this.prisma.campEmail.findMany({
+      where: { invitationId: { in: invitationIds }, kind: { in: ['STUDENT_INVITATION', 'STUDENT_RESEND'] } },
+      select: { invitationId: true, deliveryId: true, createdAt: true }, orderBy: { createdAt: 'asc' },
+    });
+    const statuses = await this.deliveryStatuses(emails.map((e) => e.deliveryId));
+    const out = new Map<string, string>();
+    for (const e of emails) out.set(e.invitationId!, statuses.get(e.deliveryId) ?? 'PENDING');
+    return out;
+  }
+
+  /** The dashboard: totals, per camp, per subject, and the schools with students awaiting confirmation. */
+  async dashboard(q: { campId?: string; schoolId?: string }) {
+    const where: Prisma.CampInvitationWhereInput = { ...(q.campId && { campId: q.campId }), ...(q.schoolId && { schoolId: q.schoolId }) };
+    const [byStatus, byCamp, bySubject] = await Promise.all([
+      this.prisma.campInvitation.groupBy({ by: ['status', 'response'], where, _count: { _all: true } }),
+      this.prisma.campInvitation.groupBy({ by: ['campId', 'status', 'response'], where, _count: { _all: true } }),
+      this.prisma.campInvitation.groupBy({ by: ['disciplineId', 'status', 'response'], where, _count: { _all: true } }),
+    ]);
+    const sum = <T extends { _count: { _all: number } }>(rows: T[], f: (r: T) => boolean) => rows.filter(f).reduce((s, r) => s + r._count._all, 0);
+    const emailWhere: Prisma.CampEmailWhereInput = { kind: { in: ['STUDENT_INVITATION', 'STUDENT_RESEND'] }, ...(q.campId && { campId: q.campId }), ...(q.schoolId && { invitation: { schoolId: q.schoolId } }) };
+    const emails = await this.prisma.campEmail.findMany({ where: emailWhere, select: { deliveryId: true } });
+    const statuses = await this.deliveryStatuses(emails.map((e) => e.deliveryId));
+    const delivery = { sent: 0, pending: 0, failed: 0 };
+    for (const s of statuses.values()) { if (s === 'SENT') delivery.sent++; else if (s === 'FAILED') delivery.failed++; else delivery.pending++; }
+    const schoolFailures = await this.prisma.campEmail.findMany({ where: { kind: { in: ['SCHOOL_INVITATION', 'SCHOOL_REMINDER'] }, ...(q.campId && { campId: q.campId }), ...(q.schoolId && { schoolId: q.schoolId }) }, select: { deliveryId: true } });
+    const schoolStatuses = await this.deliveryStatuses(schoolFailures.map((e) => e.deliveryId));
+    const camps = await this.prisma.camp.findMany({ where: { id: { in: [...new Set(byCamp.map((r) => r.campId))] } }, select: { id: true, campName: true, disciplineId: true } });
+    const subjects = await this.prisma.discipline.findMany({ where: { id: { in: [...new Set(bySubject.map((r) => r.disciplineId))] } }, select: { id: true, name: true } });
+    const breakdown = <T extends { _count: { _all: number }; status: string; response: string }>(rows: T[]) => ({
+      selected: sum(rows, () => true), published: sum(rows, (r) => r.status === 'PUBLISHED'),
+      confirmed: sum(rows, (r) => r.response === 'ATTENDING'), declined: sum(rows, (r) => r.response === 'DECLINED'),
+      awaiting: sum(rows, (r) => r.status === 'PUBLISHED' && r.response === 'PENDING'),
+    });
+    const pendingSchools = await this.prisma.campInvitation.groupBy({
+      by: ['schoolId'], where: { ...where, status: 'PUBLISHED', response: 'PENDING', schoolId: { not: null } }, _count: { _all: true },
+      orderBy: { _count: { schoolId: 'desc' } }, take: 50,
+    });
+    const schoolNames = new Map((await this.prisma.school.findMany({ where: { id: { in: pendingSchools.map((s) => s.schoolId!) } }, select: { id: true, name: true, district: true } })).map((s) => [s.id, s]));
+    // Shared with (owner 2026-12-11): the distinct schools, LMS users and addresses notices went to (not withdrawn).
+    const noticeRecipients = await this.prisma.campNoticeRecipient.findMany({
+      where: { withdrawnAt: null, ...(q.campId && { notice: { camps: { some: { campId: q.campId } } } }) }, select: { kind: true, schoolId: true, userId: true, email: true },
+    });
+    const distinct = (kind: string, key: (r: (typeof noticeRecipients)[number]) => string | null) =>
+      new Set(noticeRecipients.filter((r) => r.kind === kind).map(key).filter(Boolean)).size;
+    const shared = { schools: distinct('SCHOOL', (r) => r.schoolId), users: distinct('USER', (r) => r.userId), emails: distinct('EMAIL', (r) => r.email) };
+    return {
+      shared,
+      totals: { ...breakdown(byStatus), assigned: sum(byStatus, (r) => r.status === 'ASSIGNED'), queued: sum(byStatus, (r) => r.status === 'QUEUED'), emails: delivery, schoolEmailFailures: [...schoolStatuses.values()].filter((s) => s === 'FAILED').length },
+      byCamp: camps.map((c) => ({ campId: c.id, campName: c.campName, ...breakdown(byCamp.filter((r) => r.campId === c.id)) })),
+      bySubject: subjects.map((s) => ({ subject: subjectName(s.name), ...breakdown(bySubject.filter((r) => r.disciplineId === s.id)) })),
+      schoolsAwaiting: pendingSchools.map((s) => ({ schoolId: s.schoolId, schoolName: schoolNames.get(s.schoolId!)?.name ?? '', district: schoolNames.get(s.schoolId!)?.district ?? null, awaiting: s._count._all })),
     };
-    const lines = invitations.map((i) => [
-      i.referenceNumber, i.studentName, i.schoolName, i.sentAt.toISOString(), i.studentDelivery, i.teacherDeliveries.join(' '), i.response,
-      i.respondedAt?.toISOString() ?? '', i.arrivalDate, i.arrivalTime, i.contactPhone, i.guardianName, i.guardianPhone, i.notes,
-    ].map(cell).join(','));
-    await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATIONS_EXPORTED', entity: 'CampInvitation', entityId: disciplineId, metadata: { subject: discipline.subject, rows: invitations.length } });
-    return `﻿${[head.join(','), ...lines].join('\r\n')}\r\n`;
   }
 
-  /** The letter of a sent invitation (its link is not stored, so the PDF shows a placeholder for it). */
-  async invitationPdf(id: string) {
-    const inv = await this.prisma.campInvitation.findUnique({ where: { id } });
+  /** The letter of one invitation: the frozen one once published, else the current draft (with its current details). */
+  async letterPdf(id: string) {
+    const inv = await this.prisma.campInvitation.findUnique({
+      where: { id },
+      include: { camp: true, discipline: { select: { name: true } }, school: { select: { name: true, district: true } }, student: { select: { firstName: true, lastName: true } } },
+    });
     if (!inv) throw new NotFoundException('Invitation not found.');
-    return letterPdf(await this.letterheadBytes(), fillBlocks(parseBody(inv.templateBody), { ...(inv.values as LetterValues), confirmation_link: LINK_PLACEHOLDER }), { title: fill(inv.templateSubject, inv.values as LetterValues) });
+    const frozen = inv.values as unknown as FrozenLetter | null;
+    const f = inv.status === 'PUBLISHED' && frozen
+      ? frozen
+      : await this.letters.build({ camp: inv.camp, subjectName: subjectName(inv.discipline.name), student: inv.student, school: inv.school, reference: inv.referenceNumber ?? 'ROF/CAMP/(assigned when sent)', invitationId: inv.id });
+    return { pdf: await this.letters.pdf(f.letter, f.subject), fileName: `${(inv.referenceNumber ?? `camp-letter-${personName(inv.student)}`).replace(/[^\w.-]+/g, '-')}.pdf` };
   }
 
-  /** Re-queue this invitation's FAILED e-mails only (a sent one is never sent again). */
-  async retry(id: string, caller: CallerCtx) {
-    const inv = await this.prisma.campInvitation.findUnique({ where: { id } });
-    if (!inv) throw new NotFoundException('Invitation not found.');
-    const ids = [inv.studentDeliveryId, ...inv.teacherDeliveryIds].filter((x): x is string => !!x);
+  /** The communication history of an invitation (or a camp): every e-mail, its recipient kind and delivery. */
+  async emails(q: { campId?: string; invitationId?: string }) {
+    if (!q.campId && !q.invitationId) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_QUERY', 'Choose a camp or an invitation.');
+    const rows = await this.prisma.campEmail.findMany({
+      where: { ...(q.campId && campEmailOfCamp(q.campId)), ...(q.invitationId && { invitationId: q.invitationId }) },
+      orderBy: { createdAt: 'desc' }, take: 500,
+    });
+    const deliveries = await this.prisma.emailDelivery.findMany({ where: { id: { in: rows.map((r) => r.deliveryId) } }, select: { id: true, status: true, attempts: true, errorMessage: true, attemptedAt: true } });
+    const byId = new Map(deliveries.map((d) => [d.id, d]));
+    const schools = new Map((await this.prisma.school.findMany({ where: { id: { in: rows.map((r) => r.schoolId).filter((x): x is string => !!x) } }, select: { id: true, name: true } })).map((s) => [s.id, s.name]));
+    return rows.map((r) => ({
+      id: r.id, kind: r.kind, recipient: r.recipient, invitationId: r.invitationId, schoolId: r.schoolId, schoolName: r.schoolId ? schools.get(r.schoolId) ?? null : null,
+      studentCount: r.studentCount, createdAt: r.createdAt, status: byId.get(r.deliveryId)?.status ?? 'PENDING', attempts: byId.get(r.deliveryId)?.attempts ?? 0,
+      error: byId.get(r.deliveryId)?.errorMessage ?? null, lastAttemptAt: byId.get(r.deliveryId)?.attemptedAt ?? null,
+    }));
+  }
+
+  /** Re-queue the FAILED camp e-mails of a camp, a school or an invitation (a sent one is never sent again). */
+  async retry(q: { campId?: string; schoolId?: string; invitationId?: string }, caller: CallerCtx) {
+    if (!q.campId && !q.invitationId) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_QUERY', 'Choose a camp or an invitation.');
+    const rows = await this.prisma.campEmail.findMany({
+      where: { AND: [
+        ...(q.campId ? [campEmailOfCamp(q.campId)] : []), ...(q.invitationId ? [{ invitationId: q.invitationId }] : []),
+        ...(q.schoolId ? [{ OR: [{ schoolId: q.schoolId }, { invitation: { schoolId: q.schoolId } }] }] : []),
+      ] },
+      select: { deliveryId: true },
+    });
     const { count } = await this.prisma.emailDelivery.updateMany({
-      where: { id: { in: ids }, status: 'FAILED' },
+      where: { id: { in: rows.map((r) => r.deliveryId) }, status: 'FAILED' },
       data: { status: 'PENDING', attempts: 0, nextAttemptAt: new Date(), errorMessage: null, lockedAt: null },
     });
-    if (count === 0) throw new AppError(HttpStatus.CONFLICT, 'NOTHING_TO_RETRY', 'None of this invitation\'s e-mails failed.');
-    await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATION_RETRIED', entity: 'CampInvitation', entityId: id, metadata: { retried: count } });
+    if (count === 0) throw new AppError(HttpStatus.CONFLICT, 'NOTHING_TO_RETRY', 'No failed e-mail to send again.');
+    await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATION_RETRIED', entity: q.invitationId ? 'CampInvitation' : 'Camp', entityId: q.invitationId ?? q.campId!, metadata: { retried: count, schoolId: q.schoolId ?? null } });
     return { retried: count };
   }
 
-  /**
-   * Send this invitation again on purpose (a reason is required): a NEW private link (the old one stops working), the
-   * current camp details and coordinators, the same reference number and answer.
-   */
+  /** Send the student's invitation e-mail again (a reason is required). The letter, reference and answer are unchanged. */
   async resend(id: string, reason: string, caller: CallerCtx) {
-    const inv = await this.prisma.campInvitation.findUnique({ where: { id } });
+    const inv = await this.prisma.campInvitation.findUnique({ where: { id }, include: { camp: true, discipline: { select: { name: true } }, student: { select: { id: true, firstName: true, email: true, isActive: true } } } });
     if (!inv) throw new NotFoundException('Invitation not found.');
-    const ctx = await this.letterContext(inv.disciplineId, inv.studentId, LINK_PLACEHOLDER).catch((e) => {
-      if (e instanceof AppError && e.getStatus() === HttpStatus.NOT_FOUND) throw new AppError(HttpStatus.CONFLICT, 'NOT_SELECTED', 'This student is no longer selected for this camp.');
-      throw e;
-    });
-    if (!ctx.studentEmail) throw new AppError(HttpStatus.CONFLICT, 'NO_EMAIL', 'This student has no usable e-mail address.');
-    const { token, hash } = newToken();
-    const brand = await loadEmailBrand(this.settings, this.config);
+    if (inv.status !== 'PUBLISHED') throw new AppError(HttpStatus.CONFLICT, 'NOT_PUBLISHED', 'This invitation has not been sent yet: publish it.');
+    if (!isUsableEmail(inv.student.email) || !inv.student.isActive) throw new AppError(HttpStatus.CONFLICT, 'NO_EMAIL', 'This student has no usable e-mail address.');
+    const frozen = inv.values as unknown as FrozenLetter;
+    const brand = await this.mailer.brand();
     await this.prisma.$transaction(async (tx) => {
-      const values = { ...ctx.values, reference_number: inv.referenceNumber };
-      const ids = await this.queueEmails(tx, brand, { ...values, confirmation_link: this.link(token) }, ctx.template, ctx.studentEmail!, inv.studentId, ctx.coordinators.filter((c) => isUsableEmail(c.email)) as { name: string; email: string }[]);
-      await tx.campInvitation.update({
-        where: { id },
-        data: {
-          tokenHash: hash, templateSubject: ctx.template.subject, templateBody: ctx.template.body, values, studentEmail: ctx.studentEmail!,
-          teacherEmails: ctx.coordinators.map((c) => c.email).filter(isUsableEmail), studentDeliveryId: ids.student, teacherDeliveryIds: ids.teachers,
-          resendCount: { increment: 1 }, sentById: caller.id, sentAt: new Date(),
-        },
+      const m = this.mailer.studentInvitation({
+        firstName: inv.student.firstName, subject: frozen.subject, campName: inv.camp.campName, campSubject: subjectName(inv.discipline.name),
+        dates: inv.camp.campDates, venue: inv.camp.venue, deadline: formatLetterDate(inv.camp.confirmationDeadline), link: this.letters.studentLink(inv.id), resend: true,
       });
+      await this.mailer.queue(tx, brand, { campId: inv.campId, kind: 'STUDENT_RESEND', recipient: inv.student.email!, recipientId: inv.student.id, invitationId: inv.id, createdById: caller.id, subject: m.subject, content: m.content });
+      await tx.campInvitation.update({ where: { id }, data: { resendCount: { increment: 1 }, studentEmail: inv.student.email } });
       await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATION_RESENT', entity: 'CampInvitation', entityId: id, metadata: { reason: reason.slice(0, 500), referenceNumber: inv.referenceNumber } }, tx);
     });
     return { resent: true };
   }
 
-  private invitationSummary(
-    i: { id: string; referenceNumber: string; sentAt: Date; resendCount: number; response: string; respondedAt: Date | null; responseCount: number; studentDeliveryId: string | null; teacherDeliveryIds: string[] },
-    statuses: Map<string, string>,
-  ) {
-    const student = i.studentDeliveryId ? statuses.get(i.studentDeliveryId) ?? 'PENDING' : 'PENDING';
-    const teachers = i.teacherDeliveryIds.map((d) => statuses.get(d) ?? 'PENDING');
-    return {
-      id: i.id, referenceNumber: i.referenceNumber, sentAt: i.sentAt, resendCount: i.resendCount, response: i.response, respondedAt: i.respondedAt,
-      responseCount: i.responseCount, studentDelivery: student, teacherDeliveries: teachers, failed: student === 'FAILED' || teachers.includes('FAILED'),
-    };
+  /**
+   * Remind the students who have not answered (of a camp, optionally of one school or chosen invitations), each at most
+   * once in 20 hours. Returns how many were reminded and skipped.
+   */
+  async remindStudents(q: { campId: string; schoolId?: string; invitationIds?: string[] }, caller: CallerCtx | null, viaSchool = false) {
+    const camp = await this.requireCamp(q.campId);
+    if (camp.confirmationDeadline.getTime() <= Date.now()) throw new AppError(HttpStatus.CONFLICT, 'RESPONSES_CLOSED', 'The confirmation deadline has passed.');
+    const rows = await this.prisma.campInvitation.findMany({
+      where: { campId: q.campId, status: 'PUBLISHED', response: 'PENDING', ...(q.schoolId && { schoolId: q.schoolId }), ...(q.invitationIds?.length && { id: { in: q.invitationIds } }) },
+      include: { student: { select: { id: true, firstName: true, email: true, isActive: true } } },
+    });
+    const since = new Date(Date.now() - REMIND_GAP_MS);
+    const brand = await this.mailer.brand();
+    let reminded = 0;
+    let skipped = 0;
+    for (const r of rows) {
+      if ((r.lastReminderAt && r.lastReminderAt > since) || !isUsableEmail(r.student.email) || !r.student.isActive) { skipped++; continue; }
+      await this.prisma.$transaction(async (tx) => {
+        // Claim the reminder (a concurrent run skips it), then queue it.
+        const { count } = await tx.campInvitation.updateMany({ where: { id: r.id, OR: [{ lastReminderAt: null }, { lastReminderAt: { lte: since } }] }, data: { lastReminderAt: new Date(), reminderCount: { increment: 1 } } });
+        if (!count) { skipped++; return; }
+        const m = this.mailer.studentReminder({ firstName: r.student.firstName, campName: camp.campName, deadline: formatLetterDate(camp.confirmationDeadline), link: this.letters.studentLink(r.id) });
+        await this.mailer.queue(tx, brand, { campId: camp.id, kind: 'STUDENT_REMINDER', recipient: r.student.email!, recipientId: r.student.id, invitationId: r.id, createdById: caller?.id ?? null, subject: m.subject, content: m.content });
+        reminded++;
+      });
+    }
+    await this.audit.log({ actorId: caller?.id ?? null, actorRole: caller?.role, action: 'CAMP_REMINDERS_SENT', entity: 'Camp', entityId: camp.id, metadata: { students: reminded, skipped, schoolId: q.schoolId ?? null, viaSchool } });
+    return { reminded, skipped };
   }
 
-  private async deliveryStatuses(ids: (string | null)[]): Promise<Map<string, string>> {
-    const list = ids.filter((x): x is string => !!x);
-    if (!list.length) return new Map();
-    const rows = await this.prisma.emailDelivery.findMany({ where: { id: { in: list } }, select: { id: true, status: true } });
-    return new Map(rows.map((r) => [r.id, r.status]));
+  /** One consolidated reminder per school with students who have not answered (each school at most once in 20 hours). */
+  /**
+   * Remind schools of their students who have not answered (owner 2026-12-11; review fix 2026-12-11). Each school is
+   * reminded at most once per REMIND_GAP_MS for a camp, whoever asks and on whichever backend instance: the reminder
+   * is CLAIMED atomically on its (camp, school) row — a conditional upsert that only succeeds when the last reminder is
+   * older than the interval — in the same transaction that queues the e-mails to all of the school's addresses. Two
+   * simultaneous requests: the second waits on the row lock, then finds the claim taken and queues nothing. A school
+   * with several addresses is one reminder event (one claim, one e-mail per address).
+   */
+  async remindSchools(q: { campId: string; schoolIds?: string[] }, caller: CallerCtx) {
+    const camp = await this.requireCamp(q.campId);
+    if (camp.confirmationDeadline.getTime() <= Date.now()) throw new AppError(HttpStatus.CONFLICT, 'RESPONSES_CLOSED', 'The confirmation deadline has passed.');
+    const rows = await this.prisma.campInvitation.findMany({
+      where: { campId: q.campId, status: 'PUBLISHED', response: 'PENDING', schoolId: q.schoolIds?.length ? { in: q.schoolIds } : { not: null } },
+      select: { schoolId: true, school: { select: { name: true } }, student: { select: { firstName: true, lastName: true } }, discipline: { select: { name: true } } },
+      orderBy: [{ student: { lastName: 'asc' } }],
+    });
+    const bySchool = new Map<string, { name: string; students: SchoolStudentLine[] }>();
+    for (const r of rows) {
+      const s = bySchool.get(r.schoolId!) ?? { name: r.school!.name, students: [] };
+      s.students.push({ name: personName(r.student), camp: camp.campName, subject: subjectName(r.discipline.name) });
+      bySchool.set(r.schoolId!, s);
+    }
+    const recipients = await this.lastSchoolRecipients(camp.id, [...bySchool.keys()]);
+    const brand = await this.mailer.brand();
+    const gapSeconds = Math.round(REMIND_GAP_MS / 1000);
+    let schools = 0;
+    const skipped: { schoolId: string; reason: 'RECENTLY_REMINDED' | 'NO_RECIPIENT' }[] = [];
+    for (const [schoolId, school] of bySchool) {
+      const to = recipients.get(schoolId) ?? [];
+      if (!to.length) { skipped.push({ schoolId, reason: 'NO_RECIPIENT' }); continue; }
+      const queued = await this.prisma.$transaction(async (tx) => {
+        // The claim: inserted the first time; afterwards updated only when the last reminder is older than the interval.
+        const claimed = await tx.$queryRaw<{ campId: string }[]>`
+          INSERT INTO "CampSchoolReminder" ("campId", "schoolId", "lastRemindedAt", "reminderCount")
+          VALUES (${camp.id}, ${schoolId}, (NOW() AT TIME ZONE 'UTC'), 1)
+          ON CONFLICT ("campId", "schoolId") DO UPDATE
+            SET "lastRemindedAt" = EXCLUDED."lastRemindedAt", "reminderCount" = "CampSchoolReminder"."reminderCount" + 1
+            WHERE "CampSchoolReminder"."lastRemindedAt" <= (NOW() AT TIME ZONE 'UTC') - make_interval(secs => ${gapSeconds})
+          RETURNING "campId"`;
+        if (!claimed.length) return false;
+        const m = this.mailer.schoolReminder({ schoolName: school.name, students: school.students });
+        for (const recipient of to) {
+          await this.mailer.queue(tx, brand, { campId: camp.id, kind: 'SCHOOL_REMINDER', recipient, schoolId, studentCount: school.students.length, createdById: caller.id, subject: m.subject, content: m.content });
+        }
+        return true;
+      });
+      if (queued) schools++;
+      else skipped.push({ schoolId, reason: 'RECENTLY_REMINDED' });
+    }
+    await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_REMINDERS_SENT', entity: 'Camp', entityId: camp.id, metadata: { schools, skipped: skipped.length } });
+    return { schools, skipped };
+  }
+
+  /** The school recipients used for this camp before (the publication's), else the school's defaults. */
+  private async lastSchoolRecipients(campId: string, schoolIds: string[]): Promise<Map<string, string[]>> {
+    const out = new Map<string, string[]>();
+    const sent = await this.prisma.campEmail.findMany({ where: { campId, kind: 'SCHOOL_INVITATION', schoolId: { in: schoolIds } }, select: { schoolId: true, recipient: true } });
+    for (const e of sent) out.set(e.schoolId!, [...new Set([...(out.get(e.schoolId!) ?? []), e.recipient])]);
+    const missing = schoolIds.filter((id) => !out.has(id));
+    const defaults = await this.defaultRecipients(missing);
+    for (const id of missing) out.set(id, (defaults.get(id) ?? []).map((r) => r.email));
+    return out;
+  }
+
+  /**
+   * Correct an answer (campInvitations.manage), any time: audited with the original and the new values, who and when.
+   * The same validation as the student's own answer, without the deadline.
+   */
+  async correctResponse(id: string, input: ResponseInput & { reason: string }, caller: CallerCtx) {
+    const inv = await this.prisma.campInvitation.findUnique({ where: { id }, include: { camp: { select: { arrivalMode: true, arrivalPeriods: true } } } });
+    if (!inv) throw new NotFoundException('Invitation not found.');
+    if (inv.status !== 'PUBLISHED') throw new AppError(HttpStatus.CONFLICT, 'NOT_PUBLISHED', 'This invitation has not been sent yet.');
+    const problems = responseProblems(input, inv.camp);
+    if (problems.length) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_RESPONSE', 'Some answers are missing or not valid.', { problems });
+    const next = answerData(input, inv.camp.arrivalMode);
+    const fields = ['response', 'arrivalDate', 'arrivalTime', 'arrivalPeriod', 'contactPhone', 'guardianName', 'guardianPhone', 'declineReason', 'notes'] as const;
+    const changes: Record<string, { from: unknown; to: unknown }> = {};
+    for (const k of fields) if ((inv[k] ?? null) !== (next[k] ?? null)) changes[k] = { from: inv[k] ?? null, to: next[k] ?? null };
+    await this.prisma.$transaction(async (tx) => {
+      await tx.campInvitation.update({ where: { id }, data: { ...next, respondedAt: inv.respondedAt ?? new Date() } });
+      // Phone numbers stay out of the audit log: their change is recorded, not their value.
+      const safe = Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, /phone/i.test(k) ? { from: v.from ? '(set)' : null, to: v.to ? '(set)' : null } : v]));
+      await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_RESPONSE_CORRECTED', entity: 'CampInvitation', entityId: id, metadata: { reason: input.reason.slice(0, 500), changes: safe } }, tx);
+    });
+    return { corrected: true, changed: Object.keys(changes) };
+  }
+
+  /** The history of an invitation's answer corrections (who, when, what, why). */
+  async corrections(id: string) {
+    const rows = await this.prisma.auditLog.findMany({ where: { entity: 'CampInvitation', entityId: id, action: 'CAMP_RESPONSE_CORRECTED' }, orderBy: { createdAt: 'desc' }, select: { id: true, actorId: true, createdAt: true, metadata: true } });
+    const people = new Map((await this.prisma.user.findMany({ where: { id: { in: rows.map((r) => r.actorId).filter((x): x is string => !!x) } }, select: { id: true, firstName: true, lastName: true } })).map((u) => [u.id, personName(u)]));
+    return rows.map((r) => ({ id: r.id, by: r.actorId ? people.get(r.actorId) ?? null : null, at: r.createdAt, ...(r.metadata as object) }));
+  }
+
+  /** The invitations as CSV (the same filters as the list; no spreadsheet formula). */
+  async invitationsCsv(q: InvitationQuery, caller: CallerCtx): Promise<string> {
+    const { invitations } = await this.invitations({ ...q, page: 1, limit: 200 });
+    let all = invitations;
+    const total = (await this.invitations({ ...q, page: 1, limit: 1 })).total;
+    for (let page = 2; all.length < total; page++) all = all.concat((await this.invitations({ ...q, page, limit: 200 })).invitations);
+    const head = ['Camp', 'Reference', 'Student', 'Username', 'Gender', 'School', 'District', 'Subject', 'Stream', 'Status', 'E-mail', 'Answer', 'Answered', 'Arrival date', 'Arrival time', 'Arrival period', 'Student phone', 'Parent or guardian', 'Parent or guardian phone', 'Reason for not attending', 'Notes'];
+    const cell = (v: unknown) => {
+      const s = v === null || v === undefined ? '' : v instanceof Date ? v.toISOString() : String(v);
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+    };
+    const lines = all.map((i) => [
+      i.campName, i.referenceNumber, i.studentName, i.username, i.gender, i.schoolName, i.district, i.subject, i.stream, i.status, i.emailState, i.response,
+      i.respondedAt, i.arrivalDate, i.arrivalTime, i.arrivalPeriod, i.contactPhone, i.guardianName, i.guardianPhone, i.declineReason, i.notes,
+    ].map(cell).join(','));
+    await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATIONS_EXPORTED', entity: 'Camp', entityId: q.campId ?? 'all', metadata: { rows: all.length, schoolId: q.schoolId ?? null } });
+    return `﻿${[head.join(','), ...lines].join('\r\n')}\r\n`;
+  }
+
+  // ── Schools ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /** Each school's own e-mail address(es): the primary active EMAIL contacts, else the oldest (read through the school; never a phone). */
+  private async schoolEmailsBySchool(schoolIds: string[]): Promise<Map<string, string[]>> {
+    const out = new Map<string, string[]>();
+    if (!schoolIds.length) return out;
+    const schools = await this.prisma.school.findMany({
+      where: { id: { in: [...new Set(schoolIds)] } },
+      select: { id: true, contacts: { where: { type: 'EMAIL', removedAt: null }, select: { value: true, isPrimary: true }, orderBy: { createdAt: 'asc' } } },
+    });
+    for (const s of schools) {
+      const usable = s.contacts.filter((c) => isUsableEmail(c.value));
+      const primary = usable.filter((c) => c.isPrimary);
+      const chosen = primary.length ? primary : usable.slice(0, 1);
+      if (chosen.length) out.set(s.id, [...new Set(chosen.map((c) => c.value))]);
+    }
+    return out;
   }
 
   /** The active PRIMARY teachers (Olympiad coordinators) of each school. */
@@ -565,105 +797,21 @@ export class CampInvitationsService {
     return out;
   }
 
-  private async names(ids: (string | null | undefined)[]): Promise<Map<string, string>> {
-    const list = [...new Set(ids.filter((x): x is string => !!x))];
-    if (!list.length) return new Map();
-    const rows = await this.prisma.user.findMany({ where: { id: { in: list } }, select: { id: true, firstName: true, lastName: true } });
-    return new Map(rows.map((r) => [r.id, personName(r)]));
-  }
+  arrivalText = arrivalText;
+}
 
-  private link(token: string): string {
-    const app = (this.config.get<string>('APP_URL') ?? 'https://lms.rwandaolympiadfoundation.org').replace(/\/+$/, '');
-    // The code is in the URL FRAGMENT: browsers never send "#…" to any server (no hosting or proxy log, no Referer). The
-    // page reads it, removes it from the address, and sends it to the API in request bodies only (SEC-05).
-    return `${app}/camp/confirm#token=${encodeURIComponent(token)}`;
-  }
-
-  // ── The student's answer (public, private link) ────────────────────────────────────────────────────────────────
-
-  private async byToken(token: string) {
-    if (!isTokenShape(token)) throw new NotFoundException('This link is not valid.');
-    const inv = await this.prisma.campInvitation.findUnique({
-      where: { tokenHash: hashToken(token) },
-      include: { discipline: { select: { name: true, campInvitationCamp: true } } },
-    });
-    if (!inv) throw new NotFoundException('This link is not valid. If you received a newer invitation e-mail, use the link in that one.');
-    return inv;
-  }
-
-  private isOpen(inv: { discipline: { campInvitationCamp: { confirmationDeadline: Date; year: number } | null }; year: number }): boolean {
-    const camp = inv.discipline.campInvitationCamp;
-    return !!camp && camp.year === inv.year && camp.confirmationDeadline.getTime() > Date.now();
-  }
-
-  async publicView(token: string) {
-    const inv = await this.byToken(token);
-    const v = inv.values as LetterValues;
-    return {
-      referenceNumber: inv.referenceNumber, studentName: v.student_name, studentFirstName: v.student_first_name, schoolName: v.school_name, subject: v.subject,
-      camp: { name: v.camp_name, dates: v.camp_dates, venue: v.venue, reportingDate: v.reporting_date, reportingTime: v.reporting_time },
-      confirmationDeadline: inv.discipline.campInvitationCamp?.confirmationDeadline ?? null,
-      deadlineText: v.confirmation_deadline,
-      open: this.isOpen(inv),
-      // Only what identifies the answer: attendance and the expected arrival. Phone numbers, the guardian's name and the
-      // notes are never returned on the private link (staff see them; a leaked link must not reveal them).
-      answer: inv.response === 'PENDING' ? null : {
-        response: inv.response, arrivalDate: inv.arrivalDate, arrivalTime: inv.arrivalTime, respondedAt: inv.respondedAt,
-      },
-    };
-  }
-
-  async publicPdf(token: string) {
-    const inv = await this.byToken(token);
-    const values = { ...(inv.values as LetterValues), confirmation_link: this.link(token) };
-    return {
-      fileName: `${inv.referenceNumber.replace(/\//g, '-')}.pdf`,
-      pdf: await letterPdf(await this.letterheadBytes(), fillBlocks(parseBody(inv.templateBody), values), { title: fill(inv.templateSubject, values) }),
-    };
-  }
-
-  /**
-   * The student's answer. Until the deadline it can be changed (the latest answer counts; each one is counted and
-   * audited). "I will attend" confirms THIS paper's camp selection; a later decline undoes only what this invitation did.
-   */
-  async respond(token: string, input: ResponseInput) {
-    const inv = await this.byToken(token);
-    if (!this.isOpen(inv)) throw new AppError(HttpStatus.CONFLICT, 'RESPONSES_CLOSED', 'The confirmation deadline has passed. Please contact the organisers.');
-    const problems = responseProblems(input);
-    if (problems.length) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_RESPONSE', 'Give your expected arrival date and time, and a phone number we can reach.', { problems });
-    const text = (s: string | null | undefined, max: number) => (s?.replace(/\p{Cc}/gu, ' ').trim().slice(0, max) || null);
-    const attending = input.attending;
-    const data = {
-      response: attending ? ('ATTENDING' as const) : ('DECLINED' as const),
-      arrivalDate: attending ? input.arrivalDate! : null, arrivalTime: attending ? input.arrivalTime! : null,
-      contactPhone: text(input.contactPhone, 30), guardianName: text(input.guardianName, 120), guardianPhone: text(input.guardianPhone, 30), notes: text(input.notes, 1000),
-      respondedAt: new Date(), responseCount: { increment: 1 },
-    };
-    await this.prisma.campInvitation.update({ where: { id: inv.id }, data });
-
-    // The camp selection of THIS paper only (the subject's selected test paper of this student).
-    const actor = { userId: null, role: 'STUDENT', via: 'LMS' as const, label: 'Student (camp invitation answer)' };
-    const current = await this.prisma.submissionCampSelection.findUnique({ where: { submissionId: inv.submissionId }, select: { status: true } });
-    let selection: 'CONFIRMED' | 'SELECTED' | 'UNCHANGED' = 'UNCHANGED';
-    if (attending && current?.status === 'SELECTED') {
-      const r = await this.campSelection.apply(inv.submissionId, { status: 'CONFIRMED' }, null, actor);
-      if (r.outcome === 'APPLIED') { selection = 'CONFIRMED'; await this.prisma.campInvitation.update({ where: { id: inv.id }, data: { confirmedSelection: true } }); }
-    } else if (!attending && inv.confirmedSelection && current?.status === 'CONFIRMED') {
-      const r = await this.campSelection.apply(inv.submissionId, { status: 'SELECTED' }, null, actor);
-      if (r.outcome === 'APPLIED') selection = 'SELECTED';
-      await this.prisma.campInvitation.update({ where: { id: inv.id }, data: { confirmedSelection: false } });
-    }
-    if (selection !== 'UNCHANGED') await this.markSheetsDirty(inv.submissionId);
-    await this.audit.log({
-      actorId: null, actorRole: 'STUDENT', action: 'CAMP_INVITATION_ANSWERED', entity: 'CampInvitation', entityId: inv.id,
-      metadata: { response: data.response, referenceNumber: inv.referenceNumber, campSelection: selection },
-    });
-    return this.publicView(token);
-  }
-
-  /** The spreadsheets of that examination show the change at their next synchronisation (as the camp selection page does). */
-  private async markSheetsDirty(submissionId: string) {
-    const s = await this.prisma.testSubmission.findUnique({ where: { id: submissionId }, select: { testId: true } });
-    if (s) await this.prisma.googleSheet.updateMany({ where: { testId: s.testId, status: 'ACTIVE' }, data: { dirtyAt: new Date() } });
-  }
+/** The database fields of an answer (shared with the student's own answer). */
+export function answerData(input: ResponseInput, mode: 'EXACT_TIME' | 'PERIODS') {
+  const attending = input.attending;
+  return {
+    response: attending ? ('ATTENDING' as const) : ('DECLINED' as const),
+    arrivalDate: attending ? input.arrivalDate! : null,
+    arrivalTime: attending && mode === 'EXACT_TIME' ? input.arrivalTime! : null,
+    arrivalPeriod: attending && mode === 'PERIODS' ? input.arrivalPeriod! : null,
+    contactPhone: clean(input.contactPhone, 30),
+    guardianName: attending ? clean(input.guardianName, 120) : clean(input.guardianName, 120),
+    guardianPhone: clean(input.guardianPhone, 30),
+    declineReason: attending ? null : clean(input.declineReason, 1000),
+    notes: clean(input.notes, 1000),
+  };
 }

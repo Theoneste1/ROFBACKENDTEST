@@ -399,6 +399,8 @@ enum FilePurpose {
   COMPETITION_RESOURCE
   /// Predefined e-mails (owner 2026-12-09): a document attached to a predefined e-mail, or added to one sending.
   EMAIL_ATTACHMENT
+  /// Newsletters (owner 2026-12-10): a photo in a newsletter (JPEG, PNG or WebP, at most 5 MB; private, Super Administrator only).
+  NEWSLETTER_IMAGE
 }
 
 /// Notification categories. Users may opt out of e-mail per category
@@ -1251,6 +1253,7 @@ model School {
   teachers                    TeacherSchoolAssignment[]
   affiliations                StudentSchoolAffiliation[]
   contacts                    SchoolContact[]
+  campInvitations             CampInvitation[]
   levels                      SchoolEducationLevel[]
   programmes                  SchoolProgramme[]
   externalIds                 SchoolExternalId[]
@@ -1410,8 +1413,8 @@ model Discipline {
   tests                Test[]
   markerAuthorizations MarkerAuthorization[]
   studentAchievements StudentAchievement[] @relation("StudentAchievementDiscipline")
-  campInvitationCamp CampInvitationCamp?
   campInvitations    CampInvitation[]
+  camps              Camp[]
 }
 
 /// An academic year (e.g. "2026-2027"). Assignments belong to a year;
@@ -1569,6 +1572,7 @@ model FileObject {
   competitionQuestionPaperOf CompetitionResource[]            @relation("CompetitionQuestionPaper")
   competitionMarkingGuideOf  CompetitionResource[]            @relation("CompetitionMarkingGuide")
   competitionFileVersions    CompetitionResourceFileVersion[] @relation("CompetitionResourceFileVersion")
+  newsletterImages           NewsletterImage[]
   // Predefined e-mails (owner 2026-12-09): attached to a predefined e-mail, and to each sending that carried it.
   predefinedEmailAttachments PredefinedEmailAttachment[]
   emailJobAttachments        EmailJobAttachment[]
@@ -2294,6 +2298,8 @@ model EmailDelivery {
   /// the List-Unsubscribe headers at send time, and never sends a mailing to someone who unsubscribed meanwhile.
   subscriberId   String?
   subscriber     Subscriber?         @relation(fields: [subscriberId], references: [id], onDelete: SetNull)
+  /// Documents made when the e-mail is sent (not stored): "camp" = the camp letters of its CampEmail (owner 2026-12-11).
+  attachmentSource String?
 
   @@index([status, nextAttemptAt])
   @@index([jobId, status])
@@ -4524,53 +4530,137 @@ model CampInvitationTemplate {
   updatedAt             DateTime  @updatedAt
 }
 
-/// The camp of one subject (Olympiad discipline) for a year: what the letters say about it, and the confirmation
-/// deadline after which answers are closed.
-model CampInvitationCamp {
-  disciplineId         String     @id
-  discipline           Discipline @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
-  year                 Int
-  campName             String
-  campDates            String
-  venue                String
-  reportingDate        String
-  reportingTime        String
-  confirmationDeadline DateTime
-  referencePrefix      String     @default("ROF/CAMP")
-  updatedById          String?
-  updatedAt            DateTime   @updatedAt
+/// How a camp asks for the expected arrival: an exact time, or one of the camp's arrival periods.
+enum CampArrivalMode {
+  EXACT_TIME
+  PERIODS
 }
 
-/// One student's invitation to one subject's camp in one year (never two: @@unique). The letter is the template and
-/// the values captured at sending, rendered again on demand; the private confirmation link is stored only as a hash.
+/// An invitation's stage: ASSIGNED (selected, not sent: the letter follows the camp's current details), QUEUED
+/// (publication requested: the publication worker sends it), PUBLISHED (sent; the letter is frozen).
+enum CampInvitationStatus {
+  ASSIGNED
+  QUEUED
+  PUBLISHED
+}
+
+/// The camp e-mails, for the communication history and delivery follow-up.
+enum CampEmailKind {
+  STUDENT_INVITATION
+  STUDENT_RESEND
+  STUDENT_REMINDER
+  STUDENT_CONFIRMATION
+  SCHOOL_INVITATION
+  SCHOOL_REMINDER
+  NOTICE
+}
+
+/// An Olympiad camp (owner 2026-12-10/11): Mathematics, Physics or Computing December Camp — or a camp for every
+/// subject (no subject: each camper has their own). Everything the letters say about the camp is configured here.
+model Camp {
+  id                     String          @id @default(uuid())
+  year                   Int
+  campName               String
+  /// The camp's subject; null = every subject (each invitation carries the camper's subject).
+  disciplineId           String?
+  discipline             Discipline?     @relation(fields: [disciplineId], references: [id], onDelete: Restrict)
+  campDates              String
+  venue                  String
+  /// The expected arrival (reporting) date and time shown in the letter.
+  reportingDate          String
+  reportingTime          String
+  arrivalMode            CampArrivalMode @default(EXACT_TIME)
+  /// The arrival periods a student chooses from when arrivalMode is PERIODS (e.g. "Morning (8:00–12:00)").
+  arrivalPeriods         String[]
+  /// The departure (date and time) shown in the letter, e.g. "27/12/2026, between 6:00 and 9:00 AM".
+  departure              String?
+  arrivalInstructions    String?
+  additionalInstructions String?
+  /// What the students bring (one item per bullet in the letter).
+  whatToBring            String[]
+  confirmationDeadline   DateTime
+  referencePrefix        String          @default("ROF/CAMP")
+  /// The signatory printed under the signature (owner's official letters: Obed Nsanzimfura, Program Manager).
+  signatoryName          String?
+  signatoryTitle         String?
+  createdById            String?
+  createdAt              DateTime        @default(now())
+  updatedById            String?
+  updatedAt              DateTime        @updatedAt
+  invitations            CampInvitation[]
+  publications           CampPublication[]
+  emails                 CampEmail[]
+  notices                CampNoticeCamp[]
+  schoolReminders        CampSchoolReminder[]
+
+  @@index([year])
+}
+
+/// One "publish" of a camp's assigned invitations: processed in the background (CampPublishWorker), then one
+/// consolidated e-mail per school. schoolRecipients: { [schoolId]: string[] } as chosen by the publisher.
+model CampPublication {
+  id                String           @id @default(uuid())
+  campId            String
+  camp              Camp             @relation(fields: [campId], references: [id], onDelete: Restrict)
+  createdById       String?
+  createdAt         DateTime         @default(now())
+  total             Int
+  processed         Int              @default(0)
+  schoolRecipients  Json
+  /// Whether the schools are e-mailed when the publication finishes (owner 2026-12-11: they may be notified later).
+  notifySchools     Boolean          @default(true)
+  /// Set when every invitation is sent and the school e-mails are queued.
+  finishedAt        DateTime?
+  invitations       CampInvitation[]
+
+  @@index([campId])
+  @@index([finishedAt])
+}
+
+/// One student's invitation to one camp (never two: @@unique), for one subject, from one school (the school the
+/// student was selected from: what that school sees). The letter is rendered from the camp's current details until
+/// publication, then from the values frozen at publication.
 model CampInvitation {
   id                 String                 @id @default(uuid())
   studentId          String
   student            User                   @relation("CampInvitationStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  campId             String
+  camp               Camp                   @relation(fields: [campId], references: [id], onDelete: Restrict)
+  /// The camper's subject (Mathematics, Physics or Computing).
   disciplineId       String
-  discipline         Discipline             @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
-  year               Int
-  /// The selected paper whose camp selection this invitation follows (SubmissionCampSelection).
-  submissionId       String
-  referenceNumber    String                 @unique
-  tokenHash          String                 @unique
-  templateSubject    String
-  templateBody       String
-  /// The placeholder values at sending (names, school, camp details; never the link).
-  values             Json
-  studentEmail       String
-  teacherEmails      String[]
-  studentDeliveryId  String?
-  teacherDeliveryIds String[]
-  sentById           String?
-  sentAt             DateTime               @default(now())
+  discipline         Discipline             @relation(fields: [disciplineId], references: [id], onDelete: Restrict)
+  /// The student's school when selected; its representatives see this invitation (school boundary).
+  schoolId           String?
+  school             School?                @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+  /// The student's selected paper in that subject, when there is one (SubmissionCampSelection): "I will attend" confirms it.
+  submissionId       String?
+  status             CampInvitationStatus   @default(ASSIGNED)
+  assignedById       String?
+  assignedAt         DateTime               @default(now())
+  publicationId      String?
+  publication        CampPublication?       @relation(fields: [publicationId], references: [id], onDelete: SetNull)
+  /// Set at publication.
+  referenceNumber    String?                @unique
+  publishedAt        DateTime?
+  publishedById      String?
+  templateSubject    String?
+  templateBody       String?
+  /// The letter's values frozen at publication (names, school, camp details).
+  values             Json?
+  studentEmail       String?
+  /// The camper's stream (group) at the camp, set by the camp staff.
+  stream             String?
   resendCount        Int                    @default(0)
+  reminderCount      Int                    @default(0)
+  lastReminderAt     DateTime?
   response           CampInvitationResponse @default(PENDING)
   arrivalDate        String?
   arrivalTime        String?
+  arrivalPeriod      String?
   contactPhone       String?
   guardianName       String?
   guardianPhone      String?
+  declineReason      String?
   notes              String?
   respondedAt        DateTime?
   responseCount      Int                    @default(0)
@@ -4578,9 +4668,133 @@ model CampInvitation {
   confirmedSelection Boolean                @default(false)
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
+  emails             CampEmail[]
 
-  @@unique([studentId, disciplineId, year])
-  @@index([disciplineId, year])
+  @@unique([studentId, campId])
+  @@index([campId, status])
+  @@index([schoolId, status])
+  @@index([disciplineId])
+  @@index([publicationId])
+}
+
+/// Every camp e-mail (student and school): the communication history; delivery follows the EmailDelivery row.
+/// A school e-mail of one publication goes once per recipient (@@unique), so a retried run never sends it twice.
+model CampEmail {
+  id            String          @id @default(uuid())
+  /// Null for a notice covering several camps.
+  campId        String?
+  camp          Camp?           @relation(fields: [campId], references: [id], onDelete: Restrict)
+  kind          CampEmailKind
+  invitationId  String?
+  invitation    CampInvitation? @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  schoolId      String?
+  publicationId String?
+  recipient     String
+  deliveryId    String          @unique
+  /// How many students a school e-mail lists.
+  studentCount  Int?
+  /// A notice's e-mail.
+  noticeId      String?
+  notice        CampNotice?     @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  /// The notice recipient (school, person or address) this e-mail is for: never twice per address and part.
+  noticeRecipientId String?
+  noticeRecipient   CampNoticeRecipient? @relation(fields: [noticeRecipientId], references: [id], onDelete: Cascade)
+  /// What is attached when it is sent: { schoolLetter?: SchoolLetterData, invitationIds?: string[] }.
+  attach        Json?
+  /// A school's letters split over several e-mails (owner 2026-12-11: more than 30 students): 1, 2, …
+  part          Int             @default(1)
+  createdById   String?
+  createdAt     DateTime        @default(now())
+
+  @@unique([publicationId, schoolId, kind, recipient, part])
+  @@unique([noticeRecipientId, recipient, part])
+  @@index([campId, kind])
+  @@index([invitationId])
+  @@index([schoolId])
+  @@index([noticeId])
+}
+
+enum CampNoticeRecipientKind {
+  SCHOOL
+  USER
+  EMAIL
+}
+
+/// A notice (owner 2026-12-11): the administrator chooses sent invitations and who is told about them — schools (each
+/// only its own students, with the school letter), LMS users (e-mail, in-app notification and a signed-in page) and any
+/// typed e-mail address — whenever they choose.
+model CampNotice {
+  id            String                @id @default(uuid())
+  /// Every camp of the notice's invitations (owner review 2026-12-11: a notice across camps is in each camp's history).
+  camps         CampNoticeCamp[]
+  /// The published invitations the notice is about.
+  invitationIds String[]
+  message       String?
+  /// The sender's one-time key for this submission (owner 2026-12-11): the same key never sends twice.
+  requestKey    String?               @unique
+  /// What was shared with whom (students, recipients, message): an identical notice within minutes needs a confirmation.
+  fingerprint   String?
+  /// The answer given to the sender (returned again for a repeated submission).
+  result        Json?
+  createdById   String?
+  createdAt     DateTime              @default(now())
+  /// Set when every recipient's e-mails and notification are queued (they are queued one recipient at a time).
+  queuedAt      DateTime?
+  recipients    CampNoticeRecipient[]
+  emails        CampEmail[]
+
+  @@index([createdAt])
+  @@index([queuedAt])
+  @@index([createdById, fingerprint, createdAt])
+}
+
+/// The camps a notice covers (one row per camp).
+model CampNoticeCamp {
+  noticeId String
+  notice   CampNotice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  campId   String
+  camp     Camp       @relation(fields: [campId], references: [id], onDelete: Restrict)
+
+  @@id([noticeId, campId])
+  @@index([campId])
+}
+
+model CampNoticeRecipient {
+  id            String                  @id @default(uuid())
+  noticeId      String
+  notice        CampNotice              @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  kind          CampNoticeRecipientKind
+  /// SCHOOL: the school (its addresses receive its own students only).
+  schoolId      String?
+  /// USER: the LMS user (they also see the notice's students in the LMS until it is withdrawn).
+  userId        String?
+  /// The address(es) e-mailed (SCHOOL: several, comma-separated).
+  email         String
+  label         String
+  withdrawnAt   DateTime?
+  withdrawnById String?
+  /// Set (in the same transaction) when this recipient's e-mails and notification are queued: claimed once, never twice.
+  queuedAt      DateTime?
+  /// Failed queueing attempts (retried by the worker) and the last error.
+  attempts      Int                     @default(0)
+  lastError     String?
+  emails        CampEmail[]
+
+  @@index([noticeId])
+  @@index([userId])
+  @@index([queuedAt])
+}
+
+/// The last reminder to a school for a camp (owner review 2026-12-11): claimed atomically (one row per camp and school),
+/// so two administrators or two backend instances never queue the same reminder twice within the interval.
+model CampSchoolReminder {
+  campId         String
+  camp           Camp     @relation(fields: [campId], references: [id], onDelete: Cascade)
+  schoolId       String
+  lastRemindedAt DateTime
+  reminderCount  Int      @default(1)
+
+  @@id([campId, schoolId])
 }
 
 enum GooglePaperCopyStatus {
@@ -4999,4 +5213,39 @@ model CompetitionResourceFileVersion {
 
   @@index([resourceId, kind, replacedAt])
   @@index([fileId])
+}
+
+/// Newsletters (owner 2026-12-10): designed newsletters the Super Administrator writes section by section (a form per
+/// section, live preview). Drafts only for now; sending to subscribers comes later.
+model Newsletter {
+  id          String           @id @default(uuid())
+  /// Internal name in the list, e.g. "Year in review 2026".
+  title       String
+  status      NewsletterStatus @default(DRAFT)
+  /// { subject, preheader, issueLabel, sections[] }: checked by src/newsletters/newsletter-content.ts.
+  content     Json
+  createdById String?
+  updatedById String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  images NewsletterImage[]
+
+  @@index([status])
+}
+
+enum NewsletterStatus {
+  DRAFT
+}
+
+/// A photo uploaded to a newsletter (keeps the file from the nightly orphan cleanup).
+model NewsletterImage {
+  id           String     @id @default(uuid())
+  newsletterId String
+  newsletter   Newsletter @relation(fields: [newsletterId], references: [id], onDelete: Cascade)
+  fileId       String     @unique
+  file         FileObject @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  createdAt    DateTime   @default(now())
+
+  @@index([newsletterId])
 }
