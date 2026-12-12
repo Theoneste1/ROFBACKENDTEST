@@ -349,16 +349,26 @@ export class CampInvitationsService {
 
   // ── Review and publication (campInvitations.send) ──────────────────────────────────────────────────────────────
 
-  /** The default school recipients: the school's Olympiad coordinators, then the school's own primary e-mail. */
+  /**
+   * The default school recipients (owner 2026-12-12: "automatically bring all the e-mails associated to that school"):
+   * the school's Olympiad coordinators in the LMS; the head teacher, the contact person and the Olympiad coordinator of
+   * the school's latest competition registration; then every one of the school's own e-mail addresses. Each address
+   * once (the first label wins); the sender can still remove or add addresses before publishing.
+   */
   async defaultRecipients(schoolIds: string[]): Promise<Map<string, { email: string; label: string }[]>> {
     const ids = [...new Set(schoolIds)];
     const out = new Map<string, { email: string; label: string }[]>();
     if (!ids.length) return out;
-    const [coordinators, schoolEmails] = await Promise.all([this.coordinatorsBySchool(ids), this.schoolEmailsBySchool(ids)]);
+    const [coordinators, registrations, schoolEmails] = await Promise.all([this.coordinatorsBySchool(ids), this.registrationContactsBySchool(ids), this.schoolEmailsBySchool(ids)]);
     for (const id of ids) {
       const list: { email: string; label: string }[] = [];
-      for (const c of coordinators.get(id) ?? []) if (isUsableEmail(c.email)) list.push({ email: c.email.toLowerCase(), label: `${c.name} (Olympiad coordinator)` });
-      for (const e of schoolEmails.get(id) ?? []) if (!list.some((x) => x.email === e.toLowerCase())) list.push({ email: e.toLowerCase(), label: "The school's e-mail" });
+      const add = (email: string | null | undefined, label: string) => {
+        const e = email?.trim().toLowerCase();
+        if (e && isUsableEmail(e) && !list.some((x) => x.email === e)) list.push({ email: e, label });
+      };
+      for (const c of coordinators.get(id) ?? []) add(c.email, `${c.name} (Olympiad coordinator)`);
+      for (const c of registrations.get(id) ?? []) add(c.email, c.label);
+      for (const e of schoolEmails.get(id) ?? []) add(e, "The school's e-mail");
       out.set(id, list);
     }
     return out;
@@ -777,19 +787,45 @@ export class CampInvitationsService {
 
   // ── Schools ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  /** Each school's own e-mail address(es): the primary active EMAIL contacts, else the oldest (read through the school; never a phone). */
+  /** Every active e-mail address of each school (the primary ones first; read through the school; never a phone). */
   private async schoolEmailsBySchool(schoolIds: string[]): Promise<Map<string, string[]>> {
     const out = new Map<string, string[]>();
     if (!schoolIds.length) return out;
     const schools = await this.prisma.school.findMany({
       where: { id: { in: [...new Set(schoolIds)] } },
-      select: { id: true, contacts: { where: { type: 'EMAIL', removedAt: null }, select: { value: true, isPrimary: true }, orderBy: { createdAt: 'asc' } } },
+      select: { id: true, contacts: { where: { type: 'EMAIL', removedAt: null }, select: { value: true, isPrimary: true }, orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }] } },
     });
     for (const s of schools) {
       const usable = s.contacts.filter((c) => isUsableEmail(c.value));
-      const primary = usable.filter((c) => c.isPrimary);
-      const chosen = primary.length ? primary : usable.slice(0, 1);
-      if (chosen.length) out.set(s.id, [...new Set(chosen.map((c) => c.value))]);
+      if (usable.length) out.set(s.id, [...new Set(usable.map((c) => c.value))]);
+    }
+    return out;
+  }
+
+  /**
+   * The head teacher, the contact person and the Olympiad coordinator of each school's latest competition registration
+   * (not rejected or withdrawn), as the school gave them (owner 2026-12-12).
+   */
+  private async registrationContactsBySchool(schoolIds: string[]): Promise<Map<string, { email: string; label: string }[]>> {
+    const out = new Map<string, { email: string; label: string }[]>();
+    if (!schoolIds.length) return out;
+    const rows = await this.prisma.competitionRegistration.findMany({
+      where: { schoolId: { in: [...new Set(schoolIds)] }, status: { notIn: ['REJECTED', 'WITHDRAWN'] } },
+      select: {
+        schoolId: true, headTeacherFirstName: true, headTeacherLastName: true, headTeacherEmail: true,
+        contactFirstName: true, contactLastName: true, contactEmail: true,
+        coordinatorFirstName: true, coordinatorLastName: true, coordinatorEmail: true,
+      },
+      orderBy: { submittedAt: 'desc' },
+    });
+    for (const r of rows) {
+      if (!r.schoolId || out.has(r.schoolId)) continue;   // the latest registration only
+      const name = (first: string, last: string) => `${first} ${last}`.replace(/\s+/g, ' ').trim();
+      out.set(r.schoolId, [
+        { email: r.headTeacherEmail, label: `${name(r.headTeacherFirstName, r.headTeacherLastName)} (Head teacher)` },
+        { email: r.contactEmail, label: `${name(r.contactFirstName, r.contactLastName)} (Contact person)` },
+        { email: r.coordinatorEmail, label: `${name(r.coordinatorFirstName, r.coordinatorLastName)} (Olympiad coordinator)` },
+      ]);
     }
     return out;
   }
