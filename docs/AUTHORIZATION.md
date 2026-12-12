@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 743 endpoints — 41 public, 364 administrator-only (Admin and / or Super Admin).
+Totals: 748 endpoints — 41 public, 365 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -590,6 +590,7 @@ Totals: 743 endpoints — 41 public, 364 administrator-only (Admin and / or Supe
 | PATCH | `/api/v1/admin/camp-invitations/invitations/{id}` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/camp-invitations/invitations/{id}/corrections` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/camp-invitations/invitations/{id}/letter.pdf` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/camp-invitations/invitations/{id}/parental-form` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/camp-invitations/invitations/{id}/resend` |  |  |  |  |  | ✓ | ✓ |
 | PATCH | `/api/v1/admin/camp-invitations/invitations/{id}/response` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/camp-invitations/letters.zip` |  |  |  |  |  | ✓ | ✓ |
@@ -617,10 +618,14 @@ Totals: 743 endpoints — 41 public, 364 administrator-only (Admin and / or Supe
 | GET | `/api/v1/me/camp-invitations/{id}` |  | ✓ |  |  |  |  |  |
 | POST | `/api/v1/me/camp-invitations/{id}/answer` |  | ✓ |  |  |  |  |  |
 | GET | `/api/v1/me/camp-invitations/{id}/letter.pdf` |  | ✓ |  |  |  |  |  |
+| GET | `/api/v1/me/camp-invitations/{id}/parental-form` |  | ✓ |  |  |  |  |  |
+| POST | `/api/v1/me/camp-invitations/{id}/parental-form` |  | ✓ |  |  |  |  |  |
+| GET | `/api/v1/me/camp-invitations/{id}/parental-form-blank.pdf` |  | ✓ |  |  |  |  |  |
 | GET | `/api/v1/me/shared-camp-invitations` |  |  | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/me/shared-camp-invitations/{id}/letter.pdf` |  |  | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/school/camp-invitations` |  |  | ✓ |  |  |  |  |
 | GET | `/api/v1/school/camp-invitations/{id}/letter.pdf` |  |  | ✓ |  |  |  |  |
+| GET | `/api/v1/school/camp-invitations/{id}/parental-form` |  |  | ✓ |  |  |  |  |
 | POST | `/api/v1/school/camp-invitations/remind` |  |  | ✓ |  |  |  |  |
 
 ## Coach

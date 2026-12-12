@@ -23,6 +23,7 @@ import {
 import { DEFAULT_SIGNATURE_PNG_BASE64, signatureAllowed } from './default-signature.js';
 import { registerAttachmentSource, type EmailAttachment } from '../email/attachment-sources.js';
 import { OFFICIAL_SITE_URL, emailSiteUrl } from '../email/email-brand.js';
+import { consentFileName, consentFormPdf } from './consent-form.js';
 import { campLetterPdf, schoolLetterPdf, type LetterData, type SchoolLetterData } from './letter-design.js';
 import { ROF_LOGO_JPEG_BASE64 } from './rof-logo.js';
 
@@ -234,6 +235,22 @@ export class CampLettersService implements OnModuleInit {
     return { pdf: await this.pdf(f.letter, f.subject), fileName: letterFileName(f.letter.student.name, inv.camp.campName) };
   }
 
+  // ── The parental release form (owner 2026-12-12) ─────────────────────────────────────────────────────────────────
+
+  /** The parental release form for a letter's student and camp (the form's text, the camp's name and campsite). */
+  consentPdf(letter: Pick<LetterData, 'student' | 'camp' | 'subject'>): Promise<Uint8Array> {
+    this.logo ??= new Uint8Array(Buffer.from(ROF_LOGO_JPEG_BASE64, 'base64'));
+    return consentFormPdf({ studentName: letter.student.name, campName: letter.camp.name, subject: letter.subject, venue: letter.camp.venue }, { logoJpeg: this.logo });
+  }
+
+  /** The form of a sent invitation (from its frozen letter, so it matches the letter), or null when it is not sent. */
+  async sentConsentForm(id: string): Promise<{ pdf: Uint8Array; fileName: string } | null> {
+    const inv = await this.prisma.campInvitation.findUnique({ where: { id }, select: { status: true, values: true } });
+    const f = inv?.values as unknown as FrozenLetter | null;
+    if (!inv || inv.status !== 'PUBLISHED' || !f) return null;
+    return { pdf: await this.consentPdf(f.letter), fileName: consentFileName(f.letter.student.name) };
+  }
+
   // ── The school's letter ─────────────────────────────────────────────────────────────────────────────────────────
 
   /**
@@ -286,11 +303,17 @@ export class CampLettersService implements OnModuleInit {
       try {
         const files: EmailAttachment[] = [];
         const a = (r.attach ?? {}) as CampEmailAttach;
-        const ids = [...((r.kind === 'STUDENT_INVITATION' || r.kind === 'STUDENT_RESEND') && r.invitationId ? [r.invitationId] : []), ...(a.invitationIds ?? [])];
+        const toStudent = (r.kind === 'STUDENT_INVITATION' || r.kind === 'STUDENT_RESEND') && !!r.invitationId;
+        const ids = [...(toStudent ? [r.invitationId!] : []), ...(a.invitationIds ?? [])];
         if (a.schoolLetter) files.push(pdf(await this.schoolPdf(a.schoolLetter), this.schoolFileName(a.schoolLetter.school.name)));
         for (const id of ids.slice(0, MAX_ATTACHED_LETTERS)) {
           const l = await this.sentLetter(id);
           if (l) files.push(pdf(l.pdf, l.fileName));
+        }
+        // The student's invitation (and its resend) also carries the parental release form to sign (owner 2026-12-12).
+        if (toStudent) {
+          const form = await this.sentConsentForm(r.invitationId!);
+          if (form) files.push(pdf(form.pdf, form.fileName));
         }
         out.set(r.deliveryId, files);
       } catch (e) {
