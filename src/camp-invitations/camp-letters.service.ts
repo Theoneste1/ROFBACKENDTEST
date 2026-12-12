@@ -72,6 +72,11 @@ export class CampLettersService implements OnModuleInit {
     return (emailSiteUrl(this.config.get<string>('APP_URL')) ?? OFFICIAL_SITE_URL).replace(/\/+$/, '');
   }
 
+  /** The short address printed in letters (owner 2026-12-12): the website forwards /camp to the student's invitations. */
+  shortLink(): string {
+    return `${this.appUrl().replace(/^https?:\/\//, '')}/camp`;
+  }
+
   /** The student's own invitation (signed in): /student/camp-confirmation/<id>; another student's is refused. */
   studentLink(invitationId: string): string {
     return `${this.appUrl()}/student/camp-confirmation/${encodeURIComponent(invitationId)}`;
@@ -189,7 +194,7 @@ export class CampLettersService implements OnModuleInit {
         whatToBring: a.camp.whatToBring.filter((x) => x.trim()),
       },
       confirmation: {
-        deadline: formatDayMonthYear(a.camp.confirmationDeadline), link, site: this.appUrl().replace(/^https?:\/\//, ''),
+        deadline: formatDayMonthYear(a.camp.confirmationDeadline), link, site: this.appUrl().replace(/^https?:\/\//, ''), shortLink: this.shortLink(),
         arrivalNote: a.camp.arrivalMode === 'PERIODS'
           ? 'Tell us whether you will attend and choose your expected arrival date and period. If you cannot attend, please tell us why.'
           : 'Tell us whether you will attend and your expected arrival date and time. If you cannot attend, please tell us why.',
