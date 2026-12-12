@@ -188,6 +188,34 @@ describe('December Camp management (e2e)', () => {
     const r2 = (await http().get(`${A}/review`).query({ campId: physicsCamp }).set(bearer(admin)).expect(200)).body;
     expect(r2.schoolsWithoutRecipient).toBe(0);
     expect(r2.schools.find((s: any) => s.schoolId === lonely).recipients).toEqual([{ email: 'head@lonely.test', label: "The school's e-mail" }]);
+
+    // Owner 2026-12-12: every e-mail associated with the school — the head teacher, the contact person and the Olympiad
+    // coordinator of its latest registration (never a rejected one), and all its own addresses (primary first), each once.
+    const edition = await p().competitionEdition.create({ data: { year: 2092, name: 'Camp Recipients Test 2092', status: 'CLOSED', registrationOpensAt: new Date('2092-01-01'), registrationClosesAt: new Date('2092-02-01') } });
+    const reg = (n: number, over: object) => ({
+      editionId: edition.id, reference: `ROC92-00000${n}`, sequence: n, schoolKey: `id:${jSchool}:${n}`, schoolId: jSchool, schoolName: 'J School', schoolProvince: 'Kigali',
+      schoolDistrict: 'Gasabo', schoolSector: 'Remera', schoolType: 'PUBLIC' as const, contactFirstName: 'Aline', contactLastName: 'Uwase', contactEmail: 'Contact@J.test', contactPhone: '+250788000001',
+      contactRole: 'DIRECTOR_OF_STUDIES' as const, headTeacherFirstName: 'Jean', headTeacherLastName: 'Habimana', headTeacherEmail: 'head@j.test', headTeacherPhone: '+250788000002',
+      coordinatorFirstName: 'Jean', coordinatorLastName: 'Coordinator', coordinatorEmail: 'ci.coord@test.local', coordinatorPhone: '+250788000003', coordinatorTestDeliveryEmail: 'tests@j.test',
+      primaryP5P6: 0, juniorS1S3: 10, seniorS4S5: 5, totalStudents: 15, idempotencyKey: randomUUID(), requestHash: 'x', response: {}, ...over,
+    });
+    await p().competitionRegistration.create({ data: reg(1, { submittedAt: new Date('2092-01-10'), headTeacherEmail: 'old-head@j.test' }) });
+    await p().competitionRegistration.create({ data: reg(2, { submittedAt: new Date('2092-01-20') }) });
+    await p().competitionRegistration.create({ data: reg(3, { submittedAt: new Date('2092-01-30'), status: 'REJECTED', headTeacherEmail: 'rejected@j.test' }) });
+    const extra = await p().schoolContact.create({ data: { schoolId: lonely, type: 'EMAIL', value: 'office@lonely.test' } });
+    const r3 = (await http().get(`${A}/review`).query({ campId: physicsCamp }).set(bearer(admin)).expect(200)).body;
+    expect(r3.schools.find((s: any) => s.schoolId === jSchool).recipients).toEqual([
+      { email: 'ci.coord@test.local', label: 'Jean Coordinator (Olympiad coordinator)' },
+      { email: 'head@j.test', label: 'Jean Habimana (Head teacher)' },
+      { email: 'contact@j.test', label: 'Aline Uwase (Contact person)' },
+    ]);
+    expect(r3.schools.find((s: any) => s.schoolId === lonely).recipients).toEqual([
+      { email: 'head@lonely.test', label: "The school's e-mail" }, { email: 'office@lonely.test', label: "The school's e-mail" },
+    ]);
+    // Put the school back as the later tests expect it.
+    await p().competitionRegistration.deleteMany({ where: { editionId: edition.id } });
+    await p().competitionEdition.delete({ where: { id: edition.id } });
+    await p().schoolContact.update({ where: { id: extra.id }, data: { removedAt: new Date() } });   // contacts are never deleted
   });
 
   it('publication: in the background; numbers, frozen letters, one e-mail per student, ONE per school and recipient, never twice', async () => {
