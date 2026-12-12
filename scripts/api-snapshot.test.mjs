@@ -470,7 +470,8 @@ const EMAIL_CUSTOM_GROUPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-09-emai
 const NEWSLETTERS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-10-newsletters.json';
 /** December Camp management (owner 2026-12-06/10/11): camps, notices, letters attached, the shared page. */
 const DECEMBER_CAMPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-11-december-camps.json';
-const CURRENT_SNAPSHOT = DECEMBER_CAMPS_SNAPSHOT;
+const CAMP_PARENTAL_FORM_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-12-camp-parental-form.json';
+const CURRENT_SNAPSHOT = CAMP_PARENTAL_FORM_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2467,6 +2468,20 @@ describe('approved API contract history', () => {
     ]);
   });
 
+  test('December Camp → the Parental Release Form (owner 2026-12-12): the 5 form routes; nothing breaking or for review', () => {
+    for (const f of [DECEMBER_CAMPS_SNAPSHOT, CAMP_PARENTAL_FORM_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(DECEMBER_CAMPS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(CAMP_PARENTAL_FORM_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, [
+      'GET /api/v1/admin/camp-invitations/invitations/{id}/parental-form: operation added',
+      'GET /api/v1/me/camp-invitations/{id}/parental-form-blank.pdf: operation added',
+      'GET /api/v1/me/camp-invitations/{id}/parental-form: operation added',
+      'GET /api/v1/school/camp-invitations/{id}/parental-form: operation added',
+      'POST /api/v1/me/camp-invitations/{id}/parental-form: operation added',
+    ]);
+  });
   test('Newsletters → December Camp management (owner 2026-12-06/10/11): the old camp routes replaced; exactly these 14 approved breaking changes; nothing for review', () => {
     for (const f of [NEWSLETTERS_SNAPSHOT, DECEMBER_CAMPS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
     const res = compare(JSON.parse(readFileSync(NEWSLETTERS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(DECEMBER_CAMPS_SNAPSHOT, 'utf8')));

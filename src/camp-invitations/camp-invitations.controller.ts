@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Type } from 'class-transformer';
 import {
@@ -12,6 +13,7 @@ import { RequirePermission } from '../auth/decorators/require-permission.decorat
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { uploadOptions } from '../common/storage/upload-options.js';
 import { CampInvitationsService } from './camp-invitations.service.js';
 import { CampLettersService } from './camp-letters.service.js';
 import { CampNoticesService, MAX_ZIP_LETTERS } from './camp-notices.service.js';
@@ -114,6 +116,8 @@ export class InvitationQueryDto {
   @IsOptional() @IsIn(['ASSIGNED', 'QUEUED', 'PUBLISHED']) status?: 'ASSIGNED' | 'QUEUED' | 'PUBLISHED';
   @IsOptional() @IsIn(['PENDING', 'ATTENDING', 'DECLINED']) response?: 'PENDING' | 'ATTENDING' | 'DECLINED';
   @IsOptional() @IsIn(['FAILED', 'PENDING', 'SENT', 'NONE']) delivery?: 'FAILED' | 'PENDING' | 'SENT' | 'NONE';
+  /** The signed parental release form (owner 2026-12-12): uploaded, or not yet. */
+  @IsOptional() @IsIn(['UPLOADED', 'MISSING']) parentalForm?: 'UPLOADED' | 'MISSING';
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
 }
@@ -142,6 +146,8 @@ export class RemindStudentsDto {
   @IsUUID() campId: string;
   @IsOptional() @IsUUID() schoolId?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(5000) @IsUUID('all', { each: true }) invitationIds?: string[];
+  /** Remind the students who will attend but have not uploaded their signed parental release form (owner 2026-12-12). */
+  @IsOptional() @IsBoolean() missingForm?: boolean;
 }
 
 export class RemindSchoolsDto {
@@ -224,7 +230,10 @@ const sendPdf = (res: Response, pdf: Uint8Array, fileName: string) => {
 @ApiTags('camp-invitations')
 @Controller('admin/camp-invitations')
 export class CampInvitationsController {
-  constructor(private readonly service: CampInvitationsService, private readonly letters: CampLettersService, private readonly notices: CampNoticesService) {}
+  constructor(
+    private readonly service: CampInvitationsService, private readonly letters: CampLettersService, private readonly notices: CampNoticesService,
+    private readonly portal: CampPortalService,
+  ) {}
 
   @Get('template')
   @RequirePermission('campInvitations.manage')
@@ -405,6 +414,13 @@ export class CampInvitationsController {
     sendPdf(res, pdf, fileName);
   }
 
+  /** The signed parental release form the student uploaded (owner 2026-12-12); audited. */
+  @Get('invitations/:id/parental-form')
+  @RequirePermission('campInvitations.send')
+  parentalForm(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
+    return this.portal.staffConsent(user, id, res);
+  }
+
   /** The communication history (a camp's or an invitation's e-mails and their delivery). */
   @Get('emails')
   @RequirePermission('campInvitations.send')
@@ -546,6 +562,28 @@ export class MyCampInvitationsController {
   answer(@Param('id', ParseUUIDPipe) id: string, @Body() body: CampAnswerDto, @CurrentUser() user: AuthUser) {
     return this.portal.answer(user.id, id, body);
   }
+
+  /** The Parental Release Form to print, with the student's name and the camp (owner 2026-12-12). */
+  @Get(':id/parental-form-blank.pdf')
+  async parentalFormBlank(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
+    const { pdf, fileName } = await this.portal.mineConsentBlank(user.id, id);
+    sendPdf(res, pdf, fileName);
+  }
+
+  /** Upload the form the parent signed (field "file": a PDF or a photo, at most 10 MB); replaces an earlier upload. */
+  @Post(':id/parental-form')
+  @ApiConsumes('multipart/form-data')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('file', uploadOptions('CAMP_CONSENT_FORM', 1)))
+  uploadParentalForm(@Param('id', ParseUUIDPipe) id: string, @UploadedFile() file: Express.Multer.File | undefined, @CurrentUser() user: AuthUser) {
+    return this.portal.uploadConsent(user.id, id, file);
+  }
+
+  /** The student's own uploaded form. */
+  @Get(':id/parental-form')
+  parentalForm(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
+    return this.portal.mineConsent(user.id, id, res);
+  }
 }
 
 // ── School representatives ────────────────────────────────────────────────────────────────────────────────────────
@@ -570,6 +608,12 @@ export class SchoolCampInvitationsController {
   async letter(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
     const { pdf, fileName } = await this.portal.schoolPdf(user, id);
     sendPdf(res, pdf, fileName);
+  }
+
+  /** A student's signed parental release form (owner 2026-12-12: the school may open its own students' forms). */
+  @Get(':id/parental-form')
+  parentalForm(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Res() res: Response) {
+    return this.portal.schoolConsent(user, id, res);
   }
 
   @Post('remind')

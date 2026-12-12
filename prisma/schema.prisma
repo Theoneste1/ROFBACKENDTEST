@@ -401,6 +401,9 @@ enum FilePurpose {
   EMAIL_ATTACHMENT
   /// Newsletters (owner 2026-12-10): a photo in a newsletter (JPEG, PNG or WebP, at most 5 MB; private, Super Administrator only).
   NEWSLETTER_IMAGE
+  /// December Camp (owner 2026-12-12): the parental release form a camper's parent filled in and signed, uploaded by the
+  /// student (PDF or a phone photo, at most 10 MB; private: the student, ROF staff and the student's school).
+  CAMP_CONSENT_FORM
 }
 
 /// Notification categories. Users may opt out of e-mail per category
@@ -1576,6 +1579,8 @@ model FileObject {
   // Predefined e-mails (owner 2026-12-09): attached to a predefined e-mail, and to each sending that carried it.
   predefinedEmailAttachments PredefinedEmailAttachment[]
   emailJobAttachments        EmailJobAttachment[]
+  /// December Camp (owner 2026-12-12): the signed parental release form of a camp invitation (kept from orphan cleanup).
+  campConsentFormOf          CampInvitation?        @relation("CampConsentForm")
 
   @@index([purpose])
   @@index([createdAt])
@@ -4314,7 +4319,8 @@ model MarkChangeRequest {
   requestedByLabel String?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
-
+
+
   @@index([submissionId, questionId, status])
   @@index([status, createdAt])
   @@index([submissionId])
@@ -4666,6 +4672,11 @@ model CampInvitation {
   responseCount      Int                    @default(0)
   /// True while this invitation's "I will attend" set the camp selection to CONFIRMED.
   confirmedSelection Boolean                @default(false)
+  /// The parental release form signed by the parent and uploaded by the student (owner 2026-12-12); the latest replaces
+  /// an earlier one. Optional for "I will attend": the student may upload it later, until the deadline.
+  consentFileId      String?                @unique
+  consentFile        FileObject?            @relation("CampConsentForm", fields: [consentFileId], references: [id], onDelete: SetNull)
+  consentUploadedAt  DateTime?
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
   emails             CampEmail[]
