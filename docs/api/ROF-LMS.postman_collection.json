@@ -15796,7 +15796,7 @@
             "description": "**Access:** permission `communicationGroups.manage` (ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"name\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15877,7 +15877,38 @@
                 "people"
               ],
               "variable": [],
-              "query": []
+              "query": [
+                {
+                  "key": "search",
+                  "value": "search",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "role",
+                  "value": "STUDENT",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "schoolId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
             },
             "description": "**Access:** permission `communicationGroups.manage` (ADMIN, SUPER_ADMIN)"
           }
@@ -15917,7 +15948,38 @@
                 "communication-groups"
               ],
               "variable": [],
-              "query": []
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "mine",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "search",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "archived",
+                  "value": "true",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
             },
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
           }
@@ -15979,7 +16041,7 @@
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"name\",\n  \"description\": \"description\",\n  \"postingPolicy\": \"ALL_MEMBERS\",\n  \"adminsCanEmail\": true,\n  \"expectedVersion\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16037,7 +16099,38 @@
                   "description": ""
                 }
               ],
-              "query": []
+              "query": [
+                {
+                  "key": "search",
+                  "value": "search",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "role",
+                  "value": "STUDENT",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "schoolId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
             },
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
           }
@@ -16091,7 +16184,20 @@
                   "description": ""
                 }
               ],
-              "query": []
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
             },
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
           }
@@ -16128,7 +16234,7 @@
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"idempotencyKey\": \"idempotencyKey idempotencyKey\",\n  \"subject\": \"subject\",\n  \"body\": \"body body\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16165,7 +16271,26 @@
                   "description": ""
                 }
               ],
-              "query": []
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
             },
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
           }
@@ -16226,7 +16351,32 @@
                   "description": ""
                 }
               ],
-              "query": []
+              "query": [
+                {
+                  "key": "search",
+                  "value": "search",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "role",
+                  "value": "MEMBER",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
             },
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
           }
@@ -16263,7 +16413,7 @@
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"userIds\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16310,7 +16460,7 @@
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"role\": \"MEMBER\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16419,7 +16569,7 @@
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"source\": \"CAMP\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16450,7 +16600,32 @@
                   "description": ""
                 }
               ],
-              "query": []
+              "query": [
+                {
+                  "key": "view",
+                  "value": "all",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "search",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
             },
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
           }
@@ -16487,7 +16662,7 @@
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"body\": \"body\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16534,7 +16709,7 @@
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"body\": \"body\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16781,7 +16956,20 @@
                   "description": ""
                 }
               ],
-              "query": []
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
             },
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
           }
@@ -16825,7 +17013,7 @@
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"reason\": \"reason\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16937,7 +17125,26 @@
                   "description": ""
                 }
               ],
-              "query": []
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "OPEN",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
             },
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
           }
@@ -16981,7 +17188,7 @@
             "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"action\": \"HIDE\"\n}",
+              "raw": "{\n  \"hideMessage\": true,\n  \"note\": \"note\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -15773,7 +15773,63 @@
     "/api/v1/admin/communication-groups/people": {
       "get": {
         "operationId": "AdminCommunicationGroupsController_people",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "STUDENT",
+                "TEACHER",
+                "MENTOR",
+                "HEAD_COACH",
+                "ROF_STAFF",
+                "ADMIN",
+                "SUPER_ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -15913,7 +15969,58 @@
     "/api/v1/communication-groups": {
       "get": {
         "operationId": "CommunicationGroupsController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mine",
+                "managed",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "archived",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -16176,6 +16283,48 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MEMBER",
+                "MODERATOR",
+                "ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -16321,6 +16470,61 @@
             "in": "path",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "STUDENT",
+                "TEACHER",
+                "MENTOR",
+                "HEAD_COACH",
+                "ROF_STAFF",
+                "ADMIN",
+                "SUPER_ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
             }
           }
         ],
@@ -16531,6 +16735,48 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "announcements",
+                "pinned"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -16632,6 +16878,26 @@
             "in": "path",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
             }
           }
         ],
@@ -17150,6 +17416,38 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "RESOLVED"
+              ]
+            }
           }
         ],
         "responses": {
@@ -17208,7 +17506,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResolveReportDto"
+                "$ref": "#/components/schemas/ResolveGroupReportDto"
               }
             }
           }
@@ -17253,6 +17551,26 @@
             "in": "path",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
             }
           }
         ],
@@ -17356,6 +17674,39 @@
             "in": "path",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "SENT",
+                "FAILED"
+              ]
             }
           }
         ],
@@ -73320,62 +73671,265 @@
       },
       "CreateGroupDto": {
         "type": "object",
-        "properties": {}
-      },
-      "UpdateGroupDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "AddMembersDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "ImportMembersDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "MemberRoleDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "PostMessageDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "EditMessageDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "ReportMessageDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "ResolveReportDto": {
-        "type": "object",
         "properties": {
-          "action": {
+          "name": {
             "type": "string",
-            "description": "HIDE or DELETE the item, LOCK a thread, or NONE to dismiss the report.",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "postingPolicy": {
+            "type": "string",
             "enum": [
-              "HIDE",
-              "DELETE",
-              "LOCK",
-              "NONE"
+              "ALL_MEMBERS",
+              "ADMINS_ONLY"
             ]
           },
-          "note": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1000
+          "adminsCanEmail": {
+            "type": "boolean",
+            "description": "Whether the group's administrators may e-mail the group (default true)."
+          },
+          "memberIds": {
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "adminIds": {
+            "description": "Members who become the group's administrators.",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "joinAsAdmin": {
+            "type": "boolean",
+            "description": "The creator joins as an administrator (default true); false needs at least one other administrator."
           }
         },
         "required": [
-          "action"
+          "name"
         ]
+      },
+      "UpdateGroupDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "postingPolicy": {
+            "type": "string",
+            "enum": [
+              "ALL_MEMBERS",
+              "ADMINS_ONLY"
+            ]
+          },
+          "adminsCanEmail": {
+            "type": "boolean"
+          },
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version read (a concurrent change is refused instead of overwritten).",
+            "minimum": 1
+          }
+        }
+      },
+      "AddMembersDto": {
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "MEMBER",
+              "MODERATOR",
+              "ADMIN"
+            ]
+          }
+        },
+        "required": [
+          "userIds"
+        ]
+      },
+      "ImportMembersDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "CAMP",
+              "COMPETITION"
+            ]
+          },
+          "campId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "response": {
+            "type": "string",
+            "description": "A camp's invitations by answer (none: every invitation of the camp).",
+            "enum": [
+              "ATTENDING",
+              "PENDING",
+              "DECLINED"
+            ]
+          },
+          "editionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "MemberRoleDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "MEMBER",
+              "MODERATOR",
+              "ADMIN"
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "PostMessageDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5100
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isAnnouncement": {
+            "type": "boolean"
+          },
+          "attachmentIds": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "EditMessageDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5100
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "ReportMessageDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ResolveGroupReportDto": {
+        "type": "object",
+        "properties": {
+          "hideMessage": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
       },
       "SendGroupEmailDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "idempotencyKey": {
+            "type": "string",
+            "description": "A new key per sending (the page makes it): the same key never sends twice.",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 10000
+          },
+          "recipientUserIds": {
+            "description": "Chosen members only (none: every member).",
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "attachmentIds": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "subject",
+          "body"
+        ]
       },
       "SendEmailDto": {
         "type": "object",
@@ -77902,6 +78456,29 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "ResolveReportDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "HIDE or DELETE the item, LOCK a thread, or NONE to dismiss the report.",
+            "enum": [
+              "HIDE",
+              "DELETE",
+              "LOCK",
+              "NONE"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "action"
         ]
       },
       "CorrectionQuestionDto": {

@@ -472,7 +472,8 @@ const NEWSLETTERS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-10-newsletters.
 const DECEMBER_CAMPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-11-december-camps.json';
 const CAMP_PARENTAL_FORM_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-12-camp-parental-form.json';
 const COMMUNICATION_GROUPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-communication-groups.json';
-const CURRENT_SNAPSHOT = COMMUNICATION_GROUPS_SNAPSHOT;
+const COMMUNICATION_GROUPS_DOCS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-communication-groups-docs.json';
+const CURRENT_SNAPSHOT = COMMUNICATION_GROUPS_DOCS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2469,6 +2470,32 @@ describe('approved API contract history', () => {
     ]);
   });
 
+  test('Communication Groups → their documented bodies (local application test 2026-12-13): documentation only, the group routes only', () => {
+    // The DTOs lived in the controller file, which the OpenAPI plugin does not read: every group body and query was
+    // documented empty, and the report resolution pointed at the Discussions body (a shared class name). The API itself
+    // never changed (same validation); the "breaking" entries are the documents now saying what was always required.
+    for (const f of [COMMUNICATION_GROUPS_SNAPSHOT, COMMUNICATION_GROUPS_DOCS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(COMMUNICATION_GROUPS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(COMMUNICATION_GROUPS_DOCS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.breaking, [
+      'PATCH /api/v1/communication-groups/{id}/members/{userId} › request application/json.role: new required field',
+      'PATCH /api/v1/communication-groups/{id}/messages/{messageId} › request application/json.body: new required field',
+      'POST /api/v1/admin/communication-groups › request application/json.name: new required field',
+      'POST /api/v1/communication-groups/{id}/emails › request application/json.body: new required field',
+      'POST /api/v1/communication-groups/{id}/emails › request application/json.idempotencyKey: new required field',
+      'POST /api/v1/communication-groups/{id}/emails › request application/json.subject: new required field',
+      'POST /api/v1/communication-groups/{id}/members › request application/json.userIds: new required field',
+      'POST /api/v1/communication-groups/{id}/members/import › request application/json.source: new required field',
+      'POST /api/v1/communication-groups/{id}/messages › request application/json.body: new required field',
+      'POST /api/v1/communication-groups/{id}/messages/{messageId}/report › request application/json.reason: new required field',
+      'POST /api/v1/communication-groups/{id}/reports/{reportId}/resolve › request application/json.action: field removed (the API rejects unknown fields)',
+      'POST /api/v1/communication-groups/{id}/reports/{reportId}/resolve › request application/json.note: maxLength 1000 → 500',
+    ]);
+    assert.equal(res.additive.filter((a) => a.endsWith('operation added')).length, 0, 'no route added');
+    assert.ok([...res.breaking, ...res.additive].every((a) => a.includes('/communication-groups') || /^schema \w+: added$/.test(a)), 'only the group routes change');
+    assert.ok(res.additive.includes('schema ResolveGroupReportDto: added'));
+  });
   test('Parental Release Form → Communication Groups (owner 2026-12-13): the 37 group routes and their bodies; nothing breaking or for review', () => {
     for (const f of [CAMP_PARENTAL_FORM_SNAPSHOT, COMMUNICATION_GROUPS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
     const res = compare(JSON.parse(readFileSync(CAMP_PARENTAL_FORM_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(COMMUNICATION_GROUPS_SNAPSHOT, 'utf8')));

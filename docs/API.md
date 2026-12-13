@@ -6587,6 +6587,18 @@ Returns `200` with no body.
 
 **Access:** ADMIN, SUPER_ADMIN
 
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|:-:|---|
+| `name` | string | ✓ |  |
+| `description` | string |  |  |
+| `postingPolicy` | ALL_MEMBERS \| ADMINS_ONLY |  |  |
+| `adminsCanEmail` | boolean |  | Whether the group's administrators may e-mail the group (default true). |
+| `memberIds` | string[] |  |  |
+| `adminIds` | string[] |  | Members who become the group's administrators. |
+| `joinAsAdmin` | boolean |  | The creator joins as an administrator (default true); false needs at least one other administrator. |
+
 Returns `201` with no body.
 
 ### POST `/api/v1/admin/communication-groups/{id}/archive`
@@ -6615,6 +6627,14 @@ Returns `200` with no body.
 
 People to add to a new group (active LMS users by name, username, role or school).
 
+| Parameter | In | Type | Required | Notes |
+|---|---|---|:-:|---|
+| `search` | query | string |  |  |
+| `role` | query | STUDENT \| TEACHER \| MENTOR \| HEAD_COACH \| ROF_STAFF \| ADMIN \| SUPER_ADMIN |  |  |
+| `schoolId` | query | string |  |  |
+| `page` | query | number |  |  |
+| `limit` | query | number |  |  |
+
 Returns `200` with no body.
 
 ### GET `/api/v1/admin/communication-groups/sources`
@@ -6630,6 +6650,14 @@ Returns `200` with no body.
 **Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN
 
 My groups (default), the groups I manage, or every group (communicationGroups.manage).
+
+| Parameter | In | Type | Required | Notes |
+|---|---|---|:-:|---|
+| `scope` | query | mine \| managed \| all |  |  |
+| `search` | query | string |  |  |
+| `archived` | query | boolean |  |  |
+| `page` | query | number |  |  |
+| `limit` | query | number |  |  |
 
 Returns `200` with no body.
 
@@ -6650,6 +6678,16 @@ Returns `200` with no body.
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
+
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|:-:|---|
+| `name` | string |  |  |
+| `description` | string |  |  |
+| `postingPolicy` | ALL_MEMBERS \| ADMINS_ONLY |  |  |
+| `adminsCanEmail` | boolean |  |  |
+| `expectedVersion` | number |  | The version read (a concurrent change is refused instead of overwritten). |
 
 Returns `200` with no body.
 
@@ -6674,6 +6712,11 @@ People who could be added (the group's administrators).
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
+| `search` | query | string |  |  |
+| `role` | query | STUDENT \| TEACHER \| MENTOR \| HEAD_COACH \| ROF_STAFF \| ADMIN \| SUPER_ADMIN |  |  |
+| `schoolId` | query | string |  |  |
+| `page` | query | number |  |  |
+| `limit` | query | number |  |  |
 
 Returns `200` with no body.
 
@@ -6696,6 +6739,8 @@ Returns `201` with no body.
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
+| `page` | query | number |  |  |
+| `limit` | query | number |  |  |
 
 Returns `200` with no body.
 
@@ -6709,6 +6754,16 @@ E-mail every member (or the chosen ones): one e-mail per person through the outb
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
 
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|:-:|---|
+| `idempotencyKey` | string | ✓ | A new key per sending (the page makes it): the same key never sends twice. |
+| `subject` | string | ✓ |  |
+| `body` | string | ✓ |  |
+| `recipientUserIds` | string[] |  | Chosen members only (none: every member). |
+| `attachmentIds` | string[] |  |  |
+
 Returns `201` with no body.
 
 ### GET `/api/v1/communication-groups/{id}/emails/{emailId}`
@@ -6719,6 +6774,9 @@ Returns `201` with no body.
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
 | `emailId` | path | string | ✓ |  |
+| `page` | query | number |  |  |
+| `limit` | query | number |  |  |
+| `status` | query | PENDING \| SENT \| FAILED |  |  |
 
 Returns `200` with no body.
 
@@ -6740,6 +6798,10 @@ Returns `200` with no body.
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
+| `search` | query | string |  |  |
+| `role` | query | MEMBER \| MODERATOR \| ADMIN |  |  |
+| `page` | query | number |  |  |
+| `limit` | query | number |  |  |
 
 Returns `200` with no body.
 
@@ -6751,6 +6813,13 @@ Returns `200` with no body.
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
 
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|:-:|---|
+| `userIds` | string[] | ✓ |  |
+| `role` | MEMBER \| MODERATOR \| ADMIN |  |  |
+
 Returns `201` with no body.
 
 ### PATCH `/api/v1/communication-groups/{id}/members/{userId}`
@@ -6761,6 +6830,12 @@ Returns `201` with no body.
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
 | `userId` | path | string | ✓ |  |
+
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|:-:|---|
+| `role` | MEMBER \| MODERATOR \| ADMIN | ✓ |  |
 
 Returns `200` with no body.
 
@@ -6800,6 +6875,15 @@ Add members from a camp's invitations or a competition's registered schools (com
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
 
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|:-:|---|
+| `source` | CAMP \| COMPETITION | ✓ |  |
+| `campId` | string (uuid) |  |  |
+| `response` | ATTENDING \| PENDING \| DECLINED |  | A camp's invitations by answer (none: every invitation of the camp). |
+| `editionId` | string (uuid) |  |  |
+
 Returns `201` with no body.
 
 ### GET `/api/v1/communication-groups/{id}/messages`
@@ -6809,6 +6893,10 @@ Returns `201` with no body.
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
+| `view` | query | all \| announcements \| pinned |  |  |
+| `search` | query | string |  |  |
+| `page` | query | number |  |  |
+| `limit` | query | number |  |  |
 
 Returns `200` with no body.
 
@@ -6820,6 +6908,15 @@ Returns `200` with no body.
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
 
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|:-:|---|
+| `body` | string | ✓ |  |
+| `parentId` | string (uuid) |  |  |
+| `isAnnouncement` | boolean |  |  |
+| `attachmentIds` | string[] |  |  |
+
 Returns `201` with no body.
 
 ### PATCH `/api/v1/communication-groups/{id}/messages/{messageId}`
@@ -6830,6 +6927,12 @@ Returns `201` with no body.
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
 | `messageId` | path | string | ✓ |  |
+
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|:-:|---|
+| `body` | string | ✓ |  |
 
 Returns `200` with no body.
 
@@ -6908,6 +7011,8 @@ Returns `200` with no body.
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
 | `messageId` | path | string | ✓ |  |
+| `page` | query | number |  |  |
+| `limit` | query | number |  |  |
 
 Returns `200` with no body.
 
@@ -6919,6 +7024,12 @@ Returns `200` with no body.
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
 | `messageId` | path | string | ✓ |  |
+
+Body (JSON):
+
+| Field | Type | Required | Notes |
+|---|---|:-:|---|
+| `reason` | string | ✓ |  |
 
 Returns `201` with no body.
 
@@ -6961,6 +7072,9 @@ Returns `200` with no body.
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|
 | `id` | path | string | ✓ |  |
+| `page` | query | number |  |  |
+| `limit` | query | number |  |  |
+| `status` | query | OPEN \| RESOLVED |  |  |
 
 Returns `200` with no body.
 
@@ -6977,7 +7091,7 @@ Body (JSON):
 
 | Field | Type | Required | Notes |
 |---|---|:-:|---|
-| `action` | HIDE \| DELETE \| LOCK \| NONE | ✓ | HIDE or DELETE the item, LOCK a thread, or NONE to dismiss the report. |
+| `hideMessage` | boolean |  |  |
 | `note` | string |  |  |
 
 Returns `200` with no body.
