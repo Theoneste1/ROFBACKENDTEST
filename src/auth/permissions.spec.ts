@@ -100,6 +100,8 @@ describe('permissions', () => {
       'emails.sendPredefined', 'emails.sendToGroups',
       // appended 2026-12-11 (owner): December Camp management
       'campInvitations.manage', 'campInvitations.send',
+      // appended 2026-12-13 (owner): Communication Groups
+      'communicationGroups.manage',
     ]);
   });
 
@@ -126,7 +128,9 @@ describe('permissions', () => {
       // Predefined e-mails (owner 2026-12-09)
       'emails.sendPredefined', 'emails.sendToGroups',
       // December Camp management (owner 2026-12-11)
-      'campInvitations.manage', 'campInvitations.send'] as const;   // Test Management (2026-11-19, Phases 1–4; 2026-11-21 locked submissions, Olympiad levels), after countries
+      'campInvitations.manage', 'campInvitations.send',
+      // Communication Groups (owner 2026-12-13)
+      'communicationGroups.manage'] as const;   // Test Management (2026-11-19, Phases 1–4; 2026-11-21 locked submissions, Olympiad levels), after countries
     expect(ROLE_PERMISSIONS.ADMIN.slice(-TM.length)).toEqual([...TM]);
     for (const p of TM) expect([p, ROLE_GRANTS.ADMIN[p]]).toEqual([p, 'global']);
     const tail = FORMS.length + REF.length + TM.length;
@@ -267,6 +271,7 @@ describe('permissions', () => {
       'emails.sendPredefined': G, 'emails.sendToGroups': G,
       // December Camp management (owner 2026-12-11): Administrators by default.
       'campInvitations.manage': G, 'campInvitations.send': G,
+      'communicationGroups.manage': G,
     };
     const EXPECTED: Record<AppRole, Record<string, ScopeKind>> = {
       STUDENT: {
@@ -332,7 +337,7 @@ describe('permissions', () => {
       ADMIN: ADMIN_TABLE,
       SUPER_ADMIN: { ...ADMIN_TABLE, 'permissions.manageOverrides': G, 'settings.manageSystem': G, 'schools.syncDirectory': G, 'registrationData.manage': G,
         // Camp invitations (owner 2026-12-06): the Super Admin by default; others by individual grant only.
-        'campInvitations.manage': G, 'campInvitations.send': G, 'emails.sendPredefined': G, 'emails.sendToGroups': G },
+        'campInvitations.manage': G, 'campInvitations.send': G, 'emails.sendPredefined': G, 'emails.sendToGroups': G, 'communicationGroups.manage': G },
     };
 
     EXPECTED.ROF_STAFF = EXPECTED.HEAD_COACH;

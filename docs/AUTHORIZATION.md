@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 748 endpoints — 41 public, 365 administrator-only (Admin and / or Super Admin).
+Totals: 785 endpoints — 41 public, 370 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -643,6 +643,48 @@ Totals: 748 endpoints — 41 public, 365 administrator-only (Admin and / or Supe
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | GET | `/api/v1/admin/coaches/{id}/programme-access` |  |  |  |  | ✓ | ✓ | ✓ |
 | PUT | `/api/v1/admin/coaches/{id}/programme-access` |  |  |  |  | ✓ | ✓ | ✓ |
+
+## communication-groups
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| POST | `/api/v1/admin/communication-groups` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/communication-groups/{id}/archive` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/communication-groups/{id}/restore` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/communication-groups/people` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/admin/communication-groups/sources` |  |  |  |  |  | ✓ | ✓ |
+| GET | `/api/v1/communication-groups` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PATCH | `/api/v1/communication-groups/{id}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/communication-groups/{id}/attachments` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/candidates` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/communication-groups/{id}/email-attachments` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/emails` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/communication-groups/{id}/emails` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/emails/{emailId}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/communication-groups/{id}/emails/{emailId}/retry` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/members` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/communication-groups/{id}/members` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PATCH | `/api/v1/communication-groups/{id}/members/{userId}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| DELETE | `/api/v1/communication-groups/{id}/members/{userId}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/members/{userId}/avatar` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/communication-groups/{id}/members/import` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/messages` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/communication-groups/{id}/messages` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PATCH | `/api/v1/communication-groups/{id}/messages/{messageId}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| DELETE | `/api/v1/communication-groups/{id}/messages/{messageId}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/messages/{messageId}/attachments/{attachmentId}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/communication-groups/{id}/messages/{messageId}/hidden` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| DELETE | `/api/v1/communication-groups/{id}/messages/{messageId}/hidden` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/communication-groups/{id}/messages/{messageId}/pin` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| DELETE | `/api/v1/communication-groups/{id}/messages/{messageId}/pin` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/messages/{messageId}/replies` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/communication-groups/{id}/messages/{messageId}/report` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/picture` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/communication-groups/{id}/picture` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| DELETE | `/api/v1/communication-groups/{id}/picture` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/reports` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/communication-groups/{id}/reports/{reportId}/resolve` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## competitions
 

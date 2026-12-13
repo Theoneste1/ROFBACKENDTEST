@@ -149,6 +149,10 @@ export const PERMISSIONS = [
                                  // may send: the Super Admin by default; grantable to an individual Administrator (override)
   'campInvitations.send',        // preview and send camp invitations to selected students, see their answers (no editing):
                                  // the Super Admin by default; grantable to an individual Administrator, ROF Staff or Head Coach
+  // ── Communication Groups (owner 2026-12-13) ──
+  'communicationGroups.manage',  // create, archive and restore communication groups, see and manage every group, add
+                                 // members from camps and competitions: Administrators and Super Admins by default.
+                                 // Inside a group its own ADMIN / MODERATOR roles decide (never an LMS permission).
   // ── Predefined e-mails (owner 2026-12-09): e-mails written in advance by Administrators (email.bulkSend) ──
   'emails.sendPredefined',       // send a predefined e-mail to the addresses one chooses (directory schools, LMS people,
                                  // typed addresses): Administrators and Super Admins by default; grantable to an
@@ -244,6 +248,8 @@ const ADMIN_GRANTS: Grants = {
   // December Camp management (owner 2026-12-11: "Administrators: manage camps, assignments, invitations, communications
   // and confirmations"): by default, as for the Super Administrator (no longer only by an individual grant).
   'campInvitations.manage': 'global', 'campInvitations.send': 'global',
+  // Communication Groups (owner 2026-12-13).
+  'communicationGroups.manage': 'global',
 };
 
 /**
@@ -363,6 +369,7 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     'competitions.registrations.view': 'global', 'competitions.registrations.manage': 'global',
     'competitions.resources.view': 'global', 'competitions.resources.manage': 'global',
     'emails.sendPredefined': 'global', 'emails.sendToGroups': 'global',
+    'communicationGroups.manage': 'global',
   },
 };
 
@@ -483,6 +490,8 @@ export const ROLE_PERMISSIONS: Record<LegacyRole, readonly Permission[]> = {
     'emails.sendPredefined', 'emails.sendToGroups',
     // appended 2026-12-11 (owner): December Camp management — camps, assignments, invitations, communications, confirmations
     'campInvitations.manage', 'campInvitations.send',
+    // appended 2026-12-13 (owner): Communication Groups — create, archive, restore and manage every group
+    'communicationGroups.manage',
   ],
 };
 

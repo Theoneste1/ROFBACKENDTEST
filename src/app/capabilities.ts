@@ -377,6 +377,12 @@ export const FEATURES = {
    * documents (/admin/predefined-emails, email.bulkSend), and choose who may send them; senders
    * (/predefined-emails, emails.sendPredefined) pick schools, people or addresses, see every address, and send.
    */
+  /**
+   * Communication Groups (owner 2026-12-13): /communication-groups (members: overview, members, discussions,
+   * announcements; the group's administrators: settings, members, e-mails) and /admin/communication-groups
+   * (communicationGroups.manage: create, archive, restore, sources).
+   */
+  communicationGroups: 'always',
   predefinedEmails: 'always',
   /**
    * Newsletters (owner 2026-12-10): the Super Administrator's newsletter drafts, written section by section with a live
