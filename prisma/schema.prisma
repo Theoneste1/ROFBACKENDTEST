@@ -404,6 +404,10 @@ enum FilePurpose {
   /// December Camp (owner 2026-12-12): the parental release form a camper's parent filled in and signed, uploaded by the
   /// student (PDF or a phone photo, at most 10 MB; private: the student, ROF staff and the student's school).
   CAMP_CONSENT_FORM
+  /// Communication Groups (owner 2026-12-13): a group's picture (JPEG, PNG or WebP, at most 2 MB; members only).
+  GROUP_PICTURE
+  /// Communication Groups (owner 2026-12-13): a document or picture shared in a group's discussion (members only).
+  GROUP_ATTACHMENT
 }
 
 /// Notification categories. Users may opt out of e-mail per category
@@ -662,6 +666,11 @@ model User {
   markChangesDecided   MarkChangeRequest[]        @relation("MarkChangeDecidedBy")
   profileCorrections   ProfileCorrectionRequest[] @relation("ProfileCorrectionStudent")
   campInvitations                   CampInvitation[]                @relation("CampInvitationStudent")
+  communicationGroupsCreated        CommunicationGroup[]            @relation("CommunicationGroupCreator")
+  communicationGroupMemberships     CommunicationGroupMember[]      @relation("CommunicationGroupMember")
+  communicationGroupMessages        CommunicationGroupMessage[]     @relation("CommunicationGroupMessageAuthor")
+  communicationGroupReports         CommunicationGroupReport[]      @relation("CommunicationGroupReporter")
+  communicationGroupEmails          CommunicationGroupEmail[]       @relation("CommunicationGroupEmailSender")
 }
 
 model RefreshToken {
@@ -1581,6 +1590,9 @@ model FileObject {
   emailJobAttachments        EmailJobAttachment[]
   /// December Camp (owner 2026-12-12): the signed parental release form of a camp invitation (kept from orphan cleanup).
   campConsentFormOf          CampInvitation?        @relation("CampConsentForm")
+  /// Communication Groups (owner 2026-12-13): a group's picture and the files shared in its discussion.
+  communicationGroupPictureOf CommunicationGroup?    @relation("CommunicationGroupPicture")
+  communicationGroupAttachment CommunicationGroupMessageAttachment?
 
   @@index([purpose])
   @@index([createdAt])
@@ -2270,6 +2282,8 @@ model EmailJob {
   predefinedEmail   PredefinedEmail?     @relation(fields: [predefinedEmailId], references: [id], onDelete: SetNull)
   html              String?
   attachments       EmailJobAttachment[]
+  /// The Communication Group e-mail this job sends (owner 2026-12-13), when it is one.
+  communicationGroupEmail CommunicationGroupEmail?
 
   @@index([createdById])
   @@index([status])
@@ -5259,4 +5273,155 @@ model NewsletterImage {
   createdAt    DateTime   @default(now())
 
   @@index([newsletterId])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Communication Groups (owner 2026-12-13): communities of LMS users with a member directory, a discussion space,
+// announcements, notifications and group e-mail. Not the predefined-e-mail "custom groups" (recipient lists only).
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/// A member's place in a group: MEMBER (discuss), MODERATOR (also pin, hide, resolve reports), ADMIN (also manage the
+/// group, its members, announcements and e-mails). Never an LMS permission outside the group.
+enum CommunicationGroupRole {
+  MEMBER
+  MODERATOR
+  ADMIN
+}
+
+/// Who may start a discussion: every member, or only the group's administrators and moderators (replies stay open).
+enum CommunicationGroupPostingPolicy {
+  ALL_MEMBERS
+  ADMINS_ONLY
+}
+
+enum CommunicationGroupReportStatus {
+  OPEN
+  RESOLVED
+}
+
+model CommunicationGroup {
+  id             String                          @id @default(uuid())
+  name           String
+  description    String?
+  pictureFileId  String?                         @unique
+  pictureFile    FileObject?                     @relation("CommunicationGroupPicture", fields: [pictureFileId], references: [id], onDelete: SetNull)
+  postingPolicy  CommunicationGroupPostingPolicy @default(ALL_MEMBERS)
+  /// Whether the group's administrators (not only holders of communicationGroups.manage) may e-mail the group.
+  adminsCanEmail Boolean                         @default(true)
+  /// Concurrency control for settings: +1 on every change.
+  version        Int                             @default(1)
+  createdById    String?
+  createdBy      User?                           @relation("CommunicationGroupCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime                        @default(now())
+  updatedAt      DateTime                        @updatedAt
+  /// Set when the group's last discussion message was posted (the list's "recent activity").
+  lastActivityAt DateTime?
+  archivedAt     DateTime?
+  archivedById   String?
+
+  members  CommunicationGroupMember[]
+  messages CommunicationGroupMessage[]
+  emails   CommunicationGroupEmail[]
+  reports  CommunicationGroupReport[]
+
+  @@index([archivedAt])
+  @@index([lastActivityAt])
+}
+
+/// One person in one group (never twice: @@unique). Removing a member deletes the row (the audit log keeps the history).
+model CommunicationGroupMember {
+  id        String                 @id @default(uuid())
+  groupId   String
+  group     CommunicationGroup     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                   @relation("CommunicationGroupMember", fields: [userId], references: [id], onDelete: Cascade)
+  role      CommunicationGroupRole @default(MEMBER)
+  /// How the person was added: MANUAL, CAMP (a camp's invitations), COMPETITION (a competition's coordinators), CREATOR.
+  source    String                 @default("MANUAL")
+  addedById String?
+  addedAt   DateTime               @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId])
+  @@index([groupId, role])
+}
+
+/// A discussion message, a reply to one (one level: parentId), or an announcement. Deleting keeps the row (the replies
+/// stay readable) and blanks the text; moderators hide a message instead of deleting it.
+model CommunicationGroupMessage {
+  id             String                                @id @default(uuid())
+  groupId        String
+  group          CommunicationGroup                    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  authorId       String?
+  author         User?                                 @relation("CommunicationGroupMessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  parentId       String?
+  parent         CommunicationGroupMessage?            @relation("CommunicationGroupReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies        CommunicationGroupMessage[]           @relation("CommunicationGroupReplies")
+  body           String
+  isAnnouncement Boolean                               @default(false)
+  pinnedAt       DateTime?
+  pinnedById     String?
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  hiddenAt       DateTime?
+  hiddenById     String?
+  replyCount     Int                                   @default(0)
+  createdAt      DateTime                              @default(now())
+  attachments    CommunicationGroupMessageAttachment[]
+  reports        CommunicationGroupReport[]
+
+  @@index([groupId, parentId, createdAt])
+  @@index([groupId, isAnnouncement, createdAt])
+  @@index([groupId, pinnedAt])
+  @@index([parentId, createdAt])
+  @@index([authorId])
+}
+
+/// A file shared with a message (uploaded first by the author, then attached when the message is posted).
+model CommunicationGroupMessageAttachment {
+  id        String                    @id @default(uuid())
+  messageId String
+  message   CommunicationGroupMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  fileId    String                    @unique
+  file      FileObject                @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  sortOrder Int                       @default(0)
+
+  @@index([messageId])
+}
+
+/// A member's report of an inappropriate message (once per member and message), resolved by a moderator.
+model CommunicationGroupReport {
+  id           String                         @id @default(uuid())
+  groupId      String
+  group        CommunicationGroup             @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  messageId    String
+  message      CommunicationGroupMessage      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  reporterId   String?
+  reporter     User?                          @relation("CommunicationGroupReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  reason       String
+  status       CommunicationGroupReportStatus @default(OPEN)
+  resolvedById String?
+  resolvedAt   DateTime?
+  resolution   String?
+  createdAt    DateTime                       @default(now())
+
+  @@unique([messageId, reporterId])
+  @@index([groupId, status])
+}
+
+/// An e-mail sent to a group (all members or chosen ones), delivered by the existing outbox (EmailJob + EmailDelivery:
+/// one e-mail per person, retries, delivery status, the idempotency key against a double send).
+model CommunicationGroupEmail {
+  id             String             @id @default(uuid())
+  groupId        String
+  group          CommunicationGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  jobId          String             @unique
+  job            EmailJob           @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  sentById       String?
+  sentBy         User?              @relation("CommunicationGroupEmailSender", fields: [sentById], references: [id], onDelete: SetNull)
+  toAll          Boolean            @default(true)
+  recipientCount Int
+  createdAt      DateTime           @default(now())
+
+  @@index([groupId, createdAt])
 }

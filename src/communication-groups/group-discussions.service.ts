@@ -1,0 +1,337 @@
+/**
+ * Communication Groups (owner 2026-12-13): a group's discussion space — topics, one level of replies, announcements,
+ * pinned messages, files, search, reports and moderation — and its notifications. Every request is decided by
+ * CommunicationGroupsService.access(): a non-member (and not a manager) gets a 404, a removed member at once.
+ */
+import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import type { Response } from 'express';
+
+import { AuditService } from '../audit/audit.service.js';
+import type { AuthUser } from '../common/auth-user.js';
+import { AppError } from '../common/errors/app-error.js';
+import { paginated } from '../common/pagination.js';
+import { StorageService } from '../common/storage/storage.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CommunicationGroupsService, type GroupCtx } from './communication-groups.service.js';
+import { MAX_MESSAGE_ATTACHMENTS, MESSAGE_MAX, REPORT_REASON_MAX, cleanText, groupLink, postsNotificationKey, preview } from './communication-groups.rules.js';
+
+const PERSON = { id: true, username: true, firstName: true, lastName: true, role: true, avatarFileId: true } as const;
+const MESSAGE = {
+  id: true, groupId: true, parentId: true, body: true, isAnnouncement: true, pinnedAt: true, editedAt: true, deletedAt: true, hiddenAt: true,
+  replyCount: true, createdAt: true, authorId: true, author: { select: PERSON },
+  attachments: { orderBy: { sortOrder: 'asc' as const }, select: { id: true, file: { select: { id: true, originalName: true, mimeType: true, size: true } } } },
+} as const;
+type MessageRow = Prisma.CommunicationGroupMessageGetPayload<{ select: typeof MESSAGE }>;
+
+export interface MessagesQuery { view?: 'all' | 'announcements' | 'pinned'; search?: string; page?: number; limit?: number }
+export interface PostInput { body: string; parentId?: string; isAnnouncement?: boolean; attachmentIds?: string[] }
+
+@Injectable()
+export class GroupDiscussionsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly groups: CommunicationGroupsService,
+    private readonly audit: AuditService,
+    private readonly storage: StorageService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  /** What a reader sees of a message: a deleted one says so, a hidden one only to moderators. */
+  private present(m: MessageRow, ctx: GroupCtx, viewer: AuthUser) {
+    const mine = !!m.authorId && m.authorId === viewer.id;
+    const removed = !!m.deletedAt || (!!m.hiddenAt && !ctx.access.moderate);
+    return {
+      id: m.id, parentId: m.parentId, isAnnouncement: m.isAnnouncement, pinned: !!m.pinnedAt, pinnedAt: m.pinnedAt,
+      body: removed ? null : m.body, deleted: !!m.deletedAt, hidden: !!m.hiddenAt, editedAt: m.editedAt, createdAt: m.createdAt,
+      replyCount: m.replyCount, author: this.groups.person(viewer, m.groupId, m.author),
+      attachments: removed ? [] : m.attachments.map((a) => ({ id: a.id, name: a.file.originalName, mimeType: a.file.mimeType, size: a.file.size })),
+      mine,
+      can: {
+        edit: mine && !m.deletedAt && !m.hiddenAt && !ctx.group.archivedAt,
+        delete: !m.deletedAt && !ctx.group.archivedAt && (mine || ctx.access.moderate),
+        pin: !m.parentId && !m.deletedAt && ctx.access.moderate,
+        hide: !m.deletedAt && ctx.access.moderate,
+        report: !mine && !m.deletedAt && !m.hiddenAt && !ctx.group.archivedAt && ctx.role !== null,
+      },
+    };
+  }
+
+  /** Topics (newest activity first, pinned on top), announcements only, pinned only, or a search of every message. */
+  async list(groupId: string, q: MessagesQuery, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    const page = Math.max(1, q.page ?? 1);
+    const limit = Math.min(50, Math.max(1, q.limit ?? 20));
+    const search = q.search?.trim();
+    const visible: Prisma.CommunicationGroupMessageWhereInput = ctx.access.moderate ? {} : { hiddenAt: null };
+    const where: Prisma.CommunicationGroupMessageWhereInput = search
+      ? { groupId, deletedAt: null, hiddenAt: null, body: { contains: search, mode: 'insensitive' } }
+      : {
+        groupId, parentId: null, ...visible,
+        ...(q.view === 'announcements' && { isAnnouncement: true }),
+        ...(q.view === 'pinned' && { pinnedAt: { not: null } }),
+      };
+    const orderBy: Prisma.CommunicationGroupMessageOrderByWithRelationInput[] = search
+      ? [{ createdAt: 'desc' }]
+      : [{ pinnedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }];
+    const [total, rows] = await Promise.all([
+      this.prisma.communicationGroupMessage.count({ where }),
+      this.prisma.communicationGroupMessage.findMany({ where, orderBy, skip: (page - 1) * limit, take: limit, select: MESSAGE }),
+    ]);
+    return paginated(rows.map((m) => this.present(m, ctx, user)), total, page, limit);
+  }
+
+  /** The replies of a topic, oldest first. */
+  async replies(groupId: string, messageId: string, q: { page?: number; limit?: number }, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    await this.topic(groupId, messageId);
+    const page = Math.max(1, q.page ?? 1);
+    const limit = Math.min(100, Math.max(1, q.limit ?? 50));
+    const where: Prisma.CommunicationGroupMessageWhereInput = { groupId, parentId: messageId, ...(ctx.access.moderate ? {} : { hiddenAt: null }) };
+    const [total, rows] = await Promise.all([
+      this.prisma.communicationGroupMessage.count({ where }),
+      this.prisma.communicationGroupMessage.findMany({ where, orderBy: { createdAt: 'asc' }, skip: (page - 1) * limit, take: limit, select: MESSAGE }),
+    ]);
+    return paginated(rows.map((m) => this.present(m, ctx, user)), total, page, limit);
+  }
+
+  /** Upload a file to share in a message (a member who may write): attached when the message is posted. */
+  async upload(groupId: string, file: Express.Multer.File | undefined, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    this.groups.require(ctx, ctx.access.reply, 'share files');
+    if (!file) throw new AppError(HttpStatus.BAD_REQUEST, 'FILE_REQUIRED', 'Choose a file (PDF, Word, PowerPoint or a picture, at most 10 MB).');
+    const stored = await this.storage.store(file, 'GROUP_ATTACHMENT', user.id);
+    return { id: stored.id, name: stored.originalName, mimeType: stored.mimeType, size: stored.size };
+  }
+
+  /** Post a topic, a reply or (the group's administrators) an announcement. */
+  async post(groupId: string, input: PostInput, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    const body = cleanText(input.body, MESSAGE_MAX + 1);
+    if (!body) throw new AppError(HttpStatus.BAD_REQUEST, 'EMPTY_MESSAGE', 'Write a message first.');
+    if (body.length > MESSAGE_MAX) throw new AppError(HttpStatus.BAD_REQUEST, 'MESSAGE_TOO_LONG', `A message can have at most ${MESSAGE_MAX} characters.`);
+    let parent: { id: string; authorId: string | null; isAnnouncement: boolean } | null = null;
+    if (input.parentId) {
+      this.groups.require(ctx, ctx.access.reply, 'reply');
+      parent = await this.topic(groupId, input.parentId);
+      if (input.isAnnouncement) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_MESSAGE', 'A reply cannot be an announcement.');
+    } else if (input.isAnnouncement) {
+      this.groups.require(ctx, ctx.access.announce, 'publish announcements');
+    } else {
+      if (!ctx.access.post && !ctx.group.archivedAt && ctx.access.reply) {
+        throw new AppError(HttpStatus.FORBIDDEN, 'GROUP_FORBIDDEN', 'In this group only the administrators start new topics. You can reply to theirs.');
+      }
+      this.groups.require(ctx, ctx.access.post, 'start topics');
+    }
+    const fileIds = [...new Set(input.attachmentIds ?? [])];
+    if (fileIds.length > MAX_MESSAGE_ATTACHMENTS) throw new AppError(HttpStatus.BAD_REQUEST, 'TOO_MANY_FILES', `Attach at most ${MAX_MESSAGE_ATTACHMENTS} files.`);
+    if (fileIds.length) {
+      const own = await this.prisma.fileObject.count({ where: { id: { in: fileIds }, purpose: 'GROUP_ATTACHMENT', uploadedById: user.id, communicationGroupAttachment: null } });
+      if (own !== fileIds.length) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_FILES', 'One of the files cannot be attached. Upload it again.');
+    }
+    const now = new Date();
+    const created = await this.prisma.$transaction(async (tx) => {
+      const m = await tx.communicationGroupMessage.create({
+        data: {
+          groupId, authorId: user.id, parentId: parent?.id ?? null, body, isAnnouncement: !!input.isAnnouncement,
+          attachments: { create: fileIds.map((fileId, i) => ({ fileId, sortOrder: i })) },
+        },
+        select: MESSAGE,
+      });
+      if (parent) await tx.communicationGroupMessage.update({ where: { id: parent.id }, data: { replyCount: { increment: 1 } } });
+      await tx.communicationGroup.update({ where: { id: groupId }, data: { lastActivityAt: now } });
+      if (input.isAnnouncement) {
+        await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'COMMUNICATION_GROUP_ANNOUNCEMENT_POSTED', entity: 'CommunicationGroupMessage', entityId: m.id, metadata: { groupId } }, tx);
+      }
+      return m;
+    });
+    await this.notifyPosted(ctx, created, parent, user);
+    return this.present(created, ctx, user);
+  }
+
+  /** Edit one's own message (never someone else's, never a removed one). */
+  async edit(groupId: string, messageId: string, bodyIn: string, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    const m = await this.message(groupId, messageId);
+    if (m.authorId !== user.id) throw new AppError(HttpStatus.FORBIDDEN, 'NOT_YOUR_MESSAGE', 'You can only edit your own messages.');
+    if (m.deletedAt || m.hiddenAt) throw new AppError(HttpStatus.CONFLICT, 'MESSAGE_REMOVED', 'This message was removed and cannot be edited.');
+    this.groups.require(ctx, !ctx.group.archivedAt, 'edit messages');
+    const body = cleanText(bodyIn, MESSAGE_MAX + 1);
+    if (!body) throw new AppError(HttpStatus.BAD_REQUEST, 'EMPTY_MESSAGE', 'Write a message first.');
+    if (body.length > MESSAGE_MAX) throw new AppError(HttpStatus.BAD_REQUEST, 'MESSAGE_TOO_LONG', `A message can have at most ${MESSAGE_MAX} characters.`);
+    const updated = await this.prisma.communicationGroupMessage.update({ where: { id: messageId }, data: { body, editedAt: new Date() }, select: MESSAGE });
+    return this.present(updated, ctx, user);
+  }
+
+  /** Delete one's own message, or (a moderator) anyone's: its text and files go; its replies stay. */
+  async remove(groupId: string, messageId: string, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    const m = await this.message(groupId, messageId);
+    if (m.deletedAt) return { deleted: true };
+    const mine = m.authorId === user.id;
+    if (!mine) this.groups.require(ctx, ctx.access.moderate, 'delete other people\'s messages');
+    else this.groups.require(ctx, !ctx.group.archivedAt, 'delete messages');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.communicationGroupMessage.update({ where: { id: messageId }, data: { deletedAt: new Date(), body: '', pinnedAt: null } });
+      await tx.communicationGroupMessageAttachment.deleteMany({ where: { messageId } });   // the files: the nightly clean-up
+      if (m.parentId) await tx.communicationGroupMessage.updateMany({ where: { id: m.parentId, replyCount: { gt: 0 } }, data: { replyCount: { decrement: 1 } } });
+      if (!mine) await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'COMMUNICATION_GROUP_MESSAGE_DELETED', entity: 'CommunicationGroupMessage', entityId: messageId, metadata: { groupId, authorId: m.authorId } }, tx);
+    });
+    return { deleted: true };
+  }
+
+  /** Pin or unpin a topic (moderators). */
+  async pin(groupId: string, messageId: string, pinned: boolean, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    this.groups.require(ctx, ctx.access.moderate, 'pin messages');
+    const m = await this.message(groupId, messageId);
+    if (m.parentId) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_MESSAGE', 'Only a topic or an announcement can be pinned, not a reply.');
+    if (m.deletedAt) throw new AppError(HttpStatus.CONFLICT, 'MESSAGE_REMOVED', 'This message was deleted.');
+    const updated = await this.prisma.communicationGroupMessage.update({ where: { id: messageId }, data: pinned ? { pinnedAt: new Date(), pinnedById: user.id } : { pinnedAt: null, pinnedById: null }, select: MESSAGE });
+    await this.audit.log({ actorId: user.id, actorRole: user.role, action: pinned ? 'COMMUNICATION_GROUP_MESSAGE_PINNED' : 'COMMUNICATION_GROUP_MESSAGE_UNPINNED', entity: 'CommunicationGroupMessage', entityId: messageId, metadata: { groupId } });
+    return this.present(updated, ctx, user);
+  }
+
+  /** Hide a message from the members, or show it again (moderators); audited. */
+  async hide(groupId: string, messageId: string, hidden: boolean, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    this.groups.require(ctx, ctx.access.moderate, 'hide messages');
+    const m = await this.message(groupId, messageId);
+    if (m.deletedAt) throw new AppError(HttpStatus.CONFLICT, 'MESSAGE_REMOVED', 'This message was deleted.');
+    const updated = await this.prisma.communicationGroupMessage.update({ where: { id: messageId }, data: hidden ? { hiddenAt: new Date(), hiddenById: user.id } : { hiddenAt: null, hiddenById: null }, select: MESSAGE });
+    await this.audit.log({ actorId: user.id, actorRole: user.role, action: hidden ? 'COMMUNICATION_GROUP_MESSAGE_HIDDEN' : 'COMMUNICATION_GROUP_MESSAGE_RESTORED', entity: 'CommunicationGroupMessage', entityId: messageId, metadata: { groupId } });
+    return this.present(updated, ctx, user);
+  }
+
+  /** A member reports a message (once per message); the group's moderators are told. */
+  async report(groupId: string, messageId: string, reasonIn: string, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    if (!ctx.role) throw new AppError(HttpStatus.FORBIDDEN, 'GROUP_FORBIDDEN', 'Only members can report messages.');
+    this.groups.require(ctx, !ctx.group.archivedAt, 'report messages');
+    const m = await this.message(groupId, messageId);
+    if (m.authorId === user.id) throw new AppError(HttpStatus.BAD_REQUEST, 'OWN_MESSAGE', 'You cannot report your own message. Edit or delete it instead.');
+    if (m.deletedAt || m.hiddenAt) throw new AppError(HttpStatus.CONFLICT, 'MESSAGE_REMOVED', 'This message was already removed.');
+    const reason = cleanText(reasonIn, REPORT_REASON_MAX);
+    if (reason.length < 3) throw new AppError(HttpStatus.BAD_REQUEST, 'REASON_REQUIRED', 'Tell the moderators briefly what is wrong with this message.');
+    try {
+      await this.prisma.communicationGroupReport.create({ data: { groupId, messageId, reporterId: user.id, reason } });
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002') throw new AppError(HttpStatus.CONFLICT, 'ALREADY_REPORTED', 'You have already reported this message. The moderators will look at it.');
+      throw e;
+    }
+    await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'COMMUNICATION_GROUP_MESSAGE_REPORTED', entity: 'CommunicationGroupMessage', entityId: messageId, metadata: { groupId } });
+    const moderators = await this.prisma.communicationGroupMember.findMany({ where: { groupId, role: { in: ['ADMIN', 'MODERATOR'] }, userId: { not: user.id } }, select: { userId: true } });
+    if (moderators.length) {
+      await this.notifications.notify(moderators.map((r) => r.userId), {
+        category: 'DISCUSSIONS', type: 'communicationGroup.messageReported', title: `A message was reported in ${ctx.group.name}`,
+        body: 'A member reported a message. Open the group\'s reports to decide what to do.', link: groupLink(groupId, 'reports'), data: { groupId },
+      }, { email: false });
+    }
+    return { reported: true };
+  }
+
+  /** The reports (moderators), open first. */
+  async reports(groupId: string, q: { status?: 'OPEN' | 'RESOLVED'; page?: number; limit?: number }, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    if (!(ctx.manager || ctx.role === 'ADMIN' || ctx.role === 'MODERATOR')) throw new AppError(HttpStatus.FORBIDDEN, 'GROUP_FORBIDDEN', 'Only the group\'s moderators can see reports.');
+    const page = Math.max(1, q.page ?? 1);
+    const limit = Math.min(100, Math.max(1, q.limit ?? 20));
+    const where: Prisma.CommunicationGroupReportWhereInput = { groupId, ...(q.status && { status: q.status }) };
+    const [total, rows] = await Promise.all([
+      this.prisma.communicationGroupReport.count({ where }),
+      this.prisma.communicationGroupReport.findMany({
+        where, orderBy: [{ status: 'asc' }, { createdAt: 'desc' }], skip: (page - 1) * limit, take: limit,
+        select: { id: true, reason: true, status: true, resolution: true, resolvedAt: true, createdAt: true, reporter: { select: PERSON }, message: { select: MESSAGE } },
+      }),
+    ]);
+    return paginated(rows.map((r) => ({
+      id: r.id, reason: r.reason, status: r.status, resolution: r.resolution, resolvedAt: r.resolvedAt, createdAt: r.createdAt,
+      reporter: this.groups.person(user, groupId, r.reporter), message: this.present(r.message, ctx, user),
+    })), total, page, limit);
+  }
+
+  /** Resolve a report (moderators), optionally hiding the message; every open report of that message is resolved. */
+  async resolve(groupId: string, reportId: string, input: { hideMessage?: boolean; note?: string }, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    this.groups.require(ctx, ctx.access.moderate, 'resolve reports');
+    const r = await this.prisma.communicationGroupReport.findFirst({ where: { id: reportId, groupId }, select: { messageId: true, status: true } });
+    if (!r) throw new NotFoundException('Report not found.');
+    const note = cleanText(input.note, REPORT_REASON_MAX) || (input.hideMessage ? 'Message hidden' : 'No action needed');
+    await this.prisma.$transaction(async (tx) => {
+      if (input.hideMessage) await tx.communicationGroupMessage.updateMany({ where: { id: r.messageId, hiddenAt: null, deletedAt: null }, data: { hiddenAt: new Date(), hiddenById: user.id } });
+      await tx.communicationGroupReport.updateMany({ where: { messageId: r.messageId, status: 'OPEN' }, data: { status: 'RESOLVED', resolvedById: user.id, resolvedAt: new Date(), resolution: note } });
+      await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'COMMUNICATION_GROUP_REPORT_RESOLVED', entity: 'CommunicationGroupReport', entityId: reportId, metadata: { groupId, hidden: !!input.hideMessage } }, tx);
+    });
+    return { resolved: true };
+  }
+
+  /** Download a shared file (members and managers; never the file of a removed message, except for moderators). */
+  async sendAttachment(groupId: string, messageId: string, attachmentId: string, user: AuthUser, res: Response) {
+    const ctx = await this.groups.access(groupId, user);
+    const a = await this.prisma.communicationGroupMessageAttachment.findFirst({
+      where: { id: attachmentId, messageId, message: { groupId } },
+      select: { message: { select: { deletedAt: true, hiddenAt: true } }, file: { select: { storageKey: true, mimeType: true, originalName: true, size: true } } },
+    });
+    if (!a || a.message.deletedAt || (a.message.hiddenAt && !ctx.access.moderate)) throw new NotFoundException('File not found.');
+    await this.storage.send(res, a.file, { download: true });
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  private async message(groupId: string, messageId: string) {
+    const m = await this.prisma.communicationGroupMessage.findFirst({ where: { id: messageId, groupId }, select: { id: true, authorId: true, parentId: true, deletedAt: true, hiddenAt: true } });
+    if (!m) throw new NotFoundException('Message not found.');
+    return m;
+  }
+
+  private async topic(groupId: string, messageId: string) {
+    const m = await this.prisma.communicationGroupMessage.findFirst({ where: { id: messageId, groupId }, select: { id: true, authorId: true, parentId: true, isAnnouncement: true, deletedAt: true } });
+    if (!m) throw new NotFoundException('Message not found.');
+    if (m.parentId) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_MESSAGE', 'Reply to the topic, not to a reply.');
+    return m;
+  }
+
+  /**
+   * Notifications (in-app; e-mail only for announcements, by each member's preferences):
+   *  - an announcement: every member;
+   *  - a reply: the topic's author;
+   *  - a new topic: every member, at most once per group and hour ("new messages in …"), so nobody is flooded.
+   */
+  private async notifyPosted(ctx: GroupCtx, m: MessageRow, parent: { authorId: string | null } | null, user: AuthUser) {
+    const groupId = ctx.group.id;
+    if (parent) {
+      if (parent.authorId && parent.authorId !== user.id) {
+        const still = await this.prisma.communicationGroupMember.count({ where: { groupId, userId: parent.authorId } });
+        if (still) {
+          await this.notifications.notify([parent.authorId], {
+            category: 'DISCUSSIONS', type: 'communicationGroup.reply', title: `New reply in ${ctx.group.name}`,
+            body: preview(m.body, 200), link: groupLink(groupId, 'discussions'), data: { groupId, messageId: m.parentId ?? m.id },
+          }, { email: false });
+        }
+      }
+      return;
+    }
+    const members = (await this.prisma.communicationGroupMember.findMany({ where: { groupId, userId: { not: user.id } }, select: { userId: true } })).map((r) => r.userId);
+    if (!members.length) return;
+    if (m.isAnnouncement) {
+      await this.notifications.notify(members, {
+        category: 'DISCUSSIONS', type: 'communicationGroup.announcement', title: `Announcement in ${ctx.group.name}`,
+        body: preview(m.body, 300), link: groupLink(groupId, 'announcements'), data: { groupId, messageId: m.id },
+      });
+      return;
+    }
+    // Each member at most once per group and hour. Checked without holding a transaction (a rare duplicate in a race is
+    // harmless; a held connection on every post is not).
+    const eventKey = postsNotificationKey(groupId, new Date());
+    const told = new Set((await this.prisma.notification.findMany({
+      where: { type: 'communicationGroup.newMessages', userId: { in: members }, data: { path: ['eventKey'], equals: eventKey } }, select: { userId: true },
+    })).map((n) => n.userId));
+    const fresh = members.filter((id) => !told.has(id));
+    if (!fresh.length) return;
+    await this.notifications.notify(fresh, {
+      category: 'DISCUSSIONS', type: 'communicationGroup.newMessages', title: `New messages in ${ctx.group.name}`,
+      body: 'Members are talking in your group. Open it to read the new messages.', link: groupLink(groupId, 'discussions'), data: { groupId, eventKey },
+    }, { email: false });
+  }
+}

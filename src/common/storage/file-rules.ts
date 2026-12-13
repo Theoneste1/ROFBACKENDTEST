@@ -109,6 +109,17 @@ export const FILE_RULES: Record<FilePurpose, FileRule> = {
     maxBytes: 10 * MB,
     folder:   'camps/consent-forms',
   },
+  // Communication Groups (owner 2026-12-13): a group's picture, and the files members share in its discussion.
+  GROUP_PICTURE: {
+    allowed:  new Set([MIME.JPEG, MIME.PNG, MIME.WEBP]),
+    maxBytes: 2 * MB,
+    folder:   'groups/pictures',
+  },
+  GROUP_ATTACHMENT: {
+    allowed:  new Set([MIME.PDF, ...IMAGES, MIME.DOCX, MIME.DOC, MIME.PPTX, MIME.PPT, MIME.TXT]),
+    maxBytes: 10 * MB,
+    folder:   'groups/attachments',
+  },
 };
 
 /** Types a browser may display inline. Everything else is forced to download. */
