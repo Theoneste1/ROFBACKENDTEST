@@ -15,7 +15,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CommunicationGroupsService, type GroupCtx } from './communication-groups.service.js';
-import { MAX_MESSAGE_ATTACHMENTS, MESSAGE_MAX, REPORT_REASON_MAX, cleanText, groupLink, postsNotificationKey, preview } from './communication-groups.rules.js';
+import { MAX_MESSAGE_ATTACHMENTS, MESSAGE_MAX, REPORT_REASON_MAX, cleanText, groupLink, pinNotificationKey, postsNotificationKey, preview } from './communication-groups.rules.js';
 
 const PERSON = { id: true, username: true, firstName: true, lastName: true, role: true, avatarFileId: true } as const;
 const MESSAGE = {
@@ -181,15 +181,17 @@ export class GroupDiscussionsService {
     return { deleted: true };
   }
 
-  /** Pin or unpin a topic (moderators). */
+  /** Pin or unpin a topic (moderators). A first pin tells the members (once per message, review 2026-12-13). */
   async pin(groupId: string, messageId: string, pinned: boolean, user: AuthUser) {
     const ctx = await this.groups.access(groupId, user);
     this.groups.require(ctx, ctx.access.moderate, 'pin messages');
     const m = await this.message(groupId, messageId);
     if (m.parentId) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_MESSAGE', 'Only a topic or an announcement can be pinned, not a reply.');
     if (m.deletedAt) throw new AppError(HttpStatus.CONFLICT, 'MESSAGE_REMOVED', 'This message was deleted.');
+    const wasPinned = !!m.pinnedAt;
     const updated = await this.prisma.communicationGroupMessage.update({ where: { id: messageId }, data: pinned ? { pinnedAt: new Date(), pinnedById: user.id } : { pinnedAt: null, pinnedById: null }, select: MESSAGE });
     await this.audit.log({ actorId: user.id, actorRole: user.role, action: pinned ? 'COMMUNICATION_GROUP_MESSAGE_PINNED' : 'COMMUNICATION_GROUP_MESSAGE_UNPINNED', entity: 'CommunicationGroupMessage', entityId: messageId, metadata: { groupId } });
+    if (pinned && !wasPinned && !updated.hiddenAt) await this.notifyPinned(ctx, updated, user);
     return this.present(updated, ctx, user);
   }
 
@@ -280,7 +282,7 @@ export class GroupDiscussionsService {
   // ── Helpers ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   private async message(groupId: string, messageId: string) {
-    const m = await this.prisma.communicationGroupMessage.findFirst({ where: { id: messageId, groupId }, select: { id: true, authorId: true, parentId: true, deletedAt: true, hiddenAt: true } });
+    const m = await this.prisma.communicationGroupMessage.findFirst({ where: { id: messageId, groupId }, select: { id: true, authorId: true, parentId: true, deletedAt: true, hiddenAt: true, pinnedAt: true } });
     if (!m) throw new NotFoundException('Message not found.');
     return m;
   }
@@ -290,6 +292,21 @@ export class GroupDiscussionsService {
     if (!m) throw new NotFoundException('Message not found.');
     if (m.parentId) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_MESSAGE', 'Reply to the topic, not to a reply.');
     return m;
+  }
+
+  /** "Pinned in <group>": every other member, in-app, once per message (an unpin and a new pin tell nobody twice). */
+  private async notifyPinned(ctx: GroupCtx, m: MessageRow, user: AuthUser) {
+    const groupId = ctx.group.id;
+    const eventKey = pinNotificationKey(m.id);
+    const already = await this.prisma.notification.count({ where: { type: 'communicationGroup.pinned', data: { path: ['eventKey'], equals: eventKey } } });
+    if (already) return;
+    const members = (await this.prisma.communicationGroupMember.findMany({ where: { groupId, userId: { not: user.id } }, select: { userId: true } })).map((r) => r.userId);
+    if (!members.length) return;
+    await this.notifications.notify(members, {
+      category: 'DISCUSSIONS', type: 'communicationGroup.pinned',
+      title: m.isAnnouncement ? `Important announcement in ${ctx.group.name}` : `Pinned in ${ctx.group.name}`,
+      body: preview(m.body, 200), link: groupLink(groupId, m.isAnnouncement ? 'announcements' : 'discussions'), data: { groupId, messageId: m.id, eventKey },
+    }, { email: false });
   }
 
   /**

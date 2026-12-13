@@ -7,11 +7,13 @@
  *    non-member gets a 404 on everything, also by knowing the ids; a removed member at once.
  *  - Discussions: topics, replies, announcements (group administrators), edit / delete own, pin, hide, report, resolve,
  *    search, shared files; "only administrators start topics".
- *  - Members: search, add (never twice), from a camp's invitations and a competition's registered schools, roles, remove,
- *    leave. A group role is never an LMS permission.
+ *  - Members: search, add (never twice), from a camp's invitations (sent ones only) and a competition's registered
+ *    schools, roles, remove, leave. A group role is never an LMS permission: adding people (the LMS user directory) is
+ *    for LMS administrators only.
  *  - E-mail: to every member or chosen ones, one e-mail per person, attachments, never twice for one key, history,
- *    deliveries, retry of failures; the group's administrators only while the group allows it.
- *  - Picture, settings (concurrent change refused), archive (read-only) and restore; notifications.
+ *    deliveries (the addresses for LMS administrators only), retry of failures; the group's administrators only while
+ *    the group allows it.
+ *  - Picture, settings (concurrent change refused), archive (read-only) and restore; notifications (a pin: once).
  */
 import { randomUUID } from 'crypto';
 
@@ -148,11 +150,18 @@ describe('Communication Groups (e2e)', () => {
   it('moderation: pin, report (once), the moderators are told, resolve by hiding, hidden for members only', async () => {
     expect(await code(http().put(`${G}/${groupId}/messages/${topicId}/pin`).set(bearer(sj2)))).toEqual([403, 'GROUP_FORBIDDEN']);
     expect((await http().put(`${G}/${groupId}/messages/${topicId}/pin`).set(bearer(coach)).expect(200)).body.pinned).toBe(true);
+    // A pin tells every other member once (in-app), with a link to the discussion.
+    const pinNotes = () => p().notification.findMany({ where: { type: 'communicationGroup.pinned' }, select: { userId: true, link: true, title: true } });
+    expect((await pinNotes()).map((n) => n.userId).sort()).toEqual([ctx.ids.admin, ctx.ids.studentJunior, ctx.ids.studentJunior2].sort());
+    expect((await pinNotes())[0]).toMatchObject({ link: `/communication-groups/${groupId}?tab=discussions`, title: 'Pinned in December 2026 Mathematics Camp' });
     expect(await code(http().put(`${G}/${groupId}/messages/${replyId}/pin`).set(bearer(coach)))).toEqual([400, 'INVALID_MESSAGE']);
     const listed = (await http().get(`${G}/${groupId}/messages`).set(bearer(sj2)).expect(200)).body.data;
     expect(listed[0].id).toBe(topicId);   // pinned on top
     expect((await http().get(`${G}/${groupId}/messages`).query({ view: 'pinned' }).set(bearer(sj2)).expect(200)).body.data.map((m: any) => m.id)).toEqual([topicId]);
     await http().delete(`${G}/${groupId}/messages/${topicId}/pin`).set(bearer(coach)).expect(200);
+    await http().put(`${G}/${groupId}/messages/${topicId}/pin`).set(bearer(coach)).expect(200);   // pinned again: nobody told twice
+    await http().delete(`${G}/${groupId}/messages/${topicId}/pin`).set(bearer(coach)).expect(200);
+    expect(await p().notification.count({ where: { type: 'communicationGroup.pinned' } })).toBe(3);
     // Report.
     expect(await code(http().post(`${G}/${groupId}/messages/${topicId}/report`).set(bearer(sj)).send({ reason: 'mine' }))).toEqual([400, 'OWN_MESSAGE']);
     await http().post(`${G}/${groupId}/messages/${topicId}/report`).set(bearer(sj2)).send({ reason: 'Off topic and rude' }).expect(201);
@@ -169,7 +178,7 @@ describe('Communication Groups (e2e)', () => {
     await http().delete(`${G}/${groupId}/messages/${topicId}/hidden`).set(bearer(coach)).expect(200);
     await http().put(`${G}/${groupId}/messages/${replyId}/hidden`).set(bearer(coach)).expect(200);
     await http().delete(`${G}/${groupId}/messages/${replyId}/hidden`).set(bearer(coach)).expect(200);
-    expect(await p().auditLog.count({ where: { action: { in: ['COMMUNICATION_GROUP_REPORT_RESOLVED', 'COMMUNICATION_GROUP_MESSAGE_HIDDEN', 'COMMUNICATION_GROUP_MESSAGE_RESTORED', 'COMMUNICATION_GROUP_MESSAGE_PINNED'] } } })).toBe(5);
+    expect(await p().auditLog.count({ where: { action: { in: ['COMMUNICATION_GROUP_REPORT_RESOLVED', 'COMMUNICATION_GROUP_MESSAGE_HIDDEN', 'COMMUNICATION_GROUP_MESSAGE_RESTORED', 'COMMUNICATION_GROUP_MESSAGE_PINNED'] } } })).toBe(6);
     // A moderator deletes someone else's message (audited).
     await http().delete(`${G}/${groupId}/messages/${replyId}`).set(bearer(coach)).expect(200);
     expect(await p().auditLog.count({ where: { action: 'COMMUNICATION_GROUP_MESSAGE_DELETED', entityId: replyId } })).toBe(0);   // own message: not audited
@@ -197,22 +206,34 @@ describe('Communication Groups (e2e)', () => {
 
   it('members: search, add (never twice), from a camp and a competition, roles, remove (access ends at once), leave', async () => {
     expect(await code(http().get(`${G}/${groupId}/candidates`).set(bearer(sj)))).toEqual([403, 'GROUP_FORBIDDEN']);
-    const c = (await http().get(`${G}/${groupId}/candidates`).query({ search: 'student', role: 'STUDENT' }).set(bearer(coach)).expect(200)).body;
+    // A group administrator who is not an LMS administrator never searches the LMS accounts, nor adds people.
+    expect(await code(http().get(`${G}/${groupId}/candidates`).query({ search: 'student' }).set(bearer(coach)))).toEqual([403, 'GROUP_FORBIDDEN']);
+    expect((await http().get(`${G}/${groupId}`).set(bearer(coach)).expect(200)).body.can).toMatchObject({ manage: true, add: false });
+    expect((await http().get(`${G}/${groupId}`).set(bearer(admin)).expect(200)).body.can).toMatchObject({ manage: true, add: true });
+    const c = (await http().get(`${G}/${groupId}/candidates`).query({ search: 'student', role: 'STUDENT' }).set(bearer(admin)).expect(200)).body;
     expect(c.data.find((x: any) => x.id === ctx.ids.studentJunior)).toMatchObject({ groupRole: 'MEMBER' });
     expect(c.data.find((x: any) => x.id === ctx.ids.studentSenior)).toMatchObject({ groupRole: null });
     expect((await http().get(`${A}/people`).query({ search: 'cg.teacher' }).set(bearer(admin)).expect(200)).body.data.map((x: any) => x.id)).toEqual([teacherId]);
-    // Add: a member never twice; a group member who is not an administrator cannot add.
+    // Add: a member never twice; only an LMS administrator adds (not a member, not a group administrator).
     expect(await code(http().post(`${G}/${groupId}/members`).set(bearer(sj)).send({ userIds: [ctx.ids.studentSenior] }))).toEqual([403, 'GROUP_FORBIDDEN']);
-    expect((await http().post(`${G}/${groupId}/members`).set(bearer(coach)).send({ userIds: [ctx.ids.studentSenior, ctx.ids.studentJunior] }).expect(201)).body).toEqual({ added: 1, alreadyMembers: 1, notEligible: 0 });
+    expect(await code(http().post(`${G}/${groupId}/members`).set(bearer(coach)).send({ userIds: [ctx.ids.studentSenior] }))).toEqual([403, 'GROUP_FORBIDDEN']);
+    expect((await http().post(`${G}/${groupId}/members`).set(bearer(admin)).send({ userIds: [ctx.ids.studentSenior, ctx.ids.studentJunior] }).expect(201)).body).toEqual({ added: 1, alreadyMembers: 1, notEligible: 0 });
     await http().get(`${G}/${groupId}`).set(bearer(ss)).expect(200);
     // Removing a member ends the access at once (a 404, as for anyone outside the group).
     await http().delete(`${G}/${groupId}/members/${ctx.ids.studentSenior}`).set(bearer(coach)).expect(200);
     for (const path of ['', '/messages', '/members']) expect((await http().get(`${G}/${groupId}${path}`).set(bearer(ss))).status).toBe(404);
-    // From records: a camp's invitations, a competition's registered schools (their coordinating teachers).
+    // From records: a camp's SENT invitations, a competition's registered schools (their coordinating teachers).
     expect(await code(http().get(`${A}/sources`).set(bearer(coach)))).toEqual([403, 'PERMISSION_REQUIRED']);
     const maths = (await p().discipline.findUniqueOrThrow({ where: { code: 'MATHEMATICS' } })).id;
     const camp = await p().camp.create({ data: { year: 2026, campName: 'December Camp 2026', disciplineId: maths, campDates: '26–31 December', venue: 'Excella', reportingDate: '26 December', reportingTime: '11:00', confirmationDeadline: new Date(Date.now() + 86_400_000) } });
-    await p().campInvitation.createMany({ data: [ctx.ids.studentSenior, ctx.ids.studentJunior].map((studentId) => ({ studentId, campId: camp.id, disciplineId: maths })) });
+    await p().campInvitation.createMany({ data: [ctx.ids.studentSenior, ctx.ids.studentJunior].map((studentId) => ({ studentId, campId: camp.id, disciplineId: maths, status: 'PUBLISHED' as const, publishedAt: new Date() })) });
+    // Selected but not yet told (ASSIGNED) or being sent (QUEUED): never added to a group, never notified.
+    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash!;
+    const unsent = await Promise.all(['cg.unsent.a', 'cg.unsent.q'].map((username) => p().user.create({ data: { username, firstName: 'Not', lastName: 'Told', email: `${username}@test.local`, role: 'STUDENT', gradeLevel: 'S1', divisionId: ctx.ids.junior, passwordHash: hash, activatedAt: new Date() } })));
+    await p().campInvitation.createMany({ data: [
+      { studentId: unsent[0].id, campId: camp.id, disciplineId: maths, status: 'ASSIGNED' as const },
+      { studentId: unsent[1].id, campId: camp.id, disciplineId: maths, status: 'QUEUED' as const },
+    ] });
     const edition = await p().competitionEdition.create({ data: { year: 2093, name: 'ROC 2093', status: 'CLOSED', registrationOpensAt: new Date('2093-01-01'), registrationClosesAt: new Date('2093-02-01') } });
     const school = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.studentJunior }, select: { schoolId: true } })).schoolId!;
     await p().competitionRegistration.create({ data: {
@@ -222,10 +243,13 @@ describe('Communication Groups (e2e)', () => {
       coordinatorTestDeliveryEmail: 't@x.test', coordinatorUserId: teacherId, primaryP5P6: 0, juniorS1S3: 1, seniorS4S5: 0, totalStudents: 1, idempotencyKey: randomUUID(), requestHash: 'x', response: {},
     } });
     const sources = (await http().get(`${A}/sources`).set(bearer(admin)).expect(200)).body;
-    expect(sources.camps.find((x: any) => x.id === camp.id)).toMatchObject({ invitations: 2, subject: 'Mathematics' });
+    expect(sources.camps.find((x: any) => x.id === camp.id)).toMatchObject({ invitations: 2, subject: 'Mathematics' });   // sent ones only
     expect(sources.competitions.find((x: any) => x.id === edition.id)).toMatchObject({ registrations: 1 });
     expect(await code(http().post(`${G}/${groupId}/members/import`).set(bearer(coach)).send({ source: 'CAMP', campId: camp.id }))).toEqual([403, 'GROUP_FORBIDDEN']);
     expect((await http().post(`${G}/${groupId}/members/import`).set(bearer(admin)).send({ source: 'CAMP', campId: camp.id }).expect(201)).body).toEqual({ added: 1, alreadyMembers: 1, notEligible: 0 });
+    expect(await p().communicationGroupMember.count({ where: { userId: { in: unsent.map((u) => u.id) } } })).toBe(0);
+    expect(await p().notification.count({ where: { userId: { in: unsent.map((u) => u.id) } } })).toBe(0);
+    expect((await http().post(`${G}/${groupId}/members/import`).set(bearer(admin)).send({ source: 'CAMP', campId: camp.id, response: 'PENDING' }).expect(201)).body).toEqual({ added: 0, alreadyMembers: 2, notEligible: 0 });
     expect((await http().post(`${G}/${groupId}/members/import`).set(bearer(admin)).send({ source: 'COMPETITION', editionId: edition.id }).expect(201)).body).toEqual({ added: 1, alreadyMembers: 0, notEligible: 0 });
     const t = (await http().get(`${G}/${groupId}/members`).query({ search: 'tina' }).set(bearer(teacher)).expect(200)).body.data;
     expect(t).toEqual([expect.objectContaining({ id: teacherId, source: 'COMPETITION', groupRole: 'MEMBER' })]);
@@ -267,9 +291,13 @@ describe('Communication Groups (e2e)', () => {
     expect(history.data.map((e: any) => e.subject)).toEqual(['For two', 'Camp reminder']);
     expect(history.data[1]).toMatchObject({ preview: 'Please bring your packing list.', recipientCount: 5, attachments: 1, sentBy: { username: 'mentor.j' } });
     // A failure is retried (only the failed deliveries).
-    await p().emailDelivery.updateMany({ where: { jobId: job.jobId, recipientEmail: 'student.j2@test.local' }, data: { status: 'FAILED', errorMessage: 'Mailbox full' } });
+    await p().emailDelivery.updateMany({ where: { jobId: job.jobId, recipientEmail: 'student.j2@test.local' }, data: { status: 'FAILED', errorMessage: '550 <student.j2@test.local>: Mailbox full' } });
+    // The addresses: LMS administrators only. A group administrator sees names and status, never an address.
     const failed = (await http().get(`${G}/${groupId}/emails/${emailId}`).query({ status: 'FAILED' }).set(bearer(coach)).expect(200)).body;
-    expect(failed.deliveries.data).toEqual([expect.objectContaining({ email: 'student.j2@test.local', status: 'FAILED', error: 'Mailbox full', username: 'student.j2' })]);
+    expect(failed.deliveries.data).toEqual([expect.objectContaining({ email: null, status: 'FAILED', error: '550 <(address hidden)>: Mailbox full', username: 'student.j2' })]);
+    expect(JSON.stringify((await http().get(`${G}/${groupId}/emails/${emailId}`).set(bearer(coach)).expect(200)).body)).not.toMatch(/@test\.local/);
+    expect((await http().get(`${G}/${groupId}/emails/${emailId}`).query({ status: 'FAILED' }).set(bearer(admin)).expect(200)).body.deliveries.data)
+      .toEqual([expect.objectContaining({ email: 'student.j2@test.local', error: '550 <student.j2@test.local>: Mailbox full' })]);
     expect((await http().post(`${G}/${groupId}/emails/${emailId}/retry`).set(bearer(coach)).expect(200)).body).toEqual({ retried: 1 });
     await drain();
     expect(await p().emailDelivery.count({ where: { jobId: job.jobId, status: 'SENT' } })).toBe(5);
@@ -296,6 +324,9 @@ describe('Communication Groups (e2e)', () => {
     const job = await p().communicationGroupEmail.findUniqueOrThrow({ where: { id: sent.id }, select: { jobId: true } });
     expect(await p().emailDelivery.count({ where: { jobId: job.jobId } })).toBe(1501);
     expect(sent.deliveries.data.length).toBeLessThanOrEqual(50);   // the details are paged too
+    const page31 = (await http().get(`${G}/${big.id}/emails/${sent.id}`).query({ page: 31, limit: 50 }).set(bearer(admin)).expect(200)).body.deliveries;
+    expect(page31.meta).toMatchObject({ total: 1501, page: 31, totalPages: 31 });
+    expect(page31.data).toHaveLength(1);   // the last recipient, reachable page by page
     expect(Date.now() - t0).toBeLessThan(60_000);
     await p().emailDelivery.updateMany({ where: { jobId: job.jobId }, data: { status: 'SENT' } });   // nothing to send in the next tests
   }, 120_000);

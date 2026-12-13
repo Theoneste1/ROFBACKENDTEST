@@ -80,6 +80,16 @@ export class CommunicationGroupsService {
     throw new AppError(HttpStatus.FORBIDDEN, 'GROUP_FORBIDDEN', `Only the group's administrators can ${what}.`);
   }
 
+  /**
+   * Adding people (searching every LMS account, a camp's or a competition's people): managers only (review
+   * 2026-12-13). A group administrator who is not an LMS administrator never gets the LMS user directory.
+   */
+  requireAdd(ctx: GroupCtx) {
+    if (ctx.access.add) return;
+    if (ctx.group.archivedAt) this.require(ctx, false, 'add members');
+    throw new AppError(HttpStatus.FORBIDDEN, 'GROUP_FORBIDDEN', 'Only LMS administrators can add people to a group. Ask one to add them.');
+  }
+
   /** How a person appears to the caller inside a group: picture (through the group), username, display name, role. */
   person(viewer: AuthUser, groupId: string, p: Person | null) {
     if (!p) return { id: null, username: null, displayName: 'Former member', role: null, avatarUrl: null };
@@ -285,10 +295,10 @@ export class CommunicationGroupsService {
     await this.storage.send(res, m.user.avatarFile, { cacheControl: NO_STORE });
   }
 
-  /** People to add (the group's administrators): active LMS users by name, username, role or school. */
+  /** People to add (managers): active LMS users by name, username, role or school. */
   async candidates(groupId: string, q: CandidatesQuery, user: AuthUser) {
     const ctx = await this.access(groupId, user);
-    this.require(ctx, ctx.access.manage, 'add members');
+    this.requireAdd(ctx);
     return this.searchPeople(q, user, groupId);
   }
 
@@ -321,10 +331,11 @@ export class CommunicationGroupsService {
     })), total, page, limit);
   }
 
-  /** Add LMS users (never twice; their LMS role, school and permissions are untouched). */
+  /** Add LMS users (managers; never twice; their LMS role, school and permissions are untouched). */
   async addMembers(groupId: string, input: { userIds: string[]; role?: GroupRole }, user: AuthUser) {
     const ctx = await this.access(groupId, user);
     const role = input.role ?? 'MEMBER';
+    this.requireAdd(ctx);
     this.require(ctx, mayGiveRole(ctx.access, role), role === 'ADMIN' ? 'add administrators' : 'add members');
     const ids = [...new Set(input.userIds)];
     if (!ids.length || ids.length > MAX_ADD_AT_ONCE) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_SELECTION', `Choose between 1 and ${MAX_ADD_AT_ONCE} people.`);
@@ -336,7 +347,7 @@ export class CommunicationGroupsService {
   async sources(user: AuthUser) {
     if (!this.isManager(user)) throw new AppError(HttpStatus.FORBIDDEN, 'GROUP_FORBIDDEN', 'Only administrators can add members from camps and competitions.');
     const [camps, editions] = await Promise.all([
-      this.prisma.camp.findMany({ orderBy: [{ year: 'desc' }, { campName: 'asc' }], select: { id: true, year: true, campName: true, discipline: { select: { name: true } }, _count: { select: { invitations: true } } } }),
+      this.prisma.camp.findMany({ orderBy: [{ year: 'desc' }, { campName: 'asc' }], select: { id: true, year: true, campName: true, discipline: { select: { name: true } }, _count: { select: { invitations: { where: { status: 'PUBLISHED' } } } } } }),
       this.prisma.competitionEdition.findMany({ orderBy: { year: 'desc' }, select: { id: true, year: true, name: true, _count: { select: { registrations: true } } } }),
     ]);
     return {
@@ -346,17 +357,19 @@ export class CommunicationGroupsService {
   }
 
   /**
-   * Add members from existing records (communicationGroups.manage): a camp's invited students (optionally by answer), or
+   * Add members from existing records (communicationGroups.manage): a camp's invited students — only invitations
+   * already sent (PUBLISHED): a student selected but not yet told is never added, nor notified (review 2026-12-13) —
+   * optionally by answer, or
    * a competition edition's registered schools — their coordinator accounts and the schools' coordinating teachers.
    * Contacts typed in a registration without an LMS account cannot join a group (they cannot sign in).
    */
   async importMembers(groupId: string, input: ImportInput, user: AuthUser) {
     const ctx = await this.access(groupId, user);
-    this.require(ctx, ctx.access.manage && ctx.manager, 'add members from camps and competitions');
+    this.requireAdd(ctx);
     let ids: string[] = [];
     if (input.source === 'CAMP') {
       if (!input.campId) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_SOURCE', 'Choose the camp.');
-      const rows = await this.prisma.campInvitation.findMany({ where: { campId: input.campId, ...(input.response && { response: input.response }) }, select: { studentId: true } });
+      const rows = await this.prisma.campInvitation.findMany({ where: { campId: input.campId, status: 'PUBLISHED', ...(input.response && { response: input.response }) }, select: { studentId: true } });
       ids = rows.map((r) => r.studentId);
     } else {
       if (!input.editionId) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_SOURCE', 'Choose the competition.');

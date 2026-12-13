@@ -17,7 +17,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CommunicationGroupsService, type GroupCtx } from './communication-groups.service.js';
 import {
-  EMAIL_BODY_MAX, EMAIL_BODY_MIN, EMAIL_SUBJECT_MAX, EMAIL_SUBJECT_MIN, MAX_EMAIL_ATTACHMENTS, cleanText, isUsableEmail, preview,
+  EMAIL_BODY_MAX, EMAIL_BODY_MIN, EMAIL_SUBJECT_MAX, EMAIL_SUBJECT_MIN, MAX_EMAIL_ATTACHMENTS, cleanText, displayNameFor, isUsableEmail, preview, redactEmails,
 } from './communication-groups.rules.js';
 
 const CHUNK = 500;
@@ -150,7 +150,11 @@ export class GroupEmailsService {
     })), total, page, limit);
   }
 
-  /** One e-mail: its text, counts and each person's delivery (status, attempts, the provider's error). */
+  /**
+   * One e-mail: its text, counts and each person's delivery (status, attempts, the provider's error). The members'
+   * addresses only for managers (review 2026-12-13): a group administrator who is not an LMS administrator sees the
+   * names and the status, never an address (also taken out of the provider's error).
+   */
   async detail(groupId: string, emailId: string, q: { status?: 'PENDING' | 'SENT' | 'FAILED'; page?: number; limit?: number }, user: AuthUser) {
     const ctx = await this.groups.access(groupId, user);
     if (!ctx.access.emailHistory) throw new AppError(HttpStatus.FORBIDDEN, 'GROUP_FORBIDDEN', 'Only the group\'s administrators can see its e-mails.');
@@ -172,8 +176,9 @@ export class GroupEmailsService {
         select: { id: true, recipientEmail: true, recipientId: true, status: true, attempts: true, errorMessage: true, attemptedAt: true },
       }),
     ]);
+    const addresses = ctx.manager;
     const people = new Map((await this.prisma.user.findMany({
-      where: { id: { in: deliveries.map((d) => d.recipientId).filter((x): x is string => !!x) } }, select: { id: true, firstName: true, lastName: true, username: true },
+      where: { id: { in: deliveries.map((d) => d.recipientId).filter((x): x is string => !!x) } }, select: { id: true, firstName: true, lastName: true, username: true, role: true },
     })).map((u) => [u.id, u]));
     return {
       id: e.id, subject: e.job.subject, body: e.job.body, toAll: e.toAll, recipientCount: e.recipientCount, createdAt: e.createdAt,
@@ -181,8 +186,8 @@ export class GroupEmailsService {
       waiting: Math.max(0, e.job.totalRecipients - e.job.sentCount - e.job.failedCount),
       attachments: e.job.attachments.map((a) => ({ name: a.file.originalName, size: a.file.size })),
       deliveries: paginated(deliveries.map((d) => { const u = d.recipientId ? people.get(d.recipientId) : undefined; return {
-        id: d.id, email: d.recipientEmail, name: u ? `${u.firstName} ${u.lastName}`.replace(/\s+/g, ' ').trim() : null, username: u?.username ?? null,
-        status: d.status, attempts: d.attempts, error: d.errorMessage, attemptedAt: d.attemptedAt,
+        id: d.id, email: addresses ? d.recipientEmail : null, name: u ? displayNameFor(user, u) : null, username: u?.username ?? null,
+        status: d.status, attempts: d.attempts, error: addresses ? d.errorMessage : redactEmails(d.errorMessage), attemptedAt: d.attemptedAt,
       }; }), total, page, limit),
     };
   }

@@ -2,7 +2,7 @@
  * Communication Groups (owner 2026-12-13): who may do what in a group; how members see each other; text and keys.
  */
 import {
-  cleanText, displayNameFor, groupAccess, groupLink, mayGiveRole, postsNotificationKey, preview, type GroupAccessInput,
+  cleanText, displayNameFor, groupAccess, groupLink, mayGiveRole, pinNotificationKey, postsNotificationKey, preview, redactEmails, type GroupAccessInput,
 } from './communication-groups.rules.js';
 
 const base: GroupAccessInput = { manager: false, role: 'MEMBER', archived: false, postingPolicy: 'ALL_MEMBERS', adminsCanEmail: true };
@@ -13,7 +13,7 @@ describe('Communication Groups: access', () => {
   });
 
   it('a member discusses, never manages, moderates or e-mails', () => {
-    expect(groupAccess(base)).toEqual({ view: true, manage: false, moderate: false, post: true, reply: true, announce: false, email: false, emailHistory: false, assignAdmins: false, archive: false });
+    expect(groupAccess(base)).toEqual({ view: true, manage: false, add: false, moderate: false, post: true, reply: true, announce: false, email: false, emailHistory: false, assignAdmins: false, archive: false });
   });
 
   it('"only administrators start topics": members still reply; moderators and administrators post', () => {
@@ -33,6 +33,14 @@ describe('Communication Groups: access', () => {
   it('only a manager archives or restores; an archived group stays readable', () => {
     expect(groupAccess({ ...base, role: 'ADMIN' }).archive).toBe(false);
     expect(groupAccess({ ...base, manager: true, archived: true })).toMatchObject({ view: true, archive: true, manage: false, moderate: false });
+  });
+
+  it('adding people (searching LMS accounts, camps, competitions): LMS administrators only, never a group role', () => {
+    expect(groupAccess({ ...base, role: 'ADMIN' })).toMatchObject({ manage: true, add: false });
+    expect(groupAccess({ ...base, role: 'MODERATOR' }).add).toBe(false);
+    expect(groupAccess({ ...base, role: null, manager: true }).add).toBe(true);
+    expect(groupAccess({ ...base, role: 'ADMIN', manager: true }).add).toBe(true);
+    expect(groupAccess({ ...base, manager: true, archived: true }).add).toBe(false);
   });
 
   it('giving roles: the group administration gives any role; nobody else gives any', () => {
@@ -68,6 +76,15 @@ describe('Communication Groups: text, previews, keys and links', () => {
     expect(a).toBe(postsNotificationKey('g', new Date('2026-12-13T10:59:59Z')));
     expect(a).not.toBe(postsNotificationKey('g', new Date('2026-12-13T11:00:00Z')));
     expect(a).not.toBe(postsNotificationKey('h', new Date('2026-12-13T10:05:00Z')));
+  });
+  it('e-mail addresses are taken out of a provider error shown to a group administrator', () => {
+    expect(redactEmails('550 5.1.1 <Aline.U@school.rw>: mailbox unavailable')).toBe('550 5.1.1 <(address hidden)>: mailbox unavailable');
+    expect(redactEmails('Mailbox full')).toBe('Mailbox full');
+    expect(redactEmails(null)).toBeNull();
+  });
+  it('a pinned message is announced once, whatever the pins and unpins', () => {
+    expect(pinNotificationKey('m1')).toBe(pinNotificationKey('m1'));
+    expect(pinNotificationKey('m1')).not.toBe(pinNotificationKey('m2'));
   });
   it('links are role-neutral', () => {
     expect(groupLink('g1')).toBe('/communication-groups/g1');
