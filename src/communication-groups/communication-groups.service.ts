@@ -219,7 +219,7 @@ export class CommunicationGroupsService {
       where: { id: groupId, ...(input.expectedVersion !== undefined && { version: input.expectedVersion }) },
       data: { ...(data as Prisma.CommunicationGroupUpdateManyMutationInput), version: { increment: 1 } },
     });
-    if (!count) throw new AppError(HttpStatus.CONFLICT, 'GROUP_CHANGED', 'Someone else changed this group in the meantime. Reload the page and try again.');
+    if (!count) throw new AppError(HttpStatus.CONFLICT, 'GROUP_CHANGED', 'Someone else changed this group in the meantime. Show the latest version, then make your change again.');
     await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'COMMUNICATION_GROUP_UPDATED', entity: 'CommunicationGroup', entityId: groupId, metadata: { fields } });
     return this.overview(groupId, user);
   }
