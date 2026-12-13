@@ -15730,6 +15730,2947 @@
         "description": "**Access:** permission `permissions.view` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/communication-groups": {
+      "post": {
+        "operationId": "AdminCommunicationGroupsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGroupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "communicationGroups.manage",
+        "description": "**Access:** permission `communicationGroups.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/communication-groups/people": {
+      "get": {
+        "operationId": "AdminCommunicationGroupsController_people",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "STUDENT",
+                "TEACHER",
+                "MENTOR",
+                "HEAD_COACH",
+                "ROF_STAFF",
+                "ADMIN",
+                "SUPER_ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "People to add to a new group (active LMS users by name, username, role or school).",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "communicationGroups.manage",
+        "description": "**Access:** permission `communicationGroups.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/communication-groups/sources": {
+      "get": {
+        "operationId": "AdminCommunicationGroupsController_sources",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The camps and competition editions members can be added from.",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "communicationGroups.manage",
+        "description": "**Access:** permission `communicationGroups.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/communication-groups/{id}/archive": {
+      "post": {
+        "operationId": "AdminCommunicationGroupsController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "communicationGroups.manage",
+        "description": "**Access:** permission `communicationGroups.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/communication-groups/{id}/restore": {
+      "post": {
+        "operationId": "AdminCommunicationGroupsController_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "communicationGroups.manage",
+        "description": "**Access:** permission `communicationGroups.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/communication-groups": {
+      "get": {
+        "operationId": "CommunicationGroupsController_list",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mine",
+                "managed",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "archived",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "My groups (default), the groups I manage, or every group (communicationGroups.manage).",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}": {
+      "get": {
+        "operationId": "CommunicationGroupsController_overview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "patch": {
+        "operationId": "CommunicationGroupsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGroupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/picture": {
+      "get": {
+        "operationId": "CommunicationGroupsController_picture",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "put": {
+        "operationId": "CommunicationGroupsController_setPicture",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The group's picture (field \"file\": JPEG, PNG or WebP, at most 2 MB).",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "delete": {
+        "operationId": "CommunicationGroupsController_removePicture",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/members": {
+      "get": {
+        "operationId": "CommunicationGroupsController_members",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MEMBER",
+                "MODERATOR",
+                "ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "post": {
+        "operationId": "CommunicationGroupsController_addMembers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMembersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/members/{userId}/avatar": {
+      "get": {
+        "operationId": "CommunicationGroupsController_memberAvatar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A member's profile picture, for the other members of the group.",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/candidates": {
+      "get": {
+        "operationId": "CommunicationGroupsController_candidates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "STUDENT",
+                "TEACHER",
+                "MENTOR",
+                "HEAD_COACH",
+                "ROF_STAFF",
+                "ADMIN",
+                "SUPER_ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "People who could be added (the group's administrators).",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/members/import": {
+      "post": {
+        "operationId": "CommunicationGroupsController_importMembers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportMembersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add members from a camp's invitations or a competition's registered schools (communicationGroups.manage).",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/members/{userId}": {
+      "patch": {
+        "operationId": "CommunicationGroupsController_setRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "delete": {
+        "operationId": "CommunicationGroupsController_removeMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove a member (or leave the group: one's own id).",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages": {
+      "get": {
+        "operationId": "CommunicationGroupsController_messages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "announcements",
+                "pinned"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "post": {
+        "operationId": "CommunicationGroupsController_post",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages/{messageId}/replies": {
+      "get": {
+        "operationId": "CommunicationGroupsController_replies",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages/{messageId}": {
+      "patch": {
+        "operationId": "CommunicationGroupsController_edit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "delete": {
+        "operationId": "CommunicationGroupsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages/{messageId}/pin": {
+      "put": {
+        "operationId": "CommunicationGroupsController_pin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "delete": {
+        "operationId": "CommunicationGroupsController_unpin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages/{messageId}/hidden": {
+      "put": {
+        "operationId": "CommunicationGroupsController_hide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "delete": {
+        "operationId": "CommunicationGroupsController_unhide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages/{messageId}/report": {
+      "post": {
+        "operationId": "CommunicationGroupsController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages/{messageId}/attachments/{attachmentId}": {
+      "get": {
+        "operationId": "CommunicationGroupsController_attachment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/attachments": {
+      "post": {
+        "operationId": "CommunicationGroupsController_upload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upload a file to share in a message (field \"file\": PDF, Word, PowerPoint or a picture, at most 10 MB).",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/reports": {
+      "get": {
+        "operationId": "CommunicationGroupsController_reports",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "RESOLVED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/reports/{reportId}/resolve": {
+      "post": {
+        "operationId": "CommunicationGroupsController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveGroupReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/emails": {
+      "get": {
+        "operationId": "CommunicationGroupsController_emailHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "post": {
+        "operationId": "CommunicationGroupsController_sendEmail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendGroupEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "E-mail every member (or the chosen ones): one e-mail per person through the outbox; never twice for one key.",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/emails/{emailId}": {
+      "get": {
+        "operationId": "CommunicationGroupsController_emailDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "emailId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "SENT",
+                "FAILED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/emails/{emailId}/retry": {
+      "post": {
+        "operationId": "CommunicationGroupsController_retryEmail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "emailId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/email-attachments": {
+      "post": {
+        "operationId": "CommunicationGroupsController_uploadEmailAttachment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upload a document for a group e-mail (field \"file\"; the e-mail attachment rules).",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/admin/email/users": {
+      "get": {
+        "operationId": "EmailController_listUsers",
+        "parameters": [
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "description": "Filter by global role.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "Filter to students enrolled at this school (by school ID).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "divisionId",
+            "required": false,
+            "in": "query",
+            "description": "Filter to students of a division.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Free-text search across firstName, lastName, username, and email.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "isApproved",
+            "required": false,
+            "in": "query",
+            "description": "Filter by isApproved status.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based).",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (default: 50, max enforced in service).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shape recorded from the end-to-end tests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "properties": {
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "division": {
+                            "nullable": true,
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "id",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "gradeLevel": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "isActive": {
+                            "type": "boolean"
+                          },
+                          "isApproved": {
+                            "type": "boolean"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "school": {
+                            "nullable": true,
+                            "properties": {
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "location": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "location",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "username": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "createdAt",
+                          "division",
+                          "email",
+                          "firstName",
+                          "gradeLevel",
+                          "id",
+                          "isActive",
+                          "isApproved",
+                          "lastName",
+                          "role",
+                          "school",
+                          "username"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "properties": {
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "limit",
+                        "page",
+                        "total",
+                        "totalPages"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Paginated, filterable user list with email addresses.",
+        "tags": [
+          "Admin · Email"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/email/send": {
+      "post": {
+        "operationId": "EmailController_send",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success. Shape recorded from the end-to-end tests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "alreadyExisted": {
+                      "type": "boolean"
+                    },
+                    "completedAt": {
+                      "nullable": true
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "username": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "username"
+                      ],
+                      "type": "object"
+                    },
+                    "dryRun": {
+                      "type": "boolean"
+                    },
+                    "failedCount": {
+                      "type": "integer"
+                    },
+                    "id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "sentCount": {
+                      "type": "integer"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "totalRecipients": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "alreadyExisted",
+                    "completedAt",
+                    "createdAt",
+                    "createdBy",
+                    "failedCount",
+                    "id",
+                    "sentCount",
+                    "status",
+                    "subject",
+                    "totalRecipients"
+                  ],
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Queue a bulk e-mail. Returns the job immediately; sending happens in the\nbackground. Re-using an idempotencyKey returns the original job\n(`alreadyExisted: true`) instead of sending again.",
+        "tags": [
+          "Admin · Email"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/email/jobs": {
+      "get": {
+        "operationId": "EmailController_listJobs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. Shape recorded from the end-to-end tests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "properties": {
+                          "completedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "createdBy": {
+                            "properties": {
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "username": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "username"
+                            ],
+                            "type": "object"
+                          },
+                          "failedCount": {
+                            "type": "integer"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "sentCount": {
+                            "type": "integer"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": "string"
+                          },
+                          "totalRecipients": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "completedAt",
+                          "createdAt",
+                          "createdBy",
+                          "failedCount",
+                          "id",
+                          "sentCount",
+                          "status",
+                          "subject",
+                          "totalRecipients"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "properties": {
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "limit",
+                        "page",
+                        "total",
+                        "totalPages"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Jobs with progress counters (no message bodies).",
+        "tags": [
+          "Admin · Email"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/email/jobs/{id}": {
+      "get": {
+        "operationId": "EmailController_getJob",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shape recorded from the end-to-end tests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "completedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "username": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "username"
+                      ],
+                      "type": "object"
+                    },
+                    "failedCount": {
+                      "type": "integer"
+                    },
+                    "id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "sentCount": {
+                      "type": "integer"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "totalRecipients": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "completedAt",
+                    "createdAt",
+                    "createdBy",
+                    "failedCount",
+                    "id",
+                    "idempotencyKey",
+                    "sentCount",
+                    "status",
+                    "subject",
+                    "totalRecipients"
+                  ],
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Admin · Email"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/email/jobs/{id}/deliveries": {
+      "get": {
+        "operationId": "EmailController_listDeliveries",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shape recorded from the end-to-end tests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "properties": {
+                          "attemptedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "attempts": {
+                            "type": "integer"
+                          },
+                          "errorMessage": {
+                            "nullable": true
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "messageId": {
+                            "type": "string"
+                          },
+                          "recipientEmail": {
+                            "type": "string"
+                          },
+                          "recipientId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "attemptedAt",
+                          "attempts",
+                          "errorMessage",
+                          "id",
+                          "messageId",
+                          "recipientEmail",
+                          "recipientId",
+                          "status"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "properties": {
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "limit",
+                        "page",
+                        "total",
+                        "totalPages"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Per-recipient delivery status (filter with ?status=FAILED).",
+        "tags": [
+          "Admin · Email"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/email/deliveries": {
+      "get": {
+        "operationId": "EmailController_listAllDeliveries",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every e-mail delivery, newest first (e.g. ?status=FAILED&kind=TRANSACTIONAL for failed\ninvitations, activation and reset e-mails). Never returns message bodies (one-time links).",
+        "tags": [
+          "Admin · Email"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/email/deliveries/{id}/retry": {
+      "post": {
+        "operationId": "EmailController_retryDelivery",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Re-queue one FAILED delivery (transactional or bulk). Anything else: 409.",
+        "tags": [
+          "Admin · Email"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/email/jobs/{id}/retry": {
+      "post": {
+        "operationId": "EmailController_retryJob",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success. Shape recorded from the end-to-end tests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "jobId": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requeued": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "jobId",
+                    "message",
+                    "requeued"
+                  ],
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Re-queue FAILED deliveries. SENT deliveries are never re-sent.",
+        "tags": [
+          "Admin · Email"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/competitions/editions/current": {
       "get": {
         "operationId": "CompetitionsPublicController_currentEdition",
@@ -22865,842 +25806,6 @@
         ],
         "x-permission": "subscribers.manage",
         "description": "**Access:** permission `subscribers.manage` (ADMIN, SUPER_ADMIN)"
-      }
-    },
-    "/api/v1/admin/email/users": {
-      "get": {
-        "operationId": "EmailController_listUsers",
-        "parameters": [
-          {
-            "name": "role",
-            "required": false,
-            "in": "query",
-            "description": "Filter by global role.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "schoolId",
-            "required": false,
-            "in": "query",
-            "description": "Filter to students enrolled at this school (by school ID).",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "divisionId",
-            "required": false,
-            "in": "query",
-            "description": "Filter to students of a division.",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "description": "Free-text search across firstName, lastName, username, and email.",
-            "schema": {
-              "minLength": 1,
-              "maxLength": 100,
-              "type": "string"
-            }
-          },
-          {
-            "name": "isApproved",
-            "required": false,
-            "in": "query",
-            "description": "Filter by isApproved status.",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based).",
-            "schema": {
-              "minimum": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Page size (default: 50, max enforced in service).",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success. Shape recorded from the end-to-end tests.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "properties": {
-                          "createdAt": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "division": {
-                            "nullable": true,
-                            "properties": {
-                              "code": {
-                                "type": "string"
-                              },
-                              "id": {
-                                "format": "uuid",
-                                "type": "string"
-                              },
-                              "name": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "code",
-                              "id",
-                              "name"
-                            ],
-                            "type": "object"
-                          },
-                          "email": {
-                            "type": "string"
-                          },
-                          "firstName": {
-                            "type": "string"
-                          },
-                          "gradeLevel": {
-                            "nullable": true,
-                            "type": "string"
-                          },
-                          "id": {
-                            "format": "uuid",
-                            "type": "string"
-                          },
-                          "isActive": {
-                            "type": "boolean"
-                          },
-                          "isApproved": {
-                            "type": "boolean"
-                          },
-                          "lastName": {
-                            "type": "string"
-                          },
-                          "role": {
-                            "type": "string"
-                          },
-                          "school": {
-                            "nullable": true,
-                            "properties": {
-                              "id": {
-                                "format": "uuid",
-                                "type": "string"
-                              },
-                              "location": {
-                                "type": "string"
-                              },
-                              "name": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "location",
-                              "name"
-                            ],
-                            "type": "object"
-                          },
-                          "username": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "createdAt",
-                          "division",
-                          "email",
-                          "firstName",
-                          "gradeLevel",
-                          "id",
-                          "isActive",
-                          "isApproved",
-                          "lastName",
-                          "role",
-                          "school",
-                          "username"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "array"
-                    },
-                    "meta": {
-                      "properties": {
-                        "limit": {
-                          "type": "integer"
-                        },
-                        "page": {
-                          "type": "integer"
-                        },
-                        "total": {
-                          "type": "integer"
-                        },
-                        "totalPages": {
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "limit",
-                        "page",
-                        "total",
-                        "totalPages"
-                      ],
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Paginated, filterable user list with email addresses.",
-        "tags": [
-          "Admin · Email"
-        ],
-        "x-roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "email.bulkSend",
-        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
-      }
-    },
-    "/api/v1/admin/email/send": {
-      "post": {
-        "operationId": "EmailController_send",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SendEmailDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Success. Shape recorded from the end-to-end tests.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "alreadyExisted": {
-                      "type": "boolean"
-                    },
-                    "completedAt": {
-                      "nullable": true
-                    },
-                    "createdAt": {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    "createdBy": {
-                      "properties": {
-                        "id": {
-                          "format": "uuid",
-                          "type": "string"
-                        },
-                        "username": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "username"
-                      ],
-                      "type": "object"
-                    },
-                    "dryRun": {
-                      "type": "boolean"
-                    },
-                    "failedCount": {
-                      "type": "integer"
-                    },
-                    "id": {
-                      "format": "uuid",
-                      "type": "string"
-                    },
-                    "sentCount": {
-                      "type": "integer"
-                    },
-                    "status": {
-                      "type": "string"
-                    },
-                    "subject": {
-                      "type": "string"
-                    },
-                    "totalRecipients": {
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "alreadyExisted",
-                    "completedAt",
-                    "createdAt",
-                    "createdBy",
-                    "failedCount",
-                    "id",
-                    "sentCount",
-                    "status",
-                    "subject",
-                    "totalRecipients"
-                  ],
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Queue a bulk e-mail. Returns the job immediately; sending happens in the\nbackground. Re-using an idempotencyKey returns the original job\n(`alreadyExisted: true`) instead of sending again.",
-        "tags": [
-          "Admin · Email"
-        ],
-        "x-roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "email.bulkSend",
-        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
-      }
-    },
-    "/api/v1/admin/email/jobs": {
-      "get": {
-        "operationId": "EmailController_listJobs",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Success. Shape recorded from the end-to-end tests.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "properties": {
-                          "completedAt": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "createdAt": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "createdBy": {
-                            "properties": {
-                              "id": {
-                                "format": "uuid",
-                                "type": "string"
-                              },
-                              "username": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "username"
-                            ],
-                            "type": "object"
-                          },
-                          "failedCount": {
-                            "type": "integer"
-                          },
-                          "id": {
-                            "format": "uuid",
-                            "type": "string"
-                          },
-                          "sentCount": {
-                            "type": "integer"
-                          },
-                          "status": {
-                            "type": "string"
-                          },
-                          "subject": {
-                            "type": "string"
-                          },
-                          "totalRecipients": {
-                            "type": "integer"
-                          }
-                        },
-                        "required": [
-                          "completedAt",
-                          "createdAt",
-                          "createdBy",
-                          "failedCount",
-                          "id",
-                          "sentCount",
-                          "status",
-                          "subject",
-                          "totalRecipients"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "array"
-                    },
-                    "meta": {
-                      "properties": {
-                        "limit": {
-                          "type": "integer"
-                        },
-                        "page": {
-                          "type": "integer"
-                        },
-                        "total": {
-                          "type": "integer"
-                        },
-                        "totalPages": {
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "limit",
-                        "page",
-                        "total",
-                        "totalPages"
-                      ],
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Jobs with progress counters (no message bodies).",
-        "tags": [
-          "Admin · Email"
-        ],
-        "x-roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "email.bulkSend",
-        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
-      }
-    },
-    "/api/v1/admin/email/jobs/{id}": {
-      "get": {
-        "operationId": "EmailController_getJob",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success. Shape recorded from the end-to-end tests.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "completedAt": {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    "createdAt": {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    "createdBy": {
-                      "properties": {
-                        "id": {
-                          "format": "uuid",
-                          "type": "string"
-                        },
-                        "username": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "username"
-                      ],
-                      "type": "object"
-                    },
-                    "failedCount": {
-                      "type": "integer"
-                    },
-                    "id": {
-                      "format": "uuid",
-                      "type": "string"
-                    },
-                    "idempotencyKey": {
-                      "type": "string"
-                    },
-                    "sentCount": {
-                      "type": "integer"
-                    },
-                    "status": {
-                      "type": "string"
-                    },
-                    "subject": {
-                      "type": "string"
-                    },
-                    "totalRecipients": {
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "completedAt",
-                    "createdAt",
-                    "createdBy",
-                    "failedCount",
-                    "id",
-                    "idempotencyKey",
-                    "sentCount",
-                    "status",
-                    "subject",
-                    "totalRecipients"
-                  ],
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Admin · Email"
-        ],
-        "x-roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "email.bulkSend",
-        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
-      }
-    },
-    "/api/v1/admin/email/jobs/{id}/deliveries": {
-      "get": {
-        "operationId": "EmailController_listDeliveries",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success. Shape recorded from the end-to-end tests.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "properties": {
-                          "attemptedAt": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "attempts": {
-                            "type": "integer"
-                          },
-                          "errorMessage": {
-                            "nullable": true
-                          },
-                          "id": {
-                            "format": "uuid",
-                            "type": "string"
-                          },
-                          "messageId": {
-                            "type": "string"
-                          },
-                          "recipientEmail": {
-                            "type": "string"
-                          },
-                          "recipientId": {
-                            "format": "uuid",
-                            "type": "string"
-                          },
-                          "status": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "attemptedAt",
-                          "attempts",
-                          "errorMessage",
-                          "id",
-                          "messageId",
-                          "recipientEmail",
-                          "recipientId",
-                          "status"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "array"
-                    },
-                    "meta": {
-                      "properties": {
-                        "limit": {
-                          "type": "integer"
-                        },
-                        "page": {
-                          "type": "integer"
-                        },
-                        "total": {
-                          "type": "integer"
-                        },
-                        "totalPages": {
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "limit",
-                        "page",
-                        "total",
-                        "totalPages"
-                      ],
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Per-recipient delivery status (filter with ?status=FAILED).",
-        "tags": [
-          "Admin · Email"
-        ],
-        "x-roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "email.bulkSend",
-        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
-      }
-    },
-    "/api/v1/admin/email/deliveries": {
-      "get": {
-        "operationId": "EmailController_listAllDeliveries",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Every e-mail delivery, newest first (e.g. ?status=FAILED&kind=TRANSACTIONAL for failed\ninvitations, activation and reset e-mails). Never returns message bodies (one-time links).",
-        "tags": [
-          "Admin · Email"
-        ],
-        "x-roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "email.bulkSend",
-        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
-      }
-    },
-    "/api/v1/admin/email/deliveries/{id}/retry": {
-      "post": {
-        "operationId": "EmailController_retryDelivery",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": ""
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Re-queue one FAILED delivery (transactional or bulk). Anything else: 409.",
-        "tags": [
-          "Admin · Email"
-        ],
-        "x-roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "email.bulkSend",
-        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
-      }
-    },
-    "/api/v1/admin/email/jobs/{id}/retry": {
-      "post": {
-        "operationId": "EmailController_retryJob",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Success. Shape recorded from the end-to-end tests.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "jobId": {
-                      "format": "uuid",
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "requeued": {
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "jobId",
-                    "message",
-                    "requeued"
-                  ],
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Re-queue FAILED deliveries. SENT deliveries are never re-sent.",
-        "tags": [
-          "Admin · Email"
-        ],
-        "x-roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ],
-        "x-permission": "email.bulkSend",
-        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/academic-years": {
@@ -71564,6 +73669,330 @@
           "reason"
         ]
       },
+      "CreateGroupDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "postingPolicy": {
+            "type": "string",
+            "enum": [
+              "ALL_MEMBERS",
+              "ADMINS_ONLY"
+            ]
+          },
+          "adminsCanEmail": {
+            "type": "boolean",
+            "description": "Whether the group's administrators may e-mail the group (default true)."
+          },
+          "memberIds": {
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "adminIds": {
+            "description": "Members who become the group's administrators.",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "joinAsAdmin": {
+            "type": "boolean",
+            "description": "The creator joins as an administrator (default true); false needs at least one other administrator."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateGroupDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "postingPolicy": {
+            "type": "string",
+            "enum": [
+              "ALL_MEMBERS",
+              "ADMINS_ONLY"
+            ]
+          },
+          "adminsCanEmail": {
+            "type": "boolean"
+          },
+          "expectedVersion": {
+            "type": "number",
+            "description": "The version read (a concurrent change is refused instead of overwritten).",
+            "minimum": 1
+          }
+        }
+      },
+      "AddMembersDto": {
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "MEMBER",
+              "MODERATOR",
+              "ADMIN"
+            ]
+          }
+        },
+        "required": [
+          "userIds"
+        ]
+      },
+      "ImportMembersDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "CAMP",
+              "COMPETITION"
+            ]
+          },
+          "campId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "response": {
+            "type": "string",
+            "description": "A camp's invitations by answer (none: every invitation of the camp).",
+            "enum": [
+              "ATTENDING",
+              "PENDING",
+              "DECLINED"
+            ]
+          },
+          "editionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "MemberRoleDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "MEMBER",
+              "MODERATOR",
+              "ADMIN"
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "PostMessageDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5100
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isAnnouncement": {
+            "type": "boolean"
+          },
+          "attachmentIds": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "EditMessageDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5100
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "ReportMessageDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ResolveGroupReportDto": {
+        "type": "object",
+        "properties": {
+          "hideMessage": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "SendGroupEmailDto": {
+        "type": "object",
+        "properties": {
+          "idempotencyKey": {
+            "type": "string",
+            "description": "A new key per sending (the page makes it): the same key never sends twice.",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 10000
+          },
+          "recipientUserIds": {
+            "description": "Chosen members only (none: every member).",
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "attachmentIds": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "subject",
+          "body"
+        ]
+      },
+      "SendEmailDto": {
+        "type": "object",
+        "properties": {
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Idempotency key supplied by the caller.\nRe-submitting the same key returns the existing job rather than\ndispatching duplicate messages. Use a UUID or a stable hash.",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "recipientMode": {
+            "type": "string",
+            "enum": [
+              "EXPLICIT",
+              "ROLE",
+              "DIVISION",
+              "SCHOOL",
+              "ALL"
+            ]
+          },
+          "recipientUserIds": {
+            "description": "Required when recipientMode is EXPLICIT.\nMaximum 500 recipients per request.",
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "recipientRole": {
+            "type": "string",
+            "description": "Required when recipientMode is ROLE.\nValid values: STUDENT | MENTOR | ADMIN"
+          },
+          "recipientDivisionId": {
+            "type": "string",
+            "description": "Required when recipientMode is DIVISION.",
+            "format": "uuid"
+          },
+          "recipientSchoolId": {
+            "type": "string",
+            "description": "Required when recipientMode is SCHOOL.",
+            "format": "uuid"
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "description": "Plain-text message body.\nHTML is intentionally not supported to reduce XSS risk and simplify\nthe implementation. Add HTML support here when needed.",
+            "minLength": 5,
+            "maxLength": 10000
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "recipientMode",
+          "subject",
+          "body"
+        ]
+      },
       "RegistrationContactDoc": {
         "type": "object",
         "properties": {
@@ -73061,68 +75490,6 @@
             "maxLength": 500
           }
         }
-      },
-      "SendEmailDto": {
-        "type": "object",
-        "properties": {
-          "idempotencyKey": {
-            "type": "string",
-            "description": "Idempotency key supplied by the caller.\nRe-submitting the same key returns the existing job rather than\ndispatching duplicate messages. Use a UUID or a stable hash.",
-            "minLength": 8,
-            "maxLength": 128
-          },
-          "recipientMode": {
-            "type": "string",
-            "enum": [
-              "EXPLICIT",
-              "ROLE",
-              "DIVISION",
-              "SCHOOL",
-              "ALL"
-            ]
-          },
-          "recipientUserIds": {
-            "description": "Required when recipientMode is EXPLICIT.\nMaximum 500 recipients per request.",
-            "minItems": 1,
-            "maxItems": 500,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "recipientRole": {
-            "type": "string",
-            "description": "Required when recipientMode is ROLE.\nValid values: STUDENT | MENTOR | ADMIN"
-          },
-          "recipientDivisionId": {
-            "type": "string",
-            "description": "Required when recipientMode is DIVISION.",
-            "format": "uuid"
-          },
-          "recipientSchoolId": {
-            "type": "string",
-            "description": "Required when recipientMode is SCHOOL.",
-            "format": "uuid"
-          },
-          "subject": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 200
-          },
-          "body": {
-            "type": "string",
-            "description": "Plain-text message body.\nHTML is intentionally not supported to reduce XSS risk and simplify\nthe implementation. Add HTML support here when needed.",
-            "minLength": 5,
-            "maxLength": 10000
-          }
-        },
-        "required": [
-          "idempotencyKey",
-          "recipientMode",
-          "subject",
-          "body"
-        ]
       },
       "CreateAcademicYearDto": {
         "type": "object",

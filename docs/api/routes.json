@@ -4036,6 +4036,499 @@
     "tag": "Coaches"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/communication-groups",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/communication-groups/{id}/archive",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/communication-groups/{id}/restore",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/communication-groups/people",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/communication-groups/sources",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/communication-groups/{id}",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/communication-groups/{id}/attachments",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/candidates",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/communication-groups/{id}/email-attachments",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/emails",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/communication-groups/{id}/emails",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/emails/{emailId}",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/communication-groups/{id}/emails/{emailId}/retry",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/members",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/communication-groups/{id}/members",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/communication-groups/{id}/members/{userId}",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/communication-groups/{id}/members/{userId}",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/members/{userId}/avatar",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/communication-groups/{id}/members/import",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/messages",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/communication-groups/{id}/messages",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/attachments/{attachmentId}",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/hidden",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/hidden",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/pin",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/pin",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/replies",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/report",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/picture",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/communication-groups/{id}/picture",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/communication-groups/{id}/picture",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/reports",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/communication-groups/{id}/reports/{reportId}/resolve",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/competitions/editions",
     "roles": [

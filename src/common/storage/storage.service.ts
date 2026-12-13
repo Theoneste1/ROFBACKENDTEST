@@ -246,6 +246,8 @@ export class StorageService implements OnModuleInit {
         // Newsletters (owner 2026-12-10): a photo uploaded to a newsletter.
         newsletterImages:           { none: {} },
         campConsentFormOf:          { is: null },   // a camper's signed parental release form
+        communicationGroupPictureOf:  { is: null },   // a communication group's picture
+        communicationGroupAttachment: { is: null },   // a file shared in a group's discussion
       },
       select: { id: true, storageKey: true },
       take:   500,
