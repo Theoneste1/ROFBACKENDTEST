@@ -5669,6 +5669,78 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/google-contacts",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/google-contacts/connect",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/google-contacts/disconnect",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/google-contacts/dry-runs",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/google-contacts/runs",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/google-contacts/runs/{id}",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/google-contacts/runs/{id}/proposals",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/google-contacts/runs/{id}/proposals.csv",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/google-contacts/oauth/callback",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1",
     "roles": [
       "PUBLIC"

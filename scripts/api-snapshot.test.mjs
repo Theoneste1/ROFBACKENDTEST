@@ -473,7 +473,8 @@ const DECEMBER_CAMPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-11-december-
 const CAMP_PARENTAL_FORM_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-12-camp-parental-form.json';
 const COMMUNICATION_GROUPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-communication-groups.json';
 const COMMUNICATION_GROUPS_DOCS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-communication-groups-docs.json';
-const CURRENT_SNAPSHOT = COMMUNICATION_GROUPS_DOCS_SNAPSHOT;
+const GOOGLE_CONTACTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-14-google-contacts.json';
+const CURRENT_SNAPSHOT = GOOGLE_CONTACTS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2470,6 +2471,24 @@ describe('approved API contract history', () => {
     ]);
   });
 
+  test('Communication Groups docs → Google Contacts sync, PR 1 (owner 2026-12-14): the 9 connection and dry-run routes; nothing breaking or for review', () => {
+    for (const f of [COMMUNICATION_GROUPS_DOCS_SNAPSHOT, GOOGLE_CONTACTS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(COMMUNICATION_GROUPS_DOCS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_CONTACTS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'GET /api/v1/admin/google-contacts/runs/{id}/proposals.csv: operation added',
+      'GET /api/v1/admin/google-contacts/runs/{id}/proposals: operation added',
+      'GET /api/v1/admin/google-contacts/runs/{id}: operation added',
+      'GET /api/v1/admin/google-contacts/runs: operation added',
+      'GET /api/v1/admin/google-contacts: operation added',
+      'GET /api/v1/google-contacts/oauth/callback: operation added',
+      'POST /api/v1/admin/google-contacts/connect: operation added',
+      'POST /api/v1/admin/google-contacts/disconnect: operation added',
+      'POST /api/v1/admin/google-contacts/dry-runs: operation added',
+    ].sort());
+  });
   test('Communication Groups → their documented bodies (local application test 2026-12-13): documentation only, the group routes only', () => {
     // The DTOs lived in the controller file, which the OpenAPI plugin does not read: every group body and query was
     // documented empty, and the report resolution pointed at the Discussions body (a shared class name). The API itself

@@ -500,6 +500,7 @@ export const FEATURES = {
    * GOOGLE_WORKSPACE_ENABLED=true; the routes answer 404 FEATURE_DISABLED meanwhile.
    */
   googleWorkspace: 'env:GOOGLE_WORKSPACE_ENABLED',
+  googleContacts: 'env:GOOGLE_CONTACTS_ENABLED',
   /** As teacherAccounts, for the HEAD_COACH role (HEAD_COACHES_ENABLED; users.manageHeadCoaches). */
   headCoachAccounts: 'HEAD_COACH',
   /** ROF Staff (owner 2026-12-03): a Head Coach of every programme; the same flag (HEAD_COACHES_ENABLED; users.manageHeadCoaches). */

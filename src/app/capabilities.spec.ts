@@ -18,7 +18,8 @@ const ALWAYS = ['academicYearActivation', 'accountStates', 'adminActivateNow', '
  * (what it means), is a breaking change for clients: it requires raising
  * CAPABILITIES_SCHEMA_VERSION and a new frozen list — never an edit of this one.
  */
-const V1_FEATURES: Readonly<Record<string, 'always' | 'TEACHER' | 'HEAD_COACH' | 'ROF_STAFF' | 'env:QUESTION_MARKING_ENABLED' | 'env:GOOGLE_WORKSPACE_ENABLED'>> = {
+const V1_FEATURES: Readonly<Record<string, 'always' | 'TEACHER' | 'HEAD_COACH' | 'ROF_STAFF' | 'env:QUESTION_MARKING_ENABLED' | 'env:GOOGLE_WORKSPACE_ENABLED' | 'env:GOOGLE_CONTACTS_ENABLED'>> = {
+  googleContacts:          'env:GOOGLE_CONTACTS_ENABLED',  // appended 2026-12-14: Google Contacts sync of school contacts (the owner's account), off until its flag
   communicationGroups: 'always',                           // appended 2026-12-13: Communication Groups (members, discussions, announcements, group e-mail)
   competitionPublicResources: 'always',                    // appended 2026-12-08: published competition resources and question papers without signing in
   newsletters: 'always',                                   // appended 2026-12-10: newsletter drafts (the Super Administrator, section by section)
@@ -153,6 +154,7 @@ describe('GET /api/v1 capabilities', () => {
       expect(capabilitiesOf(configOf()).features).not.toContain('questionMarking');
       expect(capabilitiesOf(configOf({ QUESTION_MARKING_ENABLED: 'false' })).features).not.toContain('questionMarking');
       expect(capabilitiesOf(configOf({ QUESTION_MARKING_ENABLED: 'true' })).features).toEqual([...ALWAYS, 'questionMarking'].sort());
+      expect(capabilitiesOf(configOf({ GOOGLE_CONTACTS_ENABLED: 'true' })).features).toEqual([...ALWAYS, 'googleContacts'].sort());
     });
 
     it('while schemaVersion is 1, every frozen V1 feature still exists with the same gate (none silently removed, renamed or redefined)', () => {

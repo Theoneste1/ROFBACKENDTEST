@@ -18671,6 +18671,438 @@
         "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/google-contacts": {
+      "get": {
+        "operationId": "GoogleContactsController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The connection, the settings still missing (names only), the latest dry run.",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/connect": {
+      "post": {
+        "operationId": "GoogleContactsController_connect",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The Google consent page to open (one-time state, PKCE); Google then returns to the backend's callback.",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/disconnect": {
+      "post": {
+        "operationId": "GoogleContactsController_disconnect",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke the authorisation at Google and delete it here.",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/dry-runs": {
+      "post": {
+        "operationId": "GoogleContactsController_dryRun",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start a dry run (reads only; writes nothing to Google).",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/runs": {
+      "get": {
+        "operationId": "GoogleContactsController_runs",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/runs/{id}": {
+      "get": {
+        "operationId": "GoogleContactsController_run",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/runs/{id}/proposals": {
+      "get": {
+        "operationId": "GoogleContactsController_proposals",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "CREATE, RENAME, NONE (already correct), REVIEW or SKIP.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CREATE",
+                "RENAME",
+                "NONE",
+                "REVIEW",
+                "SKIP"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "A name, a school or a number.",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/runs/{id}/proposals.csv": {
+      "get": {
+        "operationId": "GoogleContactsController_proposalsCsv",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "CREATE, RENAME, NONE (already correct), REVIEW or SKIP.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CREATE",
+                "RENAME",
+                "NONE",
+                "REVIEW",
+                "SKIP"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "A name, a school or a number.",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV file (UTF-8 with BOM), sent as an attachment.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The proposals as a spreadsheet (CSV).",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/google-contacts/oauth/callback": {
+      "get": {
+        "operationId": "GoogleContactsOAuthController_callback",
+        "parameters": [
+          {
+            "name": "error",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "code",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
     "/api/v1/competitions/editions/current": {
       "get": {
         "operationId": "CompetitionsPublicController_currentEdition",

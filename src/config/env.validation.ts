@@ -217,6 +217,37 @@ export class EnvironmentVariables {
   @IsString()
   GOOGLE_VERIFIED_EDITOR_DOMAIN?: string;
 
+  // ── Google Contacts sync (owner 2026-12-14; docs/google-contacts/SETUP.md) ─
+  /** "true" turns the Google Contacts sync on (off by default). */
+  @IsOptional()
+  @Matches(/^(true|false)$/, { message: 'GOOGLE_CONTACTS_ENABLED must be "true" or "false".' })
+  GOOGLE_CONTACTS_ENABLED?: string;
+
+  /** The OAuth client of the ROF Google Cloud project (Web application, Internal). */
+  @IsOptional()
+  @IsString()
+  GOOGLE_CONTACTS_CLIENT_ID?: string;
+
+  /** The OAuth client secret (a Render secret; never in the repository or the frontend). */
+  @IsOptional()
+  @IsString()
+  GOOGLE_CONTACTS_CLIENT_SECRET?: string;
+
+  /** The backend address Google returns to: https://<backend>/api/v1/google-contacts/oauth/callback. */
+  @IsOptional()
+  @Matches(/^https?:\/\/[^\s]+\/api\/v1\/google-contacts\/oauth\/callback$/, { message: 'GOOGLE_CONTACTS_REDIRECT_URI must end with /api/v1/google-contacts/oauth/callback.' })
+  GOOGLE_CONTACTS_REDIRECT_URI?: string;
+
+  /** The ONE Google account whose contacts are synchronised (e.g. theoneste.n@rwandaolympiadfoundation.org); any other is refused. */
+  @IsOptional()
+  @Matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, { message: 'GOOGLE_CONTACTS_ACCOUNT must be an e-mail address.' })
+  GOOGLE_CONTACTS_ACCOUNT?: string;
+
+  /** 32 random bytes, base64 (openssl rand -base64 32): encrypts the stored Google authorisation. */
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9+/]{43}=$/, { message: 'GOOGLE_CONTACTS_TOKEN_KEY must be 32 bytes, base64 (openssl rand -base64 32).' })
+  GOOGLE_CONTACTS_TOKEN_KEY?: string;
+
   /** "true" lets administrators assign the HEAD_COACH role. */
   @IsOptional()
   @Matches(/^(true|false)$/, { message: 'HEAD_COACHES_ENABLED must be "true" or "false".' })
