@@ -87,8 +87,10 @@ describe('Google Contacts: who is saved for one school', () => {
   });
   it('a number registered in two schools: reviewed in both, never saved under one of them', () => {
     const b = buildPeople([reg(), reg({ registrationId: 'r2', schoolKey: 'id:s2', schoolName: 'GS Huye', headTeacher: { firstName: 'Paul', lastName: 'KAGABO', phone: '0788000001' } })]);
-    expect(b.people.map((p) => p.targetName)).toEqual(['GS Kigali HT Catherine KAZIBERA']);
-    expect(b.others.filter((p) => p.reason === 'PHONE_IN_SEVERAL_SCHOOLS').map((p) => p.schoolName).sort()).toEqual(['GS Huye', 'GS Kigali']);
+    // Jean de Dieu's number is registered for both schools: reviewed in both; the head teachers' numbers are unique.
+    expect(b.people.map((p) => p.targetName).sort()).toEqual(['GS Huye HT Paul KAGABO', 'GS Kigali HT Catherine KAZIBERA']);
+    expect(b.others.filter((p) => p.reason === 'PHONE_IN_SEVERAL_SCHOOLS').map((p) => `${p.schoolName}: ${p.fullName}`).sort())
+      .toEqual(['GS Huye: Jean de Dieu MUNEZERO', 'GS Kigali: Jean de Dieu MUNEZERO']);
   });
 });
 

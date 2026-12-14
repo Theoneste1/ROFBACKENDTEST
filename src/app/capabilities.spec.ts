@@ -205,7 +205,7 @@ describe('GET /api/v1 capabilities', () => {
       };
       const config = configOf(secrets);
       const json = JSON.stringify(new AppService(config as never).getInfo());
-      expect([...new Set(config.read)].sort()).toEqual(['GOOGLE_WORKSPACE_ENABLED', 'HEAD_COACHES_ENABLED', 'QUESTION_MARKING_ENABLED', 'TEACHERS_ENABLED']);
+      expect([...new Set(config.read)].sort()).toEqual(['GOOGLE_CONTACTS_ENABLED', 'GOOGLE_WORKSPACE_ENABLED', 'HEAD_COACHES_ENABLED', 'QUESTION_MARKING_ENABLED', 'TEACHERS_ENABLED']);
       for (const s of [...Object.keys(secrets), ...Object.values(secrets), 'ENABLED', 'process', 'env']) {
         expect(json).not.toContain(s);
       }

@@ -23,6 +23,6 @@ describe('Google Contacts: token encryption', () => {
   it('OAuth state and PKCE: random, URL-safe; the challenge is the S256 of the verifier', () => {
     expect(randomToken()).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(randomToken()).not.toBe(randomToken());
-    expect(sha256b64url('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk')).toBe('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGgSKS4-cM');   // RFC 7636 example
+    expect(sha256b64url('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk')).toBe('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');   // RFC 7636 example
   });
 });

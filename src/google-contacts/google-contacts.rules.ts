@@ -27,6 +27,8 @@ import { sha256hex } from './token-crypto.js';
 export type Label = 'HT' | 'T';
 export type Source = 'HEAD_TEACHER' | 'CONTACT' | 'COORDINATOR';
 export type Action = 'CREATE' | 'RENAME' | 'NONE' | 'REVIEW' | 'SKIP';
+/** The proposal actions (named: an `action: '…'` literal would read as an audit action to audit-categories.spec). */
+export const ACT = { CREATE: 'CREATE', RENAME: 'RENAME', NONE: 'NONE', REVIEW: 'REVIEW', SKIP: 'SKIP' } as const satisfies Record<Action, Action>;
 
 export interface PersonInput { firstName: string; lastName: string; phone: string }
 export interface RegistrationInput {
@@ -95,7 +97,7 @@ function draft(reg: RegistrationInput, label: Label, fullName: string, phone: st
   return {
     key: phone ? personKey(phone) : '', schoolKey: reg.schoolKey, schoolName: clean(reg.schoolName), registrationId: reg.registrationId,
     label, fullName, phone, sources, targetName: contactName(reg.schoolName, label, fullName),
-    action: 'CREATE', reason: 'NEW_NUMBER', detail: null, googleResourceName: null, googleCurrentName: null,
+    action: ACT.CREATE, reason: 'NEW_NUMBER', detail: null, googleResourceName: null, googleCurrentName: null,
   };
 }
 
@@ -108,7 +110,7 @@ export function schoolPeople(reg: RegistrationInput): { people: Proposal[]; othe
     const name = fullNameOf(p);
     const phone = usablePhone(p.phone);
     if (!phone) {
-      others.push({ ...draft(reg, label, name, '', [source]), action: 'SKIP', reason: 'NO_PHONE', detail: `No usable phone number for the ${SOURCE_WORDS[source]}.` });
+      others.push({ ...draft(reg, label, name, '', [source]), action: ACT.SKIP, reason: 'NO_PHONE', detail: `No usable phone number for the ${SOURCE_WORDS[source]}.` });
       return;
     }
     const same = people.find((x) => x.phone === phone);
@@ -119,7 +121,7 @@ export function schoolPeople(reg: RegistrationInput): { people: Proposal[]; othe
         return;
       }
       others.push({
-        ...draft(reg, label, name, phone, [source]), action: 'REVIEW', reason: 'SAME_PHONE_DIFFERENT_NAMES',
+        ...draft(reg, label, name, phone, [source]), action: ACT.REVIEW, reason: 'SAME_PHONE_DIFFERENT_NAMES',
         detail: `Same number as ${same.fullName} (${same.sources.map((s) => SOURCE_WORDS[s]).join(', ')}), but a different name.`,
       });
       return;
@@ -134,7 +136,7 @@ export function schoolPeople(reg: RegistrationInput): { people: Proposal[]; othe
     const name = fullNameOf(reg.contact);
     const compatible = namesCompatible(ht.fullName, name);
     others.push({
-      ...draft(reg, 'HT', name, contactPhone, ['CONTACT']), action: 'REVIEW',
+      ...draft(reg, 'HT', name, contactPhone, ['CONTACT']), action: ACT.REVIEW,
       reason: compatible ? 'HEAD_TEACHER_SECOND_PHONE' : 'CONTACT_SAYS_HEAD_TEACHER',
       detail: compatible
         ? `The head teacher ${ht.fullName} gave a second number as the contact person.`
@@ -167,7 +169,7 @@ export function buildPeople(regs: RegistrationInput[]): { people: Proposal[]; ot
   const unique: Proposal[] = [];
   for (const p of people) {
     const schools = schoolsOf.get(p.phone)!;
-    if (schools.size > 1) others.push({ ...p, action: 'REVIEW', reason: 'PHONE_IN_SEVERAL_SCHOOLS', detail: `The same number is registered for ${[...schools].sort().join(', ')}.` });
+    if (schools.size > 1) others.push({ ...p, action: ACT.REVIEW, reason: 'PHONE_IN_SEVERAL_SCHOOLS', detail: `The same number is registered for ${[...schools].sort().join(', ')}.` });
     else unique.push(p);
   }
   return { people: unique, others, merged };
@@ -198,22 +200,22 @@ export function classify(p: Proposal, index: GoogleIndex): Proposal {
   if (managed) {
     const current = displayNameOf(managed);
     return { ...p, googleResourceName: managed.resourceName, googleCurrentName: current, ...(current === p.targetName
-      ? { action: 'NONE', reason: 'ALREADY_CORRECT', detail: null }
-      : { action: 'RENAME', reason: 'MANAGED', detail: 'A contact this LMS saved earlier; its name follows the registration.' }) };
+      ? { action: ACT.NONE, reason: 'ALREADY_CORRECT', detail: null }
+      : { action: ACT.RENAME, reason: 'MANAGED', detail: 'A contact this LMS saved earlier; its name follows the registration.' }) };
   }
   const found = index.byPhone.get(p.phone) ?? [];
-  if (!found.length) return { ...p, action: 'CREATE', reason: 'NEW_NUMBER', detail: null };
+  if (!found.length) return { ...p, action: ACT.CREATE, reason: 'NEW_NUMBER', detail: null };
   if (found.length > 1) {
-    return { ...p, action: 'REVIEW', reason: 'SEVERAL_CONTACTS', detail: `${found.length} of your contacts have this number: ${found.map(displayNameOf).map((n) => n || '(no name)').join(', ')}.` };
+    return { ...p, action: ACT.REVIEW, reason: 'SEVERAL_CONTACTS', detail: `${found.length} of your contacts have this number: ${found.map(displayNameOf).map((n) => n || '(no name)').join(', ')}.` };
   }
   const c = found[0];
   const current = displayNameOf(c);
   const base = { ...p, googleResourceName: c.resourceName, googleCurrentName: current };
-  if (current === p.targetName) return { ...base, action: 'NONE', reason: 'ALREADY_CORRECT', detail: null };
-  if (isNameless(current)) return { ...base, action: 'RENAME', reason: 'NAMELESS', detail: 'Your contact with this number has no name.' };
-  if (looksLikeConvention(current)) return { ...base, action: 'REVIEW', reason: 'OTHER_CONVENTION_NAME', detail: `Your contact is already named "${current}" (another school or role?).` };
-  if (namesCompatible(current, p.fullName)) return { ...base, action: 'RENAME', reason: 'NAME_MATCHES', detail: null };
-  return { ...base, action: 'REVIEW', reason: 'DIFFERENT_NAME', detail: `Your contact with this number is named "${current}".` };
+  if (current === p.targetName) return { ...base, action: ACT.NONE, reason: 'ALREADY_CORRECT', detail: null };
+  if (isNameless(current)) return { ...base, action: ACT.RENAME, reason: 'NAMELESS', detail: 'Your contact with this number has no name.' };
+  if (looksLikeConvention(current)) return { ...base, action: ACT.REVIEW, reason: 'OTHER_CONVENTION_NAME', detail: `Your contact is already named "${current}" (another school or role?).` };
+  if (namesCompatible(current, p.fullName)) return { ...base, action: ACT.RENAME, reason: 'NAME_MATCHES', detail: null };
+  return { ...base, action: ACT.REVIEW, reason: 'DIFFERENT_NAME', detail: `Your contact with this number is named "${current}".` };
 }
 
 export interface Counts {
@@ -231,7 +233,7 @@ export function propose(regs: RegistrationInput[], contacts: GooglePerson[]): { 
   const byResource = new Map<string, number>();
   for (const p of proposals) if (p.googleResourceName && (p.action === 'RENAME' || p.action === 'NONE')) byResource.set(p.googleResourceName, (byResource.get(p.googleResourceName) ?? 0) + 1);
   proposals = proposals.map((p) => (p.googleResourceName && (byResource.get(p.googleResourceName) ?? 0) > 1 && (p.action === 'RENAME' || p.action === 'NONE')
-    ? { ...p, action: 'REVIEW', reason: 'CONTACT_HAS_SEVERAL_PEOPLE', detail: `Your contact "${p.googleCurrentName}" holds the numbers of several people of the LMS.` }
+    ? { ...p, action: ACT.REVIEW, reason: 'CONTACT_HAS_SEVERAL_PEOPLE', detail: `Your contact "${p.googleCurrentName}" holds the numbers of several people of the LMS.` }
     : p));
   const n = (a: Action) => proposals.filter((p) => p.action === a).length;
   const counts: Counts = {
