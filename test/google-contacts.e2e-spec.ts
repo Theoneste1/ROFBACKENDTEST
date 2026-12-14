@@ -70,7 +70,8 @@ describe('Google Contacts sync (e2e)', () => {
       scope: 'openid email https://www.googleapis.com/auth/contacts', code_challenge_method: 'S256', login_hint: 'owner@rof.test', hd: 'rof.test',
     });
     expect(url!.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(res.headers.location).toBe('https://lms.rof.test/admin/google-contacts?connected=1');
+    // Back to the LMS page (the site address is the server's APP_URL), saying only "connected" — never a token.
+    expect(res.headers.location).toMatch(/^https?:\/\/[^/]+\/admin\/google-contacts\?connected=1$/);
     const s = (await http().get(A).set(bearer(sa)).expect(200)).body;
     expect(s.connection).toMatchObject({ status: 'CONNECTED', account: 'owner@rof.test', connectedBy: 'Theo Owner' });
     const row = await p().googleContactsConnection.findUniqueOrThrow({ where: { id: 'default' } });
