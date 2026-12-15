@@ -80,6 +80,17 @@ export class RegistrationDataController {
     return this.views.update(id, body, user);
   }
 
+  /**
+   * Share your saved filter with people (owner 2026-12-15): the report that follows it, to give access to in Reports
+   * (people, a role, a school's teachers — never students; view or download; expiry; revoke).
+   */
+  @Post('saved-filters/:id/report')
+  @HttpCode(200)
+  @RequirePermission('registrationData.manage')
+  shareFilter(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.views.asReport(id, user);
+  }
+
   @Delete('saved-filters/:id')
   @RequirePermission('registrationData.manage')
   removeFilter(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {

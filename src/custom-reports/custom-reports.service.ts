@@ -40,6 +40,8 @@ import { HIDDEN_ROLE, isHiddenAccount, seesSuperAdmins, visibleUsersWhere } from
 import { AppError } from '../common/errors/app-error.js';
 import type { Prisma, Role } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RegistrationDataService } from '../registration-data/registration-data.service.js';
+import { REGISTRATION_VIEW_SOURCE, linkedViewId } from '../registration-data/registration-view-report.js';
 import { toCsv } from '../reports/csv.js';
 import { activeSchoolsOf } from '../teachers/teacher-scope.js';
 
@@ -81,24 +83,35 @@ function visibleValues(values: readonly string[] | undefined, viewer: AuthUser):
   if (!values) return null;
   return seesSuperAdmins(viewer) ? values : values.filter((v) => v !== HIDDEN_ROLE);
 }
+const editInRegistration = () => new AppError(HttpStatus.CONFLICT, 'EDIT_IN_REGISTRATION_DATA',
+  'This report is a saved view of Registration data: change its filters and columns there, and the report follows.');
 const forbidden = (level: string) => new AppError(HttpStatus.FORBIDDEN, 'REPORT_ACCESS_DENIED', `You may not ${level} this report.`);
 
 @Injectable()
 export class CustomReportsService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly permissions: PermissionService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly permissions: PermissionService,
+    private readonly registration: RegistrationDataService,
+  ) {}
 
   private builds(viewer: AuthUser) {
     return this.permissions.has(viewer, 'reports.build');
   }
 
   /** The viewer's levels on a report: everything for a builder or its creator; else their grants (user and role). */
-  levels(report: { createdById: string | null; grants: GrantRow[] }, viewer: AuthUser, schools: ReadonlySet<string> = new Set()): Levels {
-    if (this.builds(viewer) || report.createdById === viewer.id) return ALL;
+  levels(report: { createdById: string | null; grants: GrantRow[]; source?: string }, viewer: AuthUser, schools: ReadonlySet<string> = new Set()): Levels {
+    // A Registration data view shared through Reports (owner 2026-12-15): managed by its creator and the holders of
+    // registrationData.manage only — never every report builder — and never changed here (it follows the saved view).
+    const regView = report.source === REGISTRATION_VIEW_SOURCE;
+    if (regView && (report.createdById === viewer.id || this.permissions.has(viewer, 'registrationData.manage'))) return { ...ALL, edit: false };
+    if (!regView && (this.builds(viewer) || report.createdById === viewer.id)) return ALL;
     // Live grants only (not revoked, not expired): the viewer's own, their role's, or (a Teacher) one of their schools'.
     const mine = report.grants.filter((g) => grantLive(g)
       && (g.userId === viewer.id || g.role === viewer.role || (!!g.schoolId && viewer.role === 'TEACHER' && schools.has(g.schoolId))));
     if (!mine.length || viewer.role === 'STUDENT') return NONE;
-    const edit = mine.some((g) => g.canEdit);
+    const edit = !regView && mine.some((g) => g.canEdit);
     const levels: Levels = { view: edit || mine.some((g) => g.canView || g.canDownload), download: mine.some((g) => g.canDownload), edit, manage: false };
     // Only school grants apply: the rows are limited to those schools' students (never a widening; an intersection).
     if (mine.every((g) => !!g.schoolId)) levels.onlySchools = [...new Set(mine.map((g) => g.schoolId!))];
@@ -314,6 +327,7 @@ export class CustomReportsService {
 
   async update(id: string, dto: SaveReportDto, viewer: AuthUser) {
     const { r, levels } = await this.load(id, viewer);
+    if (r.source === REGISTRATION_VIEW_SOURCE) throw editInRegistration();
     if (!levels.edit) throw forbidden('edit');
     const d = { source: dto.source, columns: dto.columns, filters: dto.filters ?? [], sort: dto.sort ?? [] };
     this.assertDefinition(d, viewer);
@@ -419,14 +433,46 @@ export class CustomReportsService {
 
   /** Preview a changed definition of an existing report (edit level). */
   async previewFor(id: string, dto: Omit<SaveReportDto, 'name'>, viewer: AuthUser, page = 1, limit = 25) {
-    const { levels } = await this.load(id, viewer);
+    const { r, levels } = await this.load(id, viewer);
+    if (r.source === REGISTRATION_VIEW_SOURCE) throw editInRegistration();
     if (!levels.edit) throw forbidden('edit');
     return this.preview(dto, viewer, page, limit);
+  }
+
+  /**
+   * The rows a reader may see of a shared Registration data view: the view's own (the Super Administrator's reach), never
+   * a Super Administrator account to anyone else, and only the granted schools' students for a school grant.
+   */
+  private registrationRestrict(viewer: AuthUser, levels: Levels): Prisma.UserWhereInput {
+    const parts: Prisma.UserWhereInput[] = [];
+    if (!seesSuperAdmins(viewer)) parts.push(visibleUsersWhere(viewer) as Prisma.UserWhereInput);
+    if (levels.onlySchools) parts.push({ schoolId: { in: levels.onlySchools } });
+    return { AND: parts };
+  }
+
+  private async registrationInput(r: { id: string; filters: unknown }) {
+    const viewId = linkedViewId(r.filters);
+    const v = viewId ? await this.registration.savedViewInput(viewId) : null;
+    if (!v) throw new NotFoundException('This report is no longer available: its saved view was deleted in Registration data.');
+    return v.input;
+  }
+
+  /** Personal data shown from a shared Registration data view: which report and which fields, never values. */
+  private async auditRegistrationPersonal(r: { id: string; createdById: string | null }, viewer: AuthUser, personal: string[], what: string) {
+    if (!personal.length) return;
+    await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_PERSONAL_DATA_SHOWN', entity: 'CustomReport', entityId: r.id,
+      metadata: { source: REGISTRATION_VIEW_SOURCE, fields: personal, what, ...(r.createdById && r.createdById !== viewer.id && { sharedBy: r.createdById }) } });
   }
 
   /** Run a saved report (view level). */
   async run(id: string, viewer: AuthUser, page = 1, limit = 50) {
     const { r, levels, schools } = await this.load(id, viewer);
+    if (r.source === REGISTRATION_VIEW_SOURCE) {
+      const p = await this.registration.reportPage(await this.registrationInput(r), this.registrationRestrict(viewer, levels), page, limit);
+      await this.auditRegistrationPersonal(r, viewer, p.personal, 'view');
+      await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_VIEWED', entity: 'CustomReport', entityId: id, metadata: { name: r.name, page, total: p.meta.total } });
+      return { report: { id: r.id, name: r.name }, columns: p.columns, rows: p.rows, meta: p.meta };
+    }
     const as = await this.authorityFor(r, viewer, schools);
     const result = await this.page(this.definitionOf(r), viewer, page, limit, r.id, levels.onlySchools, as);
     // The access log (owner 2026-11-28): every view, by whom, which page and how many rows they could see.
@@ -475,12 +521,19 @@ export class CustomReportsService {
 
   /** Summary statistics of a saved report (view level): the row count and the counts by its source's summary fields. */
   async summary(id: string, viewer: AuthUser) {
+    const loaded = await this.load(id, viewer);
+    if (loaded.r.source === REGISTRATION_VIEW_SOURCE) {
+      const p = await this.registration.reportPage(await this.registrationInput(loaded.r), this.registrationRestrict(viewer, loaded.levels), 1, 1);
+      return { report: { id: loaded.r.id, name: loaded.r.name }, total: p.meta.total, groups: [] };
+    }
     const { r, src, raw } = await this.allRows(id, viewer);
     return { report: { id: r.id, name: r.name }, total: raw.length, groups: this.summarize(src, raw) };
   }
 
   /** Download a saved report as CSV, Excel or PDF (download level), with ROF formatting. Capped at EXPORT_MAX_ROWS; audited. */
   async export(id: string, format: 'csv' | 'xlsx' | 'pdf', viewer: AuthUser, res: Response) {
+    const loaded = await this.load(id, viewer);
+    if (loaded.r.source === REGISTRATION_VIEW_SOURCE) return this.exportRegistrationView(loaded.r, loaded.levels, format, viewer, res);
     const { r, d, src, raw, as } = await this.allRows(id, viewer, 'download');
     const headers = this.headers(d, as).map((h) => h.label);
     const data = raw.map((x) => cells(d, x, isSuperAdmin(as), this.seesFlags(as)));
@@ -512,6 +565,32 @@ export class CustomReportsService {
     const buffer = await renderXlsx(document);
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${base}.xlsx"`);
+    res.send(buffer);
+  }
+
+  /** Download a shared Registration data view (download level): CSV and Excel streamed, PDF as the other reports. */
+  private async exportRegistrationView(r: { id: string; name: string; description: string | null; filters: unknown; createdById: string | null }, levels: Levels, format: 'csv' | 'xlsx' | 'pdf', viewer: AuthUser, res: Response) {
+    if (!levels.download) throw forbidden('download');
+    const input = await this.registrationInput(r);
+    const restrict = this.registrationRestrict(viewer, levels);
+    const base = `${r.name.replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'report'}-${new Date().toISOString().slice(0, 10)}`;
+    await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_EXPORTED', entity: 'CustomReport', entityId: r.id, metadata: { name: r.name, format, source: REGISTRATION_VIEW_SOURCE } });
+    if (format !== 'pdf') {
+      // Registration data's own export: streamed, audited with the columns (personal ones named).
+      await this.registration.export(input, format, viewer, res, restrict, base);
+      return;
+    }
+    const all = await this.registration.reportRows(input, restrict, EXPORT_MAX_ROWS);
+    await this.auditRegistrationPersonal(r, viewer, all.personal, 'export pdf');
+    const me = await this.prisma.user.findUnique({ where: { id: viewer.id }, select: { firstName: true, lastName: true, username: true } });
+    const buffer = await renderPdf({
+      title: r.name, description: r.description, source: `Registration data · ${all.category}`, filters: [],
+      generatedBy: me ? `${me.firstName} ${me.lastName}`.trim() || me.username : viewer.username, generatedAt: new Date(),
+      headers: all.headers, rows: all.rows, summary: [],
+    });
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${base}.pdf"`);
     res.send(buffer);
   }
 
@@ -581,7 +660,9 @@ export class CustomReportsService {
     }
     const keyOf = (g: { userId?: string | null; role?: string | null; schoolId?: string | null }) =>
       (g.userId ? `user:${g.userId}` : g.schoolId ? `school:${g.schoolId}` : `role:${g.role}`);
-    const next = new Map(wanted.filter((g) => g.canView || g.canDownload || g.canEdit).map((g) => [keyOf(g), g]));
+    // A shared Registration data view is changed in Registration data only: its grants never carry "edit".
+    const editable = r.source !== REGISTRATION_VIEW_SOURCE;
+    const next = new Map(wanted.map((g) => (editable ? g : { ...g, canEdit: false })).filter((g) => g.canView || g.canDownload || g.canEdit).map((g) => [keyOf(g), g]));
     await this.prisma.$transaction(async (tx) => {
       const current = await tx.customReportGrant.findMany({ where: { reportId: id }, include: { user: { select: { role: true } } } });
       // Grants the viewer cannot see (a Super Administrator's) are kept as they are.

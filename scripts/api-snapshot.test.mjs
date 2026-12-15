@@ -475,7 +475,8 @@ const COMMUNICATION_GROUPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-com
 const COMMUNICATION_GROUPS_DOCS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-communication-groups-docs.json';
 const GOOGLE_CONTACTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-14-google-contacts.json';
 const USERS_DATE_OF_BIRTH_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-users-date-of-birth.json';
-const CURRENT_SNAPSHOT = USERS_DATE_OF_BIRTH_SNAPSHOT;
+const REGISTRATION_VIEW_SHARING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-registration-view-sharing.json';
+const CURRENT_SNAPSHOT = REGISTRATION_VIEW_SHARING_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2472,6 +2473,17 @@ describe('approved API contract history', () => {
     ]);
   });
 
+  test('Users date of birth → sharing a Registration data view (owner 2026-12-15): the share route; the run body documented; nothing else', () => {
+    for (const f of [USERS_DATE_OF_BIRTH_SNAPSHOT, REGISTRATION_VIEW_SHARING_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(USERS_DATE_OF_BIRTH_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(REGISTRATION_VIEW_SHARING_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'GET /api/v1/reports/{id}/run: response 200 body added',
+      'POST /api/v1/admin/registration-data/saved-filters/{id}/report: operation added',
+    ]);
+  });
   test('Google Contacts → Users date of birth (owner 2026-12-15): the Users list sorts by date of birth; nothing else', () => {
     for (const f of [GOOGLE_CONTACTS_SNAPSHOT, USERS_DATE_OF_BIRTH_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
     const res = compare(JSON.parse(readFileSync(GOOGLE_CONTACTS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(USERS_DATE_OF_BIRTH_SNAPSHOT, 'utf8')));

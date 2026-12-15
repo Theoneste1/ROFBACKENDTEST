@@ -10,5 +10,6 @@ import { SavedViewsService } from './saved-views.service.js';
   imports: [UsersModule],
   controllers: [RegistrationDataController],
   providers: [FieldCatalogueService, RegistrationDataService, SavedViewsService],
+  exports: [RegistrationDataService],
 })
 export class RegistrationDataModule {}
