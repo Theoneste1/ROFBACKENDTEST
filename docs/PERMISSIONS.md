@@ -122,6 +122,7 @@ permission guard.
 | `campInvitations.manage` | — | — | — | — | — | all | all |
 | `campInvitations.send` | — | — | — | — | — | all | all |
 | `communicationGroups.manage` | — | — | — | — | — | all | all |
+| `googleContacts.manage` | — | — | — | — | — | — | all |
 | `emails.sendPredefined` | — | — | — | — | — | all | all |
 | `emails.sendToGroups` | — | — | — | — | — | all | all |
 | `competitions.registrations.view` | — | — | — | all | all | all | all |
