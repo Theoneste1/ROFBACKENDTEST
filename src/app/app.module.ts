@@ -32,6 +32,7 @@ import { TableLayoutsModule } from '../table-layouts/table-layouts.module.js';
 import { SidebarVisibilityModule } from '../sidebar-visibility/sidebar-visibility.module.js';
 import { CampInvitationsModule } from '../camp-invitations/camp-invitations.module.js';
 import { CommunicationGroupsModule } from '../communication-groups/communication-groups.module.js';
+import { GoogleContactsModule } from '../google-contacts/google-contacts.module.js';
 import { CompetitionsModule } from '../competitions/competitions.module.js';
 import { PredefinedEmailsModule } from '../predefined-emails/predefined-emails.module.js';
 import { NewslettersModule } from '../newsletters/newsletters.module.js';
@@ -124,6 +125,7 @@ import { BankingDetailsGuard } from '../auth/guards/banking-details.guard.js';
     SidebarVisibilityModule,
     CampInvitationsModule,
     CommunicationGroupsModule,
+    GoogleContactsModule,
     CompetitionsModule,
     PredefinedEmailsModule,
     NewslettersModule,

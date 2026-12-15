@@ -671,6 +671,8 @@ model User {
   communicationGroupMessages        CommunicationGroupMessage[]     @relation("CommunicationGroupMessageAuthor")
   communicationGroupReports         CommunicationGroupReport[]      @relation("CommunicationGroupReporter")
   communicationGroupEmails          CommunicationGroupEmail[]       @relation("CommunicationGroupEmailSender")
+  googleContactsConnections         GoogleContactsConnection[]      @relation("GoogleContactsConnectedBy")
+  googleContactsRuns                GoogleContactsRun[]             @relation("GoogleContactsRunStartedBy")
 }
 
 model RefreshToken {
@@ -5424,4 +5426,111 @@ model CommunicationGroupEmail {
   createdAt      DateTime           @default(now())
 
   @@index([groupId, createdAt])
+}
+
+// ── Google Contacts sync (owner 2026-12-14) ─────────────────────────────────────────────────────────────────────────
+
+/// The state of the one connection to the owner's Google Workspace account (GOOGLE_CONTACTS_ACCOUNT).
+enum GoogleContactsConnectionStatus {
+  NOT_CONNECTED
+  CONNECTED
+  /// Google refused the stored authorisation (revoked, expired, password changed): connect again.
+  NEEDS_RECONNECT
+}
+
+/// Google Contacts sync (owner 2026-12-14): the connection to ONE Google Workspace account, authorised by its owner
+/// through OAuth (scope contacts). id "default". The refresh token is stored encrypted (AES-256-GCM, key
+/// GOOGLE_CONTACTS_TOKEN_KEY in the server environment); access tokens are never stored. Never sent to the website.
+model GoogleContactsConnection {
+  id                       String                         @id
+  status                   GoogleContactsConnectionStatus @default(NOT_CONNECTED)
+  googleAccountEmail       String?
+  /// Google's stable account id ("sub").
+  googleAccountId          String?
+  scopes                   String?
+  refreshTokenEncrypted    String?
+  connectedById            String?
+  connectedBy              User?                          @relation("GoogleContactsConnectedBy", fields: [connectedById], references: [id], onDelete: SetNull)
+  connectedAt              DateTime?
+  /// A connection being authorised: SHA-256 of the one-time OAuth state, the PKCE verifier (encrypted), who asked, until when.
+  pendingStateHash         String?                        @unique
+  pendingVerifierEncrypted String?
+  pendingById              String?
+  pendingExpiresAt         DateTime?
+  /// The last plain-words problem (never a token or a secret).
+  lastError                String?
+  createdAt                DateTime                       @default(now())
+  updatedAt                DateTime                       @updatedAt
+}
+
+enum GoogleContactsRunKind {
+  /// Reads the LMS and the Google contacts, proposes changes; writes nothing to Google.
+  DRY_RUN
+  APPLY
+}
+
+enum GoogleContactsRunStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+/// One synchronisation run (a dry run proposes; an apply run carries out approved proposals). counts: the report.
+model GoogleContactsRun {
+  id                 String                   @id @default(uuid())
+  kind               GoogleContactsRunKind
+  status             GoogleContactsRunStatus  @default(RUNNING)
+  googleAccountEmail String
+  startedById        String?
+  startedBy          User?                    @relation("GoogleContactsRunStartedBy", fields: [startedById], references: [id], onDelete: SetNull)
+  startedAt          DateTime                 @default(now())
+  finishedAt         DateTime?
+  counts             Json?
+  error              String?
+  proposals          GoogleContactsProposal[]
+
+  @@index([kind, startedAt])
+}
+
+enum GoogleContactsAction {
+  /// No contact has this number: a new contact would be created.
+  CREATE
+  /// One contact has this number and the same person's name: it would be renamed to the convention.
+  RENAME
+  /// Already named by the convention: nothing to do.
+  NONE
+  /// Not decided automatically (different name, several contacts, same number for different people…): the owner decides.
+  REVIEW
+  /// Not saved (no usable phone number).
+  SKIP
+}
+
+/// What a run found for one person of one school (Super Administrators only: names and phone numbers).
+model GoogleContactsProposal {
+  id                 String               @id @default(uuid())
+  runId              String
+  run                GoogleContactsRun    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  schoolKey          String
+  schoolName         String
+  registrationId     String?
+  /// "HT" or "T".
+  label              String
+  fullName           String
+  /// E.164; empty when the registration has no usable number (SKIP).
+  phone              String
+  /// The registration sections this person comes from: HEAD_TEACHER, CONTACT, COORDINATOR.
+  sources            String[]
+  /// The contact name by the convention: "<School> HT|T <Full name>".
+  targetName         String
+  action             GoogleContactsAction
+  /// Why (a code: NEW_NUMBER, NAME_MATCHES, NAMELESS, ALREADY_CORRECT, DIFFERENT_NAME, SEVERAL_CONTACTS, …).
+  reason             String
+  /// The same in plain words, for the owner (e.g. "Same number as Jean MUNEZERO (contact person)").
+  detail             String?
+  googleResourceName String?
+  googleCurrentName  String?
+  createdAt          DateTime             @default(now())
+
+  @@index([runId, action])
+  @@index([runId, schoolKey])
 }

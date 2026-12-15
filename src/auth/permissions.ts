@@ -153,6 +153,9 @@ export const PERMISSIONS = [
   'communicationGroups.manage',  // create, archive and restore communication groups, see and manage every group, add
                                  // members from camps and competitions: Administrators and Super Admins by default.
                                  // Inside a group its own ADMIN / MODERATOR roles decide (never an LMS permission).
+  // ── Google Contacts sync (owner 2026-12-14) ──
+  'googleContacts.manage',       // Super Administrators only (never grantable): connect the owner's Google Workspace account,
+                                 // run the dry run and read its proposals (school contacts' names and phone numbers).
   // ── Predefined e-mails (owner 2026-12-09): e-mails written in advance by Administrators (email.bulkSend) ──
   'emails.sendPredefined',       // send a predefined e-mail to the addresses one chooses (directory schools, LMS people,
                                  // typed addresses): Administrators and Super Admins by default; grantable to an
@@ -370,6 +373,8 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     'competitions.resources.view': 'global', 'competitions.resources.manage': 'global',
     'emails.sendPredefined': 'global', 'emails.sendToGroups': 'global',
     'communicationGroups.manage': 'global',
+    // Google Contacts sync (owner 2026-12-14): Super Administrators only.
+    'googleContacts.manage': 'global',
   },
 };
 
@@ -395,6 +400,8 @@ export const NEVER_GRANTABLE: readonly Permission[] = [
   'tests.reassignSubmission',
   // Registration data (owner 2026-11-23): every account's personal registration data — Super Administrators alone.
   'registrationData.manage',
+  // Google Contacts sync (owner 2026-12-14): one person's Google account and every school contact's number.
+  'googleContacts.manage',
 ];
 
 // ── Legacy lists, returned unchanged by GET /me/permissions (decision A1) ────
