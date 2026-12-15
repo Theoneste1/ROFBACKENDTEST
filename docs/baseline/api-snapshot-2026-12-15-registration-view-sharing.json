@@ -6,11 +6,11 @@
     "openapi": "3.0.0"
   },
   "counts": {
-    "operations": 786,
-    "paths": 662,
+    "operations": 795,
+    "paths": 671,
     "schemas": 296
   },
-  "fingerprint": "03977c79fb1fb9d28c21249e7160eb6eecbc288a11161cefce3d114ded2c6143",
+  "fingerprint": "fd9328eed01248644fd7a354a10cfac0e8e7fef8e4d39337d61b1cce221bffae",
   "operations": [
     {
       "key": "GET /api/v1",
@@ -7412,6 +7412,314 @@
       },
       "responses": {
         "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/google-contacts",
+      "operationId": "GoogleContactsController_status",
+      "tags": [
+        "google-contacts"
+      ],
+      "roles": [
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/admin/google-contacts/connect",
+      "operationId": "GoogleContactsController_connect",
+      "tags": [
+        "google-contacts"
+      ],
+      "roles": [
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/admin/google-contacts/disconnect",
+      "operationId": "GoogleContactsController_disconnect",
+      "tags": [
+        "google-contacts"
+      ],
+      "roles": [
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "POST /api/v1/admin/google-contacts/dry-runs",
+      "operationId": "GoogleContactsController_dryRun",
+      "tags": [
+        "google-contacts"
+      ],
+      "roles": [
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [],
+      "requestBody": null,
+      "responses": {
+        "201": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/google-contacts/runs",
+      "operationId": "GoogleContactsController_runs",
+      "tags": [
+        "google-contacts"
+      ],
+      "roles": [
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/google-contacts/runs/{id}",
+      "operationId": "GoogleContactsController_run",
+      "tags": [
+        "google-contacts"
+      ],
+      "roles": [
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/google-contacts/runs/{id}/proposals",
+      "operationId": "GoogleContactsController_proposals",
+      "tags": [
+        "google-contacts"
+      ],
+      "roles": [
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "action",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "CREATE",
+              "NONE",
+              "RENAME",
+              "REVIEW",
+              "SKIP"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/admin/google-contacts/runs/{id}/proposals.csv",
+      "operationId": "GoogleContactsController_proposalsCsv",
+      "tags": [
+        "google-contacts"
+      ],
+      "roles": [
+        "SUPER_ADMIN"
+      ],
+      "public": false,
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "action",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "CREATE",
+              "NONE",
+              "RENAME",
+              "REVIEW",
+              "SKIP"
+            ]
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "text/csv": {
+            "type": "string"
+          }
+        },
         "default": {
           "application/json": {
             "ref": "Error"
@@ -26570,6 +26878,7 @@
           "schema": {
             "type": "string",
             "enum": [
+              "dateOfBirth",
               "email",
               "grade",
               "lastLoginAt",
@@ -43742,6 +44051,52 @@
               "STUDENT_REGISTRATION",
               "TEACHER_REGISTRATION"
             ]
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": null,
+        "default": {
+          "application/json": {
+            "ref": "Error"
+          }
+        }
+      }
+    },
+    {
+      "key": "GET /api/v1/google-contacts/oauth/callback",
+      "operationId": "GoogleContactsOAuthController_callback",
+      "tags": [
+        "google-contacts"
+      ],
+      "roles": [
+        "PUBLIC"
+      ],
+      "public": true,
+      "parameters": [
+        {
+          "name": "code",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "any"
+          }
+        },
+        {
+          "name": "error",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "any"
+          }
+        },
+        {
+          "name": "state",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "any"
           }
         }
       ],

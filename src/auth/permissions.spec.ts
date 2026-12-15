@@ -337,7 +337,9 @@ describe('permissions', () => {
       ADMIN: ADMIN_TABLE,
       SUPER_ADMIN: { ...ADMIN_TABLE, 'permissions.manageOverrides': G, 'settings.manageSystem': G, 'schools.syncDirectory': G, 'registrationData.manage': G,
         // Camp invitations (owner 2026-12-06): the Super Admin by default; others by individual grant only.
-        'campInvitations.manage': G, 'campInvitations.send': G, 'emails.sendPredefined': G, 'emails.sendToGroups': G, 'communicationGroups.manage': G },
+        'campInvitations.manage': G, 'campInvitations.send': G, 'emails.sendPredefined': G, 'emails.sendToGroups': G, 'communicationGroups.manage': G,
+        // Google Contacts sync (owner 2026-12-14): Super Administrators only.
+        'googleContacts.manage': G },
     };
 
     EXPECTED.ROF_STAFF = EXPECTED.HEAD_COACH;

@@ -473,6 +473,8 @@ const DECEMBER_CAMPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-11-december-
 const CAMP_PARENTAL_FORM_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-12-camp-parental-form.json';
 const COMMUNICATION_GROUPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-communication-groups.json';
 const COMMUNICATION_GROUPS_DOCS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-communication-groups-docs.json';
+const GOOGLE_CONTACTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-14-google-contacts.json';
+const USERS_DATE_OF_BIRTH_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-users-date-of-birth.json';
 const REGISTRATION_VIEW_SHARING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-registration-view-sharing.json';
 const CURRENT_SNAPSHOT = REGISTRATION_VIEW_SHARING_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
@@ -2471,9 +2473,9 @@ describe('approved API contract history', () => {
     ]);
   });
 
-  test('Communication Groups docs → sharing a Registration data view (owner 2026-12-15): the share route; the run body documented; nothing else', () => {
-    for (const f of [COMMUNICATION_GROUPS_DOCS_SNAPSHOT, REGISTRATION_VIEW_SHARING_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
-    const res = compare(JSON.parse(readFileSync(COMMUNICATION_GROUPS_DOCS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(REGISTRATION_VIEW_SHARING_SNAPSHOT, 'utf8')));
+  test('Users date of birth → sharing a Registration data view (owner 2026-12-15): the share route; the run body documented; nothing else', () => {
+    for (const f of [USERS_DATE_OF_BIRTH_SNAPSHOT, REGISTRATION_VIEW_SHARING_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(USERS_DATE_OF_BIRTH_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(REGISTRATION_VIEW_SHARING_SNAPSHOT, 'utf8')));
     assert.equal(res.versionMismatch, false);
     assert.deepEqual(res.breaking, []);
     assert.deepEqual(res.review, []);
@@ -2481,6 +2483,32 @@ describe('approved API contract history', () => {
       'GET /api/v1/reports/{id}/run: response 200 body added',
       'POST /api/v1/admin/registration-data/saved-filters/{id}/report: operation added',
     ]);
+  });
+  test('Google Contacts → Users date of birth (owner 2026-12-15): the Users list sorts by date of birth; nothing else', () => {
+    for (const f of [GOOGLE_CONTACTS_SNAPSHOT, USERS_DATE_OF_BIRTH_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_CONTACTS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(USERS_DATE_OF_BIRTH_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, ['GET /api/v1/admin/users › query parameter sort: enum values added: dateOfBirth']);
+  });
+  test('Communication Groups docs → Google Contacts sync, PR 1 (owner 2026-12-14): the 9 connection and dry-run routes; nothing breaking or for review', () => {
+    for (const f of [COMMUNICATION_GROUPS_DOCS_SNAPSHOT, GOOGLE_CONTACTS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(COMMUNICATION_GROUPS_DOCS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_CONTACTS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'GET /api/v1/admin/google-contacts/runs/{id}/proposals.csv: operation added',
+      'GET /api/v1/admin/google-contacts/runs/{id}/proposals: operation added',
+      'GET /api/v1/admin/google-contacts/runs/{id}: operation added',
+      'GET /api/v1/admin/google-contacts/runs: operation added',
+      'GET /api/v1/admin/google-contacts: operation added',
+      'GET /api/v1/google-contacts/oauth/callback: operation added',
+      'POST /api/v1/admin/google-contacts/connect: operation added',
+      'POST /api/v1/admin/google-contacts/disconnect: operation added',
+      'POST /api/v1/admin/google-contacts/dry-runs: operation added',
+    ].sort());
   });
   test('Communication Groups → their documented bodies (local application test 2026-12-13): documentation only, the group routes only', () => {
     // The DTOs lived in the controller file, which the OpenAPI plugin does not read: every group body and query was
