@@ -8,6 +8,10 @@ export interface ColumnSetting { key: string; visible: boolean }
 
 const col = (key: string, label: string, defaultVisible: boolean): ColumnDef => ({ key, label, defaultVisible });
 
+// Date of birth and age (owner 2026-12-15): every user table; shown by default for students (adults registered as
+// students stand out), elsewhere under Columns.
+const BIRTH = (visible: boolean) => [col('dateOfBirth', 'Date of birth', visible), col('age', 'Age', false)];
+
 const COMMON_END = [
   col('accountStatus', 'Account status', true), col('registeredAt', 'Registration date', true), col('lastLoginAt', 'Last login', true),
   col('username', 'Username', false), col('country', 'Country', false),
@@ -18,20 +22,20 @@ export const TABLES: Readonly<Record<string, readonly ColumnDef[]>> = {
   // (the school's district), hidden by default — an Administrator makes them the organization default under Columns.
   'users.all': [
     col('name', 'Full name', true), col('email', 'Email', true), col('role', 'Role', true), col('school', 'School', true),
-    col('schoolRole', 'Division', false), col('district', 'District', false), ...COMMON_END,
+    col('schoolRole', 'Division', false), col('district', 'District', false), ...BIRTH(false), ...COMMON_END,
   ],
   'users.students': [
     col('name', 'Full name', true), col('email', 'Email', true), col('school', 'School', true), col('district', 'District', false), col('grade', 'Grade', true),
-    col('olympiadLevel', 'Olympiad level', true), col('subjects', 'Olympiad subjects', false), ...COMMON_END,
+    col('olympiadLevel', 'Olympiad level', true), col('subjects', 'Olympiad subjects', false), ...BIRTH(true), ...COMMON_END,
   ],
-  'users.coaches': [col('name', 'Full name', true), col('email', 'Email', true), col('subjects', 'Olympiad subjects', true), col('banking', 'Banking information', true), ...COMMON_END],
-  'users.headCoaches': [col('name', 'Full name', true), col('email', 'Email', true), col('subjects', 'Olympiad subjects', true), col('banking', 'Banking information', true), ...COMMON_END],
+  'users.coaches': [col('name', 'Full name', true), col('email', 'Email', true), col('subjects', 'Olympiad subjects', true), col('banking', 'Banking information', true), ...BIRTH(false), ...COMMON_END],
+  'users.headCoaches': [col('name', 'Full name', true), col('email', 'Email', true), col('subjects', 'Olympiad subjects', true), col('banking', 'Banking information', true), ...BIRTH(false), ...COMMON_END],
   'users.teachers': [
     col('name', 'Full name', true), col('email', 'Email', true), col('school', 'School', true), col('schoolRole', 'Division', false),
     col('district', 'District', false), col('testSubmission', 'Test submission', true),
-    col('banking', 'Banking information', true), ...COMMON_END,
+    col('banking', 'Banking information', true), ...BIRTH(false), ...COMMON_END,
   ],
-  'users.admins': [col('name', 'Full name', true), col('email', 'Email', true), col('role', 'Role', true), ...COMMON_END],
+  'users.admins': [col('name', 'Full name', true), col('email', 'Email', true), col('role', 'Role', true), ...BIRTH(false), ...COMMON_END],
 };
 
 export const TABLE_KEYS = Object.keys(TABLES);

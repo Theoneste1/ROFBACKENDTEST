@@ -8,6 +8,7 @@
  */
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 
+import { AuditService } from '../audit/audit.service.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { AppError } from '../common/errors/app-error.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -16,6 +17,7 @@ import { FieldCatalogueService } from './field-catalogue.service.js';
 import { CATEGORIES, CATEGORY_KEYS, type CategoryKey } from './field-policy.js';
 import { compileFilter, compileSort, QueryProblem, type FilterGroup, type SortSpec } from './query-compiler.js';
 import { RegistrationDataService } from './registration-data.service.js';
+import { REGISTRATION_VIEW_SOURCE } from './registration-view-report.js';
 
 export interface SavedFilterInput { name: string; category: string; filter: FilterGroup; columns: string[]; sort?: SortSpec[]; shared?: boolean }
 
@@ -35,7 +37,33 @@ export class SavedViewsService {
     private readonly prisma: PrismaService,
     private readonly catalogue: FieldCatalogueService,
     private readonly data: RegistrationDataService,
+    private readonly audit: AuditService,
   ) {}
+
+  /** The report sharing a saved view (owner 2026-12-15), if any. */
+  private linked(id: string) {
+    return { source: REGISTRATION_VIEW_SOURCE, deletedAt: null, filters: { path: ['savedFilterId'], equals: id } } satisfies Prisma.CustomReportWhereInput;
+  }
+
+  /**
+   * Share a saved view with people (owner 2026-12-15): the report that follows this view — created once, then reused —
+   * whose access is set in Reports (people, a role, a school's teachers; view or download; expiry; revoke; access log).
+   */
+  async asReport(id: string, viewer: AuthUser) {
+    const v = await this.own(id, viewer);
+    const description = `Registration data · ${CATEGORIES[v.category as CategoryKey]?.label ?? v.category}. Shared from a saved view: it follows the view (its filters and columns).`;
+    const existing = await this.prisma.customReport.findFirst({ where: this.linked(id), select: { id: true } });
+    if (existing) {
+      await this.prisma.customReport.update({ where: { id: existing.id }, data: { name: v.name, description, updatedById: viewer.id } });
+      return { reportId: existing.id, created: false };
+    }
+    const r = await this.prisma.customReport.create({
+      data: { name: v.name, description, source: REGISTRATION_VIEW_SOURCE, columns: [], filters: { savedFilterId: id }, sort: [], createdById: viewer.id, updatedById: viewer.id },
+      select: { id: true },
+    });
+    await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_CREATED', entity: 'CustomReport', entityId: r.id, metadata: { name: v.name, source: REGISTRATION_VIEW_SOURCE, savedFilterId: id } });
+    return { reportId: r.id, created: true };
+  }
 
   /** The filter, columns and sort are checked against today's fields of the category; every problem is reported. */
   private async assertValid(input: SavedFilterInput) {
@@ -107,11 +135,15 @@ export class SavedViewsService {
       data: { name: input.name, category: cat, filter: input.filter as never, columns: input.columns, sort: (input.sort ?? []) as never, shared: !!input.shared },
       include: { owner: OWNER },
     }).catch((e: unknown) => this.nameTaken(e));
+    // A shared copy keeps the view's name (its filters and columns are read from the view each time).
+    await this.prisma.customReport.updateMany({ where: this.linked(id), data: { name: r.name, updatedById: viewer.id } });
     return this.view(r, viewer);
   }
 
   async remove(id: string, viewer: AuthUser) {
     await this.own(id, viewer);
+    // Deleting the view ends its sharing: the report is closed (kept, with its access, for the history).
+    await this.prisma.customReport.updateMany({ where: this.linked(id), data: { deletedAt: new Date() } });
     await this.prisma.registrationSavedFilter.delete({ where: { id } });
     return { id, deleted: true };
   }

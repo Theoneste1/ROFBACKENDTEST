@@ -91,6 +91,10 @@ describe('registration data — filters', () => {
     expect(inner([{ field: 'user.firstName', operator: 'notContains', value: 'x' }])).toEqual({ NOT: { firstName: { contains: 'x', mode: 'insensitive' } } });
     expect(inner([{ field: 'user.phone', operator: 'neq', value: '+250' }])).toEqual({ OR: [{ phone: null }, { NOT: { phone: { equals: '+250', mode: 'insensitive' } } }] });
     expect(inner([{ field: 'user.phone', operator: 'isEmpty' }])).toEqual({ OR: [{ phone: null }, { phone: '' }] });
+    // A required text column is never null (owner 2026-12-15: "First name is not empty" failed): empty is '' only.
+    expect(inner([{ field: 'user.firstName', operator: 'isEmpty' }])).toEqual({ OR: [{ firstName: '' }] });
+    expect(inner([{ field: 'user.firstName', operator: 'isNotEmpty' }])).toEqual({ NOT: { OR: [{ firstName: '' }] } });
+    expect(JSON.stringify(inner([{ field: 'user.firstName', operator: 'isNotEmpty' }]))).not.toContain('null');
     expect(inner([{ field: 'user.phone', operator: 'isNotEmpty' }])).toEqual({ NOT: { OR: [{ phone: null }, { phone: '' }] } });
   });
 

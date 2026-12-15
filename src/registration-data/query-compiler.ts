@@ -161,11 +161,16 @@ function onRow(f: Field, cond: Record<string, unknown>): Prisma.UserWhereInput {
 function emptyWhere(f: Field): Prisma.UserWhereInput {
   const t = target(f);
   const list = f.type === 'enumList' || f.type === 'textList';
+  // A required column is never null: comparing it with null is refused by the database client (owner 2026-12-15: "First
+  // name is not empty" failed). Empty there means '' only.
+  const canBeNull = f.nullable || t.through !== 'self';
   const emptyCol: Array<Record<string, unknown>> = list ? [{ [t.column]: { isEmpty: true } }]
-    : f.type === 'text' ? [{ [t.column]: null }, { [t.column]: '' }] : f.nullable || t.through !== 'self' ? [{ [t.column]: null }] : [];
+    : f.type === 'text' ? [...(canBeNull ? [{ [t.column]: null }] : []), { [t.column]: '' }] : canBeNull ? [{ [t.column]: null }] : [];
   if (t.through === 'self') return emptyCol.length ? { OR: emptyCol } as Prisma.UserWhereInput : { id: { in: [] } };
   if (t.through === 'one') return { OR: [{ [t.relation]: { is: null } }, ...emptyCol.map((c) => ({ [t.relation]: { is: c } }))] } as Prisma.UserWhereInput;
-  const notEmpty = list ? { NOT: { [t.column]: { isEmpty: true } } } : f.type === 'text' ? { AND: [{ [t.column]: { not: null } }, { NOT: { [t.column]: '' } }] } : { [t.column]: { not: null } };
+  const notEmpty = list ? { NOT: { [t.column]: { isEmpty: true } } }
+    : f.type === 'text' ? (f.nullable ? { AND: [{ [t.column]: { not: null } }, { NOT: { [t.column]: '' } }] } : { NOT: { [t.column]: '' } })
+      : { [t.column]: { not: null } };
   return { NOT: { [t.relation]: { some: { supersededAt: null, ...notEmpty } } } } as Prisma.UserWhereInput;
 }
 

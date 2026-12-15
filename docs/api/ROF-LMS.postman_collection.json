@@ -11645,7 +11645,7 @@
                   "key": "sort",
                   "value": "name",
                   "disabled": true,
-                  "description": "Sort column (owner 2026-11-22): name, email, role, grade, registeredAt (default) or lastLoginAt."
+                  "description": "Sort column (owner 2026-11-22): name, email, role, grade, registeredAt (default), lastLoginAt or dateOfBirth (2026-12-15, oldest first)."
                 },
                 {
                   "key": "order",
@@ -20997,6 +20997,307 @@
       ]
     },
     {
+      "name": "google-contacts",
+      "item": [
+        {
+          "name": "GET /admin/google-contacts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-contacts/connect",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/connect",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "connect"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-contacts/disconnect",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/disconnect",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "disconnect"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-contacts/dry-runs",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/dry-runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "dry-runs"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-contacts/runs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "runs"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-contacts/runs/{id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/runs/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "runs",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-contacts/runs/{id}/proposals",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/runs/:id/proposals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "runs",
+                ":id",
+                "proposals"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "action",
+                  "value": "CREATE",
+                  "disabled": true,
+                  "description": "CREATE, RENAME, NONE (already correct), REVIEW or SKIP."
+                },
+                {
+                  "key": "search",
+                  "value": "search",
+                  "disabled": true,
+                  "description": "A name, a school or a number."
+                }
+              ]
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-contacts/runs/{id}/proposals.csv",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/runs/:id/proposals.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "runs",
+                ":id",
+                "proposals.csv"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "action",
+                  "value": "CREATE",
+                  "disabled": true,
+                  "description": "CREATE, RENAME, NONE (already correct), REVIEW or SKIP."
+                },
+                {
+                  "key": "search",
+                  "value": "search",
+                  "disabled": true,
+                  "description": "A name, a school or a number."
+                }
+              ]
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /google-contacts/oauth/callback",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/google-contacts/oauth/callback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "google-contacts",
+                "oauth",
+                "callback"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "error",
+                  "value": "[object Object]",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "state",
+                  "value": "[object Object]",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "code",
+                  "value": "[object Object]",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** Public (no token)"
+          }
+        }
+      ]
+    },
+    {
       "name": "Health",
       "item": [
         {
@@ -24250,6 +24551,35 @@
                 "registration-data",
                 "saved-filters",
                 ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `registrationData.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/registration-data/saved-filters/{id}/report",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/registration-data/saved-filters/:id/report",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "registration-data",
+                "saved-filters",
+                ":id",
+                "report"
               ],
               "variable": [
                 {

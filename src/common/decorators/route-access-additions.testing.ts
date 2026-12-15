@@ -405,6 +405,8 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/admin/registration-data/saved-filters  RegistrationDataController.createFilter':                 SUPER_ADMIN_ONLY,
   'PUT /api/v1/admin/registration-data/saved-filters/:id  RegistrationDataController.updateFilter':              SUPER_ADMIN_ONLY,
   'DELETE /api/v1/admin/registration-data/saved-filters/:id  RegistrationDataController.removeFilter':           SUPER_ADMIN_ONLY,
+  // Share a saved view through Reports (owner 2026-12-15).
+  'POST /api/v1/admin/registration-data/saved-filters/:id/report  RegistrationDataController.shareFilter':              SUPER_ADMIN_ONLY,
   'GET /api/v1/admin/registration-data/layouts/:category  RegistrationDataController.layout':                    SUPER_ADMIN_ONLY,
   'PUT /api/v1/admin/registration-data/layouts/:category  RegistrationDataController.saveLayout':                SUPER_ADMIN_ONLY,
   'DELETE /api/v1/admin/registration-data/layouts/:category  RegistrationDataController.resetLayout':            SUPER_ADMIN_ONLY,
@@ -628,6 +630,17 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/school/camp-invitations  SchoolCampInvitationsController.list':                                   TEACHERS_ONLY,
   'GET /api/v1/school/camp-invitations/:id/letter.pdf  SchoolCampInvitationsController.letter':                  TEACHERS_ONLY,
   'GET /api/v1/school/camp-invitations/:id/parental-form  SchoolCampInvitationsController.parentalForm':          TEACHERS_ONLY,
+  // Google Contacts sync (owner 2026-12-14): googleContacts.manage — Super Administrators only (never grantable); Google's
+  // return after the consent page is public (the one-time state started by a Super Administrator decides).
+  'GET /api/v1/admin/google-contacts  GoogleContactsController.status':                                                 SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-contacts/connect  GoogleContactsController.connect':                                       SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-contacts/disconnect  GoogleContactsController.disconnect':                                 SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-contacts/dry-runs  GoogleContactsController.dryRun':                                       SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-contacts/runs  GoogleContactsController.runs':                                              SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-contacts/runs/:id  GoogleContactsController.run':                                           SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-contacts/runs/:id/proposals  GoogleContactsController.proposals':                           SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-contacts/runs/:id/proposals.csv  GoogleContactsController.proposalsCsv':                    SUPER_ADMIN_ONLY,
+  'GET /api/v1/google-contacts/oauth/callback  GoogleContactsOAuthController.callback':                                 PUBLIC,
   // Communication Groups (owner 2026-12-13): administration (communicationGroups.manage) and every role (membership
   // and the group role decide in the service; an unknown role is refused).
   'POST /api/v1/admin/communication-groups  AdminCommunicationGroupsController.create':                                ADMINISTRATORS,
