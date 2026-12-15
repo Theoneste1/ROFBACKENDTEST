@@ -166,7 +166,8 @@ export class RegistrationDataService {
   }
 
   /** The where clause of a query: the category's accounts, the search box and the filter. */
-  private async compile(input: QueryInput) {
+  /** `restrict`: further limits for a shared report's reader (Super Administrator privacy, a school grant). */
+  private async compile(input: QueryInput, restrict?: Prisma.UserWhereInput) {
     const category = requireCategory(input.category);
     const fields = await this.catalogue.forCategory(category);
     const byKey = new Map(fields.map((f) => [f.key, f]));
@@ -176,7 +177,7 @@ export class RegistrationDataService {
     if (!chosen.length) throw invalid(['Choose at least one column.']);
     try {
       const roles = CATEGORIES[category].roles;
-      const where: Prisma.UserWhereInput = { AND: [roles ? { role: { in: roles as never } } : {}, searchWhere(input.search), compileFilter(input.filter, fields)] };
+      const where: Prisma.UserWhereInput = { AND: [roles ? { role: { in: roles as never } } : {}, searchWhere(input.search), compileFilter(input.filter, fields), restrict ?? {}] };
       return { category, fields, chosen, where, orderBy: compileSort(input.sort, fields) };
     } catch (e) {
       if (e instanceof QueryProblem) throw invalid(e.problems);
@@ -204,9 +205,54 @@ export class RegistrationDataService {
     };
   }
 
+  /** A saved view as a query (a Registration data view shared through Reports); null when it was deleted. */
+  async savedViewInput(id: string): Promise<{ name: string; ownerId: string; input: QueryInput } | null> {
+    const v = await this.prisma.registrationSavedFilter.findUnique({ where: { id } });
+    if (!v) return null;
+    return {
+      name: v.name, ownerId: v.ownerId,
+      input: { category: requireCategory(v.category), columns: v.columns as string[], filter: v.filter as unknown as FilterGroup, sort: v.sort as unknown as SortSpec[] },
+    };
+  }
+
+  /**
+   * One page of a saved view for Reports (shared, read only): each value as people read it (the export's text), the
+   * columns' labels, and which of them hold personal data (for the access log).
+   */
+  async reportPage(input: QueryInput, restrict: Prisma.UserWhereInput, page = 1, limit = 50) {
+    const q = await this.compile(input, restrict);
+    const take = Math.min(Math.max(1, Math.trunc(limit) || 50), PAGE_MAX);
+    const p = Math.max(1, Math.trunc(page) || 1);
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.user.findMany({ where: q.where, orderBy: q.orderBy, select: compileSelect(q.chosen), skip: (p - 1) * take, take }),
+      this.prisma.user.count({ where: q.where }),
+    ]);
+    return {
+      columns: q.chosen.map((f) => ({ key: f.key, label: f.label, type: 'text' })),
+      rows: (rows as unknown as Array<Record<string, unknown>>).map((r) => q.chosen.map((f) => exportText(f, valueOf(f, r)))),
+      personal: q.chosen.filter((f) => f.personal).map((f) => f.key),
+      category: CATEGORIES[q.category].label,
+      meta: { page: p, limit: take, total, totalPages: Math.max(1, Math.ceil(total / take)) },
+    };
+  }
+
+  /** Every row of a saved view for a Reports document (capped by the caller): headers and texts. */
+  async reportRows(input: QueryInput, restrict: Prisma.UserWhereInput, max: number) {
+    const q = await this.compile(input, restrict);
+    const total = await this.prisma.user.count({ where: q.where });
+    if (total > max) {
+      throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'EXPORT_TOO_LARGE', `This report has ${total} rows; add filters to download at most ${max}.`, { total, max });
+    }
+    const rows = await this.prisma.user.findMany({ where: q.where, orderBy: q.orderBy, select: compileSelect(q.chosen) }) as unknown as Array<Record<string, unknown>>;
+    return {
+      headers: q.chosen.map((f) => f.label), rows: rows.map((r) => q.chosen.map((f) => exportText(f, valueOf(f, r)))),
+      personal: q.chosen.filter((f) => f.personal).map((f) => f.key), category: CATEGORIES[q.category].label,
+    };
+  }
+
   /** The filtered rows as CSV or Excel, the chosen columns in order. Streamed; audited. */
-  async export(input: QueryInput, format: 'csv' | 'xlsx', viewer: AuthUser, res: Response) {
-    const q = await this.compile(input);
+  async export(input: QueryInput, format: 'csv' | 'xlsx', viewer: AuthUser, res: Response, restrict?: Prisma.UserWhereInput, fileBase?: string) {
+    const q = await this.compile(input, restrict);
     const total = await this.prisma.user.count({ where: q.where });
     if (total > EXPORT_MAX_ROWS) {
       throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'EXPORT_TOO_LARGE',
@@ -221,7 +267,7 @@ export class RegistrationDataService {
       (rows) => rows.map((r) => q.chosen.map((f) => exportText(f, valueOf(f, r)))),
     );
     const headers = q.chosen.map((f) => f.label);
-    const base = `registration-data-${CATEGORIES[q.category].label.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}`;
+    const base = fileBase ?? `registration-data-${CATEGORIES[q.category].label.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}`;
     await this.audit.log({
       actorId: viewer.id, actorRole: viewer.role, action: 'REGISTRATION_DATA_EXPORTED', entity: 'User', entityId: null,
       metadata: {

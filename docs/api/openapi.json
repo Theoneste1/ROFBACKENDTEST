@@ -22861,6 +22861,45 @@
         "description": "**Access:** permission `registrationData.manage` (SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/registration-data/saved-filters/{id}/report": {
+      "post": {
+        "operationId": "RegistrationDataController_shareFilter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Share your saved filter with people (owner 2026-12-15): the report that follows it, to give access to in Reports\n(people, a role, a school's teachers — never students; view or download; expiry; revoke).",
+        "tags": [
+          "registration-data"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "registrationData.manage",
+        "description": "**Access:** permission `registrationData.manage` (SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/registration-data/layouts/{category}": {
       "get": {
         "operationId": "RegistrationDataController_layout",
@@ -23562,7 +23601,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error",

@@ -6674,6 +6674,14 @@
     "tag": "registration-data"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/registration-data/saved-filters/{id}/report",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "registration-data"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/registration-data/users/{id}",
     "roles": [

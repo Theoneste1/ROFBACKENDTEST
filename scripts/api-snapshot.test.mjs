@@ -473,7 +473,8 @@ const DECEMBER_CAMPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-11-december-
 const CAMP_PARENTAL_FORM_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-12-camp-parental-form.json';
 const COMMUNICATION_GROUPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-communication-groups.json';
 const COMMUNICATION_GROUPS_DOCS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-communication-groups-docs.json';
-const CURRENT_SNAPSHOT = COMMUNICATION_GROUPS_DOCS_SNAPSHOT;
+const REGISTRATION_VIEW_SHARING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-registration-view-sharing.json';
+const CURRENT_SNAPSHOT = REGISTRATION_VIEW_SHARING_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2470,6 +2471,17 @@ describe('approved API contract history', () => {
     ]);
   });
 
+  test('Communication Groups docs → sharing a Registration data view (owner 2026-12-15): the share route; the run body documented; nothing else', () => {
+    for (const f of [COMMUNICATION_GROUPS_DOCS_SNAPSHOT, REGISTRATION_VIEW_SHARING_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(COMMUNICATION_GROUPS_DOCS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(REGISTRATION_VIEW_SHARING_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'GET /api/v1/reports/{id}/run: response 200 body added',
+      'POST /api/v1/admin/registration-data/saved-filters/{id}/report: operation added',
+    ]);
+  });
   test('Communication Groups → their documented bodies (local application test 2026-12-13): documentation only, the group routes only', () => {
     // The DTOs lived in the controller file, which the OpenAPI plugin does not read: every group body and query was
     // documented empty, and the report resolution pointed at the Discussions body (a shared class name). The API itself

@@ -24264,6 +24264,35 @@
           }
         },
         {
+          "name": "POST /admin/registration-data/saved-filters/{id}/report",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/registration-data/saved-filters/:id/report",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "registration-data",
+                "saved-filters",
+                ":id",
+                "report"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `registrationData.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
           "name": "GET /admin/registration-data/users/{id}",
           "request": {
             "method": "GET",

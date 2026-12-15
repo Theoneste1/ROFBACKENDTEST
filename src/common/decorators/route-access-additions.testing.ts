@@ -405,6 +405,8 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/admin/registration-data/saved-filters  RegistrationDataController.createFilter':                 SUPER_ADMIN_ONLY,
   'PUT /api/v1/admin/registration-data/saved-filters/:id  RegistrationDataController.updateFilter':              SUPER_ADMIN_ONLY,
   'DELETE /api/v1/admin/registration-data/saved-filters/:id  RegistrationDataController.removeFilter':           SUPER_ADMIN_ONLY,
+  // Share a saved view through Reports (owner 2026-12-15).
+  'POST /api/v1/admin/registration-data/saved-filters/:id/report  RegistrationDataController.shareFilter':              SUPER_ADMIN_ONLY,
   'GET /api/v1/admin/registration-data/layouts/:category  RegistrationDataController.layout':                    SUPER_ADMIN_ONLY,
   'PUT /api/v1/admin/registration-data/layouts/:category  RegistrationDataController.saveLayout':                SUPER_ADMIN_ONLY,
   'DELETE /api/v1/admin/registration-data/layouts/:category  RegistrationDataController.resetLayout':            SUPER_ADMIN_ONLY,
