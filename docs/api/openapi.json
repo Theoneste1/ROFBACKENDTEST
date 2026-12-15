@@ -11165,7 +11165,7 @@
             "name": "sort",
             "required": false,
             "in": "query",
-            "description": "Sort column (owner 2026-11-22): name, email, role, grade, registeredAt (default) or lastLoginAt.",
+            "description": "Sort column (owner 2026-11-22): name, email, role, grade, registeredAt (default), lastLoginAt or dateOfBirth (2026-12-15, oldest first).",
             "schema": {
               "type": "string",
               "enum": [
@@ -11174,7 +11174,8 @@
                 "role",
                 "grade",
                 "registeredAt",
-                "lastLoginAt"
+                "lastLoginAt",
+                "dateOfBirth"
               ]
             }
           },

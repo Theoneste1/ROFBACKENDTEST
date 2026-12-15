@@ -474,7 +474,8 @@ const CAMP_PARENTAL_FORM_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-12-camp-
 const COMMUNICATION_GROUPS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-communication-groups.json';
 const COMMUNICATION_GROUPS_DOCS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-13-communication-groups-docs.json';
 const GOOGLE_CONTACTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-14-google-contacts.json';
-const CURRENT_SNAPSHOT = GOOGLE_CONTACTS_SNAPSHOT;
+const USERS_DATE_OF_BIRTH_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-users-date-of-birth.json';
+const CURRENT_SNAPSHOT = USERS_DATE_OF_BIRTH_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2471,6 +2472,14 @@ describe('approved API contract history', () => {
     ]);
   });
 
+  test('Google Contacts → Users date of birth (owner 2026-12-15): the Users list sorts by date of birth; nothing else', () => {
+    for (const f of [GOOGLE_CONTACTS_SNAPSHOT, USERS_DATE_OF_BIRTH_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_CONTACTS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(USERS_DATE_OF_BIRTH_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual(res.additive, ['GET /api/v1/admin/users › query parameter sort: enum values added: dateOfBirth']);
+  });
   test('Communication Groups docs → Google Contacts sync, PR 1 (owner 2026-12-14): the 9 connection and dry-run routes; nothing breaking or for review', () => {
     for (const f of [COMMUNICATION_GROUPS_DOCS_SNAPSHOT, GOOGLE_CONTACTS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
     const res = compare(JSON.parse(readFileSync(COMMUNICATION_GROUPS_DOCS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_CONTACTS_SNAPSHOT, 'utf8')));

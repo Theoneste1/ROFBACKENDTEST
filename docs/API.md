@@ -4872,7 +4872,7 @@ only for a Super Administrator; for anyone else every /admin/users/:id route ans
 | `isActive` | query | boolean |  |  |
 | `isActivated` | query | boolean |  | false = invited / unverified accounts waiting for activation. |
 | `search` | query | string |  |  |
-| `sort` | query | name \| email \| role \| grade \| registeredAt \| lastLoginAt |  | Sort column (owner 2026-11-22): name, email, role, grade, registeredAt (default) or lastLoginAt. |
+| `sort` | query | name \| email \| role \| grade \| registeredAt \| lastLoginAt \| dateOfBirth |  | Sort column (owner 2026-11-22): name, email, role, grade, registeredAt (default), lastLoginAt or dateOfBirth (2026-12-15, oldest first). |
 | `order` | query | asc \| desc |  | asc or desc (default desc for dates, asc otherwise). |
 | `banking` | query | COMPLETE \| INCOMPLETE \| PARTIAL \| NOT_STARTED \| NEEDS_CORRECTION |  | Banking information of Teachers, Coaches and Head Coaches (capability bankingDetails, owner 2026-11-25): COMPLETE, INCOMPLETE (any of the next three), PARTIAL, NOT_STARTED or NEEDS_CORRECTION. Lists only those three roles. |
 

@@ -95,6 +95,8 @@ export function userListOrder(q: Pick<ListUsersQueryDto, 'sort' | 'order'>): Pri
       : q.sort === 'email' ? [{ email: dir }]
         : q.sort === 'role' ? [{ role: dir }, { lastName: 'asc' }]
           : q.sort === 'grade' ? [{ gradeLevel: { sort: dir, nulls: 'last' } }, { lastName: 'asc' }]
+            // Date of birth (owner 2026-12-15): oldest first by default; accounts without one last.
+            : q.sort === 'dateOfBirth' ? [{ dateOfBirth: { sort: dir, nulls: 'last' } }, { lastName: 'asc' }]
             : q.sort === 'lastLoginAt' ? [{ lastLoginAt: { sort: dir, nulls: 'last' } }]
               : [{ createdAt: dir }];
   return [...by, { id: 'asc' }];
@@ -182,8 +184,9 @@ export class UsersService {
     const banking = await this.banking.statusOf(users);
 
     // Lists show phone numbers masked (ACC-16): the full numbers only on one account (GET /admin/users/:id).
-    // Data minimisation (ACC-16 / SEC-03): phones masked and no date of birth in a list; GET /admin/users/:id has both.
-    return paginated(users.map(({ dateOfBirth: _dob, ...row }) => maskContacts(withBanking(banking.get(row.id),
+    // Date of birth (owner 2026-12-15, replacing SEC-03's "no date of birth in a list" for this Administrators' list):
+    // shown, so Administrators and Super Administrators spot adults registered as students (Date of birth / Age columns).
+    return paginated(users.map((row) => maskContacts(withBanking(banking.get(row.id),
       row.role === 'TEACHER'
         ? {
           ...row,

@@ -271,7 +271,7 @@ export class UpdateMeDto {
   olympiadInterestOther?: string | null;
 }
 
-export const USER_SORTS = ['name', 'email', 'role', 'grade', 'registeredAt', 'lastLoginAt'] as const;
+export const USER_SORTS = ['name', 'email', 'role', 'grade', 'registeredAt', 'lastLoginAt', 'dateOfBirth'] as const;
 
 export class ListUsersQueryDto extends PaginationQueryDto {
   @IsOptional() @IsEnum(Role) role?: Role;
@@ -303,7 +303,7 @@ export class ListUsersQueryDto extends PaginationQueryDto {
   @Transform(trim)
   search?: string;
 
-  /** Sort column (owner 2026-11-22): name, email, role, grade, registeredAt (default) or lastLoginAt. */
+  /** Sort column (owner 2026-11-22): name, email, role, grade, registeredAt (default), lastLoginAt or dateOfBirth (2026-12-15, oldest first). */
   @IsOptional() @IsIn(USER_SORTS)
   sort?: (typeof USER_SORTS)[number];
 
