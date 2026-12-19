@@ -4291,6 +4291,20 @@
     "tag": "communication-groups"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/members/{userId}/card",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
     "method": "POST",
     "path": "/api/v1/communication-groups/{id}/members/import",
     "roles": [
@@ -4419,6 +4433,104 @@
   {
     "method": "DELETE",
     "path": "/api/v1/communication-groups/{id}/messages/{messageId}/pin",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/poll",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/poll/close",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/poll/vote",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/poll/vote",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/poll/voters",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/reactions/{type}",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "communication-groups"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/communication-groups/{id}/messages/{messageId}/reactions/{type}",
     "roles": [
       "STUDENT",
       "TEACHER",

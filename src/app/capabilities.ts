@@ -383,6 +383,12 @@ export const FEATURES = {
    * (communicationGroups.manage: create, archive, restore, sources).
    */
   communicationGroups: 'always',
+  /**
+   * Group chat (owner 2026-12-19): in a Communication Group's discussion, reactions (PUT / DELETE
+   * .../messages/:messageId/reactions/:type), @tags with notifications, topics marked as questions (view=questions),
+   * choice questions (the poll routes) and a member's card (GET .../members/:userId/card).
+   */
+  groupChat: 'always',
   predefinedEmails: 'always',
   /**
    * Newsletters (owner 2026-12-10): the Super Administrator's newsletter drafts, written section by section with a live

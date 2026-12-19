@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 795 endpoints — 42 public, 379 administrator-only (Admin and / or Super Admin).
+Totals: 803 endpoints — 42 public, 379 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -668,6 +668,7 @@ Totals: 795 endpoints — 42 public, 379 administrator-only (Admin and / or Supe
 | PATCH | `/api/v1/communication-groups/{id}/members/{userId}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | DELETE | `/api/v1/communication-groups/{id}/members/{userId}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/communication-groups/{id}/members/{userId}/avatar` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/members/{userId}/card` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | POST | `/api/v1/communication-groups/{id}/members/import` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/communication-groups/{id}/messages` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | POST | `/api/v1/communication-groups/{id}/messages` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -678,6 +679,13 @@ Totals: 795 endpoints — 42 public, 379 administrator-only (Admin and / or Supe
 | DELETE | `/api/v1/communication-groups/{id}/messages/{messageId}/hidden` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | PUT | `/api/v1/communication-groups/{id}/messages/{messageId}/pin` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | DELETE | `/api/v1/communication-groups/{id}/messages/{messageId}/pin` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PATCH | `/api/v1/communication-groups/{id}/messages/{messageId}/poll` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/v1/communication-groups/{id}/messages/{messageId}/poll/close` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/communication-groups/{id}/messages/{messageId}/poll/vote` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| DELETE | `/api/v1/communication-groups/{id}/messages/{messageId}/poll/vote` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/communication-groups/{id}/messages/{messageId}/poll/voters` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PUT | `/api/v1/communication-groups/{id}/messages/{messageId}/reactions/{type}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| DELETE | `/api/v1/communication-groups/{id}/messages/{messageId}/reactions/{type}` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/communication-groups/{id}/messages/{messageId}/replies` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | POST | `/api/v1/communication-groups/{id}/messages/{messageId}/report` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/communication-groups/{id}/picture` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
