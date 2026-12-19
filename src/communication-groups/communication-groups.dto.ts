@@ -5,13 +5,13 @@
  */
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 
 import type { Role } from '../generated/prisma/client.js';
 import {
   EMAIL_BODY_MAX, EMAIL_BODY_MIN, EMAIL_SUBJECT_MAX, EMAIL_SUBJECT_MIN, GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, MAX_ADD_AT_ONCE,
-  MAX_EMAIL_ATTACHMENTS, MAX_MESSAGE_ATTACHMENTS, MESSAGE_MAX, REPORT_REASON_MAX,
+  MAX_EMAIL_ATTACHMENTS, MAX_MESSAGE_ATTACHMENTS, MESSAGE_MAX, POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_QUESTION_MAX, REPORT_REASON_MAX,
 } from './communication-groups.rules.js';
 
 export const GROUP_ROLES = ['MEMBER', 'MODERATOR', 'ADMIN'] as const;
@@ -81,15 +81,42 @@ export class MemberRoleDto {
 }
 
 export class MessagesQueryDto extends PageDto {
-  @IsOptional() @IsIn(['all', 'announcements', 'pinned']) view?: 'all' | 'announcements' | 'pinned';
+  @IsOptional() @IsIn(['all', 'announcements', 'pinned', 'questions']) view?: 'all' | 'announcements' | 'pinned' | 'questions';
   @IsOptional() @IsString() @MaxLength(100) search?: string;
+}
+
+/** A choice question in a topic (owner 2026-12-19): 2 to 10 options; one answer unless allowMultiple; an optional closing time. */
+export class GroupPollDto {
+  @IsString() @Length(1, POLL_QUESTION_MAX + 50) question: string;
+  @IsArray() @ArrayMinSize(2) @ArrayMaxSize(POLL_OPTIONS_MAX) @IsString({ each: true }) @MaxLength(POLL_OPTION_MAX + 50, { each: true }) options: string[];
+  @IsOptional() @IsBoolean() allowMultiple?: boolean;
+  /** ISO date and time; null or absent: open until closed by hand. */
+  @IsOptional() @IsDateString() closesAt?: string | null;
 }
 
 export class PostMessageDto {
   @IsString() @Length(1, MESSAGE_MAX + 100) body: string;
   @IsOptional() @IsUUID() parentId?: string;
   @IsOptional() @IsBoolean() isAnnouncement?: boolean;
+  /** A topic marked as a question (the "Questions" filter). */
+  @IsOptional() @IsBoolean() isQuestion?: boolean;
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_MESSAGE_ATTACHMENTS) @IsUUID('all', { each: true }) attachmentIds?: string[];
+  /** A choice question (the group's moderators and administrators only). */
+  @IsOptional() @ValidateNested() @Type(() => GroupPollDto) poll?: GroupPollDto;
+}
+
+/** Change a choice question: the wording and options only while nobody has answered. */
+export class EditGroupPollDto {
+  @IsOptional() @IsString() @Length(1, POLL_QUESTION_MAX + 50) question?: string;
+  @IsOptional() @IsArray() @ArrayMinSize(2) @ArrayMaxSize(POLL_OPTIONS_MAX) @IsString({ each: true }) @MaxLength(POLL_OPTION_MAX + 50, { each: true }) options?: string[];
+  @IsOptional() @IsBoolean() allowMultiple?: boolean;
+  /** ISO date and time, or null to remove the closing time. */
+  @IsOptional() @IsDateString() closesAt?: string | null;
+}
+
+/** One's answer: the chosen options (one unless the question allows several). */
+export class GroupPollVoteDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(POLL_OPTIONS_MAX) @IsUUID('all', { each: true }) optionIds: string[];
 }
 
 export class EditMessageDto {

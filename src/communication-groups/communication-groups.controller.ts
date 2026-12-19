@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res, UploadedFile, UseInterceptors,
+  Body, Controller, Delete, Get, HttpCode, Param, ParseEnumPipe, ParseUUIDPipe, Patch, Post, Put, Query, Res, UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
@@ -12,13 +12,17 @@ import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { uploadOptions } from '../common/storage/upload-options.js';
 import {
-  AddMembersDto, CandidatesQueryDto, CreateGroupDto, EVERY_ROLE, EditMessageDto, EmailDetailQueryDto, ImportMembersDto, ListGroupsQueryDto,
-  MemberRoleDto, MembersQueryDto, MessagesQueryDto, PageDto, PostMessageDto, ReportMessageDto, ReportsQueryDto, ResolveGroupReportDto,
+  AddMembersDto, CandidatesQueryDto, CreateGroupDto, EVERY_ROLE, EditGroupPollDto, EditMessageDto, EmailDetailQueryDto, GroupPollVoteDto, ImportMembersDto,
+  ListGroupsQueryDto, MemberRoleDto, MembersQueryDto, MessagesQueryDto, PageDto, PostMessageDto, ReportMessageDto, ReportsQueryDto, ResolveGroupReportDto,
   SendGroupEmailDto, UpdateGroupDto,
 } from './communication-groups.dto.js';
+import { REACTION_TYPES, type ReactionType } from './communication-groups.rules.js';
 import { CommunicationGroupsService } from './communication-groups.service.js';
 import { GroupDiscussionsService } from './group-discussions.service.js';
 import { GroupEmailsService } from './group-emails.service.js';
+
+/** The reaction kinds as an enum object (ParseEnumPipe). */
+const REACTION_KINDS = Object.fromEntries(REACTION_TYPES.map((t) => [t, t])) as Record<ReactionType, ReactionType>;
 
 // ── Administrators (communicationGroups.manage) ───────────────────────────────────────────────────────────────────
 
@@ -130,6 +134,13 @@ export class CommunicationGroupsController {
     return this.groups.members(id, q, user);
   }
 
+  /** A member's card (click a username): what the viewer may see of that member. */
+  @Get(':id/members/:userId/card')
+  @Roles(...EVERY_ROLE)
+  memberCard(@Param('id', ParseUUIDPipe) id: string, @Param('userId', ParseUUIDPipe) userId: string, @CurrentUser() user: AuthUser) {
+    return this.discussions.memberCard(id, userId, user);
+  }
+
   /** A member's profile picture, for the other members of the group. */
   @Get(':id/members/:userId/avatar')
   @Roles(...EVERY_ROLE)
@@ -232,6 +243,63 @@ export class CommunicationGroupsController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   report(@Param('id', ParseUUIDPipe) id: string, @Param('messageId', ParseUUIDPipe) messageId: string, @Body() body: ReportMessageDto, @CurrentUser() user: AuthUser) {
     return this.discussions.report(id, messageId, body.reason, user);
+  }
+
+  // Group chat (owner 2026-12-19): reactions and choice questions
+
+  @Put(':id/messages/:messageId/reactions/:type')
+  @Roles(...EVERY_ROLE)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  react(
+    @Param('id', ParseUUIDPipe) id: string, @Param('messageId', ParseUUIDPipe) messageId: string, @Param('type', new ParseEnumPipe(REACTION_KINDS)) type: ReactionType,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.discussions.react(id, messageId, type, true, user);
+  }
+
+  @Delete(':id/messages/:messageId/reactions/:type')
+  @Roles(...EVERY_ROLE)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  unreact(
+    @Param('id', ParseUUIDPipe) id: string, @Param('messageId', ParseUUIDPipe) messageId: string, @Param('type', new ParseEnumPipe(REACTION_KINDS)) type: ReactionType,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.discussions.react(id, messageId, type, false, user);
+  }
+
+  /** Answer a topic's choice question (replaces one's earlier answer). */
+  @Put(':id/messages/:messageId/poll/vote')
+  @Roles(...EVERY_ROLE)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  vote(@Param('id', ParseUUIDPipe) id: string, @Param('messageId', ParseUUIDPipe) messageId: string, @Body() body: GroupPollVoteDto, @CurrentUser() user: AuthUser) {
+    return this.discussions.vote(id, messageId, body.optionIds, user);
+  }
+
+  @Delete(':id/messages/:messageId/poll/vote')
+  @Roles(...EVERY_ROLE)
+  unvote(@Param('id', ParseUUIDPipe) id: string, @Param('messageId', ParseUUIDPipe) messageId: string, @CurrentUser() user: AuthUser) {
+    return this.discussions.unvote(id, messageId, user);
+  }
+
+  /** Change a choice question (its author or a moderator; the wording and options only while nobody has answered). */
+  @Patch(':id/messages/:messageId/poll')
+  @Roles(...EVERY_ROLE)
+  editPoll(@Param('id', ParseUUIDPipe) id: string, @Param('messageId', ParseUUIDPipe) messageId: string, @Body() body: EditGroupPollDto, @CurrentUser() user: AuthUser) {
+    return this.discussions.editPoll(id, messageId, body, user);
+  }
+
+  @Post(':id/messages/:messageId/poll/close')
+  @Roles(...EVERY_ROLE)
+  @HttpCode(200)
+  closePoll(@Param('id', ParseUUIDPipe) id: string, @Param('messageId', ParseUUIDPipe) messageId: string, @CurrentUser() user: AuthUser) {
+    return this.discussions.closePoll(id, messageId, user);
+  }
+
+  /** Who chose what (the question's author, the group's moderators and administrators, LMS managers). */
+  @Get(':id/messages/:messageId/poll/voters')
+  @Roles(...EVERY_ROLE)
+  pollVoters(@Param('id', ParseUUIDPipe) id: string, @Param('messageId', ParseUUIDPipe) messageId: string, @CurrentUser() user: AuthUser) {
+    return this.discussions.voters(id, messageId, user);
   }
 
   @Get(':id/messages/:messageId/attachments/:attachmentId')

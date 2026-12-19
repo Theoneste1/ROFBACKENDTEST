@@ -2,7 +2,8 @@
  * Communication Groups (owner 2026-12-13): who may do what in a group; how members see each other; text and keys.
  */
 import {
-  cleanText, displayNameFor, groupAccess, groupLink, mayGiveRole, pinNotificationKey, postsNotificationKey, preview, redactEmails, type GroupAccessInput,
+  cleanPoll, cleanText, displayNameFor, groupAccess, groupLink, mayGiveRole, mentionsIn, pinNotificationKey, pollOpen, postsNotificationKey, preview,
+  redactEmails, type GroupAccessInput,
 } from './communication-groups.rules.js';
 
 const base: GroupAccessInput = { manager: false, role: 'MEMBER', archived: false, postingPolicy: 'ALL_MEMBERS', adminsCanEmail: true };
@@ -89,5 +90,32 @@ describe('Communication Groups: text, previews, keys and links', () => {
   it('links are role-neutral', () => {
     expect(groupLink('g1')).toBe('/communication-groups/g1');
     expect(groupLink('g1', 'discussions')).toBe('/communication-groups/g1?tab=discussions');
+  });
+});
+
+describe('Group chat (owner 2026-12-19): @tags, choice questions', () => {
+  it('finds @username tags and @all; never an e-mail address; case and a trailing full stop ignored', () => {
+    expect(mentionsIn('Hello @all, @Grace.Uwase and @eric_m. See you!')).toEqual({ usernames: ['grace.uwase', 'eric_m'], all: true });
+    expect(mentionsIn('Write to ann@example.org')).toEqual({ usernames: [], all: false });
+    expect(mentionsIn('@alice.n')).toEqual({ usernames: ['alice.n'], all: false });
+    expect(mentionsIn('(@bob) and @bob again')).toEqual({ usernames: ['bob'], all: false });
+    expect(mentionsIn('no tags @ here, @a')).toEqual({ usernames: [], all: false });
+  });
+
+  it('a choice question: trimmed, 2 to 10 distinct options, plain reasons otherwise', () => {
+    expect(cleanPoll({ question: '  Which camp?  ', options: [' Mathematics Camp ', '', 'Computing  Camp'] })).toEqual({ question: 'Which camp?', options: ['Mathematics Camp', 'Computing Camp'] });
+    expect(cleanPoll({ question: 'Which?', options: ['Yes'] })).toMatch(/at least 2 options/);
+    expect(cleanPoll({ question: 'Which?', options: ['Yes', 'yes'] })).toMatch(/there twice/);
+    expect(cleanPoll({ question: 'Which?', options: Array.from({ length: 11 }, (_, i) => `Option ${i}`) })).toMatch(/at most 10 options/);
+    expect(cleanPoll({ question: 'x', options: ['A', 'B'] })).toMatch(/Write the question/);
+    expect(cleanPoll({ question: 'Which?', options: ['A', 'B'.repeat(121)] })).toMatch(/at most 120 characters/);
+  });
+
+  it('a question is open until closed by hand or its closing time has passed', () => {
+    const now = new Date('2026-12-19T10:00:00Z');
+    expect(pollOpen({ closedAt: null, closesAt: null }, now)).toBe(true);
+    expect(pollOpen({ closedAt: null, closesAt: new Date('2026-12-19T12:00:00Z') }, now)).toBe(true);
+    expect(pollOpen({ closedAt: null, closesAt: new Date('2026-12-19T09:00:00Z') }, now)).toBe(false);
+    expect(pollOpen({ closedAt: new Date('2026-12-19T08:00:00Z'), closesAt: null }, now)).toBe(false);
   });
 });

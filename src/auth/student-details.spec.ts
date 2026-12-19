@@ -37,13 +37,14 @@ describe('student registration details (studentRegistrationDetails)', () => {
       for (const bad of ['2013-02-29', '2012-13-01', '2012-1-01', '12-01-2012', '2012-01-01T00:00:00Z', '']) expect(isCalendarDate(bad)).toBe(false);
     });
 
-    it('a past date with an age of 5 to 30 years on the day', () => {
+    it('a past date with an age of 9 to 30 years on the day (minimum 9, owner 2026-12-19)', () => {
       const today = '2026-11-15';
       expect(dateOfBirthProblem('2012-05-01', today)).toBeNull();
-      expect(dateOfBirthProblem('2021-11-15', today)).toBeNull();          // exactly 5
-      expect(dateOfBirthProblem('2021-11-16', today)).toMatch(/between 5 and 30/);
+      expect(dateOfBirthProblem('2017-11-15', today)).toBeNull();          // exactly 9
+      expect(dateOfBirthProblem('2017-11-16', today)).toMatch(/between 9 and 30/);   // 8
+      expect(dateOfBirthProblem('2021-11-15', today)).toMatch(/between 9 and 30/);   // 5: allowed before, refused now
       expect(dateOfBirthProblem('1996-11-15', today)).toBeNull();          // exactly 30
-      expect(dateOfBirthProblem('1995-11-15', today)).toMatch(/between 5 and 30/);
+      expect(dateOfBirthProblem('1995-11-15', today)).toMatch(/between 9 and 30/);
       expect(dateOfBirthProblem('2026-11-15', today)).toMatch(/past/);
       expect(dateOfBirthProblem('2030-01-01', today)).toMatch(/past/);
       expect(dateOfBirthProblem('2012-02-30', today)).toMatch(/YYYY-MM-DD/);

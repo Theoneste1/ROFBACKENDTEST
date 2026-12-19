@@ -15,18 +15,34 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CommunicationGroupsService, type GroupCtx } from './communication-groups.service.js';
-import { MAX_MESSAGE_ATTACHMENTS, MESSAGE_MAX, REPORT_REASON_MAX, cleanText, groupLink, pinNotificationKey, postsNotificationKey, preview } from './communication-groups.rules.js';
+import {
+  MAX_MESSAGE_ATTACHMENTS, MESSAGE_MAX, REACTION_TYPES, REPORT_REASON_MAX, cleanPoll, cleanText, groupLink, mentionsIn,
+  pinNotificationKey, pollOpen, postsNotificationKey, preview, type ReactionType,
+} from './communication-groups.rules.js';
 
 const PERSON = { id: true, username: true, firstName: true, lastName: true, role: true, avatarFileId: true } as const;
 const MESSAGE = {
   id: true, groupId: true, parentId: true, body: true, isAnnouncement: true, pinnedAt: true, editedAt: true, deletedAt: true, hiddenAt: true,
-  replyCount: true, createdAt: true, authorId: true, author: { select: PERSON },
+  replyCount: true, createdAt: true, authorId: true, author: { select: PERSON }, isQuestion: true, mentionsAll: true,
   attachments: { orderBy: { sortOrder: 'asc' as const }, select: { id: true, file: { select: { id: true, originalName: true, mimeType: true, size: true } } } },
+  // Group chat (owner 2026-12-19): reactions, @tags and a choice question. A group has at most a few thousand members,
+  // so a message's reactions and answers are read whole and counted here.
+  reactions: { select: { type: true, userId: true } },
+  mentions: { select: { user: { select: { id: true, username: true } } } },
+  poll: {
+    select: {
+      id: true, question: true, allowMultiple: true, closesAt: true, closedAt: true,
+      options: { orderBy: { sortOrder: 'asc' as const }, select: { id: true, label: true } },
+      votes: { select: { userId: true, optionId: true } },
+    },
+  },
 } as const;
 type MessageRow = Prisma.CommunicationGroupMessageGetPayload<{ select: typeof MESSAGE }>;
 
-export interface MessagesQuery { view?: 'all' | 'announcements' | 'pinned'; search?: string; page?: number; limit?: number }
-export interface PostInput { body: string; parentId?: string; isAnnouncement?: boolean; attachmentIds?: string[] }
+export interface MessagesQuery { view?: 'all' | 'announcements' | 'pinned' | 'questions'; search?: string; page?: number; limit?: number }
+export interface PollInput { question: string; options: string[]; allowMultiple?: boolean; closesAt?: string | null }
+export interface PostInput { body: string; parentId?: string; isAnnouncement?: boolean; isQuestion?: boolean; attachmentIds?: string[]; poll?: PollInput }
+export interface PollEditInput { question?: string; options?: string[]; allowMultiple?: boolean; closesAt?: string | null }
 
 @Injectable()
 export class GroupDiscussionsService {
@@ -42,13 +58,19 @@ export class GroupDiscussionsService {
   private present(m: MessageRow, ctx: GroupCtx, viewer: AuthUser) {
     const mine = !!m.authorId && m.authorId === viewer.id;
     const removed = !!m.deletedAt || (!!m.hiddenAt && !ctx.access.moderate);
+    const open = !m.deletedAt && !m.hiddenAt && !ctx.group.archivedAt;
     return {
-      id: m.id, parentId: m.parentId, isAnnouncement: m.isAnnouncement, pinned: !!m.pinnedAt, pinnedAt: m.pinnedAt,
+      id: m.id, parentId: m.parentId, isAnnouncement: m.isAnnouncement, isQuestion: m.isQuestion, pinned: !!m.pinnedAt, pinnedAt: m.pinnedAt,
       body: removed ? null : m.body, deleted: !!m.deletedAt, hidden: !!m.hiddenAt, editedAt: m.editedAt, createdAt: m.createdAt,
       replyCount: m.replyCount, author: this.groups.person(viewer, m.groupId, m.author),
       attachments: removed ? [] : m.attachments.map((a) => ({ id: a.id, name: a.file.originalName, mimeType: a.file.mimeType, size: a.file.size })),
+      mentionsAll: !removed && m.mentionsAll,
+      mentions: removed ? [] : m.mentions.map((x) => ({ id: x.user.id, username: x.user.username })),
+      reactions: removed ? [] : this.reactionSummary(m.reactions, viewer.id),
+      poll: removed || !m.poll ? null : this.presentPoll(m.poll, m, ctx, viewer),
       mine,
       can: {
+        react: open && ctx.access.reply,
         edit: mine && !m.deletedAt && !m.hiddenAt && !ctx.group.archivedAt,
         delete: !m.deletedAt && !ctx.group.archivedAt && (mine || ctx.access.moderate),
         pin: !m.parentId && !m.deletedAt && ctx.access.moderate,
@@ -71,6 +93,7 @@ export class GroupDiscussionsService {
         groupId, parentId: null, ...visible,
         ...(q.view === 'announcements' && { isAnnouncement: true }),
         ...(q.view === 'pinned' && { pinnedAt: { not: null } }),
+        ...(q.view === 'questions' && { isQuestion: true }),
       };
     const orderBy: Prisma.CommunicationGroupMessageOrderByWithRelationInput[] = search
       ? [{ createdAt: 'desc' }]
@@ -116,6 +139,8 @@ export class GroupDiscussionsService {
       this.groups.require(ctx, ctx.access.reply, 'reply');
       parent = await this.topic(groupId, input.parentId);
       if (input.isAnnouncement) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_MESSAGE', 'A reply cannot be an announcement.');
+      if (input.isQuestion) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_MESSAGE', 'Mark the topic as a question, not a reply.');
+      if (input.poll) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_MESSAGE', 'A choice question goes in a topic, not in a reply.');
     } else if (input.isAnnouncement) {
       this.groups.require(ctx, ctx.access.announce, 'publish announcements');
     } else {
@@ -124,6 +149,13 @@ export class GroupDiscussionsService {
       }
       this.groups.require(ctx, ctx.access.post, 'start topics');
     }
+    if (input.isAnnouncement && input.isQuestion) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_MESSAGE', 'A message is either an announcement or a question, not both.');
+    let poll: { question: string; options: string[]; allowMultiple: boolean; closesAt: Date | null } | null = null;
+    if (input.poll) {
+      if (!ctx.access.moderate) throw new AppError(HttpStatus.FORBIDDEN, 'GROUP_FORBIDDEN', 'Only the group\'s administrators and moderators can add choice questions.');
+      poll = this.pollFrom(input.poll);
+    }
+    const tags = await this.tags(ctx, body, user);
     const fileIds = [...new Set(input.attachmentIds ?? [])];
     if (fileIds.length > MAX_MESSAGE_ATTACHMENTS) throw new AppError(HttpStatus.BAD_REQUEST, 'TOO_MANY_FILES', `Attach at most ${MAX_MESSAGE_ATTACHMENTS} files.`);
     if (fileIds.length) {
@@ -134,8 +166,13 @@ export class GroupDiscussionsService {
     const created = await this.prisma.$transaction(async (tx) => {
       const m = await tx.communicationGroupMessage.create({
         data: {
-          groupId, authorId: user.id, parentId: parent?.id ?? null, body, isAnnouncement: !!input.isAnnouncement,
+          groupId, authorId: user.id, parentId: parent?.id ?? null, body, isAnnouncement: !!input.isAnnouncement, isQuestion: !!input.isQuestion,
+          mentionsAll: tags.all,
           attachments: { create: fileIds.map((fileId, i) => ({ fileId, sortOrder: i })) },
+          mentions: { create: tags.userIds.map((userId) => ({ userId })) },
+          ...(poll && {
+            poll: { create: { question: poll.question, allowMultiple: poll.allowMultiple, closesAt: poll.closesAt, options: { create: poll.options.map((label, i) => ({ label, sortOrder: i })) } } },
+          }),
         },
         select: MESSAGE,
       });
@@ -147,6 +184,7 @@ export class GroupDiscussionsService {
       return m;
     });
     await this.notifyPosted(ctx, created, parent, user);
+    await this.notifyTagged(ctx, created, tags.userIds, tags.all && !created.isAnnouncement, user);
     return this.present(created, ctx, user);
   }
 
@@ -160,7 +198,17 @@ export class GroupDiscussionsService {
     const body = cleanText(bodyIn, MESSAGE_MAX + 1);
     if (!body) throw new AppError(HttpStatus.BAD_REQUEST, 'EMPTY_MESSAGE', 'Write a message first.');
     if (body.length > MESSAGE_MAX) throw new AppError(HttpStatus.BAD_REQUEST, 'MESSAGE_TOO_LONG', `A message can have at most ${MESSAGE_MAX} characters.`);
-    const updated = await this.prisma.communicationGroupMessage.update({ where: { id: messageId }, data: { body, editedAt: new Date() }, select: MESSAGE });
+    const tags = await this.tags(ctx, body, user);
+    const before = await this.prisma.communicationGroupMessage.findUniqueOrThrow({ where: { id: messageId }, select: { mentionsAll: true, isAnnouncement: true, mentions: { select: { userId: true } } } });
+    const known = new Set(before.mentions.map((x) => x.userId));
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.communicationGroupMessageMention.deleteMany({ where: { messageId, userId: { notIn: tags.userIds } } });
+      const added = tags.userIds.filter((id) => !known.has(id));
+      if (added.length) await tx.communicationGroupMessageMention.createMany({ data: added.map((userId) => ({ messageId, userId })), skipDuplicates: true });
+      return tx.communicationGroupMessage.update({ where: { id: messageId }, data: { body, editedAt: new Date(), mentionsAll: tags.all }, select: MESSAGE });
+    });
+    // Only people (or @all) newly tagged by the edit are told; each person at most once per message.
+    await this.notifyTagged(ctx, updated, tags.userIds.filter((id) => !known.has(id)), tags.all && !before.mentionsAll && !before.isAnnouncement, user);
     return this.present(updated, ctx, user);
   }
 
@@ -277,6 +325,236 @@ export class GroupDiscussionsService {
     });
     if (!a || a.message.deletedAt || (a.message.hiddenAt && !ctx.access.moderate)) throw new NotFoundException('File not found.');
     await this.storage.send(res, a.file, { download: true });
+  }
+
+  // ── Group chat (owner 2026-12-19): reactions, choice questions, a member's card ─────────────────────────────────
+
+  /** Add or remove one's reaction of a kind (members who may reply; never on a removed message or in an archived group). */
+  async react(groupId: string, messageId: string, type: ReactionType, on: boolean, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    this.groups.require(ctx, ctx.access.reply, 'react to messages');
+    const m = await this.message(groupId, messageId);
+    if (m.deletedAt || m.hiddenAt) throw new AppError(HttpStatus.CONFLICT, 'MESSAGE_REMOVED', 'This message was removed.');
+    if (on) {
+      await this.prisma.communicationGroupMessageReaction.upsert({
+        where: { messageId_userId_type: { messageId, userId: user.id, type } }, create: { messageId, userId: user.id, type }, update: {},
+      });
+    } else {
+      await this.prisma.communicationGroupMessageReaction.deleteMany({ where: { messageId, userId: user.id, type } });
+    }
+    const all = await this.prisma.communicationGroupMessageReaction.findMany({ where: { messageId }, select: { type: true, userId: true } });
+    return { reactions: this.reactionSummary(all, user.id) };
+  }
+
+  /** Answer a choice question (members who may reply): the chosen options replace one's earlier answer. */
+  async vote(groupId: string, messageId: string, optionIds: string[], user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    this.groups.require(ctx, ctx.access.reply, 'answer questions');
+    const { m, poll } = await this.pollOf(groupId, messageId, ctx);
+    if (!pollOpen(poll)) throw new AppError(HttpStatus.CONFLICT, 'POLL_CLOSED', 'This question is closed. Answers can no longer be changed.');
+    const chosen = [...new Set(optionIds)];
+    const valid = new Set(poll.options.map((o) => o.id));
+    if (!chosen.length || chosen.some((id) => !valid.has(id))) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_OPTION', 'Choose one of the options of this question.');
+    if (!poll.allowMultiple && chosen.length > 1) throw new AppError(HttpStatus.BAD_REQUEST, 'ONE_OPTION_ONLY', 'This question takes one answer. Choose one option.');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.communicationGroupPollVote.deleteMany({ where: { pollId: poll.id, userId: user.id } });
+      await tx.communicationGroupPollVote.createMany({ data: chosen.map((optionId) => ({ pollId: poll.id, optionId, userId: user.id })) });
+    });
+    return this.presentMessage(groupId, m.id, ctx, user);
+  }
+
+  /** Take one's answer back (while the question is open). */
+  async unvote(groupId: string, messageId: string, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    this.groups.require(ctx, ctx.access.reply, 'answer questions');
+    const { m, poll } = await this.pollOf(groupId, messageId, ctx);
+    if (!pollOpen(poll)) throw new AppError(HttpStatus.CONFLICT, 'POLL_CLOSED', 'This question is closed. Answers can no longer be changed.');
+    await this.prisma.communicationGroupPollVote.deleteMany({ where: { pollId: poll.id, userId: user.id } });
+    return this.presentMessage(groupId, m.id, ctx, user);
+  }
+
+  /**
+   * Change a choice question (its author or a moderator): the wording and options only while nobody has answered;
+   * the closing time at any time while open; "several answers" can become "one answer" only while nobody has answered.
+   */
+  async editPoll(groupId: string, messageId: string, input: PollEditInput, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    const { m, poll } = await this.pollOf(groupId, messageId, ctx);
+    this.groups.require(ctx, !ctx.group.archivedAt && (m.authorId === user.id || ctx.access.moderate), 'change this question');
+    if (!pollOpen(poll)) throw new AppError(HttpStatus.CONFLICT, 'POLL_CLOSED', 'This question is closed and cannot be changed.');
+    const answered = poll.votes.length > 0;
+    const data: Prisma.CommunicationGroupPollUpdateInput = {};
+    let options: string[] | null = null;
+    if (input.question !== undefined || input.options !== undefined) {
+      if (answered) throw new AppError(HttpStatus.CONFLICT, 'POLL_ANSWERED', 'People have already answered, so the question and its options can no longer change. Close it and ask a new one instead.');
+      const clean = cleanPoll({ question: input.question ?? poll.question, options: input.options ?? poll.options.map((o) => o.label) });
+      if (typeof clean === 'string') throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_POLL', clean);
+      data.question = clean.question;
+      options = clean.options;
+    }
+    if (input.allowMultiple !== undefined) {
+      if (!input.allowMultiple && poll.allowMultiple && answered) {
+        throw new AppError(HttpStatus.CONFLICT, 'POLL_ANSWERED', 'People have already answered, so the question cannot change to one answer only.');
+      }
+      data.allowMultiple = input.allowMultiple;
+    }
+    if (input.closesAt !== undefined) data.closesAt = this.closingTime(input.closesAt);
+    await this.prisma.$transaction(async (tx) => {
+      if (options) {
+        await tx.communicationGroupPollOption.deleteMany({ where: { pollId: poll.id } });
+        await tx.communicationGroupPollOption.createMany({ data: options.map((label, i) => ({ pollId: poll.id, label, sortOrder: i })) });
+      }
+      await tx.communicationGroupPoll.update({ where: { id: poll.id }, data });
+    });
+    return this.presentMessage(groupId, m.id, ctx, user);
+  }
+
+  /** Close a choice question now (its author or a moderator): no more answers; the results stay. */
+  async closePoll(groupId: string, messageId: string, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    const { m, poll } = await this.pollOf(groupId, messageId, ctx);
+    this.groups.require(ctx, !ctx.group.archivedAt && (m.authorId === user.id || ctx.access.moderate), 'close this question');
+    if (!poll.closedAt) await this.prisma.communicationGroupPoll.update({ where: { id: poll.id }, data: { closedAt: new Date(), closedById: user.id } });
+    return this.presentMessage(groupId, m.id, ctx, user);
+  }
+
+  /** Who chose what (the question's author, the group's moderators and administrators, LMS managers). */
+  async voters(groupId: string, messageId: string, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    const { m, poll } = await this.pollOf(groupId, messageId, ctx);
+    if (!(m.authorId === user.id || ctx.access.moderate || ctx.manager)) {
+      throw new AppError(HttpStatus.FORBIDDEN, 'GROUP_FORBIDDEN', 'Only the person who asked and the group\'s moderators can see who chose what.');
+    }
+    const votes = await this.prisma.communicationGroupPollVote.findMany({
+      where: { pollId: poll.id }, orderBy: { createdAt: 'asc' }, select: { optionId: true, createdAt: true, user: { select: PERSON } },
+    });
+    return {
+      question: poll.question,
+      options: poll.options.map((o) => {
+        const rows = votes.filter((v) => v.optionId === o.id);
+        return { id: o.id, label: o.label, count: rows.length, voters: rows.map((v) => ({ ...this.groups.person(user, groupId, v.user), answeredAt: v.createdAt })) };
+      }),
+      voterCount: new Set(votes.map((v) => v.user.id)).size,
+    };
+  }
+
+  /**
+   * A member's card (owner 2026-12-19: click a username). Every member sees the username, picture, LMS role, group role,
+   * since when and how many messages; the group's moderators and administrators and LMS managers also the full name,
+   * the school and (a student) the grade; LMS managers a link to the account.
+   */
+  async memberCard(groupId: string, memberId: string, user: AuthUser) {
+    const ctx = await this.groups.access(groupId, user);
+    const row = await this.prisma.communicationGroupMember.findUnique({
+      where: { groupId_userId: { groupId, userId: memberId } },
+      select: { role: true, addedAt: true, user: { select: { ...PERSON, gradeLevel: true, school: { select: { name: true } } } } },
+    });
+    if (!row) throw new NotFoundException('This person is not a member of the group.');
+    const messageCount = await this.prisma.communicationGroupMessage.count({ where: { groupId, authorId: memberId, deletedAt: null, hiddenAt: null } });
+    const staff = ctx.manager || ctx.role === 'MODERATOR' || ctx.role === 'ADMIN';
+    const u = row.user;
+    return {
+      ...this.groups.person(user, groupId, u), groupRole: row.role, memberSince: row.addedAt, messageCount,
+      details: staff ? { fullName: [u.firstName, u.lastName].map((x) => x.trim()).filter(Boolean).join(' '), school: u.school?.name ?? null, gradeLevel: u.gradeLevel } : null,
+      accountLink: ctx.manager ? `/admin/users/${u.id}` : null,
+    };
+  }
+
+  private reactionSummary(rows: { type: string; userId: string }[], viewerId: string) {
+    return REACTION_TYPES.map((type) => {
+      const of = rows.filter((r) => r.type === type);
+      return { type, count: of.length, mine: of.some((r) => r.userId === viewerId) };
+    }).filter((r) => r.count > 0);
+  }
+
+  private presentPoll(p: NonNullable<MessageRow['poll']>, m: MessageRow, ctx: GroupCtx, viewer: AuthUser) {
+    const open = pollOpen(p) && !ctx.group.archivedAt;
+    const mine = new Set(p.votes.filter((v) => v.userId === viewer.id).map((v) => v.optionId));
+    const author = !!m.authorId && m.authorId === viewer.id;
+    return {
+      id: p.id, question: p.question, allowMultiple: p.allowMultiple, closesAt: p.closesAt, closedAt: p.closedAt, open,
+      options: p.options.map((o) => ({ id: o.id, label: o.label, count: p.votes.filter((v) => v.optionId === o.id).length, mine: mine.has(o.id) })),
+      voterCount: new Set(p.votes.map((v) => v.userId)).size,
+      can: {
+        vote: open && ctx.access.reply,
+        edit: open && (author || ctx.access.moderate),
+        editOptions: open && (author || ctx.access.moderate) && p.votes.length === 0,
+        close: open && (author || ctx.access.moderate),
+        seeVoters: author || ctx.access.moderate || ctx.manager,
+      },
+    };
+  }
+
+  private async presentMessage(groupId: string, messageId: string, ctx: GroupCtx, user: AuthUser) {
+    const m = await this.prisma.communicationGroupMessage.findFirstOrThrow({ where: { id: messageId, groupId }, select: MESSAGE });
+    return this.present(m, ctx, user);
+  }
+
+  private async pollOf(groupId: string, messageId: string, ctx: GroupCtx) {
+    const m = await this.prisma.communicationGroupMessage.findFirst({
+      where: { id: messageId, groupId },
+      select: {
+        id: true, authorId: true, deletedAt: true, hiddenAt: true,
+        poll: {
+          select: {
+            id: true, question: true, allowMultiple: true, closesAt: true, closedAt: true,
+            options: { orderBy: { sortOrder: 'asc' }, select: { id: true, label: true } }, votes: { select: { userId: true } },
+          },
+        },
+      },
+    });
+    if (!m || !m.poll || m.deletedAt || (m.hiddenAt && !ctx.access.moderate)) throw new NotFoundException('Question not found.');
+    return { m, poll: m.poll };
+  }
+
+  private pollFrom(input: PollInput) {
+    const clean = cleanPoll(input);
+    if (typeof clean === 'string') throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_POLL', clean);
+    return { ...clean, allowMultiple: !!input.allowMultiple, closesAt: this.closingTime(input.closesAt ?? null) };
+  }
+
+  private closingTime(value: string | null): Date | null {
+    if (value === null || value === '') return null;
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_POLL', 'Give the closing time as a date and time.');
+    if (d.getTime() <= Date.now()) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_POLL', 'The closing time must be in the future.');
+    return d;
+  }
+
+  /**
+   * The @tags of a message: the members tagged by username (any other name stays plain text) and @all, which only the
+   * group's moderators and administrators may use (refused with a reason for anyone else). Never oneself.
+   */
+  private async tags(ctx: GroupCtx, body: string, user: AuthUser): Promise<{ userIds: string[]; all: boolean }> {
+    const found = mentionsIn(body);
+    if (found.all && !ctx.access.moderate) {
+      throw new AppError(HttpStatus.FORBIDDEN, 'MENTION_ALL_FORBIDDEN', 'Only the group\'s administrators and moderators can tag @all. Tag people by their username instead.');
+    }
+    if (!found.usernames.length) return { userIds: [], all: found.all };
+    const members = await this.prisma.communicationGroupMember.findMany({
+      where: { groupId: ctx.group.id, userId: { not: user.id }, user: { username: { in: found.usernames, mode: 'insensitive' } } },
+      select: { userId: true },
+    });
+    return { userIds: members.map((r) => r.userId), all: found.all };
+  }
+
+  /** "@<username> tagged you in <group>": in-app, once per message and person; @all tells every other member. */
+  private async notifyTagged(ctx: GroupCtx, m: MessageRow, userIds: string[], everyone: boolean, user: AuthUser) {
+    const groupId = ctx.group.id;
+    let targets = userIds;
+    if (everyone) targets = (await this.prisma.communicationGroupMember.findMany({ where: { groupId, userId: { not: user.id } }, select: { userId: true } })).map((r) => r.userId);
+    if (!targets.length) return;
+    const told = new Set((await this.prisma.notification.findMany({
+      where: { type: 'communicationGroup.mention', userId: { in: targets }, data: { path: ['messageId'], equals: m.id } },
+      select: { userId: true },
+    })).map((n) => n.userId));
+    const fresh = targets.filter((id) => !told.has(id));
+    if (!fresh.length) return;
+    await this.notifications.notify(fresh, {
+      category: 'DISCUSSIONS', type: 'communicationGroup.mention',
+      title: everyone ? `@${user.username} tagged everyone in ${ctx.group.name}` : `@${user.username} tagged you in ${ctx.group.name}`,
+      body: preview(m.body, 200), link: groupLink(groupId, 'discussions'), data: { groupId, messageId: m.id, topicId: m.parentId ?? m.id },
+    }, { email: false });
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────────────────────────────────────────

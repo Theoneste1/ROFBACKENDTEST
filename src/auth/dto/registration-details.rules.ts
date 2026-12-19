@@ -9,8 +9,8 @@ import { normalisePhone } from '../../schools/directory/school-contacts.js';
  * own, so a client can place each message beside its field.
  */
 
-/** A student's accepted age range on the day of registration (inclusive). */
-export const STUDENT_AGE = { min: 5, max: 30 } as const;
+/** A student's accepted age range on the day of registration (inclusive). Minimum 9 (owner 2026-12-19; was 5). */
+export const STUDENT_AGE = { min: 9, max: 30 } as const;
 
 /** Whole years between a "YYYY-MM-DD" birth date and a "YYYY-MM-DD" day (the birthday counts). */
 export function ageOn(dateOfBirth: string, today: string): number {
@@ -29,7 +29,7 @@ export function isCalendarDate(value: string): boolean {
 /** Today in Rwanda ("YYYY-MM-DD"): the day registration ages are counted on. */
 export const todayInRwanda = (now: Date = new Date()) => toZoned(now, DEFAULT_TIME_ZONE).date;
 
-/** The problem with a date of birth, or null when it is acceptable (a real past date, age 5–30 today). */
+/** The problem with a date of birth, or null when it is acceptable (a real past date, age 9–30 today). */
 export function dateOfBirthProblem(value: unknown, today: string = todayInRwanda()): string | null {
   if (typeof value !== 'string' || !isCalendarDate(value)) return 'must be a real date written YYYY-MM-DD';
   if (value >= today) return 'must be a date in the past';
@@ -38,7 +38,7 @@ export function dateOfBirthProblem(value: unknown, today: string = todayInRwanda
   return null;
 }
 
-/** A student's date of birth: "YYYY-MM-DD", a real past date, age 5–30 on the day of registration (Rwanda). */
+/** A student's date of birth: "YYYY-MM-DD", a real past date, age 9–30 on the day of registration (Rwanda). */
 export const IsStudentDateOfBirth = (options?: ValidationOptions) =>
   ValidateBy({
     name: 'isStudentDateOfBirth',
