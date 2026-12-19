@@ -476,7 +476,8 @@ const COMMUNICATION_GROUPS_DOCS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-1
 const GOOGLE_CONTACTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-14-google-contacts.json';
 const USERS_DATE_OF_BIRTH_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-users-date-of-birth.json';
 const REGISTRATION_VIEW_SHARING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-registration-view-sharing.json';
-const CURRENT_SNAPSHOT = REGISTRATION_VIEW_SHARING_SNAPSHOT;
+const GROUP_CHAT_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-19-group-chat.json';
+const CURRENT_SNAPSHOT = GROUP_CHAT_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2473,6 +2474,29 @@ describe('approved API contract history', () => {
     ]);
   });
 
+  test('sharing a Registration data view → group chat (owner 2026-12-19): reactions, choice questions, the member card, the questions filter; nothing breaking or for review', () => {
+    for (const f of [REGISTRATION_VIEW_SHARING_SNAPSHOT, GROUP_CHAT_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(REGISTRATION_VIEW_SHARING_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GROUP_CHAT_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'DELETE /api/v1/communication-groups/{id}/messages/{messageId}/poll/vote: operation added',
+      'DELETE /api/v1/communication-groups/{id}/messages/{messageId}/reactions/{type}: operation added',
+      'GET /api/v1/communication-groups/{id}/members/{userId}/card: operation added',
+      'GET /api/v1/communication-groups/{id}/messages › query parameter view: enum values added: questions',
+      'GET /api/v1/communication-groups/{id}/messages/{messageId}/poll/voters: operation added',
+      'PATCH /api/v1/communication-groups/{id}/messages/{messageId}/poll: operation added',
+      'POST /api/v1/communication-groups/{id}/messages › request application/json.isQuestion: new optional field',
+      'POST /api/v1/communication-groups/{id}/messages › request application/json.poll: new optional field',
+      'POST /api/v1/communication-groups/{id}/messages/{messageId}/poll/close: operation added',
+      'PUT /api/v1/communication-groups/{id}/messages/{messageId}/poll/vote: operation added',
+      'PUT /api/v1/communication-groups/{id}/messages/{messageId}/reactions/{type}: operation added',
+      'schema EditGroupPollDto: added',
+      'schema GroupPollDto: added',
+      'schema GroupPollVoteDto: added',
+    ]);
+  });
   test('Users date of birth → sharing a Registration data view (owner 2026-12-15): the share route; the run body documented; nothing else', () => {
     for (const f of [USERS_DATE_OF_BIRTH_SNAPSHOT, REGISTRATION_VIEW_SHARING_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
     const res = compare(JSON.parse(readFileSync(USERS_DATE_OF_BIRTH_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(REGISTRATION_VIEW_SHARING_SNAPSHOT, 'utf8')));

@@ -130,3 +130,56 @@ export function redactEmails(text: string | null): string | null {
 
 /** The role-neutral link of a group (the website maps it to the reader's portal). */
 export const groupLink = (groupId: string, tab?: string) => `/communication-groups/${groupId}${tab ? `?tab=${tab}` : ''}`;
+
+// ── Group chat (owner 2026-12-19): reactions, @mentions, choice questions ────────────────────────────────────────
+
+/** The reactions a member can add to a message (one of each kind per member). */
+export const REACTION_TYPES = ['LIKE', 'LOVE', 'CELEBRATE', 'LAUGH', 'QUESTION'] as const;
+export type ReactionType = (typeof REACTION_TYPES)[number];
+
+/** Choice questions: 2 to 10 options of at most 120 characters, a question of at most 300. */
+export const POLL_QUESTION_MAX = 300;
+export const POLL_OPTION_MAX = 120;
+export const POLL_OPTIONS_MIN = 2;
+export const POLL_OPTIONS_MAX = 10;
+
+/**
+ * The @tags of a message: the usernames written as "@name" (lower case, without a trailing full stop or dash) and
+ * whether it tags @all. A tag must start the text or follow a space or punctuation, so an e-mail address
+ * ("ann@example.org") tags nobody.
+ */
+export function mentionsIn(body: string): { usernames: string[]; all: boolean } {
+  const names = new Set<string>();
+  let all = false;
+  for (const m of body.matchAll(/(^|[^a-z0-9._@-])@([a-z0-9._-]{2,40})/gi)) {
+    const name = m[2].toLowerCase().replace(/[.-]+$/, '');
+    if (name === 'all') all = true;
+    else if (name.length >= 2) names.add(name);
+  }
+  return { usernames: [...names], all };
+}
+
+/** A choice question as stored: trimmed text, 2–10 distinct options (same text ignoring case counts once). */
+export function cleanPoll(input: { question: string; options: string[] }): { question: string; options: string[] } | string {
+  const question = cleanText(input.question, POLL_QUESTION_MAX + 1);
+  if (question.length < 2) return 'Write the question (at least 2 characters).';
+  if (question.length > POLL_QUESTION_MAX) return `A question can have at most ${POLL_QUESTION_MAX} characters.`;
+  const seen = new Set<string>();
+  const options: string[] = [];
+  for (const raw of input.options) {
+    const o = cleanText(raw, POLL_OPTION_MAX + 1).replace(/\s+/g, ' ');
+    if (!o) continue;
+    if (o.length > POLL_OPTION_MAX) return `An option can have at most ${POLL_OPTION_MAX} characters.`;
+    const key = o.toLowerCase();
+    if (seen.has(key)) return `The option "${o}" is there twice. Remove one.`;
+    seen.add(key);
+    options.push(o);
+  }
+  if (options.length < POLL_OPTIONS_MIN) return `Give at least ${POLL_OPTIONS_MIN} options.`;
+  if (options.length > POLL_OPTIONS_MAX) return `A question can have at most ${POLL_OPTIONS_MAX} options.`;
+  return { question, options };
+}
+
+/** A question is open until it is closed by hand or its closing time has passed. */
+export const pollOpen = (p: { closedAt: Date | null; closesAt: Date | null }, now: Date = new Date()) =>
+  !p.closedAt && (!p.closesAt || p.closesAt.getTime() > now.getTime());

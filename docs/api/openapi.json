@@ -16409,6 +16409,65 @@
         "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
       }
     },
+    "/api/v1/communication-groups/{id}/members/{userId}/card": {
+      "get": {
+        "operationId": "CommunicationGroupsController_memberCard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A member's card (click a username): what the viewer may see of that member.",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
     "/api/v1/communication-groups/{id}/members/{userId}/avatar": {
       "get": {
         "operationId": "CommunicationGroupsController_memberAvatar",
@@ -16746,7 +16805,8 @@
               "enum": [
                 "all",
                 "announcements",
-                "pinned"
+                "pinned",
+                "questions"
               ]
             }
           },
@@ -17288,6 +17348,412 @@
             }
           }
         },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages/{messageId}/reactions/{type}": {
+      "put": {
+        "operationId": "CommunicationGroupsController_react",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "LIKE",
+                "QUESTION",
+                "LOVE",
+                "CELEBRATE",
+                "LAUGH"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "delete": {
+        "operationId": "CommunicationGroupsController_unreact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "LIKE",
+                "QUESTION",
+                "LOVE",
+                "CELEBRATE",
+                "LAUGH"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages/{messageId}/poll/vote": {
+      "put": {
+        "operationId": "CommunicationGroupsController_vote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupPollVoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Answer a topic's choice question (replaces one's earlier answer).",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      },
+      "delete": {
+        "operationId": "CommunicationGroupsController_unvote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages/{messageId}/poll": {
+      "patch": {
+        "operationId": "CommunicationGroupsController_editPoll",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditGroupPollDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change a choice question (its author or a moderator; the wording and options only while nobody has answered).",
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages/{messageId}/poll/close": {
+      "post": {
+        "operationId": "CommunicationGroupsController_closePoll",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "communication-groups"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
+      }
+    },
+    "/api/v1/communication-groups/{id}/messages/{messageId}/poll/voters": {
+      "get": {
+        "operationId": "CommunicationGroupsController_pollVoters",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Who chose what (the question's author, the group's moderators and administrators, LMS managers).",
         "tags": [
           "communication-groups"
         ],
@@ -74301,6 +74767,37 @@
           "role"
         ]
       },
+      "GroupPollDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 350
+          },
+          "options": {
+            "minItems": 2,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 170
+            }
+          },
+          "allowMultiple": {
+            "type": "boolean"
+          },
+          "closesAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO date and time; null or absent: open until closed by hand."
+          }
+        },
+        "required": [
+          "question",
+          "options"
+        ]
+      },
       "PostMessageDto": {
         "type": "object",
         "properties": {
@@ -74316,6 +74813,10 @@
           "isAnnouncement": {
             "type": "boolean"
           },
+          "isQuestion": {
+            "type": "boolean",
+            "description": "A topic marked as a question (the \"Questions\" filter)."
+          },
           "attachmentIds": {
             "maxItems": 5,
             "type": "array",
@@ -74323,6 +74824,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "poll": {
+            "description": "A choice question (the group's moderators and administrators only).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GroupPollDto"
+              }
+            ]
           }
         },
         "required": [
@@ -74354,6 +74863,50 @@
         "required": [
           "reason"
         ]
+      },
+      "GroupPollVoteDto": {
+        "type": "object",
+        "properties": {
+          "optionIds": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "optionIds"
+        ]
+      },
+      "EditGroupPollDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 350
+          },
+          "options": {
+            "minItems": 2,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 170
+            }
+          },
+          "allowMultiple": {
+            "type": "boolean"
+          },
+          "closesAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO date and time, or null to remove the closing time."
+          }
+        }
       },
       "ResolveGroupReportDto": {
         "type": "object",

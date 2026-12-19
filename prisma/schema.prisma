@@ -670,6 +670,9 @@ model User {
   communicationGroupMemberships     CommunicationGroupMember[]      @relation("CommunicationGroupMember")
   communicationGroupMessages        CommunicationGroupMessage[]     @relation("CommunicationGroupMessageAuthor")
   communicationGroupReports         CommunicationGroupReport[]      @relation("CommunicationGroupReporter")
+  communicationGroupReactions       CommunicationGroupMessageReaction[] @relation("CommunicationGroupReactor")
+  communicationGroupMentions        CommunicationGroupMessageMention[]  @relation("CommunicationGroupMentioned")
+  communicationGroupPollVotes       CommunicationGroupPollVote[]        @relation("CommunicationGroupPollVoter")
   communicationGroupEmails          CommunicationGroupEmail[]       @relation("CommunicationGroupEmailSender")
   googleContactsConnections         GoogleContactsConnection[]      @relation("GoogleContactsConnectedBy")
   googleContactsRuns                GoogleContactsRun[]             @relation("GoogleContactsRunStartedBy")
@@ -5368,10 +5371,18 @@ model CommunicationGroupMessage {
   hiddenAt       DateTime?
   hiddenById     String?
   replyCount     Int                                   @default(0)
+  /// A topic marked as a question (owner 2026-12-19, the "Questions" filter).
+  isQuestion     Boolean                               @default(false)
+  /// The message tags @all (the group's administrators and moderators only): every member is told.
+  mentionsAll    Boolean                               @default(false)
   createdAt      DateTime                              @default(now())
   attachments    CommunicationGroupMessageAttachment[]
   reports        CommunicationGroupReport[]
+  reactions      CommunicationGroupMessageReaction[]
+  mentions       CommunicationGroupMessageMention[]
+  poll           CommunicationGroupPoll?
 
+  @@index([groupId, isQuestion, createdAt])
   @@index([groupId, parentId, createdAt])
   @@index([groupId, isAnnouncement, createdAt])
   @@index([groupId, pinnedAt])
@@ -5380,6 +5391,85 @@ model CommunicationGroupMessage {
 }
 
 /// A file shared with a message (uploaded first by the author, then attached when the message is posted).
+/// The reactions of a group message (owner 2026-12-19): one of each kind per member.
+enum CommunicationGroupReactionType {
+  LIKE
+  LOVE
+  CELEBRATE
+  LAUGH
+  QUESTION
+}
+
+/// A member's reaction to a group message (owner 2026-12-19).
+model CommunicationGroupMessageReaction {
+  id        String                         @id @default(uuid())
+  messageId String
+  message   CommunicationGroupMessage      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                           @relation("CommunicationGroupReactor", fields: [userId], references: [id], onDelete: Cascade)
+  type      CommunicationGroupReactionType
+  createdAt DateTime                       @default(now())
+
+  @@unique([messageId, userId, type])
+  @@index([messageId])
+  @@index([userId])
+}
+
+/// A member tagged in a group message with @username (owner 2026-12-19): told once, when first tagged.
+model CommunicationGroupMessageMention {
+  messageId String
+  message   CommunicationGroupMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                      @relation("CommunicationGroupMentioned", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime                  @default(now())
+
+  @@id([messageId, userId])
+  @@index([userId])
+}
+
+/// A choice question in a group topic (owner 2026-12-19): options, one or several answers, an optional closing time.
+model CommunicationGroupPoll {
+  id            String                         @id @default(uuid())
+  messageId     String                         @unique
+  message       CommunicationGroupMessage      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  question      String
+  allowMultiple Boolean                        @default(false)
+  closesAt      DateTime?
+  closedAt      DateTime?
+  closedById    String?
+  createdAt     DateTime                       @default(now())
+  updatedAt     DateTime                       @updatedAt
+  options       CommunicationGroupPollOption[]
+  votes         CommunicationGroupPollVote[]
+}
+
+/// One option of a choice question.
+model CommunicationGroupPollOption {
+  id        String                       @id @default(uuid())
+  pollId    String
+  poll      CommunicationGroupPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  label     String
+  sortOrder Int                          @default(0)
+  votes     CommunicationGroupPollVote[]
+
+  @@index([pollId, sortOrder])
+}
+
+/// A member's answer: one row per chosen option (one row in all unless the question allows several).
+model CommunicationGroupPollVote {
+  id        String                       @id @default(uuid())
+  pollId    String
+  poll      CommunicationGroupPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  optionId  String
+  option    CommunicationGroupPollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                         @relation("CommunicationGroupPollVoter", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime                     @default(now())
+
+  @@unique([optionId, userId])
+  @@index([pollId, userId])
+}
+
 model CommunicationGroupMessageAttachment {
   id        String                    @id @default(uuid())
   messageId String
