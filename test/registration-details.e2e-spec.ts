@@ -302,15 +302,13 @@ describe('Registration details (e2e)', () => {
       expect((await ctx.prisma.school.findUniqueOrThrow({ where: { id: codeless } })).code).toBe(`${digit}99881`);
     });
 
-    it('"my school is not listed": a PENDING claim with the name and place; never approved, never a new school', async () => {
+    it('"my school is not listed" in Rwanda is refused (owner 2026-12-19: a school of the list is required); nothing is created', async () => {
       const before = await ctx.prisma.school.count();
       const res = await register({
         schoolCode: undefined, schoolName: 'Groupe Scolaire Nouveau', schoolProvince: 'Southern Province', schoolDistrict: 'Huye', schoolSector: 'Ngoma',
-      }).expect(201);
-      expect(oldShape(res.body)).toEqual(reference);
-      expect(await claimOf(res.body.id)).toMatchObject({
-        status: 'PENDING', schoolId: null, claimedName: 'Groupe Scolaire Nouveau', claimedProvince: 'Southern Province', claimedDistrict: 'Huye', claimedSector: 'Ngoma',
-      });
+      }).expect(400);
+      expect(res.body.code).toBe('SCHOOL_REQUIRED');
+      expect(res.body.message).toMatch(/Choose your school from the list/);
       expect(await ctx.prisma.school.count()).toBe(before);
     });
 

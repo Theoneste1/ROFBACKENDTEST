@@ -140,12 +140,12 @@ describe('Schools without an official code (owner decision 2026-11-14)', () => {
     expect(await p().user.count({ where: { username: { startsWith: 'cl.bad.' } } })).toBe(0);
   });
 
-  it('registration by schoolCode, "not listed" and abroad are unchanged', async () => {
+  it('registration by schoolCode and abroad are unchanged; "not listed" in Rwanda is refused (owner 2026-12-19)', async () => {
     await reg('cl.code', { schoolCode: '220001' }).expect(201);
     expect((await claims((await user('cl.code')).id))[0]).toMatchObject({ schoolId: official, status: 'PENDING', claimedName: null });
     expect(await status(reg('cl.code.bad', { schoolCode: '999999' }))).toEqual([400, 'UNKNOWN_SCHOOL_CODE']);
-    await reg('cl.nl', { schoolName: 'Unlisted Hill School', schoolProvince: NGOMA.province, schoolDistrict: NGOMA.district, schoolSector: NGOMA.sector }).expect(201);
-    expect((await claims((await user('cl.nl')).id))[0]).toMatchObject({ schoolId: null, claimedName: 'Unlisted Hill School', claimedSector: 'Ngoma', status: 'PENDING' });
+    expect(await status(reg('cl.nl', { schoolName: 'Unlisted Hill School', schoolProvince: NGOMA.province, schoolDistrict: NGOMA.district, schoolSector: NGOMA.sector }))).toEqual([400, 'SCHOOL_REQUIRED']);
+    expect(await p().user.count({ where: { username: 'cl.nl' } })).toBe(0);
     await reg('cl.abroad', { country: 'KE', schoolName: 'Nairobi Academy' }).expect(201);
     expect((await claims((await user('cl.abroad')).id))[0]).toMatchObject({ schoolId: null, claimedName: 'Nairobi Academy', claimedCountry: 'KE' });
     expect(await status(reg('cl.none', {}))).toEqual([400, 'VALIDATION_FAILED']);
