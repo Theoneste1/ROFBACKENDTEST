@@ -322,10 +322,11 @@ describe('Teachers (P1-11)', () => {
       await http().patch('/api/v1/admin/settings').set(bearer(admin)).send({ 'registration.studentRequiresApproval': false }).expect(200);
     }
 
-    // Approved but without a valid school (another country; an unknown Rwandan name): never in a teacher list.
+    // Approved but without a valid school (another country): never in a teacher list. An unknown Rwandan name is refused
+    // at registration (owner 2026-12-19: a school of the list is required).
     await reg('appr.intl', { country: 'KE', schoolCode: undefined, schoolName: 'Nairobi School' }).expect(201);
-    await reg('appr.noname', { schoolCode: undefined, schoolName: 'No Such School' }).expect(201);
-    for (const u of ['appr.intl', 'appr.noname']) {
+    expect((await reg('appr.noname', { schoolCode: undefined, schoolName: 'No Such School' }).expect(400)).body.code).toBe('SCHOOL_REQUIRED');
+    for (const u of ['appr.intl']) {
       expect((await p().user.findUniqueOrThrow({ where: { username: u } })).schoolId).toBeNull();
       expect(await listed()).not.toContain(u);
     }
