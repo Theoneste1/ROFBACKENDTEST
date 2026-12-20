@@ -250,10 +250,11 @@ describe('School administration (PR B)', () => {
       expect(await status(create({ name: 'Kampala School', countryCode: 'UG', location: 'Kampala', ...RW }))).toEqual([400, 'SCHOOL_DIRECTORY_RWANDA_ONLY']);
       expect(await status(create({ name: 'Kampala School', countryCode: 'XX', location: 'Kampala' }))).toEqual([400, 'VALIDATION_FAILED']);
       expect(await status(create({ name: 'Kampala School', countryCode: 'UGA', location: 'Kampala' }))).toEqual([400, 'VALIDATION_FAILED']);
-      // Not in the public (Rwanda) directory; a Rwandan registration naming it is not linked to it.
+      // Not in the public (Rwanda) directory; a Rwandan registration naming it is refused (owner 2026-12-19: a school
+      // of the list is required) and never linked to it.
       expect((await http().get('/api/v1/schools/search').query({ q: 'Nairobi' }).expect(200)).body).toEqual([]);
-      await register('sa.reg.nairobi', { schoolName: 'Nairobi School' }).expect(201);
-      expect((await p().user.findUniqueOrThrow({ where: { username: 'sa.reg.nairobi' } })).schoolId).toBeNull();
+      expect((await register('sa.reg.nairobi', { schoolName: 'Nairobi School' }).expect(400)).body.code).toBe('SCHOOL_REQUIRED');
+      expect(await p().user.count({ where: { username: 'sa.reg.nairobi' } })).toBe(0);
       // And it cannot be invited to by a code (it has none) — only by id.
       await invite('sa.inv.ke@test.local', { schoolId: ke.body.id }).expect(201);
     });

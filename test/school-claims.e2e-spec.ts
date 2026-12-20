@@ -308,13 +308,15 @@ describe('School claims (PR C)', () => {
       expect((await p().auditLog.findFirstOrThrow({ where: { action: 'SCHOOL_AFFILIATION_RESOLVED', entityId: ok.body.id } })).metadata)
         .toMatchObject({ placeDiffers: ['sector'], confirmedDifferentPlace: true, claimed: { sector: 'Ngoma' }, actual: { sector: 'Tumba' } });
 
-      // Legacy registration claim without a place: nothing to compare.
-      const legacy = await http().post('/api/v1/auth/register/student').send({
-        firstName: 'L', lastName: 'Egacy', username: 'sc.legacy', email: 'sc.legacy@test.local', password: 'Secret123', dateOfBirth: '2010-05-01', gender: 'FEMALE', homeCountry: 'UG', guardianPhone: '0722000111', gradeLevel: 'S2', homeLocation: 'Huye', schoolName: 'Some Old School',
-      }).expect(201);
-      const legacyId = (await p().user.findUniqueOrThrow({ where: { username: 'sc.legacy' } })).id;
+      // An older registration's name-only claim without a place (registration no longer takes one, owner 2026-12-19;
+      // the existing ones are still matched): nothing to compare.
+      const legacyId = (await mkStudent(null)).id;
+      await p().$transaction((tx) => ctx.app.get(SchoolAffiliationService).claim(tx, {
+        studentId: legacyId, schoolId: null, claimed: { name: 'Some Old School', country: 'RW' }, source: 'REGISTRATION', reason: 'NEW_CLAIM',
+        actor: { actorId: legacyId, actorRole: 'STUDENT' },
+      }));
       const legacyClaim = await claimOf(legacyId);
-      expect(legacy.body.schoolVerification).toBe('PENDING');
+      expect(legacyClaim.status).toBe('PENDING');
       const m = await http().post(`${A}/${legacyClaim.id}/match`).set(bearer(admin)).send({ schoolId: kacyiru }).expect(200);
       expect(m.body).toMatchObject({ source: 'REGISTRATION', status: 'PENDING', school: { id: kacyiru } });
       for (const x of [rw.id, legacyId]) await consistent(x);
@@ -393,23 +395,21 @@ describe('School claims (PR C)', () => {
 
   // ─── Registration ──────────────────────────────────────────────────────────
 
-  it('registration "not listed": the place is validated and kept on the PENDING claim; an exact unique match in that sector is linked; partial / invalid / foreign places refused; legacy name-only unchanged', async () => {
+  it('registration "not listed": refused unless the name is exactly one listed school in that sector (owner 2026-12-19); partial / invalid / foreign places refused; a legacy name must match one listed school', async () => {
     const reg = (username: string, extra: object) => http().post('/api/v1/auth/register/student').send({
       firstName: 'R', lastName: username, username, email: `${username}@test.local`, password: 'Secret123', dateOfBirth: '2010-05-01', gender: 'FEMALE', homeCountry: 'UG', guardianPhone: '0722000111', gradeLevel: 'S2', homeLocation: 'Huye', ...extra,
     });
     const user = (username: string) => p().user.findUniqueOrThrow({ where: { username } });
-    await reg('sc.reg.nl', { schoolName: 'Unlisted Academy', ...NGOMA }).expect(201);
-    const nl = await user('sc.reg.nl');
-    expect(await claimOf(nl.id)).toMatchObject({ schoolId: null, claimedName: 'Unlisted Academy', claimedProvince: 'Southern Province', claimedDistrict: 'Huye', claimedSector: 'Ngoma', status: 'PENDING', source: 'REGISTRATION' });
+    expect(await status(reg('sc.reg.nl', { schoolName: 'Unlisted Academy', ...NGOMA }))).toEqual([400, 'SCHOOL_REQUIRED']);
     await reg('sc.reg.match', { schoolName: 'gs ngoma official', ...NGOMA }).expect(201);
     expect(await claimOf((await user('sc.reg.match')).id)).toMatchObject({ schoolId: ngoma, claimedSector: 'Ngoma', status: 'PENDING' });
     expect(await status(reg('sc.reg.partial', { schoolName: 'X Academy', schoolProvince: 'Southern Province' }))).toEqual([400, 'VALIDATION_FAILED']);
     expect(await status(reg('sc.reg.bad', { schoolName: 'X Academy', schoolProvince: 'Southern Province', schoolDistrict: 'Huye', schoolSector: 'Nowhere' }))).toEqual([400, 'UNKNOWN_SCHOOL_LOCATION']);
     expect(await status(reg('sc.reg.ke', { country: 'KE', schoolName: 'X Academy', ...NGOMA }))).toEqual([400, 'SCHOOL_DIRECTORY_RWANDA_ONLY']);
-    expect(await p().user.count({ where: { username: { in: ['sc.reg.partial', 'sc.reg.bad', 'sc.reg.ke'] } } })).toBe(0);
+    expect(await p().user.count({ where: { username: { in: ['sc.reg.nl', 'sc.reg.partial', 'sc.reg.bad', 'sc.reg.ke'] } } })).toBe(0);
     await reg('sc.reg.legacy', { schoolName: 'gs kacyiru official' }).expect(201);   // legacy: unique official name anywhere
     expect(await claimOf((await user('sc.reg.legacy')).id)).toMatchObject({ schoolId: kacyiru, claimedName: null, status: 'PENDING' });
-    for (const u of ['sc.reg.nl', 'sc.reg.match', 'sc.reg.legacy']) await consistent((await user(u)).id);
+    for (const u of ['sc.reg.match', 'sc.reg.legacy']) await consistent((await user(u)).id);
   });
 
   // ─── Atomicity ─────────────────────────────────────────────────────────────
