@@ -186,6 +186,13 @@ export class AuthService {
       // official school with that normalised name — none when it matches no school or several.
       // Registration never creates a school.
       const school = await this.registrationSchool(tx, data);
+      // Owner 2026-12-19: a student in Rwanda registers only with a school of the list — never without a school, and
+      // never with a typed name that is not exactly one listed school ("My school is not listed" is no longer offered).
+      // Nothing is created when refused. A school in another country is still entered by name (no directory there).
+      if (!school && (data.country ?? 'RW') === 'RW') {
+        throw new AppError(HttpStatus.BAD_REQUEST, 'SCHOOL_REQUIRED',
+          'Choose your school from the list (province, district, sector, then school). If you cannot find it, ask your teacher or contact ROF before registering.');
+      }
       // The school was chosen from the list (by code or by id), not entered by name.
       const byReference = data.schoolCode !== undefined || data.schoolId !== undefined;
 

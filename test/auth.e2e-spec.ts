@@ -58,15 +58,12 @@ describe('Authentication (e2e)', () => {
       expect(await schools()).toBe(before);
     });
 
-    it('a legacy name shared by several official schools, or matching none, links no school and creates none', async () => {
+    it('Rwanda: a legacy name shared by several official schools, or matching none, is refused (owner 2026-12-19: a school of the list is required); nothing is created', async () => {
       const before = await schools();
-      await register({ username: 'amb', email: 'amb@example.com', schoolName: 'G.S. Mwendo' }).expect(201);
-      await register({ username: 'none', email: 'none@example.com', schoolName: 'Unknown Academy' }).expect(201);
-      expect(await schoolOf('amb')).toBeNull();
-      expect(await schoolOf('none')).toBeNull();
+      expect((await register({ username: 'amb', email: 'amb@example.com', schoolName: 'G.S. Mwendo' }).expect(400)).body.code).toBe('SCHOOL_REQUIRED');
+      expect((await register({ username: 'none', email: 'none@example.com', schoolName: 'Unknown Academy' }).expect(400)).body.code).toBe('SCHOOL_REQUIRED');
+      expect(await ctx.prisma.user.count({ where: { username: { in: ['amb', 'none'] } } })).toBe(0);
       expect(await schools()).toBe(before);
-      const audit = await ctx.prisma.auditLog.findFirstOrThrow({ where: { action: 'REGISTER', entity: 'User', metadata: { path: ['schoolNameEntered'], equals: 'Unknown Academy' } } });
-      expect(audit.metadata).toMatchObject({ schoolMatched: false, schoolCode: null });
     });
 
     it('another country: the school name is recorded unverified and NEVER matched to a Rwandan school, even with the same name', async () => {

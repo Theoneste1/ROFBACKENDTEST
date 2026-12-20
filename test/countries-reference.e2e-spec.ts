@@ -126,7 +126,9 @@ describe('Countries (owner decision 2026-11-19)', () => {
   });
 
   it('no country is blocked: students register from Rwanda and from any other country exactly as before, S1–S6 as today', async () => {
-    const rw = await register({ gradeLevel: 'S2' }).expect(201);
+    // Rwanda: a school of the list (owner 2026-12-19).
+    await p().school.create({ data: { name: 'Countries Test School', location: 'Kigali', code: '119917' } });
+    const rw = await register({ gradeLevel: 'S2', schoolCode: '119917' }).expect(201);
     expect(rw.body).toMatchObject({ gradeLevel: 'S2', division: { code: 'JUNIOR' } });
     expect(rw.body).not.toHaveProperty('grade');
     for (const [country, grade, division] of [['KE', 'S1', 'JUNIOR'], ['AQ', 'S5', 'SENIOR'], ['UG', 'S4', 'SENIOR']] as const) {
