@@ -18,7 +18,7 @@ export interface GoogleAccount { sub: string; email: string; emailVerified: bool
 export interface GooglePerson {
   resourceName: string;
   etag: string;
-  names: { displayName?: string; givenName?: string; familyName?: string }[];
+  names: { displayName?: string; givenName?: string; familyName?: string; unstructuredName?: string; middleName?: string; honorificPrefix?: string; honorificSuffix?: string }[];
   phoneNumbers: { value?: string; canonicalForm?: string }[];
   /** Private key/value pairs only this application sees (the LMS key of a contact it manages). */
   clientData: { key: string; value: string }[];
@@ -38,4 +38,15 @@ export interface PeopleApi {
   revoke(token: string): Promise<void>;
   /** One page of the account's contacts (names, phone numbers, this application's client data). */
   listContacts(accessToken: string, pageToken?: string): Promise<PeoplePage>;
+  /** PR 2: one contact (null when it no longer exists). */
+  getContact(accessToken: string, resourceName: string): Promise<GooglePerson | null>;
+  /** PR 2: create contacts (at most 200 per call, in order); the created contacts, in the same order. */
+  createContacts(accessToken: string, people: NewPerson[]): Promise<GooglePerson[]>;
+  /** PR 2: replace a contact's names and client data; refused (PeopleApiError 400 FAILED_PRECONDITION / 409) when etag is stale. */
+  updateContact(accessToken: string, resourceName: string, etag: string, change: { names: GooglePerson['names']; clientData: GooglePerson['clientData'] }): Promise<GooglePerson>;
+  /** PR 2: delete a contact (only for undoing a contact this LMS created and nobody changed since). */
+  deleteContact(accessToken: string, resourceName: string): Promise<void>;
 }
+
+/** A contact to create: its name, one phone number and this application's private key. */
+export interface NewPerson { name: string; phone: string; clientData: { key: string; value: string }[] }

@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'crypto';
 
 import { CONTACTS_SCOPE } from '../google-contacts.config.js';
-import { PeopleApiError, type GoogleAccount, type GooglePerson, type GoogleTokens, type PeopleApi, type PeoplePage } from '../people-api.js';
+import { PeopleApiError, type GoogleAccount, type GooglePerson, type GoogleTokens, type NewPerson, type PeopleApi, type PeoplePage } from '../people-api.js';
 
 const s256 = (v: string) => createHash('sha256').update(v).digest('base64url');
 
@@ -33,14 +33,28 @@ export class FakePeople implements PeopleApi {
     return code;
   }
 
+  private seq = 0;
+  private version = 0;
+
   addContact(name: string | null, phones: { value: string; canonicalForm?: string }[], clientData: { key: string; value: string }[] = []): GooglePerson {
+    const n = ++this.seq;
     const p: GooglePerson = {
-      resourceName: `people/c${this.contacts.length + 1}`, etag: `etag-${this.contacts.length + 1}`,
-      names: name === null ? [] : [{ displayName: name }], phoneNumbers: phones, clientData,
+      resourceName: `people/c${n}`, etag: `etag-${n}-${++this.version}`,
+      names: name === null ? [] : [{ displayName: name, givenName: name }], phoneNumbers: phones, clientData,
     };
     this.contacts.push(p);
     return p;
   }
+
+  /** The owner edits a contact in Google (a new etag). */
+  edit(resourceName: string, name: string) {
+    const c = this.find(resourceName)!;
+    c.names = [{ displayName: name, givenName: name }];
+    c.etag = `etag-edit-${++this.version}`;
+  }
+
+  find(resourceName: string) { return this.contacts.find((c) => c.resourceName === resourceName); }
+  byName(name: string) { return this.contacts.filter((c) => c.names[0]?.displayName === name); }
 
   private fail(m: keyof PeopleApi) {
     this.calls.push(m);
@@ -95,5 +109,43 @@ export class FakePeople implements PeopleApi {
     const people = this.contacts.slice(start, start + this.pageSize).map((p) => structuredClone(p));
     const next = start + this.pageSize < this.contacts.length ? String(start + this.pageSize) : undefined;
     return { people, nextPageToken: next, totalPeople: this.contacts.length };
+  }
+
+  async getContact(accessToken: string, resourceName: string): Promise<GooglePerson | null> {
+    this.fail('getContact');
+    this.checkAccess(accessToken);
+    const c = this.find(resourceName);
+    return c ? structuredClone(c) : null;
+  }
+
+  async createContacts(accessToken: string, people: NewPerson[]): Promise<GooglePerson[]> {
+    this.fail('createContacts');
+    this.checkAccess(accessToken);
+    if (people.length > 200) throw new PeopleApiError(400, 'TOO_MANY', 'At most 200 contacts per request.');
+    return people.map((p) => structuredClone(this.addContact(p.name, [{ value: p.phone, canonicalForm: p.phone }], p.clientData)));
+  }
+
+  async updateContact(accessToken: string, resourceName: string, etag: string, change: { names: GooglePerson['names']; clientData: GooglePerson['clientData'] }): Promise<GooglePerson> {
+    this.fail('updateContact');
+    this.checkAccess(accessToken);
+    const c = this.find(resourceName);
+    if (!c) throw new PeopleApiError(404, 'NOT_FOUND', 'Google: Requested entity was not found.');
+    if (c.etag !== etag) throw new PeopleApiError(400, 'FAILED_PRECONDITION', 'Google: Request person.etag is different than the current person.etag.');
+    // Google computes the display name from the parts written.
+    c.names = change.names.map((n) => {
+      const { displayName: _d, ...w } = n;
+      return { ...w, displayName: [w.honorificPrefix, w.givenName, w.middleName, w.familyName, w.honorificSuffix].filter(Boolean).join(' ') || w.unstructuredName || '' };
+    });
+    c.clientData = change.clientData;
+    c.etag = `etag-upd-${++this.version}`;
+    return structuredClone(c);
+  }
+
+  async deleteContact(accessToken: string, resourceName: string): Promise<void> {
+    this.fail('deleteContact');
+    this.checkAccess(accessToken);
+    const i = this.contacts.findIndex((c) => c.resourceName === resourceName);
+    if (i < 0) throw new PeopleApiError(404, 'NOT_FOUND', 'Google: Requested entity was not found.');
+    this.contacts.splice(i, 1);
   }
 }
