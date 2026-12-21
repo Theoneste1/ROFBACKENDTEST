@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Injectable, Param, ParseUUIDPipe, Post, Query, Res, UseGuards, type CanActivate } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Injectable, Param, ParseUUIDPipe, Patch, Post, Query, Res, UseGuards, type CanActivate } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -10,7 +10,10 @@ import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import { CSV_BOM } from '../reports/csv.js';
 import { assertContactsEnabled } from './google-contacts.config.js';
-import { GoogleContactsProposalsQueryDto, GoogleContactsRunsQueryDto } from './google-contacts.dto.js';
+import { GoogleContactsApplyService } from './google-contacts-apply.service.js';
+import {
+  GoogleContactsChangesQueryDto, GoogleContactsChoiceDto, GoogleContactsProposalsQueryDto, GoogleContactsRunsQueryDto, GoogleContactsSettingsDto, GoogleContactsSkipsQueryDto,
+} from './google-contacts.dto.js';
 import { GoogleContactsService } from './google-contacts.service.js';
 
 /** Every administration route answers 404 FEATURE_DISABLED while GOOGLE_CONTACTS_ENABLED is not "true". */
@@ -31,7 +34,7 @@ export class GoogleContactsEnabledGuard implements CanActivate {
 @Controller('admin/google-contacts')
 @UseGuards(GoogleContactsEnabledGuard)
 export class GoogleContactsController {
-  constructor(private readonly contacts: GoogleContactsService) {}
+  constructor(private readonly contacts: GoogleContactsService, private readonly applying: GoogleContactsApplyService) {}
 
   /** The connection, the settings still missing (names only), the latest dry run. */
   @Get()
@@ -91,6 +94,68 @@ export class GoogleContactsController {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Cache-Control', 'private, no-store');
     res.send(CSV_BOM + csv);
+  }
+
+  // ── PR 2: choices, apply, undo, automatic saving, "not saved" ─────────────────────────────────────────────────
+
+  /** The owner's choice for entries of the latest dry run: create a new contact, rename your contact, skip, or default. */
+  @Post('runs/:id/choices')
+  @HttpCode(200)
+  @RequirePermission('googleContacts.manage')
+  choose(@Param('id', ParseUUIDPipe) id: string, @Body() body: GoogleContactsChoiceDto, @CurrentUser() user: AuthUser) {
+    return this.applying.choose(id, body.ids, body.choice, user);
+  }
+
+  /** What applying this dry run would do now (create, rename, review waiting, skipped by you). */
+  @Get('runs/:id/summary')
+  @RequirePermission('googleContacts.manage')
+  summary(@Param('id', ParseUUIDPipe) id: string) {
+    return this.applying.summary(id);
+  }
+
+  /** Save the approved changes of the latest dry run in Google (in the background). */
+  @Post('runs/:id/apply')
+  @RequirePermission('googleContacts.manage')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  apply(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.applying.startApply(id, user);
+  }
+
+  /** What an apply (or automatic) run changed in Google. */
+  @Get('runs/:id/changes')
+  @RequirePermission('googleContacts.manage')
+  changes(@Param('id', ParseUUIDPipe) id: string, @Query() q: GoogleContactsChangesQueryDto) {
+    return this.applying.changes(id, q);
+  }
+
+  /** Undo an apply (or automatic) run: old names back, created contacts deleted (only those nobody changed since). */
+  @Post('runs/:id/undo')
+  @HttpCode(200)
+  @RequirePermission('googleContacts.manage')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  undo(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.applying.startUndo(id, user);
+  }
+
+  /** Automatic saving on or off (on: only after a first apply). */
+  @Patch('settings')
+  @RequirePermission('googleContacts.manage')
+  settings(@Body() body: GoogleContactsSettingsDto, @CurrentUser() user: AuthUser) {
+    return this.applying.setAutoSync(body.autoSync, user);
+  }
+
+  /** The people the owner chose not to save. */
+  @Get('skips')
+  @RequirePermission('googleContacts.manage')
+  skips(@Query() q: GoogleContactsSkipsQueryDto) {
+    return this.applying.skips(q);
+  }
+
+  /** Save this person again from the next dry run on. */
+  @Delete('skips/:id')
+  @RequirePermission('googleContacts.manage')
+  removeSkip(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.applying.removeSkip(id, user);
   }
 }
 

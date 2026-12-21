@@ -5846,6 +5846,30 @@
     "tag": "google-contacts"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/google-contacts/runs/{id}/apply",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/google-contacts/runs/{id}/changes",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/google-contacts/runs/{id}/choices",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/google-contacts/runs/{id}/proposals",
     "roles": [
@@ -5856,6 +5880,46 @@
   {
     "method": "GET",
     "path": "/api/v1/admin/google-contacts/runs/{id}/proposals.csv",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/google-contacts/runs/{id}/summary",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/google-contacts/runs/{id}/undo",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/google-contacts/settings",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/google-contacts/skips",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "tag": "google-contacts"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/google-contacts/skips/{id}",
     "roles": [
       "SUPER_ADMIN"
     ],

@@ -19551,6 +19551,20 @@
               "maxLength": 100,
               "type": "string"
             }
+          },
+          {
+            "name": "result",
+            "required": false,
+            "in": "query",
+            "description": "After an apply: DONE, CHANGED (left as it is) or FAILED.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DONE",
+                "CHANGED",
+                "FAILED"
+              ]
+            }
           }
         ],
         "responses": {
@@ -19635,6 +19649,20 @@
               "maxLength": 100,
               "type": "string"
             }
+          },
+          {
+            "name": "result",
+            "required": false,
+            "in": "query",
+            "description": "After an apply: DONE, CHANGED (left as it is) or FAILED.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DONE",
+                "CHANGED",
+                "FAILED"
+              ]
+            }
           }
         ],
         "responses": {
@@ -19660,6 +19688,383 @@
           }
         },
         "summary": "The proposals as a spreadsheet (CSV).",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/runs/{id}/choices": {
+      "post": {
+        "operationId": "GoogleContactsController_choose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleContactsChoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/runs/{id}/summary": {
+      "get": {
+        "operationId": "GoogleContactsController_summary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What applying this dry run would do now (create, rename, review waiting, skipped by you).",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/runs/{id}/apply": {
+      "post": {
+        "operationId": "GoogleContactsController_apply",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save the approved changes of the latest dry run in Google (in the background).",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/runs/{id}/changes": {
+      "get": {
+        "operationId": "GoogleContactsController_changes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DONE",
+                "UNDONE",
+                "KEPT",
+                "UNDO_FAILED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What an apply (or automatic) run changed in Google.",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/runs/{id}/undo": {
+      "post": {
+        "operationId": "GoogleContactsController_undo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Undo an apply (or automatic) run: old names back, created contacts deleted (only those nobody changed since).",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/settings": {
+      "patch": {
+        "operationId": "GoogleContactsController_settings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleContactsSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Automatic saving on or off (on: only after a first apply).",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/skips": {
+      "get": {
+        "operationId": "GoogleContactsController_skips",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The people the owner chose not to save.",
+        "tags": [
+          "google-contacts"
+        ],
+        "x-roles": [
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "googleContacts.manage",
+        "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/google-contacts/skips/{id}": {
+      "delete": {
+        "operationId": "GoogleContactsController_removeSkip",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save this person again from the next dry run on.",
         "tags": [
           "google-contacts"
         ],
@@ -75184,6 +75589,44 @@
           "recipientMode",
           "subject",
           "body"
+        ]
+      },
+      "GoogleContactsChoiceDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "choice": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "CREATE",
+              "RENAME",
+              "SKIP"
+            ]
+          }
+        },
+        "required": [
+          "ids",
+          "choice"
+        ]
+      },
+      "GoogleContactsSettingsDto": {
+        "type": "object",
+        "properties": {
+          "autoSync": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "autoSync"
         ]
       },
       "RegistrationContactDoc": {

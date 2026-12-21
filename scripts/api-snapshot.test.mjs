@@ -480,7 +480,8 @@ const GROUP_CHAT_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-19-group-chat.js
 const PUBLIC_CAMP_LIST_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-22-public-camp-list.json';
 const CAMP_MOVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-23-camp-move.json';
 const EMAIL_ATTACHMENTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-23-email-attachments.json';
-const CURRENT_SNAPSHOT = EMAIL_ATTACHMENTS_SNAPSHOT;
+const GOOGLE_CONTACTS_APPLY_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-24-google-contacts-apply.json';
+const CURRENT_SNAPSHOT = GOOGLE_CONTACTS_APPLY_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -3300,6 +3301,28 @@ describe('approved API contract history', () => {
       'schema GenericBulkExportDto: added',
       'schema GenericBulkPreviewDto: added',
       'schema GenericBulkSelectionDto: added',
+    ]);
+  });
+
+  test('e-mail attachments -> Google Contacts PR 2 (owner 2026-12-24 release): choices, apply, changes, undo, automatic saving, not saved; nothing breaking or for review', () => {
+    for (const f of [EMAIL_ATTACHMENTS_SNAPSHOT, GOOGLE_CONTACTS_APPLY_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(EMAIL_ATTACHMENTS_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_CONTACTS_APPLY_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'DELETE /api/v1/admin/google-contacts/skips/{id}: operation added',
+      'GET /api/v1/admin/google-contacts/runs/{id}/changes: operation added',
+      'GET /api/v1/admin/google-contacts/runs/{id}/proposals.csv: new optional query parameter "result"',
+      'GET /api/v1/admin/google-contacts/runs/{id}/proposals: new optional query parameter "result"',
+      'GET /api/v1/admin/google-contacts/runs/{id}/summary: operation added',
+      'GET /api/v1/admin/google-contacts/skips: operation added',
+      'PATCH /api/v1/admin/google-contacts/settings: operation added',
+      'POST /api/v1/admin/google-contacts/runs/{id}/apply: operation added',
+      'POST /api/v1/admin/google-contacts/runs/{id}/choices: operation added',
+      'POST /api/v1/admin/google-contacts/runs/{id}/undo: operation added',
+      'schema GoogleContactsChoiceDto: added',
+      'schema GoogleContactsSettingsDto: added',
     ]);
   });
 
