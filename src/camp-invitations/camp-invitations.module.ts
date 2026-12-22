@@ -12,11 +12,12 @@ import { CampMailerService } from './camp-mailer.service.js';
 import { CampNoticesService } from './camp-notices.service.js';
 import { CampPortalService } from './camp-portal.service.js';
 import { CampPublishWorker } from './camp-publish.worker.js';
+import { PublicCampListController, PublicCampListService } from './public-camp-list.js';
 
 /** December Camp management (owner 2026-12-06/10/11). */
 @Module({
   imports: [GoogleWorkspaceModule, PermissionOverridesModule, SettingsModule],
-  controllers: [CampInvitationsController, MyCampInvitationsController, SchoolCampInvitationsController, SharedCampInvitationsController],
-  providers: [CampInvitationsService, CampLettersService, CampMailerService, CampNoticesService, CampPortalService, CampPublishWorker],
+  controllers: [CampInvitationsController, MyCampInvitationsController, SchoolCampInvitationsController, SharedCampInvitationsController, PublicCampListController],
+  providers: [CampInvitationsService, CampLettersService, CampMailerService, CampNoticesService, CampPortalService, CampPublishWorker, PublicCampListService],
 })
 export class CampInvitationsModule {}

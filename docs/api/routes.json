@@ -6738,6 +6738,22 @@
     "tag": "Programmes"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/public/camp-list",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "Public site"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/camp-list/pictures/{id}",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "Public site"
+  },
+  {
     "method": "POST",
     "path": "/api/v1/public/contact",
     "roles": [
