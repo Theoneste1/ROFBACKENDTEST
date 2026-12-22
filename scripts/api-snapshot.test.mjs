@@ -477,7 +477,8 @@ const GOOGLE_CONTACTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-14-google-c
 const USERS_DATE_OF_BIRTH_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-users-date-of-birth.json';
 const REGISTRATION_VIEW_SHARING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-registration-view-sharing.json';
 const GROUP_CHAT_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-19-group-chat.json';
-const CURRENT_SNAPSHOT = GROUP_CHAT_SNAPSHOT;
+const GOOGLE_CONTACTS_APPLY_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-21-google-contacts-apply.json';
+const CURRENT_SNAPSHOT = GOOGLE_CONTACTS_APPLY_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2474,6 +2475,27 @@ describe('approved API contract history', () => {
     ]);
   });
 
+  test('group chat → Google Contacts PR 2 (owner 2026-12-21): choices, apply, changes, undo, automatic saving, "not saved"; nothing breaking or for review', () => {
+    for (const f of [GROUP_CHAT_SNAPSHOT, GOOGLE_CONTACTS_APPLY_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GROUP_CHAT_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GOOGLE_CONTACTS_APPLY_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'DELETE /api/v1/admin/google-contacts/skips/{id}: operation added',
+      'GET /api/v1/admin/google-contacts/runs/{id}/changes: operation added',
+      'GET /api/v1/admin/google-contacts/runs/{id}/proposals.csv: new optional query parameter "result"',
+      'GET /api/v1/admin/google-contacts/runs/{id}/proposals: new optional query parameter "result"',
+      'GET /api/v1/admin/google-contacts/runs/{id}/summary: operation added',
+      'GET /api/v1/admin/google-contacts/skips: operation added',
+      'PATCH /api/v1/admin/google-contacts/settings: operation added',
+      'POST /api/v1/admin/google-contacts/runs/{id}/apply: operation added',
+      'POST /api/v1/admin/google-contacts/runs/{id}/choices: operation added',
+      'POST /api/v1/admin/google-contacts/runs/{id}/undo: operation added',
+      'schema GoogleContactsChoiceDto: added',
+      'schema GoogleContactsSettingsDto: added',
+    ]);
+  });
   test('sharing a Registration data view → group chat (owner 2026-12-19): reactions, choice questions, the member card, the questions filter; nothing breaking or for review', () => {
     for (const f of [REGISTRATION_VIEW_SHARING_SNAPSHOT, GROUP_CHAT_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
     const res = compare(JSON.parse(readFileSync(REGISTRATION_VIEW_SHARING_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(GROUP_CHAT_SNAPSHOT, 'utf8')));

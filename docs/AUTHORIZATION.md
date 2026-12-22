@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 803 endpoints — 42 public, 379 administrator-only (Admin and / or Super Admin).
+Totals: 811 endpoints — 42 public, 387 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -841,8 +841,16 @@ Totals: 803 endpoints — 42 public, 379 administrator-only (Admin and / or Supe
 | POST | `/api/v1/admin/google-contacts/dry-runs` |  |  |  |  |  |  | ✓ |
 | GET | `/api/v1/admin/google-contacts/runs` |  |  |  |  |  |  | ✓ |
 | GET | `/api/v1/admin/google-contacts/runs/{id}` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-contacts/runs/{id}/apply` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-contacts/runs/{id}/changes` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-contacts/runs/{id}/choices` |  |  |  |  |  |  | ✓ |
 | GET | `/api/v1/admin/google-contacts/runs/{id}/proposals` |  |  |  |  |  |  | ✓ |
 | GET | `/api/v1/admin/google-contacts/runs/{id}/proposals.csv` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-contacts/runs/{id}/summary` |  |  |  |  |  |  | ✓ |
+| POST | `/api/v1/admin/google-contacts/runs/{id}/undo` |  |  |  |  |  |  | ✓ |
+| PATCH | `/api/v1/admin/google-contacts/settings` |  |  |  |  |  |  | ✓ |
+| GET | `/api/v1/admin/google-contacts/skips` |  |  |  |  |  |  | ✓ |
+| DELETE | `/api/v1/admin/google-contacts/skips/{id}` |  |  |  |  |  |  | ✓ |
 | GET | `/api/v1/google-contacts/oauth/callback` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## Health

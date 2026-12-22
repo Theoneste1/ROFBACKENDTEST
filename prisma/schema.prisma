@@ -676,6 +676,8 @@ model User {
   communicationGroupEmails          CommunicationGroupEmail[]       @relation("CommunicationGroupEmailSender")
   googleContactsConnections         GoogleContactsConnection[]      @relation("GoogleContactsConnectedBy")
   googleContactsRuns                GoogleContactsRun[]             @relation("GoogleContactsRunStartedBy")
+  googleContactsChoices             GoogleContactsProposal[]        @relation("GoogleContactsProposalChosenBy")
+  googleContactsSkips               GoogleContactsSkip[]            @relation("GoogleContactsSkipCreatedBy")
 }
 
 model RefreshToken {
@@ -5549,6 +5551,9 @@ model GoogleContactsConnection {
   pendingExpiresAt         DateTime?
   /// The last plain-words problem (never a token or a secret).
   lastError                String?
+  /// PR 2: automatic saving (new numbers and the contacts this LMS manages), only after a first apply.
+  autoSync                 Boolean                        @default(false)
+  lastAutoSyncAt           DateTime?
   createdAt                DateTime                       @default(now())
   updatedAt                DateTime                       @updatedAt
 }
@@ -5556,7 +5561,26 @@ model GoogleContactsConnection {
 enum GoogleContactsRunKind {
   /// Reads the LMS and the Google contacts, proposes changes; writes nothing to Google.
   DRY_RUN
+  /// Carries out the changes the owner approved on one dry run (sourceRunId).
   APPLY
+  /// Automatic saving: new numbers and the contacts this LMS manages only; everything else waits for the owner.
+  AUTO
+}
+
+/// PR 2: what one apply (or automatic) run changed in Google, so that it can be undone.
+enum GoogleContactsChangeKind {
+  CREATED
+  RENAMED
+}
+
+enum GoogleContactsChangeStatus {
+  DONE
+  /// Undone: the created contact deleted, or the renamed contact given its old name back.
+  UNDONE
+  /// Not undone: the contact was changed in Google since (or is gone); it is left as it is.
+  KEPT
+  /// Undo failed (Google error): it can be tried again.
+  UNDO_FAILED
 }
 
 enum GoogleContactsRunStatus {
@@ -5578,8 +5602,18 @@ model GoogleContactsRun {
   counts             Json?
   error              String?
   proposals          GoogleContactsProposal[]
+  /// APPLY: the dry run whose approved proposals it carries out.
+  sourceRunId        String?
+  sourceRun          GoogleContactsRun?       @relation("GoogleContactsApplySource", fields: [sourceRunId], references: [id], onDelete: SetNull)
+  applyRuns          GoogleContactsRun[]      @relation("GoogleContactsApplySource")
+  changes            GoogleContactsChange[]
+  /// Undo of this run's changes: when, by whom, and the undo's counts (counts.undo).
+  undoStartedAt      DateTime?
+  undoneAt           DateTime?
+  undoneById         String?
 
   @@index([kind, startedAt])
+  @@index([sourceRunId])
 }
 
 enum GoogleContactsAction {
@@ -5619,8 +5653,60 @@ model GoogleContactsProposal {
   detail             String?
   googleResourceName String?
   googleCurrentName  String?
+  /// PR 2, the owner's choice: CREATE, RENAME or SKIP. NULL = the default (CREATE and RENAME are applied, REVIEW waits).
+  choice             String?
+  chosenById         String?
+  chosenBy           User?                @relation("GoogleContactsProposalChosenBy", fields: [chosenById], references: [id], onDelete: SetNull)
+  chosenAt           DateTime?
+  /// After an apply: DONE, CHANGED (Google changed since the dry run: nothing done) or FAILED; with plain words.
+  result             String?
+  resultDetail       String?
+  appliedAt          DateTime?
   createdAt          DateTime             @default(now())
 
   @@index([runId, action])
   @@index([runId, schoolKey])
+}
+
+/// PR 2: one change made in the owner's Google Contacts (by an APPLY or AUTO run), kept to undo it.
+model GoogleContactsChange {
+  id                 String                     @id @default(uuid())
+  runId              String
+  run                GoogleContactsRun          @relation(fields: [runId], references: [id], onDelete: Cascade)
+  proposalId         String?
+  kind               GoogleContactsChangeKind
+  status             GoogleContactsChangeStatus @default(DONE)
+  resourceName       String
+  /// Google's version of the contact right after this change (undo only touches a contact nobody changed since).
+  etagAfter          String?
+  schoolName         String
+  label              String
+  fullName           String
+  phone              String
+  newName            String
+  /// RENAMED: the name before (shown) and Google's names entry before (restored by undo).
+  previousName       String?
+  previousNames      Json?
+  detail             String?
+  createdAt          DateTime                   @default(now())
+  undoneAt           DateTime?
+
+  @@index([runId, status])
+  @@index([resourceName])
+}
+
+/// PR 2: a person the owner chose not to save (school + role + number + name: two people can share a number).
+/// Later dry runs and automatic saving skip them.
+model GoogleContactsSkip {
+  id          String   @id @default(uuid())
+  phone       String
+  schoolKey   String
+  label       String
+  schoolName  String
+  fullName    String
+  createdById String?
+  createdBy   User?    @relation("GoogleContactsSkipCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@unique([phone, schoolKey, label, fullName])
 }

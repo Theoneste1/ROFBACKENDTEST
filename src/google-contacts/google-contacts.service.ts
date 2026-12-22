@@ -21,7 +21,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { toCsv } from '../reports/csv.js';
 import { GoogleContactsClient } from './google-contacts.client.js';
 import { CONTACTS_SCOPE, OAUTH_SCOPES, accountDomain, contactsEnabled, contactsSettings, missingSettings } from './google-contacts.config.js';
-import { propose, type Proposal, type RegistrationInput } from './google-contacts.rules.js';
+import { propose, skipKey, type Proposal, type RegistrationInput } from './google-contacts.rules.js';
 import { PeopleApiError, type GooglePerson } from './people-api.js';
 import { decryptSecret, encryptSecret, randomToken, sha256b64url, sha256hex } from './token-crypto.js';
 
@@ -36,7 +36,7 @@ const MAX_PAGES = 100;
 export const CALLBACK_ERRORS = ['DISABLED', 'NOT_CONFIGURED', 'STATE_INVALID', 'DENIED', 'WRONG_ACCOUNT', 'SCOPE_MISSING', 'NO_REFRESH_TOKEN', 'GOOGLE_ERROR'] as const;
 type CallbackError = (typeof CALLBACK_ERRORS)[number];
 
-export interface ProposalsQuery { action?: 'CREATE' | 'RENAME' | 'NONE' | 'REVIEW' | 'SKIP'; search?: string; page?: number; limit?: number }
+export interface ProposalsQuery { action?: 'CREATE' | 'RENAME' | 'NONE' | 'REVIEW' | 'SKIP'; search?: string; page?: number; limit?: number; result?: 'DONE' | 'CHANGED' | 'FAILED' }
 
 @Injectable()
 export class GoogleContactsService {
@@ -58,10 +58,14 @@ export class GoogleContactsService {
 
   async status() {
     const missing = missingSettings(this.config);
-    const [c, latest, running] = await Promise.all([
-      this.prisma.googleContactsConnection.findUnique({ where: { id: CONNECTION_ID }, select: { status: true, googleAccountEmail: true, connectedAt: true, lastError: true, connectedBy: { select: { firstName: true, lastName: true } } } }),
+    const runSelect = { id: true, kind: true, status: true, startedAt: true, finishedAt: true, counts: true, error: true, sourceRunId: true, undoStartedAt: true, undoneAt: true } as const;
+    const [c, latest, running, latestApply, latestAuto, everApplied] = await Promise.all([
+      this.prisma.googleContactsConnection.findUnique({ where: { id: CONNECTION_ID }, select: { status: true, googleAccountEmail: true, connectedAt: true, lastError: true, autoSync: true, lastAutoSyncAt: true, connectedBy: { select: { firstName: true, lastName: true } } } }),
       this.prisma.googleContactsRun.findFirst({ where: { kind: 'DRY_RUN', status: 'SUCCEEDED' }, orderBy: { startedAt: 'desc' }, select: { id: true, startedAt: true, finishedAt: true, counts: true } }),
-      this.prisma.googleContactsRun.findFirst({ where: { status: 'RUNNING' }, orderBy: { startedAt: 'desc' }, select: { id: true, startedAt: true } }),
+      this.prisma.googleContactsRun.findFirst({ where: { OR: [{ status: 'RUNNING' }, { undoStartedAt: { not: null }, undoneAt: null }] }, orderBy: { startedAt: 'desc' }, select: { id: true, kind: true, startedAt: true, undoStartedAt: true, counts: true } }),
+      this.prisma.googleContactsRun.findFirst({ where: { kind: 'APPLY' }, orderBy: { startedAt: 'desc' }, select: runSelect }),
+      this.prisma.googleContactsRun.findFirst({ where: { kind: 'AUTO' }, orderBy: { startedAt: 'desc' }, select: runSelect }),
+      this.prisma.googleContactsRun.count({ where: { kind: 'APPLY', status: 'SUCCEEDED' } }),
     ]);
     return {
       configured: missing.length === 0, missingSettings: missing,
@@ -70,7 +74,10 @@ export class GoogleContactsService {
         status: c?.status ?? 'NOT_CONNECTED', account: c?.status === 'CONNECTED' ? c.googleAccountEmail : null, connectedAt: c?.status === 'CONNECTED' ? c.connectedAt : null,
         connectedBy: c?.status === 'CONNECTED' && c.connectedBy ? `${c.connectedBy.firstName} ${c.connectedBy.lastName}`.trim() : null, lastError: c?.lastError ?? null,
       },
-      latestDryRun: latest, running,
+      latestDryRun: latest, running: running ? { ...running, undoing: running.undoStartedAt !== null } : null,
+      // PR 2: applying, undoing and automatic saving.
+      latestApply, latestAuto,
+      autoSync: { on: c?.autoSync ?? false, lastAt: c?.lastAutoSyncAt ?? null, canSwitchOn: everApplied > 0 && c?.status === 'CONNECTED' },
     };
   }
 
@@ -169,7 +176,7 @@ export class GoogleContactsService {
   }
 
   /** A valid access token (kept in memory only), refreshed from the stored authorisation when needed. */
-  private async accessToken(): Promise<{ token: string; account: string }> {
+  async accessToken(): Promise<{ token: string; account: string }> {
     const row = await this.prisma.googleContactsConnection.findUnique({ where: { id: CONNECTION_ID } });
     if (!row || row.status !== 'CONNECTED' || !row.refreshTokenEncrypted || !row.googleAccountEmail) {
       throw new AppError(HttpStatus.CONFLICT, row?.status === 'NEEDS_RECONNECT' ? 'GOOGLE_RECONNECT_NEEDED' : 'GOOGLE_CONTACTS_NOT_CONNECTED',
@@ -195,14 +202,35 @@ export class GoogleContactsService {
 
   // ── Dry run ────────────────────────────────────────────────────────────────────────────────────────────────────
 
+  /**
+   * One run at a time (dry run, apply, automatic saving, undo). A run or an undo left "running" by a restart is closed
+   * as failed. `quiet`: return false instead of refusing (automatic saving).
+   */
+  async assertIdle(quiet = false): Promise<boolean> {
+    const stale = new Date(Date.now() - STALE_RUN_MS);
+    const running = await this.prisma.googleContactsRun.findFirst({ where: { status: 'RUNNING' } });
+    if (running) {
+      if (running.startedAt > stale) {
+        if (quiet) return false;
+        throw new AppError(HttpStatus.CONFLICT, 'RUN_IN_PROGRESS', 'A run is already in progress. Wait for it to finish.');
+      }
+      await this.prisma.googleContactsRun.update({ where: { id: running.id }, data: { status: 'FAILED', finishedAt: new Date(), error: 'Interrupted (the server restarted). Run it again.' } });
+    }
+    const undoing = await this.prisma.googleContactsRun.findFirst({ where: { undoStartedAt: { not: null }, undoneAt: null } });
+    if (undoing) {
+      if (undoing.undoStartedAt! > stale) {
+        if (quiet) return false;
+        throw new AppError(HttpStatus.CONFLICT, 'RUN_IN_PROGRESS', 'An undo is in progress. Wait for it to finish.');
+      }
+      await this.prisma.googleContactsRun.update({ where: { id: undoing.id }, data: { undoStartedAt: null } });
+    }
+    return true;
+  }
+
   /** Start a dry run in the background (one at a time); its progress is the run's status. */
   async startDryRun(user: AuthUser) {
     const { account } = await this.accessToken();   // connected, and Google still accepts it
-    const running = await this.prisma.googleContactsRun.findFirst({ where: { status: 'RUNNING' } });
-    if (running) {
-      if (running.startedAt.getTime() > Date.now() - STALE_RUN_MS) throw new AppError(HttpStatus.CONFLICT, 'RUN_IN_PROGRESS', 'A run is already in progress. Wait for it to finish.');
-      await this.prisma.googleContactsRun.update({ where: { id: running.id }, data: { status: 'FAILED', finishedAt: new Date(), error: 'Interrupted (the server restarted). Run it again.' } });
-    }
+    await this.assertIdle();
     const run = await this.prisma.googleContactsRun.create({ data: { kind: 'DRY_RUN', googleAccountEmail: account, startedById: user.id }, select: { id: true, kind: true, status: true, startedAt: true } });
     await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'GOOGLE_CONTACTS_DRY_RUN_STARTED', entity: 'GoogleContactsRun', entityId: run.id });
     this.pending = this.processDryRun(run.id, user);
@@ -210,7 +238,7 @@ export class GoogleContactsService {
   }
 
   /** Each school's latest registration that was not rejected or withdrawn. */
-  private async latestRegistrations(): Promise<RegistrationInput[]> {
+  async latestRegistrations(): Promise<RegistrationInput[]> {
     const rows = await this.prisma.competitionRegistration.findMany({
       where: { status: { notIn: ['REJECTED', 'WITHDRAWN'] } },
       orderBy: [{ schoolKey: 'asc' }, { submittedAt: 'desc' }, { createdAt: 'desc' }],
@@ -234,23 +262,16 @@ export class GoogleContactsService {
     try {
       const regs = await this.latestRegistrations();
       const { token } = await this.accessToken();
-      const contacts: GooglePerson[] = [];
-      let pageToken: string | undefined;
-      let pages = 0;
-      do {
-        const page = await this.client.get().listContacts(token, pageToken);
-        contacts.push(...page.people);
-        pageToken = page.nextPageToken;
-        if (++pages > MAX_PAGES) throw new AppError(HttpStatus.BAD_GATEWAY, 'TOO_MANY_CONTACTS', `More than ${MAX_PAGES * 1000} contacts: the dry run stopped.`);
-      } while (pageToken);
-      const { proposals, counts } = propose(regs, contacts);
+      const contacts = await this.readContacts(token);
+      const { proposals, counts } = propose(regs, contacts, await this.skipSet());
       await this.prisma.$transaction(async (tx) => {
         for (let i = 0; i < proposals.length; i += 500) {
           await tx.googleContactsProposal.createMany({ data: proposals.slice(i, i + 500).map((p) => this.row(runId, p)) });
         }
         await tx.googleContactsRun.update({ where: { id: runId }, data: { status: 'SUCCEEDED', finishedAt: new Date(), counts: counts as unknown as Prisma.InputJsonValue } });
       }, { timeout: 120_000 });
-      const old = await this.prisma.googleContactsRun.findMany({ where: { status: { not: 'RUNNING' } }, orderBy: { startedAt: 'desc' }, skip: KEEP_RUNS, select: { id: true } });
+      // Older dry runs (an apply keeps its own record of what it changed, GoogleContactsChange).
+      const old = await this.prisma.googleContactsRun.findMany({ where: { kind: 'DRY_RUN', status: { not: 'RUNNING' } }, orderBy: { startedAt: 'desc' }, skip: KEEP_RUNS, select: { id: true } });
       if (old.length) await this.prisma.googleContactsRun.deleteMany({ where: { id: { in: old.map((r) => r.id) } } });
       await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'GOOGLE_CONTACTS_DRY_RUN', entity: 'GoogleContactsRun', entityId: runId, metadata: { ...counts } });
     } catch (e) {
@@ -267,7 +288,34 @@ export class GoogleContactsService {
     }
   }
 
-  private row(runId: string, p: Proposal): Prisma.GoogleContactsProposalCreateManyInput {
+  /** Every contact of the account (pages of 1,000). */
+  async readContacts(token: string): Promise<GooglePerson[]> {
+    const contacts: GooglePerson[] = [];
+    let pageToken: string | undefined;
+    let pages = 0;
+    do {
+      const page = await this.client.get().listContacts(token, pageToken);
+      contacts.push(...page.people);
+      pageToken = page.nextPageToken;
+      if (++pages > MAX_PAGES) throw new AppError(HttpStatus.BAD_GATEWAY, 'TOO_MANY_CONTACTS', `More than ${MAX_PAGES * 1000} contacts: the run stopped.`);
+    } while (pageToken);
+    return contacts;
+  }
+
+  /** The people the owner chose not to save. */
+  async skipSet(): Promise<Set<string>> {
+    const rows = await this.prisma.googleContactsSkip.findMany({ select: { phone: true, schoolKey: true, label: true, fullName: true } });
+    return new Set(rows.map(skipKey));
+  }
+
+  /** Google withdrew the authorisation during a run: say so on the connection, not only on the run. */
+  async markReconnect(message: string): Promise<void> {
+    this.access = null;
+    await this.prisma.googleContactsConnection.updateMany({ where: { id: CONNECTION_ID }, data: { status: 'NEEDS_RECONNECT', lastError: message } });
+    await this.audit.log({ action: 'GOOGLE_CONTACTS_RECONNECT_NEEDED', entity: 'GoogleContactsConnection', entityId: CONNECTION_ID });
+  }
+
+  row(runId: string, p: Proposal): Prisma.GoogleContactsProposalCreateManyInput {
     return {
       runId, schoolKey: p.schoolKey, schoolName: p.schoolName, registrationId: p.registrationId, label: p.label, fullName: p.fullName, phone: p.phone,
       sources: p.sources, targetName: p.targetName, action: p.action, reason: p.reason, detail: p.detail,
@@ -284,7 +332,7 @@ export class GoogleContactsService {
       this.prisma.googleContactsRun.count(),
       this.prisma.googleContactsRun.findMany({
         orderBy: { startedAt: 'desc' }, skip: (page - 1) * limit, take: limit,
-        select: { id: true, kind: true, status: true, googleAccountEmail: true, startedAt: true, finishedAt: true, counts: true, error: true, startedBy: { select: { firstName: true, lastName: true } } },
+        select: { id: true, kind: true, status: true, googleAccountEmail: true, startedAt: true, finishedAt: true, counts: true, error: true, sourceRunId: true, undoStartedAt: true, undoneAt: true, startedBy: { select: { firstName: true, lastName: true } } },
       }),
     ]);
     return paginated(rows.map(({ startedBy, ...r }) => ({ ...r, startedBy: startedBy ? `${startedBy.firstName} ${startedBy.lastName}`.trim() : null })), total, page, limit);
@@ -293,17 +341,20 @@ export class GoogleContactsService {
   async run(id: string) {
     const r = await this.prisma.googleContactsRun.findUnique({
       where: { id },
-      select: { id: true, kind: true, status: true, googleAccountEmail: true, startedAt: true, finishedAt: true, counts: true, error: true, startedBy: { select: { firstName: true, lastName: true } } },
+      select: {
+        id: true, kind: true, status: true, googleAccountEmail: true, startedAt: true, finishedAt: true, counts: true, error: true, sourceRunId: true, undoStartedAt: true, undoneAt: true,
+        startedBy: { select: { firstName: true, lastName: true } }, applyRuns: { select: { id: true, status: true, startedAt: true }, orderBy: { startedAt: 'desc' }, take: 1 },
+      },
     });
     if (!r) throw new NotFoundException('Run not found.');
-    const { startedBy, ...rest } = r;
-    return { ...rest, startedBy: startedBy ? `${startedBy.firstName} ${startedBy.lastName}`.trim() : null };
+    const { startedBy, applyRuns, ...rest } = r;
+    return { ...rest, startedBy: startedBy ? `${startedBy.firstName} ${startedBy.lastName}`.trim() : null, appliedBy: applyRuns[0] ?? null };
   }
 
   private proposalsWhere(runId: string, q: ProposalsQuery): Prisma.GoogleContactsProposalWhereInput {
     const search = q.search?.trim();
     return {
-      runId, ...(q.action && { action: q.action }),
+      runId, ...(q.action && { action: q.action }), ...(q.result && { result: q.result }),
       ...(search && { OR: [
         { fullName: { contains: search, mode: 'insensitive' } }, { schoolName: { contains: search, mode: 'insensitive' } },
         { phone: { contains: search.replace(/\s+/g, '') } }, { googleCurrentName: { contains: search, mode: 'insensitive' } },
@@ -320,10 +371,14 @@ export class GoogleContactsService {
       this.prisma.googleContactsProposal.count({ where }),
       this.prisma.googleContactsProposal.findMany({
         where, orderBy: [{ schoolName: 'asc' }, { label: 'asc' }, { fullName: 'asc' }], skip: (page - 1) * limit, take: limit,
-        select: { id: true, schoolKey: true, schoolName: true, registrationId: true, label: true, fullName: true, phone: true, sources: true, targetName: true, action: true, reason: true, detail: true, googleCurrentName: true },
+        select: {
+          id: true, schoolKey: true, schoolName: true, registrationId: true, label: true, fullName: true, phone: true, sources: true, targetName: true, action: true, reason: true, detail: true,
+          googleCurrentName: true, googleResourceName: true, choice: true, result: true, resultDetail: true,
+        },
       }),
     ]);
-    return paginated(rows, total, page, limit);
+    // PR 2: whether "rename your contact" is possible (one contact in Google), never Google's id itself.
+    return paginated(rows.map(({ googleResourceName, ...r }) => ({ ...r, canRename: googleResourceName !== null })), total, page, limit);
   }
 
   /** The whole proposal as a spreadsheet (Super Administrators; names and numbers). */
@@ -331,8 +386,8 @@ export class GoogleContactsService {
     const run = await this.run(runId);
     const rows = await this.prisma.googleContactsProposal.findMany({ where: this.proposalsWhere(runId, q), orderBy: [{ schoolName: 'asc' }, { label: 'asc' }, { fullName: 'asc' }] });
     const csv = toCsv(
-      ['School', 'Role', 'Name', 'Phone', 'Sections', 'Contact name (proposed)', 'Action', 'Reason', 'Details', 'Current name in Google'],
-      rows.map((r) => [r.schoolName, r.label, r.fullName, r.phone, r.sources.join(' + '), r.targetName, r.action, r.reason, r.detail, r.googleCurrentName]),
+      ['School', 'Role', 'Name', 'Phone', 'Sections', 'Contact name (proposed)', 'Action', 'Reason', 'Details', 'Current name in Google', 'Your choice', 'Result', 'Result details'],
+      rows.map((r) => [r.schoolName, r.label, r.fullName, r.phone, r.sources.join(' + '), r.targetName, r.action, r.reason, r.detail, r.googleCurrentName, r.choice, r.result, r.resultDetail]),
     );
     return { filename: `google-contacts-dry-run-${run.startedAt.toISOString().slice(0, 10)}.csv`, csv };
   }
