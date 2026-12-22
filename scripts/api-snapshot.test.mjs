@@ -478,7 +478,10 @@ const USERS_DATE_OF_BIRTH_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-user
 const REGISTRATION_VIEW_SHARING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-registration-view-sharing.json';
 const GROUP_CHAT_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-19-group-chat.json';
 const GOOGLE_CONTACTS_APPLY_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-21-google-contacts-apply.json';
-const CURRENT_SNAPSHOT = GOOGLE_CONTACTS_APPLY_SNAPSHOT;
+const PUBLIC_CAMP_LIST_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-22-public-camp-list.json';
+/** develop after main was brought in (2026-12-22): Google Contacts PR 2 (develop only) + the public December Camp list (main). */
+const DEVELOP_SYNC_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-22-develop-sync.json';
+const CURRENT_SNAPSHOT = DEVELOP_SYNC_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2494,6 +2497,29 @@ describe('approved API contract history', () => {
       'POST /api/v1/admin/google-contacts/runs/{id}/undo: operation added',
       'schema GoogleContactsChoiceDto: added',
       'schema GoogleContactsSettingsDto: added',
+    ]);
+  });
+  test('group chat → the public December Camp list (owner 2026-12-22): the list and the pictures, no sign-in; nothing breaking or for review', () => {
+    for (const f of [GROUP_CHAT_SNAPSHOT, PUBLIC_CAMP_LIST_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GROUP_CHAT_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(PUBLIC_CAMP_LIST_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'GET /api/v1/public/camp-list/pictures/{id}: operation added',
+      'GET /api/v1/public/camp-list: operation added',
+    ]);
+  });
+
+  test('Google Contacts PR 2 → develop with main brought in (2026-12-22): + the public December Camp list; nothing breaking or for review', () => {
+    for (const f of [GOOGLE_CONTACTS_APPLY_SNAPSHOT, DEVELOP_SYNC_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GOOGLE_CONTACTS_APPLY_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(DEVELOP_SYNC_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'GET /api/v1/public/camp-list/pictures/{id}: operation added',
+      'GET /api/v1/public/camp-list: operation added',
     ]);
   });
   test('sharing a Registration data view → group chat (owner 2026-12-19): reactions, choice questions, the member card, the questions filter; nothing breaking or for review', () => {
