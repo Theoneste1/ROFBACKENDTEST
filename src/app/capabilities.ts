@@ -354,6 +354,11 @@ export const FEATURES = {
    */
   studentCampInvitations: 'always',
   /**
+   * The public December Camp list (owner 2026-12-22): GET /public/camp-list (no sign-in) and the pictures the students
+   * show (GET /public/camp-list/pictures/:id), for the public website's Competitions → Camp menu.
+   */
+  publicCampList: 'always',
+  /**
    * December Camp management (owner 2026-12-11): camps (optionally one subject's), assignments (draft invitations),
    * review and background publication (/admin/camp-invitations/{assignments,review,publish,publications,dashboard,…}),
    * one e-mail per school, the school representatives' page (/school/camp-invitations), designed letters, answers with
