@@ -5253,6 +5253,75 @@
         "description": "**Access:** TEACHER, MENTOR, HEAD_COACH, ROF_STAFF, ADMIN, SUPER_ADMIN"
       }
     },
+    "/api/v1/public/camp-list": {
+      "get": {
+        "operationId": "PublicCampListController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The year's camp list (default: this year). No sign-in.",
+        "tags": [
+          "Public site"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
+    "/api/v1/public/camp-list/pictures/{id}": {
+      "get": {
+        "operationId": "PublicCampListController_picture",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A listed student's picture, when the student shows it. No sign-in.",
+        "tags": [
+          "Public site"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
     "/api/v1/admin/google-workspace": {
       "get": {
         "operationId": "GoogleWorkspaceController_overview",

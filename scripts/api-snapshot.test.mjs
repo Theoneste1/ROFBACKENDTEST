@@ -477,7 +477,8 @@ const GOOGLE_CONTACTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-14-google-c
 const USERS_DATE_OF_BIRTH_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-users-date-of-birth.json';
 const REGISTRATION_VIEW_SHARING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-registration-view-sharing.json';
 const GROUP_CHAT_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-19-group-chat.json';
-const CURRENT_SNAPSHOT = GROUP_CHAT_SNAPSHOT;
+const PUBLIC_CAMP_LIST_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-22-public-camp-list.json';
+const CURRENT_SNAPSHOT = PUBLIC_CAMP_LIST_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2471,6 +2472,18 @@ describe('approved API contract history', () => {
       'PUT /api/v1/admin/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns: maxItems 17 → 18',
       'PUT /api/v1/marking/marks-reports/templates/{id} › request application/json.columns[]: enum values added: gender',
+    ]);
+  });
+
+  test('group chat → the public December Camp list (owner 2026-12-22): the list and the pictures, no sign-in; nothing breaking or for review', () => {
+    for (const f of [GROUP_CHAT_SNAPSHOT, PUBLIC_CAMP_LIST_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(GROUP_CHAT_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(PUBLIC_CAMP_LIST_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'GET /api/v1/public/camp-list/pictures/{id}: operation added',
+      'GET /api/v1/public/camp-list: operation added',
     ]);
   });
 

@@ -24356,6 +24356,60 @@
       "name": "Public site",
       "item": [
         {
+          "name": "GET /public/camp-list",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/camp-list",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "camp-list"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)"
+          }
+        },
+        {
+          "name": "GET /public/camp-list/pictures/{id}",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/camp-list/pictures/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "camp-list",
+                "pictures",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** Public (no token)"
+          }
+        },
+        {
           "name": "POST /public/contact",
           "request": {
             "method": "POST",

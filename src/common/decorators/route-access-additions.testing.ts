@@ -781,4 +781,7 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'POST /api/v1/admin/newsletters/:id/preview  NewslettersController.preview':       SUPER_ADMIN_ONLY,
   'POST /api/v1/admin/newsletters/:id/images  NewslettersController.addImage':       SUPER_ADMIN_ONLY,
   'GET /api/v1/admin/newsletters/:id/images/:fileId  NewslettersController.image':   SUPER_ADMIN_ONLY,
+  // The public December Camp list (owner 2026-12-22): no sign-in.
+  'GET /api/v1/public/camp-list  PublicCampListController.list':                     PUBLIC,
+  'GET /api/v1/public/camp-list/pictures/:id  PublicCampListController.picture':     PUBLIC,
 };
