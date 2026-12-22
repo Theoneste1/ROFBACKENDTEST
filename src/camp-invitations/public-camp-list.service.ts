@@ -1,8 +1,8 @@
 /**
  * The public December Camp list (owner 2026-12-22: "make it public under the competitions"): the RWANDA OLYMPIAD
  * FOUNDATION DECEMBER CAMP LIST on the public website, no sign-in. One line per SENT invitation (status PUBLISHED) of
- * the year's camps: the student's name, camp (subject), school, class (S1–S6; no Junior/Senior, owner 2026-12-22), gender, whether they confirmed, their arrival
- * and whether the signed parental form is uploaded. Never the username, e-mail, phones, guardian or notes.
+ * the year's camps: the student's name, camp (subject), school, class (S1–S6; no Junior/Senior, owner 2026-12-22), gender, whether they confirmed and their arrival.
+ * Never the parental form (owner 2026-12-22), the username, e-mail, phones, guardian or notes.
  *
  * The picture follows the student's own choice (owner 2026-11-29, profile settings): shown only when the student
  * shows their picture to students (and the profile is not locked); otherwise the initials are shown.
@@ -37,7 +37,6 @@ export interface PublicCampStudent {
   arrivalDate: string | null;
   arrivalTime: string | null;
   arrivalPeriod: string | null;
-  parentalFormUploaded: boolean;
   /** GET /public/camp-list/pictures/{id}, when the student shows their picture; otherwise null (initials). */
   pictureUrl: string | null;
 }
@@ -59,7 +58,7 @@ export class PublicCampListService {
     const rows = await this.prisma.campInvitation.findMany({
       where: { status: 'PUBLISHED', camp: { year } },
       select: {
-        id: true, response: true, arrivalDate: true, arrivalTime: true, arrivalPeriod: true, consentFileId: true,
+        id: true, response: true, arrivalDate: true, arrivalTime: true, arrivalPeriod: true,
         discipline: { select: { name: true } }, school: { select: { name: true } },
         student: {
           select: {
@@ -75,7 +74,6 @@ export class PublicCampListService {
       response: r.response,
       arrivalDate: r.response === 'ATTENDING' ? r.arrivalDate : null, arrivalTime: r.response === 'ATTENDING' ? r.arrivalTime : null,
       arrivalPeriod: r.response === 'ATTENDING' ? r.arrivalPeriod : null,
-      parentalFormUploaded: !!r.consentFileId,
       pictureUrl: pictureShown(r.student) ? `/api/v1/public/camp-list/pictures/${r.id}?v=${r.student.avatarFileId}` : null,
     })).sort((a, b) => a.subject.localeCompare(b.subject) || a.studentName.localeCompare(b.studentName, 'en', { sensitivity: 'base' }));
     const value = { year, students, updatedAt: new Date().toISOString() };

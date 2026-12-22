@@ -43,10 +43,10 @@ describe('Public December Camp list (e2e)', () => {
     expect(ids).toEqual(expect.arrayContaining([attending, pending]));
     expect(ids).not.toContain(draft);
     const a = res.body.students.find((s: any) => s.id === attending);
-    expect(a).toMatchObject({ subject: 'Mathematics', response: 'ATTENDING', arrivalDate: '2026-12-26', arrivalTime: '10:00', parentalFormUploaded: false, pictureUrl: null });
-    expect(Object.keys(a).sort()).toEqual(['arrivalDate', 'arrivalPeriod', 'arrivalTime', 'gender', 'gradeLevel', 'id', 'parentalFormUploaded',
+    expect(a).toMatchObject({ subject: 'Mathematics', response: 'ATTENDING', arrivalDate: '2026-12-26', arrivalTime: '10:00', pictureUrl: null });
+    expect(Object.keys(a).sort()).toEqual(['arrivalDate', 'arrivalPeriod', 'arrivalTime', 'gender', 'gradeLevel', 'id',
       'pictureUrl', 'response', 'schoolName', 'studentName', 'subject']);
-    expect(JSON.stringify(res.body)).not.toMatch(/username|@|\+2507|Marie|private|Junior|Senior/);
+    expect(JSON.stringify(res.body)).not.toMatch(/username|@|\+2507|Marie|private|Junior|Senior|parental|consent/i);
     const pend = res.body.students.find((s: any) => s.id === pending);
     expect(pend).toMatchObject({ response: 'PENDING', arrivalDate: null, arrivalTime: null });
     // Another year: nothing.
