@@ -8,14 +8,11 @@
  * shows their picture to students (and the profile is not locked); otherwise the initials are shown.
  * The list is kept for 60 seconds (one database read a minute, whatever the traffic).
  */
-import { Controller, Get, Injectable, NotFoundException, Param, ParseUUIDPipe, Query, Res } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import type { Response } from 'express';
 
-import { Public } from '../common/decorators/public.decorator.js';
 import { StorageService } from '../common/storage/storage.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { canSee, effectiveSettings, SETTINGS_SELECT } from '../users/student-profiles/profile-visibility.js';
@@ -104,27 +101,5 @@ export class PublicCampListService {
       throw new NotFoundException('No picture.');
     }
     await this.storage.send(res, inv.student.avatarFile, { cacheControl: PICTURE_CACHE_CONTROL });
-  }
-}
-
-@ApiTags('Public site')
-@Controller('public/camp-list')
-export class PublicCampListController {
-  constructor(private readonly service: PublicCampListService) {}
-
-  /** The year's camp list (default: this year). No sign-in. */
-  @Public()
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
-  @Get()
-  list(@Query() q: PublicCampListQueryDto) {
-    return this.service.list(q.year);
-  }
-
-  /** A listed student's picture, when the student shows it. No sign-in. */
-  @Public()
-  @Throttle({ default: { limit: 300, ttl: 60_000 } })
-  @Get('pictures/:id')
-  async picture(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
-    await this.service.picture(id, res);
   }
 }

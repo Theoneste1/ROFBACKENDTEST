@@ -9997,11 +9997,15 @@ Returns `200` JSON, an array of objects with:
 
 **Access:** Public
 
+The year's camp list (default: this year). No sign-in.
+
 Returns `200` with no body.
 
 ### GET `/api/v1/public/camp-list/pictures/{id}`
 
 **Access:** Public
+
+A listed student's picture, when the student shows it. No sign-in.
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|:-:|---|

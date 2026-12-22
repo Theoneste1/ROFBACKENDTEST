@@ -5272,6 +5272,7 @@
             }
           }
         },
+        "summary": "The year's camp list (default: this year). No sign-in.",
         "tags": [
           "Public site"
         ],
@@ -5310,6 +5311,7 @@
             }
           }
         },
+        "summary": "A listed student's picture, when the student shows it. No sign-in.",
         "tags": [
           "Public site"
         ],
