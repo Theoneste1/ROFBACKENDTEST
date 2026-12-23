@@ -479,7 +479,8 @@ const REGISTRATION_VIEW_SHARING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-1
 const GROUP_CHAT_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-19-group-chat.json';
 const PUBLIC_CAMP_LIST_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-22-public-camp-list.json';
 const CAMP_MOVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-23-camp-move.json';
-const CURRENT_SNAPSHOT = CAMP_MOVE_SNAPSHOT;
+const EMAIL_ATTACHMENTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-23-email-attachments.json';
+const CURRENT_SNAPSHOT = EMAIL_ATTACHMENTS_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2498,6 +2499,18 @@ describe('approved API contract history', () => {
       'schema MoveInvitationDto: added',
     ]);
   });
+  test('moving an invitation → documents on an administrator e-mail (owner 2026-12-23): the upload route and the optional attachmentIds; nothing breaking or for review', () => {
+    for (const f of [CAMP_MOVE_SNAPSHOT, EMAIL_ATTACHMENTS_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(CAMP_MOVE_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(EMAIL_ATTACHMENTS_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'POST /api/v1/admin/email/attachments: operation added',
+      'POST /api/v1/admin/email/send › request application/json.attachmentIds: new optional field',
+    ]);
+  });
+
 
 
   test('sharing a Registration data view → group chat (owner 2026-12-19): reactions, choice questions, the member card, the questions filter; nothing breaking or for review', () => {

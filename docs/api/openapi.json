@@ -18655,6 +18655,37 @@
         "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/email/attachments": {
+      "post": {
+        "operationId": "EmailController_uploadAttachment",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Queue a bulk e-mail. Returns the job immediately; sending happens in the\nbackground. Re-using an idempotencyKey returns the original job\n(`alreadyExisted: true`) instead of sending again.",
+        "tags": [
+          "Admin · Email"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "email.bulkSend",
+        "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/email/send": {
       "post": {
         "operationId": "EmailController_send",
@@ -18753,7 +18784,6 @@
             }
           }
         },
-        "summary": "Queue a bulk e-mail. Returns the job immediately; sending happens in the\nbackground. Re-using an idempotencyKey returns the original job\n(`alreadyExisted: true`) instead of sending again.",
         "tags": [
           "Admin · Email"
         ],
@@ -75088,6 +75118,15 @@
       "SendEmailDto": {
         "type": "object",
         "properties": {
+          "attachmentIds": {
+            "description": "Documents to attach (owner 2026-12-23): ids from POST /admin/email/attachments, uploaded by the sender. At most 5;\nPDF, Word, PowerPoint or pictures, 10 MB each (the e-mail attachment rules).",
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "idempotencyKey": {
             "type": "string",
             "description": "Idempotency key supplied by the caller.\nRe-submitting the same key returns the existing job rather than\ndispatching duplicate messages. Use a UUID or a stable hash.",

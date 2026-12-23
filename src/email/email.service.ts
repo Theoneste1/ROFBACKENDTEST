@@ -2,8 +2,10 @@ import {
   HttpStatus,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
+import { StorageService } from '../common/storage/storage.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AppError, invalidState } from '../common/errors/app-error.js';
@@ -64,7 +66,17 @@ export class EmailService {
     private readonly mailer:  MailerService,
     private readonly audit:   AuditService,
     private readonly worker:  EmailWorker,
+    // Attached documents (owner 2026-12-23).
+    @Optional() private readonly storage?: StorageService,
   ) {}
+
+  /** Upload a document to attach to a bulk e-mail (the e-mail attachment rules: PDF, Word, PowerPoint or pictures, 10 MB). */
+  async uploadAttachment(file: Express.Multer.File | undefined, caller: CallerCtx) {
+    if (!file) throw new AppError(HttpStatus.BAD_REQUEST, 'FILE_REQUIRED', 'Choose a document to attach (PDF, Word, PowerPoint or a picture, at most 10 MB).');
+    if (!this.storage) throw new AppError(HttpStatus.SERVICE_UNAVAILABLE, 'STORAGE_UNAVAILABLE', 'Documents cannot be attached right now. Try again later.');
+    const stored = await this.storage.store(file, 'EMAIL_ATTACHMENT', caller.id);
+    return { id: stored.id, name: stored.originalName, mimeType: stored.mimeType, size: stored.size };
+  }
 
   // ═══════════════════════════════════════════════════════════════════════════
   // User search / filter (admin view with email)
@@ -116,6 +128,13 @@ export class EmailService {
     const existing = await this.findByKey(dto.idempotencyKey);
     if (existing) return { ...existing, alreadyExisted: true };
 
+    // Attached documents: each uploaded by this sender for an e-mail (POST /admin/email/attachments).
+    const fileIds = [...new Set(dto.attachmentIds ?? [])];
+    if (fileIds.length) {
+      const own = await this.prisma.fileObject.count({ where: { id: { in: fileIds }, purpose: 'EMAIL_ATTACHMENT', uploadedById: caller.id } });
+      if (own !== fileIds.length) throw new AppError(HttpStatus.BAD_REQUEST, 'INVALID_FILES', 'One of the documents cannot be attached. Remove it and upload it again.');
+    }
+
     const recipients = await this.resolveRecipients(dto, caller);
     if (recipients.length === 0) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'NO_RECIPIENTS', 'Nobody matches the recipients you chose. Change the roles, levels or schools, then try again.');
@@ -132,6 +151,7 @@ export class EmailService {
             status:          'PENDING',
             totalRecipients: recipients.length,
             createdById:     caller.id,
+            ...(fileIds.length && { attachments: { create: fileIds.map((fileId, i) => ({ fileId, sortOrder: i })) } }),
           },
           select: JOB_SUMMARY,
         });
@@ -152,6 +172,7 @@ export class EmailService {
           metadata: {
             recipientMode:   dto.recipientMode,
             totalRecipients: recipients.length,
+            attachments:     fileIds.length,
             dryRun:          this.mailer.isDryRun,
             // subject and body deliberately omitted
           },

@@ -1256,6 +1256,27 @@
       "name": "Admin · Email",
       "item": [
         {
+          "name": "POST /admin/email/attachments",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/email/attachments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "email",
+                "attachments"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `email.bulkSend` (ADMIN, SUPER_ADMIN)"
+          }
+        },
+        {
           "name": "GET /admin/email/deliveries",
           "request": {
             "method": "GET",

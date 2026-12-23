@@ -3,6 +3,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsEnum,
+  IsOptional,
   IsString,
   IsUUID,
   Length,
@@ -28,6 +29,16 @@ export enum RecipientMode {
 }
 
 export class SendEmailDto {
+  /**
+   * Documents to attach (owner 2026-12-23): ids from POST /admin/email/attachments, uploaded by the sender. At most 5;
+   * PDF, Word, PowerPoint or pictures, 10 MB each (the e-mail attachment rules).
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5, { message: 'Attach at most 5 documents.' })
+  @IsUUID('all', { each: true })
+  attachmentIds?: string[];
+
   /**
    * Idempotency key supplied by the caller.
    * Re-submitting the same key returns the existing job rather than

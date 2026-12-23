@@ -333,6 +333,15 @@
     "tag": "Admin · Dashboard"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/email/attachments",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Email"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/email/deliveries",
     "roles": [
