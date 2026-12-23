@@ -4428,6 +4428,55 @@
         "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/admin/camp-invitations/invitations/{id}/move": {
+      "post": {
+        "operationId": "CampInvitationsController_moveInvitation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "camp-invitations"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.send",
+        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/camp-invitations/invitations/{id}/resend": {
       "post": {
         "operationId": "CampInvitationsController_resend",
@@ -72596,6 +72645,10 @@
         "properties": {}
       },
       "RetryDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "MoveInvitationDto": {
         "type": "object",
         "properties": {}
       },

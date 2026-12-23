@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 805 endpoints — 44 public, 379 administrator-only (Admin and / or Super Admin).
+Totals: 806 endpoints — 44 public, 380 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -590,6 +590,7 @@ Totals: 805 endpoints — 44 public, 379 administrator-only (Admin and / or Supe
 | PATCH | `/api/v1/admin/camp-invitations/invitations/{id}` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/camp-invitations/invitations/{id}/corrections` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/camp-invitations/invitations/{id}/letter.pdf` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/camp-invitations/invitations/{id}/move` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/camp-invitations/invitations/{id}/parental-form` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/camp-invitations/invitations/{id}/resend` |  |  |  |  |  | ✓ | ✓ |
 | PATCH | `/api/v1/admin/camp-invitations/invitations/{id}/response` |  |  |  |  |  | ✓ | ✓ |
