@@ -15,6 +15,7 @@
  *   sweep       the worker (WORKERS_ENABLED pattern, every 2 minutes): new versions are copied automatically;
  *   reconcile   checks every recorded Drive file still exists (copies again if not) and rewrites the links.
  */
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 import { createHash } from 'node:crypto';
 
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
@@ -73,7 +74,7 @@ export class PaperCopyService {
     const sheet = await this.activeSheet(sheetId);
     if (sheet.status !== 'ACTIVE' || !sheet.papersFolderId) return 0;
     const subs = await this.prisma.testSubmission.findMany({
-      where: { testId: sheet.testId, versionCount: { gt: 0 }, currentVersionId: { not: null } },
+      where: { testId: sheet.testId, versionCount: { gt: 0 }, currentVersionId: { not: null }, student: NOT_ARCHIVED }, // never an archived account
       select: { id: true, publicCode: true, currentVersionId: true, currentVersion: { select: { number: true, typedAnswer: true } } },
     });
     if (!subs.length) return 0;

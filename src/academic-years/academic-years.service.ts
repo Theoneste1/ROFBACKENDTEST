@@ -28,6 +28,7 @@ import {
   UpdateAcademicYearDto,
   UpdateEnrollmentDto,
 } from './dto/academic-year.dto.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -365,7 +366,7 @@ export class AcademicYearsService {
     await this.findOne(yearId);
     const { page, limit, skip, take } = pageArgs(q);
     const where: Prisma.StudentEnrollmentWhereInput = {
-      academicYearId: yearId,
+      academicYearId: yearId, student: NOT_ARCHIVED,
       ...(q.divisionId && { divisionId: q.divisionId }),
       ...(q.gradeLevel && { gradeLevel: q.gradeLevel }),
       ...(q.status     && { status: q.status }),

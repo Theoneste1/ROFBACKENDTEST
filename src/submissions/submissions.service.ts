@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Response } from 'express';
 
@@ -335,6 +336,7 @@ export class SubmissionsService {
   async findAll(q: ListSubmissionsDto) {
     const { page, limit, skip, take } = pageArgs(q);
     const where: Prisma.SubmissionWhereInput = {
+      student: NOT_ARCHIVED, // never an archived account (owner 2026-12-23)
       ...(q.assignmentId && { assignmentId: q.assignmentId }),
       ...(q.mentorId     && { currentReview: { mentorId: q.mentorId } }),
       ...(q.studentId    && { studentId: q.studentId }),
@@ -440,6 +442,7 @@ export class SubmissionsService {
     const { page, limit, skip, take } = pageArgs(q);
     const scope: Prisma.SubmissionWhereInput = {
       currentReview: { mentorId: user.id },
+      student: NOT_ARCHIVED, // never an archived account (owner 2026-12-23)
       ...(q.assignmentId && { assignmentId: q.assignmentId }),
       ...((q.courseId || q.divisionId) && {
         assignment: {
@@ -454,6 +457,7 @@ export class SubmissionsService {
       ...(status && { status }),
       ...(q.q && {
         student: {
+          ...NOT_ARCHIVED,
           OR: [
             { firstName: { contains: q.q, mode: 'insensitive' } },
             { lastName:  { contains: q.q, mode: 'insensitive' } },

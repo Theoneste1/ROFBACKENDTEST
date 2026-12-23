@@ -421,7 +421,9 @@ describe('Teacher–student access (TS-1…TS-6)', () => {
       // Administrators still see and manage them; the assignment and the selections stay (hidden is not out of scope).
       expect((await http().get(`/api/v1/admin/users/${d1}`).set(bearer(admin)).expect(200)).body.accountStatus).toBe(state);
       const access = await http().get(`/api/v1/admin/schools/${schoolD}/access/students`).set(bearer(admin)).expect(200);
-      expect(access.body.data.map((s: any) => s.id)).toContain(d1);
+      // Owner 2026-12-23: an archived account is listed nowhere (only under Users → Archived); the data stays.
+      if (state === 'ARCHIVED') expect(access.body.data.map((s: any) => s.id)).not.toContain(d1);
+      else expect(access.body.data.map((s: any) => s.id)).toContain(d1);
       expect((await p().teacherStudentAssignment.findFirstOrThrow({ where: { teacherId: t7Id, studentId: e1 } })).isActive).toBe(true);
       expect(await p().userPermissionOverrideStudent.count({ where: { overrideId: sel.body.id, removedAt: null } })).toBe(2);
       if (state === 'SUSPENDED') {

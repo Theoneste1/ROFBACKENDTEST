@@ -2,6 +2,7 @@
  * Test Management (WS3, Phase 4) — database steps of publication and withdrawal, and the set-based reads of results and
  * rankings. Every write runs inside the caller's transaction; times are DATABASE time (TestDeadlineService.now).
  */
+import { notArchivedSql } from '../users/not-archived.js';
 import { HttpStatus } from '@nestjs/common';
 
 import { AppError } from '../common/errors/app-error.js';
@@ -122,18 +123,24 @@ export interface ResultRow {
   schoolId: string | null; schoolName: string | null; division: string;
 }
 
-/** The final, approved results of a test (APPROVED and PUBLISHED; or PUBLISHED only), with the student. One query. */
-export function resultsBase(testId: string, publishedOnly: boolean): Prisma.Sql {
+/**
+ * The final, approved results of a test (APPROVED and PUBLISHED; or PUBLISHED only), with the student. One query.
+ * Archived accounts are left out (owner 2026-12-23), unless `withArchived` (the ranking: ranks are worked out over
+ * everyone, then the archived rows are hidden — "no ranking": nobody else's rank changes); then an "archived" column says which.
+ */
+export function resultsBase(testId: string, publishedOnly: boolean, opts: { withArchived?: boolean } = {}): Prisma.Sql {
   const statuses = publishedOnly ? ['PUBLISHED'] : ['APPROVED', 'PUBLISHED'];
   return Prisma.sql`
     SELECT s."id", s."publicCode", s."status"::text AS "status", s."publishedAt", m."totalMarks"::float8 AS "totalMarks",
            u."id" AS "studentId", u."firstName", u."lastName", u."username", u."gradeLevel"::text AS "gradeLevel",
            u."schoolId", sc."name" AS "schoolName", ${Prisma.raw(DIVISION_SQL)} AS "division"
+           ${opts.withArchived ? Prisma.sql`, (u."accountStatus"::text = 'ARCHIVED') AS "archived"` : Prisma.empty}
       FROM "TestSubmission" s
       JOIN "TestMarking" m ON m."id" = s."finalMarkingId"
       JOIN "User" u ON u."id" = s."studentId"
       LEFT JOIN "School" sc ON sc."id" = u."schoolId"
-     WHERE s."testId" = ${testId} AND s."status"::text = ANY(${statuses}::text[])`;
+     WHERE s."testId" = ${testId} AND s."status"::text = ANY(${statuses}::text[])
+       ${opts.withArchived ? Prisma.empty : Prisma.sql`AND ${notArchivedSql('u')}`}`;
 }
 
 /** Every final result of the test (reports: one query, a few thousand small rows at most per test). */
@@ -152,11 +159,12 @@ export async function rankingPage(
 ): Promise<{ rows: Array<ResultRow & { rank: number; groupSize: number }>; total: number }> {
   // A constant partition (overall) is one group: PARTITION BY takes an expression, never a column position.
   const partition = opts.by === 'overall' ? Prisma.sql`TRUE` : opts.by === 'division' ? Prisma.sql`r."division"` : Prisma.sql`r."schoolId"`;
-  const filter = Prisma.sql`WHERE TRUE
+  // The archived rows are hidden AFTER the ranks are worked out: everyone else keeps their rank (owner 2026-12-23).
+  const filter = Prisma.sql`WHERE NOT x."archived"
     ${opts.division ? Prisma.sql`AND x."division" = ${opts.division}` : Prisma.empty}
     ${opts.schoolId ? Prisma.sql`AND x."schoolId" = ${opts.schoolId}` : Prisma.empty}`;
   const ranked = Prisma.sql`
-    WITH r AS (${resultsBase(testId, opts.publishedOnly)}),
+    WITH r AS (${resultsBase(testId, opts.publishedOnly, { withArchived: true })}),
          x AS (SELECT r.*, RANK() OVER (PARTITION BY ${partition} ORDER BY r."totalMarks" DESC)::int AS "rank",
                       count(*) OVER (PARTITION BY ${partition})::int AS "groupSize" FROM r)`;
   const [rows, [{ n }]] = await Promise.all([
@@ -177,7 +185,8 @@ export async function questionAverages(db: Db, testId: string, publishedOnly: bo
     SELECT q."id", q."order", q."prompt", q."maxMarks", count(sc."marks")::int AS "results",
            round(avg(sc."marks")::numeric, 2)::float8 AS "average", min(sc."marks")::float8 AS "min", max(sc."marks")::float8 AS "max"
       FROM "TestQuestion" q
-      LEFT JOIN ("TestMarkingScore" sc JOIN "TestSubmission" s ON s."finalMarkingId" = sc."markingId" AND s."status"::text = ANY(${statuses}::text[]))
+      LEFT JOIN ("TestMarkingScore" sc JOIN "TestSubmission" s ON s."finalMarkingId" = sc."markingId" AND s."status"::text = ANY(${statuses}::text[])
+                 JOIN "User" u ON u."id" = s."studentId" AND ${notArchivedSql('u')})
         ON sc."questionId" = q."id"
      WHERE q."testId" = ${testId}
      GROUP BY q."id", q."order", q."prompt", q."maxMarks"

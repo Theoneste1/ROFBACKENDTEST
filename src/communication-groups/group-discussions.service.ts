@@ -19,6 +19,7 @@ import {
   MAX_MESSAGE_ATTACHMENTS, MESSAGE_MAX, REACTION_TYPES, REPORT_REASON_MAX, cleanPoll, cleanText, groupLink, mentionsIn,
   pinNotificationKey, pollOpen, postsNotificationKey, preview, type ReactionType,
 } from './communication-groups.rules.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 const PERSON = { id: true, username: true, firstName: true, lastName: true, role: true, avatarFileId: true } as const;
 const MESSAGE = {
@@ -532,7 +533,7 @@ export class GroupDiscussionsService {
     }
     if (!found.usernames.length) return { userIds: [], all: found.all };
     const members = await this.prisma.communicationGroupMember.findMany({
-      where: { groupId: ctx.group.id, userId: { not: user.id }, user: { username: { in: found.usernames, mode: 'insensitive' } } },
+      where: { groupId: ctx.group.id, userId: { not: user.id }, user: { ...NOT_ARCHIVED, username: { in: found.usernames, mode: 'insensitive' } } },
       select: { userId: true },
     });
     return { userIds: members.map((r) => r.userId), all: found.all };
@@ -542,7 +543,7 @@ export class GroupDiscussionsService {
   private async notifyTagged(ctx: GroupCtx, m: MessageRow, userIds: string[], everyone: boolean, user: AuthUser) {
     const groupId = ctx.group.id;
     let targets = userIds;
-    if (everyone) targets = (await this.prisma.communicationGroupMember.findMany({ where: { groupId, userId: { not: user.id } }, select: { userId: true } })).map((r) => r.userId);
+    if (everyone) targets = (await this.prisma.communicationGroupMember.findMany({ where: { groupId, userId: { not: user.id }, user: NOT_ARCHIVED }, select: { userId: true } })).map((r) => r.userId);
     if (!targets.length) return;
     const told = new Set((await this.prisma.notification.findMany({
       where: { type: 'communicationGroup.mention', userId: { in: targets }, data: { path: ['messageId'], equals: m.id } },

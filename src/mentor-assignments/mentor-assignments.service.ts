@@ -11,6 +11,7 @@ import { pageArgs, paginated } from '../common/pagination.js';
 import type { AuthUser } from '../common/auth-user.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { BulkMentorAssignmentDto, CreateMentorAssignmentDto, ListMentorAssignmentsDto } from './dto/mentor-assignment.dto.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 const SELECT = {
   id: true, isActive: true, createdAt: true, updatedAt: true,
@@ -45,7 +46,7 @@ export class MentorAssignmentsService {
   async findAll(q: ListMentorAssignmentsDto, user: AuthUser) {
     const { page, limit, skip, take } = pageArgs(q);
     const where: Prisma.MentorAssignmentWhereInput = {
-      AND: [await this.callerFilter(user)],
+      AND: [await this.callerFilter(user), { mentor: NOT_ARCHIVED }],
       ...(q.mentorId   && { mentorId: q.mentorId }),
       ...(q.courseId   && { courseId: q.courseId }),
       ...(q.divisionId && { divisionId: q.divisionId }),

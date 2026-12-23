@@ -10,6 +10,7 @@
  * Coaches and Teachers have no access. Saved layouts are stored as custom reports of the hidden source MARKS_TEMPLATE
  * (no new table): name, description, programme, the columns in order and the presentation options.
  */
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
@@ -152,12 +153,12 @@ export class MarksReportsService {
       select: {
         id: true, title: true, division: true, markingMode: true, status: true, opensAt: true, closesAt: true, maxMarks: true,
         questions: { select: { order: true, maxMarks: true }, orderBy: { order: 'asc' } },
-        _count: { select: { submissions: { where: { versionCount: { gt: 0 } } } } },
+        _count: { select: { submissions: { where: { versionCount: { gt: 0 }, student: NOT_ARCHIVED } } } },
       },
       orderBy: [{ closesAt: 'desc' }, { title: 'asc' }],
     });
     const subs = await this.prisma.testSubmission.findMany({
-      where: { test: { disciplineId: programmeId }, versionCount: { gt: 0 } },
+      where: { test: { disciplineId: programmeId }, versionCount: { gt: 0 }, student: NOT_ARCHIVED },
       select: { level: true, student: { select: { id: true, firstName: true, lastName: true, username: true, school: { select: { id: true, name: true, code: true, district: true } } } } },
     });
     const schools = new Map<string, { id: string; name: string; code: string | null; district: string | null }>();
@@ -212,12 +213,14 @@ export class MarksReportsService {
         ...(f.level && { level: f.level }),
         ...(f.studentId && { studentId: f.studentId }),
         ...(f.submissionStatus && { status: f.submissionStatus }),
-        ...((f.schoolId || f.district || f.grade) && {
-          student: {
+        // Never an archived account (owner 2026-12-23).
+        student: {
+          ...NOT_ARCHIVED,
+          ...((f.schoolId || f.district || f.grade) && {
             ...(f.grade && { gradeLevel: f.grade }),
             ...((f.schoolId || f.district) && { school: { ...(f.schoolId && { id: f.schoolId }), ...(f.district && { district: f.district }) } }),
-          },
-        }),
+          }),
+        },
       },
       select: {
         id: true, publicCode: true, testId: true, status: true, level: true, lastSubmittedAt: true, finalMarkingId: true,

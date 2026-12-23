@@ -33,6 +33,7 @@ import {
 import {
   addSelectionInTx, assignStudentInTx, countOutcomes, endAssignmentInTx, removeSelectionInTx, type Actor, type ItemResult,
 } from './teacher-student-ops.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 const PERSON = { select: { id: true, username: true, firstName: true, lastName: true } } as const;
 
@@ -149,7 +150,7 @@ export class TeacherStudentAssignmentsService {
     if (!school) throw new NotFoundException('School not found.');
     const now = new Date();
     const teachers = await this.prisma.teacherSchoolAssignment.findMany({
-      where: { schoolId, isActive: true },
+      where: { schoolId, isActive: true, teacher: NOT_ARCHIVED },
       orderBy: [{ teacher: { lastName: 'asc' } }, { teacher: { firstName: 'asc' } }, { id: 'asc' }],
       select: {
         id: true, createdAt: true, role: true,
@@ -160,7 +161,7 @@ export class TeacherStudentAssignmentsService {
               where: { effect: 'GRANT', permission: { in: [...TEACHER_DELEGATIONS] }, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
               select: {
                 id: true, permission: true, studentScope: true, expiresAt: true, reviewNeededAt: true, reviewReason: true,
-                _count: { select: { students: { where: { removedAt: null } } } },
+                _count: { select: { students: { where: { removedAt: null, student: NOT_ARCHIVED } } } },
               },
               orderBy: { createdAt: 'asc' },
             },
@@ -171,12 +172,12 @@ export class TeacherStudentAssignmentsService {
     const teacherIds = teachers.map((t) => t.teacher.id);
     const [assignedCounts, verified, pending, unassigned] = await Promise.all([
       this.prisma.teacherStudentAssignment.groupBy({
-        by: ['teacherId'], where: { teacherId: { in: teacherIds }, isActive: true, student: { schoolId } }, _count: { _all: true },
+        by: ['teacherId'], where: { teacherId: { in: teacherIds }, isActive: true, student: { schoolId, ...NOT_ARCHIVED } }, _count: { _all: true },
       }),
       // "Verified" counts stay exactly that: the shared rule also admits PENDING claims (owner 2026-11-21), counted apart.
-      this.prisma.user.count({ where: { ...schoolStudentsWhere([schoolId]), ...verifiedAt(schoolId) } }),
-      this.prisma.studentSchoolAffiliation.count({ where: { schoolId, supersededAt: null, status: 'PENDING', student: { role: 'STUDENT' } } }),
-      this.prisma.user.count({ where: { ...schoolStudentsWhere([schoolId]), ...verifiedAt(schoolId), teacherStudentsAsStudent: { none: { isActive: true } } } }),
+      this.prisma.user.count({ where: { ...schoolStudentsWhere([schoolId]), ...verifiedAt(schoolId), ...NOT_ARCHIVED } }),
+      this.prisma.studentSchoolAffiliation.count({ where: { schoolId, supersededAt: null, status: 'PENDING', student: { role: 'STUDENT', ...NOT_ARCHIVED } } }),
+      this.prisma.user.count({ where: { ...schoolStudentsWhere([schoolId]), ...verifiedAt(schoolId), ...NOT_ARCHIVED, teacherStudentsAsStudent: { none: { isActive: true } } } }),
     ]);
     const assignedOf = new Map(assignedCounts.map((c) => [c.teacherId, c._count._all]));
     const rows = teachers.map((t) => ({
@@ -201,7 +202,7 @@ export class TeacherStudentAssignmentsService {
     const { page, limit, skip, take } = pageArgs(q);
     const contains = q.q ? { contains: q.q, mode: 'insensitive' as const } : undefined;
     const where: Prisma.UserWhereInput = {
-      role: 'STUDENT',
+      role: 'STUDENT', ...NOT_ARCHIVED,
       schoolAffiliations: { some: { schoolId, supersededAt: null, ...(q.verification ? { status: q.verification } : { status: { in: ['VERIFIED', 'PENDING'] } }) } },
       ...(q.gradeLevel && { gradeLevel: q.gradeLevel }),
       ...(contains && { OR: [{ firstName: contains }, { lastName: contains }, { username: contains }] }),

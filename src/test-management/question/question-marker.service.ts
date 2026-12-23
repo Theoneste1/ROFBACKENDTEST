@@ -9,6 +9,7 @@
  *   heartbeat / marks  lock only the task (L3); conditional on my CURRENT claim and authorisation
  *   submit / release   L1 me → L2 paper → L3 task → $t; end my claim; projection
  */
+import { notArchivedSql } from '../../users/not-archived.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
@@ -118,6 +119,7 @@ export class QuestionMarkerService {
          WHERE (${q.testId ?? null}::text IS NULL OR te."id" = ${q.testId ?? null})
            AND (${q.question ?? null}::int IS NULL OR q."order" = ${q.question ?? null})
            AND t."status" NOT IN ('CLOSED', 'CANCELLED')
+           AND ${notArchivedSql('u')}
            AND (
              EXISTS (SELECT 1 FROM "TestQuestionAssessment" a WHERE a."taskId" = t."id" AND a."markerId" = ${user.id} AND a."status" IN ('SUBMITTED', 'APPROVED'))
              OR t."reservedForId" = ${user.id}

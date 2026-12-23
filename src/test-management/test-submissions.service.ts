@@ -34,6 +34,7 @@
  * flag, the extension or the under-extension mark; Administrators and Head Coaches see all of it. Lists are paginated and
  * read in a fixed number of queries.
  */
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { randomInt, randomUUID } from 'node:crypto';
 import type { Response } from 'express';
@@ -535,6 +536,8 @@ export class TestSubmissionsService {
     const population: Prisma.UserWhereInput = {
       AND: [
         { OR: [eligible, { testSubmissions: { some: { testId } } }] },
+        // Anyone who submitted shows, except an archived account (owner 2026-12-23).
+        NOT_ARCHIVED,
         ...(q.schoolId ? [{ schoolId: q.schoolId }] : []),
         ...(q.division ? [levelWhere(q.division)] : []),
         ...(contains ? [{ OR: [{ firstName: contains }, { lastName: contains }, { username: contains }] }] : []),

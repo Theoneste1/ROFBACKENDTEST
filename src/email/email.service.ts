@@ -15,6 +15,7 @@ import { MailerService } from './mailer.service.js';
 import { EmailWorker } from './email.worker.js';
 import { SendEmailDto, RecipientMode } from './dto/send-email.dto.js';
 import { ListUsersDto } from './dto/list-users.dto.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 /** Fields returned in user-list responses (email included for admin use). */
 const USER_LIST_SELECT = {
@@ -74,7 +75,7 @@ export class EmailService {
 
     // Super Administrator privacy (owner 2026-11-28): only a Super Administrator sees Super Administrators here.
     const where: Prisma.UserWhereInput = {
-      AND: [visibleUsersWhere(viewer)],
+      AND: [visibleUsersWhere(viewer), NOT_ARCHIVED],
       ...(query.role       && { role: query.role as Prisma.EnumRoleFilter['equals'] }),
       ...(query.schoolId   && { schoolId: query.schoolId }),
       ...(query.divisionId && { divisionId: query.divisionId }),

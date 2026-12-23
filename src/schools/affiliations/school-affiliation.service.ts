@@ -62,6 +62,7 @@ import {
 import { ListAffiliationsDto, MatchAffiliationDto, StudentClaimDto } from './school-affiliation.dto.js';
 import { DecisionNotificationsService } from '../../decision-notifications/decision-notifications.service.js';
 import { DecisionEvents } from '../../decision-notifications/decision-content.js';
+import { NOT_ARCHIVED } from '../../users/not-archived.js';
 
 /** Namespace of the per-student advisory lock taken while changing the current claim. */
 const AFFILIATION_LOCK_NAMESPACE = 4212;
@@ -497,7 +498,8 @@ export class SchoolAffiliationService {
 
   async list(q: ListAffiliationsDto) {
     const { page, limit, skip, take } = pageArgs(q);
-    const where = affiliationListWhere(q);
+    // Owner 2026-12-23: never an archived account.
+    const where = { AND: [affiliationListWhere(q), { student: NOT_ARCHIVED }] };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.studentSchoolAffiliation.findMany({ where, select: ADMIN_SELECT, skip, take, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
       this.prisma.studentSchoolAffiliation.count({ where }),

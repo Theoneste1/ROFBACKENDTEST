@@ -10,6 +10,7 @@
  *    changed with their own dedicated action (account status, date of birth, Olympiad level: each needs a reason).
  *  - Audited: every change (field, old and new value — personal values masked), every export.
  */
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -177,7 +178,9 @@ export class RegistrationDataService {
     if (!chosen.length) throw invalid(['Choose at least one column.']);
     try {
       const roles = CATEGORIES[category].roles;
-      const where: Prisma.UserWhereInput = { AND: [roles ? { role: { in: roles as never } } : {}, searchWhere(input.search), compileFilter(input.filter, fields), restrict ?? {}] };
+      // Owner 2026-12-23: archived accounts are left out unless the report filters on the account status.
+      const asksStatus = JSON.stringify(input.filter ?? null).includes('user.accountStatus');
+      const where: Prisma.UserWhereInput = { AND: [roles ? { role: { in: roles as never } } : {}, searchWhere(input.search), compileFilter(input.filter, fields), restrict ?? {}, asksStatus ? {} : NOT_ARCHIVED] };
       return { category, fields, chosen, where, orderBy: compileSort(input.sort, fields) };
     } catch (e) {
       if (e instanceof QueryProblem) throw invalid(e.problems);

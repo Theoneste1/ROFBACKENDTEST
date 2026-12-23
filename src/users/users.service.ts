@@ -1,4 +1,5 @@
 import { isHeadCoachRole } from '../common/access/roles.js';
+import { NOT_ARCHIVED } from './not-archived.js';
 import { homePlaceText, resolveHomePlace, sendsHomePlace } from '../common/home-place.js';
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
@@ -70,7 +71,8 @@ export function userListWhere(q: Omit<ListUsersQueryDto, 'page' | 'limit'>): Pri
     ...(q.schoolId   && { schoolId: q.schoolId }),
     ...(q.isApproved !== undefined && { isApproved: q.isApproved }),
     ...(q.isActive   !== undefined && { isActive: q.isActive }),
-    ...(q.accountStatus && { accountStatus: q.accountStatus }),
+    // Owner 2026-12-23: an archived account shows only when the Archived status is chosen (Users → Status → Archived).
+    ...(q.accountStatus ? { accountStatus: q.accountStatus } : NOT_ARCHIVED),
     ...(q.isActivated !== undefined && { activatedAt: q.isActivated ? { not: null } : null }),
     ...(q.search && {
       OR: [

@@ -49,6 +49,8 @@ export class StudentOverviewService {
       return seen.has(student.id);
     }
     if (isCourseWorker(viewer)) {
+      // Owner 2026-12-23: an archived student is not shown to Coaches or Head Coaches (Administrators still find them).
+      if (student.accountStatus === 'ARCHIVED') return false;
       const [programmes, divisions] = await Promise.all([
         // A Coach's programmes where seeing the students was not taken away (owner 2026-11-23: CoachProgrammeRestriction).
         this.prisma.programmeMembership.findMany({

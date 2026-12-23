@@ -76,6 +76,13 @@ export class NotificationsService {
   async notify(userIds: string[], payload: NotificationPayload, opts: { email?: boolean } = {}) {
     let recipients = [...new Set(userIds)];
     if (recipients.length === 0) return;
+    // Owner 2026-12-23: an archived account gets nothing (no in-app row either; e-mail already skips inactive accounts).
+    const archived = new Set<string>();
+    for (let i = 0; i < recipients.length; i += CHUNK) {
+      for (const u of await this.prisma.user.findMany({ where: { id: { in: recipients.slice(i, i + CHUNK) }, accountStatus: 'ARCHIVED' }, select: { id: true } })) archived.add(u.id);
+    }
+    if (archived.size) recipients = recipients.filter((id) => !archived.has(id));
+    if (recipients.length === 0) return;
 
     // Admins and mentors may have switched this type off (in-app and/or e-mail).
     const off = isConfigurableType(payload.type) ? await this.switchedOff(recipients, payload.type) : undefined;

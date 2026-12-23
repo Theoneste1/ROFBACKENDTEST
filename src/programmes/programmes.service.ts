@@ -36,6 +36,7 @@ import { CURRENT_CLAIM_SELECT, withVerification } from '../schools/affiliations/
 import { AddProgrammeMemberDto, ListProgrammeMembersDto, MEMBER_ROLES, SearchProgrammeStudentsDto, SetProgrammeHeadsDto } from './dto/programme.dto.js';
 import { lockCoaches } from '../test-management/question/question-store.js';
 import { endQuestionWorkForSubject } from '../test-management/question/question-withdraw.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 const PROGRAMME_SELECT = { id: true, code: true, name: true, description: true, isActive: true, sortOrder: true } as const;
 
@@ -91,7 +92,7 @@ export class ProgrammesService {
   async heads(disciplineId: string) {
     await this.requireProgramme(disciplineId);
     const rows = await this.prisma.programmeMembership.findMany({
-      where: { disciplineId, isActive: true, user: { role: 'HEAD_COACH' } },
+      where: { disciplineId, isActive: true, user: { ...NOT_ARCHIVED, role: 'HEAD_COACH' } },
       select: HEAD_SELECT, orderBy: { createdAt: 'asc' },
     });
     return rows.map((r) => ({ ...r.user, since: r.createdAt }));
@@ -154,7 +155,7 @@ export class ProgrammesService {
     const { page, limit, skip, take } = pageArgs(q);
     const where: Prisma.ProgrammeMembershipWhereInput = {
       disciplineId, isActive,
-      user: { role: { in: q.role ? [q.role] : [...MEMBER_ROLES] } },
+      user: { ...NOT_ARCHIVED, role: { in: q.role ? [q.role] : [...MEMBER_ROLES] } },
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.programmeMembership.findMany({

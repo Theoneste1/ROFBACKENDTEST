@@ -3,6 +3,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { pageArgs, paginated, type PaginationQueryDto } from '../common/pagination.js';
 import { PUBLIC_DIRECTORY, PUBLIC_SCHOOL_WHERE, TEACHER_SCHOOL_WHERE } from './school-directory.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 /**
  * The public search result (code null for a school without an official code); `province` was added
@@ -115,7 +116,7 @@ export class SchoolsService {
     if (!school) throw new NotFoundException(`School ${id} not found.`);
 
     const { page, limit, skip, take } = pageArgs(q);
-    const where = { schoolId: id, role: 'STUDENT' as const };
+    const where = { schoolId: id, role: 'STUDENT' as const, ...NOT_ARCHIVED };
     const [students, total] = await this.prisma.$transaction([
       this.prisma.user.findMany({
         where, skip, take,

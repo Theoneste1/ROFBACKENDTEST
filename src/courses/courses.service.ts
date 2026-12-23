@@ -15,6 +15,7 @@ import { COURSE_WORK_ROLES, isAdmin, isCourseWorker, isStudent, unsupportedRole 
 import type { CourseEnrollmentStatus } from '../generated/prisma/client.js';
 import { UpdateCourseDto } from './dto/update-course.dto.js';
 import { isViewing } from '../common/request-context.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 // ─── Student-facing display labels ───────────────────────────────────────────
 //
@@ -171,7 +172,7 @@ export class CoursesService {
     // Course with its coach assignments — administrators only; any other role gets 404.
     if (!isAdmin(user)) throw new NotFoundException('Course not found.');
     const mentors = await this.prisma.mentorAssignment.findMany({
-      where:  { courseId, isActive: true, mentor: { role: { in: [...COURSE_WORK_ROLES] } } },
+      where:  { courseId, isActive: true, mentor: { ...NOT_ARCHIVED, role: { in: [...COURSE_WORK_ROLES] } } },
       select: {
         id:       true,
         division: { select: { id: true, code: true, name: true } },

@@ -13,6 +13,7 @@ import { UpdateStudyGroupDto } from './dto/update-study-group.dto.js';
 import { AddMemberDto } from './dto/add-member.dto.js';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto.js';
 import type { CallerCtx } from '../common/auth-user.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 // ─── Shared selects ───────────────────────────────────────────────────────────
 
@@ -26,7 +27,7 @@ const GROUP_SUMMARY = {
   updatedAt:   true,
   createdBy: { select: { id: true, username: true, firstName: true, lastName: true } },
   // Active members only (soft-removed members are excluded).
-  _count: { select: { members: { where: { removedAt: null } } } },
+  _count: { select: { members: { where: { removedAt: null, user: NOT_ARCHIVED } } } },
 } as const;
 
 const MEMBER_SELECT = {
@@ -124,8 +125,8 @@ export class StudyGroupsService {
       select: {
         ...GROUP_SUMMARY,
         members: {
-          // Only return active (not soft-removed) members.
-          where:   { removedAt: null },
+          // Only return active (not soft-removed) members; never an archived account (owner 2026-12-23).
+          where:   { removedAt: null, user: NOT_ARCHIVED },
           orderBy: { joinedAt: 'asc' },
           select:  MEMBER_SELECT,
         },
