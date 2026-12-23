@@ -598,6 +598,8 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/admin/camp-invitations/emails  CampInvitationsController.emails':                                 ADMINISTRATORS,
   'POST /api/v1/admin/camp-invitations/retry  CampInvitationsController.retry':                                  ADMINISTRATORS,
   'POST /api/v1/admin/camp-invitations/invitations/:id/resend  CampInvitationsController.resend':                ADMINISTRATORS,
+  // Move an invitation to another camp (owner 2026-12-23).
+  'POST /api/v1/admin/camp-invitations/invitations/:id/move  CampInvitationsController.moveInvitation':          ADMINISTRATORS,
   'POST /api/v1/admin/camp-invitations/reminders/students  CampInvitationsController.remindStudents':            ADMINISTRATORS,
   'POST /api/v1/admin/camp-invitations/reminders/schools  CampInvitationsController.remindSchools':              ADMINISTRATORS,
   // Camp notices (owner 2026-12-11): tell chosen schools, LMS users and e-mail addresses about sent invitations, whenever

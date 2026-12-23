@@ -3652,6 +3652,15 @@
     "tag": "camp-invitations"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/admin/camp-invitations/invitations/{id}/move",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "camp-invitations"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/admin/camp-invitations/invitations/{id}/parental-form",
     "roles": [

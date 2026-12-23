@@ -478,7 +478,8 @@ const USERS_DATE_OF_BIRTH_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-user
 const REGISTRATION_VIEW_SHARING_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-15-registration-view-sharing.json';
 const GROUP_CHAT_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-19-group-chat.json';
 const PUBLIC_CAMP_LIST_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-22-public-camp-list.json';
-const CURRENT_SNAPSHOT = PUBLIC_CAMP_LIST_SNAPSHOT;
+const CAMP_MOVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-23-camp-move.json';
+const CURRENT_SNAPSHOT = CAMP_MOVE_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -2486,6 +2487,18 @@ describe('approved API contract history', () => {
       'GET /api/v1/public/camp-list: operation added',
     ]);
   });
+  test('the public December Camp list → moving an invitation to another camp (owner 2026-12-23): the move route; nothing breaking or for review', () => {
+    for (const f of [PUBLIC_CAMP_LIST_SNAPSHOT, CAMP_MOVE_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(PUBLIC_CAMP_LIST_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(CAMP_MOVE_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), [
+      'POST /api/v1/admin/camp-invitations/invitations/{id}/move: operation added',
+      'schema MoveInvitationDto: added',
+    ]);
+  });
+
 
   test('sharing a Registration data view → group chat (owner 2026-12-19): reactions, choice questions, the member card, the questions filter; nothing breaking or for review', () => {
     for (const f of [REGISTRATION_VIEW_SHARING_SNAPSHOT, GROUP_CHAT_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
