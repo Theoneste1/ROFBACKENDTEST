@@ -104,6 +104,28 @@ export class CampMailerService {
     };
   }
 
+  /** The student's camp was changed by an administrator (owner 2026-12-23); the new letter is attached. */
+  studentCampChanged(v: { firstName: string; subject: string; fromCamp: string; fromSubject: string; campName: string; campSubject: string; dates: string; venue: string; answered: boolean; link: string }) {
+    return {
+      subject: `Your camp has changed: ${v.campName} (${v.campSubject})`,
+      content: {
+        firstName: v.firstName,
+        heading: `Your camp has changed: ${v.campSubject}`,
+        body: [
+          `The Rwanda Olympiad Foundation has moved you from the ${v.fromCamp} (${v.fromSubject}) to the ${v.campName} (${v.campSubject}).`,
+          `Dates: ${v.dates}\nVenue: ${v.venue}`,
+          'Your new invitation letter is attached to this e-mail (PDF), and it is always in the ROF LMS.',
+          v.answered
+            ? 'Your answer, your arrival details and your parental release form are kept: you do not need to do anything again. Open your invitation if you need to change them.'
+            : 'Sign in to confirm whether you will attend and when you expect to arrive.',
+          'If you have a question, reply to this e-mail or contact the Rwanda Olympiad Foundation.',
+        ].join('\n\n'),
+        action: { label: 'Open my invitation', url: v.link },
+        note: 'If you are not signed in, the link takes you to the sign-in page first and then straight back to your invitation. Only you can see it.',
+      },
+    };
+  }
+
   /**
    * 2. The school's notification (owner 2026-12-11): thanks for supporting its students, who was invited to which camp;
    * attached, the school letter and every one of its students' letters, so a school without an LMS account has them

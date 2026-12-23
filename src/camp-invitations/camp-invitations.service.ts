@@ -19,7 +19,7 @@ import { AppError } from '../common/errors/app-error.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PermissionOverridesService } from '../permission-overrides/permission-overrides.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { arrivalText, formatLetterDate, isUsableEmail, responseProblems, subjectName, type ResponseInput } from './camp-invitations.rules.js';
+import { arrivalText, formatLetterDate, isUsableEmail, referenceNumber, responseProblems, subjectName, type ResponseInput } from './camp-invitations.rules.js';
 import { CampLettersService, type FrozenLetter } from './camp-letters.service.js';
 import { CampMailerService, type SchoolStudentLine } from './camp-mailer.service.js';
 import { CampPublishWorker } from './camp-publish.worker.js';
@@ -346,6 +346,68 @@ export class CampInvitationsService {
       return s;
     });
     return saved;
+  }
+
+  /**
+   * Move an invitation to another camp of the same year, e.g. from Mathematics to Computing (owner 2026-12-23: "even if
+   * it was accepted … and the student would be notified"). The student's answer, arrival and parental form stay. A sent
+   * invitation gets the new camp's reference number and letter, and the student is e-mailed the new letter at once.
+   */
+  async moveInvitation(id: string, input: { campId: string; reason: string }, caller: CallerCtx) {
+    const inv = await this.prisma.campInvitation.findUnique({
+      where: { id },
+      include: {
+        camp: true, discipline: { select: { name: true } }, school: { select: { name: true, district: true } },
+        student: { select: { id: true, firstName: true, lastName: true, email: true, isActive: true } },
+      },
+    });
+    if (!inv) throw new NotFoundException('Invitation not found.');
+    if (inv.status === 'QUEUED') throw new AppError(HttpStatus.CONFLICT, 'BEING_SENT', 'This invitation is being sent right now. Try again in a minute.');
+    if (input.campId === inv.campId) throw new AppError(HttpStatus.BAD_REQUEST, 'SAME_CAMP', 'The student is already in this camp. Choose another camp.');
+    const target = await this.prisma.camp.findUnique({ where: { id: input.campId }, include: { discipline: { select: { id: true, code: true, name: true } } } });
+    if (!target) throw new NotFoundException('Camp not found.');
+    if (target.year !== inv.camp.year) throw new AppError(HttpStatus.BAD_REQUEST, 'OTHER_YEAR', `Choose a camp of ${inv.camp.year}.`);
+    const already = await this.prisma.campInvitation.findUnique({ where: { studentId_campId: { studentId: inv.studentId, campId: target.id } }, select: { id: true } });
+    if (already) throw new AppError(HttpStatus.CONFLICT, 'ALREADY_INVITED', `This student already has an invitation to ${target.campName}. Remove that invitation first, then move this one.`);
+    const disciplineId = target.disciplineId ?? inv.disciplineId;
+    const discipline = target.discipline ?? (await this.prisma.discipline.findUniqueOrThrow({ where: { id: disciplineId }, select: { id: true, code: true, name: true } }));
+    const sent = inv.status === 'PUBLISHED';
+    const brand = sent ? await this.mailer.brand() : null;
+    const template = sent ? await this.letters.currentTemplate() : null;
+    const emailed = sent && isUsableEmail(inv.student.email) && inv.student.isActive;
+    const moved = await this.prisma.$transaction(async (tx) => {
+      const data: Prisma.CampInvitationUpdateInput = { camp: { connect: { id: target.id } }, discipline: { connect: { id: disciplineId } } };
+      let reference = inv.referenceNumber;
+      if (sent && template) {
+        // The new camp's reference number (one sequence per prefix and year, as when publishing) and letter.
+        const base = `${target.referencePrefix.replace(/\/+$/, '')}/${target.year}/`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`camp-reference:${base}`})::bigint)`;
+        const [{ last }] = await tx.$queryRaw<{ last: number | null }[]>`
+          SELECT MAX(NULLIF(regexp_replace("referenceNumber", '^.*/', ''), '')::int) AS "last"
+          FROM "CampInvitation" WHERE "referenceNumber" IS NOT NULL AND starts_with("referenceNumber", ${base})
+            AND regexp_replace("referenceNumber", '^.*/', '') ~ '^[0-9]+$'`;
+        reference = referenceNumber(target.referencePrefix, target.year, discipline.code, Number(last ?? 0) + 1);
+        const frozen = await this.letters.build({ camp: target, subjectName: subjectName(discipline.name), student: inv.student, school: inv.school, reference, invitationId: inv.id, template });
+        Object.assign(data, { referenceNumber: reference, templateSubject: template.subject, templateBody: template.body, values: frozen as unknown as Prisma.InputJsonValue });
+        if (emailed && brand) {
+          const m = this.mailer.studentCampChanged({
+            firstName: inv.student.firstName, subject: frozen.subject, fromCamp: inv.camp.campName, fromSubject: subjectName(inv.discipline.name),
+            campName: target.campName, campSubject: subjectName(discipline.name), dates: target.campDates, venue: target.venue,
+            answered: inv.response !== 'PENDING', link: this.letters.studentLink(inv.id),
+          });
+          await this.mailer.queue(tx, brand, { campId: target.id, kind: 'STUDENT_RESEND', recipient: inv.student.email!, recipientId: inv.student.id, invitationId: inv.id, createdById: caller.id, subject: m.subject, content: m.content });
+          data.resendCount = { increment: 1 };
+          data.studentEmail = inv.student.email;
+        }
+      }
+      const s = await tx.campInvitation.update({ where: { id }, data, select: { id: true, campId: true, disciplineId: true, referenceNumber: true } });
+      await this.audit.log({
+        actorId: caller.id, actorRole: caller.role, action: 'CAMP_INVITATION_MOVED', entity: 'CampInvitation', entityId: id,
+        metadata: { reason: input.reason.slice(0, 500), from: { campId: inv.campId, disciplineId: inv.disciplineId, referenceNumber: inv.referenceNumber }, to: { campId: target.id, disciplineId, referenceNumber: reference }, response: inv.response, emailed },
+      }, tx);
+      return s;
+    });
+    return { ...moved, campName: target.campName, subject: subjectName(discipline.name), emailed };
   }
 
   // ── Review and publication (campInvitations.send) ──────────────────────────────────────────────────────────────

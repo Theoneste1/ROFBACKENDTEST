@@ -142,6 +142,12 @@ export class ReasonDto {
   @IsString() @Length(3, 500) reason: string;
 }
 
+/** Move an invitation to another camp (owner 2026-12-23), with a reason for the audit log. */
+export class MoveInvitationDto {
+  @IsUUID() campId: string;
+  @IsString() @Length(3, 500) reason: string;
+}
+
 export class RemindStudentsDto {
   @IsUUID() campId: string;
   @IsOptional() @IsUUID() schoolId?: string;
@@ -433,6 +439,12 @@ export class CampInvitationsController {
   @RequirePermission('campInvitations.send')
   retry(@Body() body: RetryDto, @CurrentUser() user: AuthUser) {
     return this.service.retry(body, user);
+  }
+
+  @Post('invitations/:id/move')
+  @RequirePermission('campInvitations.send')
+  moveInvitation(@Param('id', ParseUUIDPipe) id: string, @Body() body: MoveInvitationDto, @CurrentUser() user: AuthUser) {
+    return this.service.moveInvitation(id, body, user);
   }
 
   @Post('invitations/:id/resend')
