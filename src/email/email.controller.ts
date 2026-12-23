@@ -6,9 +6,13 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { uploadOptions } from '../common/storage/upload-options.js';
 import { Throttle } from '@nestjs/throttler';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { IsEnum, IsIn, IsOptional } from 'class-validator';
 
 import { EmailService } from './email.service.js';
@@ -56,6 +60,16 @@ export class EmailController {
    * background. Re-using an idempotencyKey returns the original job
    * (`alreadyExisted: true`) instead of sending again.
    */
+  /** Upload a document to attach to the next e-mail (owner 2026-12-23); send it with `attachmentIds`. */
+  @Post('attachments')
+  @ApiConsumes('multipart/form-data')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @RequirePermission('email.bulkSend')
+  @UseInterceptors(FileInterceptor('file', uploadOptions('EMAIL_ATTACHMENT', 1)))
+  uploadAttachment(@UploadedFile() file: Express.Multer.File | undefined, @CurrentUser() user: AuthUser) {
+    return this.emailService.uploadAttachment(file, user);
+  }
+
   @Post('send')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @RequirePermission('email.bulkSend')
