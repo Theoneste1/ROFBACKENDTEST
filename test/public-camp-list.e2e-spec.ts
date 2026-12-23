@@ -68,4 +68,27 @@ describe('Public December Camp list (e2e)', () => {
     await http().get(`${L}/pictures/00000000-0000-4000-8000-000000000000`).expect(404);
     await http().get(`${L}/pictures/not-a-uuid`).expect(400);
   });
+
+  it('not a student who said they are not coming, nor an archived account (owner 2026-12-23)', async () => {
+    const ids = async () => { fresh(); return (await http().get(L).query({ year: 2026 }).expect(200)).body.students.map((s: any) => s.id); };
+    // Not coming: off the public list (and no picture).
+    await p().campInvitation.update({ where: { id: pending }, data: { response: 'DECLINED', respondedAt: new Date() } });
+    expect(await ids()).not.toContain(pending);
+    await http().get(`${L}/pictures/${pending}`).expect(404);
+    await p().campInvitation.update({ where: { id: pending }, data: { response: 'PENDING', respondedAt: null } });
+    expect(await ids()).toContain(pending);
+    // Archived: off the public list and off the staff list; back when the account is restored.
+    const admin = await login(ctx, 'admin');
+    const staff = async () => (await http().get('/api/v1/admin/camp-invitations/invitations').query({ limit: 200 }).set(bearer(admin)).expect(200)).body.invitations.map((r: any) => r.id);
+    expect(await staff()).toContain(attending);
+    await p().user.update({ where: { id: ctx.ids.studentJunior }, data: { accountStatus: 'ARCHIVED' } });
+    try {
+      expect(await ids()).not.toContain(attending);
+      await http().get(`${L}/pictures/${attending}`).expect(404);
+      expect(await staff()).not.toContain(attending);
+    } finally {
+      await p().user.update({ where: { id: ctx.ids.studentJunior }, data: { accountStatus: 'ACTIVE' } });
+    }
+    expect(await ids()).toContain(attending);
+  });
 });
