@@ -117,6 +117,8 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   // E-mail deliveries across transactional and bulk e-mail (email.bulkSend, as the existing e-mail job routes)
   'GET /api/v1/admin/email/deliveries  EmailController.listAllDeliveries':                                    ADMINISTRATORS,
   'POST /api/v1/admin/email/deliveries/:id/retry  EmailController.retryDelivery':                             ADMINISTRATORS,
+  // Documents on an administrator's e-mail (owner 2026-12-23).
+  'POST /api/v1/admin/email/attachments  EmailController.uploadAttachment':                                   ADMINISTRATORS,
   // Teacher self-registration (owner-approved): public application, Administrator review (users.manageTeachers)
   'GET /api/v1/auth/register/teacher/availability  TeacherRegistrationController.availability':                PUBLIC,
   'POST /api/v1/auth/register/teacher  TeacherRegistrationController.register':                               PUBLIC,

@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 806 endpoints — 44 public, 380 administrator-only (Admin and / or Super Admin).
+Totals: 807 endpoints — 44 public, 381 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -113,6 +113,7 @@ Totals: 806 endpoints — 44 public, 380 administrator-only (Admin and / or Supe
 
 | Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| POST | `/api/v1/admin/email/attachments` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/email/deliveries` |  |  |  |  |  | ✓ | ✓ |
 | POST | `/api/v1/admin/email/deliveries/{id}/retry` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/email/jobs` |  |  |  |  |  | ✓ | ✓ |
