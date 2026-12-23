@@ -10,6 +10,7 @@
  *  - Nothing is sent without a person pressing Publish (or Resend / Remind). Personal data (e-mail addresses, phone
  *    numbers) never goes to the audit log.
  */
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 
 import { AuditService } from '../audit/audit.service.js';
@@ -450,6 +451,8 @@ export class CampInvitationsService {
   private invitationWhere(q: InvitationQuery): Prisma.CampInvitationWhereInput {
     const search = q.search?.trim();
     return {
+      // Owner 2026-12-23: an archived account is not listed anywhere (only under Users → Archived).
+      student: NOT_ARCHIVED,
       ...(q.campId && { campId: q.campId }),
       ...(q.schoolId && { schoolId: q.schoolId }),
       ...(q.status && { status: q.status }),

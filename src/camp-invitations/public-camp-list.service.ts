@@ -15,6 +15,7 @@ import type { Response } from 'express';
 
 import { StorageService } from '../common/storage/storage.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 import { canSee, effectiveSettings, SETTINGS_SELECT } from '../users/student-profiles/profile-visibility.js';
 import { subjectName } from './camp-invitations.rules.js';
 
@@ -56,7 +57,8 @@ export class PublicCampListService {
     const hit = this.cache.get(year);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
     const rows = await this.prisma.campInvitation.findMany({
-      where: { status: 'PUBLISHED', camp: { year } },
+      // Owner 2026-12-23: not a student who said they are not coming, nor an archived account.
+      where: { status: 'PUBLISHED', camp: { year }, response: { not: 'DECLINED' }, student: NOT_ARCHIVED },
       select: {
         id: true, response: true, arrivalDate: true, arrivalTime: true, arrivalPeriod: true,
         discipline: { select: { name: true } }, school: { select: { name: true } },
@@ -86,16 +88,16 @@ export class PublicCampListService {
     const inv = await this.prisma.campInvitation.findUnique({
       where: { id: invitationId },
       select: {
-        status: true,
+        status: true, response: true,
         student: {
           select: {
-            avatarFileId: true, profileSettings: { select: SETTINGS_SELECT },
+            accountStatus: true, avatarFileId: true, profileSettings: { select: SETTINGS_SELECT },
             avatarFile: { select: { storageKey: true, mimeType: true, originalName: true, size: true } },
           },
         },
       },
     });
-    if (!inv || inv.status !== 'PUBLISHED' || !inv.student.avatarFile || !pictureShown(inv.student)) {
+    if (!inv || inv.status !== 'PUBLISHED' || inv.response === 'DECLINED' || inv.student.accountStatus === 'ARCHIVED' || !inv.student.avatarFile || !pictureShown(inv.student)) {
       throw new NotFoundException('No picture.');
     }
     await this.storage.send(res, inv.student.avatarFile, { cacheControl: PICTURE_CACHE_CONTROL });
