@@ -40,6 +40,7 @@ import { CreateOverrideDto } from './dto/create-override.dto.js';
 import { DecisionNotificationsService } from '../decision-notifications/decision-notifications.service.js';
 import { activeSchoolsOf, visibilityOf, type StudentScope } from '../teachers/teacher-scope.js';
 import { lockSelections, OVERRIDE_LOCK_NAMESPACE } from '../teachers/teacher-student-ops.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 const SELECT = {
   id: true, permission: true, effect: true, courseId: true, divisionId: true, reason: true, expiresAt: true,
@@ -47,7 +48,8 @@ const SELECT = {
   // Teacher delegations: which students (TS-4), the students of a SELECTED one, and the TS-5 review flag.
   studentScope: true, reviewNeededAt: true, reviewReason: true,
   students: {
-    where: { removedAt: null }, orderBy: { createdAt: 'asc' },
+    // Owner 2026-12-23: never an archived account.
+    where: { removedAt: null, student: NOT_ARCHIVED }, orderBy: { createdAt: 'asc' },
     select: { studentId: true, createdAt: true, student: { select: { id: true, username: true, firstName: true, lastName: true } } },
   },
   createdBy: { select: { id: true, username: true } },

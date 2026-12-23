@@ -28,6 +28,7 @@ import {
 import type {
   CreateAchievementDto, CreateCorrectionDto, ModerateProfileDto, ReviewCorrectionDto, UpdateAchievementDto, UpdateMyProfileDto,
 } from './student-profile.dto.js';
+import { NOT_ARCHIVED } from '../not-archived.js';
 
 const STATUS_LABEL = 'ROF Olympiad Participant';
 const HISTORY_KINDS = new Set(['QUALIFICATION', 'PARTICIPATION']);
@@ -324,7 +325,7 @@ export class StudentProfilesService {
 
   listCorrections(status?: 'OPEN' | 'RESOLVED' | 'REJECTED') {
     return this.prisma.profileCorrectionRequest.findMany({
-      where: { ...(status && { status }) }, orderBy: { createdAt: 'desc' }, take: 200,
+      where: { ...(status && { status }), student: NOT_ARCHIVED }, orderBy: { createdAt: 'desc' }, take: 200,
       select: {
         id: true, field: true, message: true, status: true, response: true, createdAt: true, reviewedAt: true,
         student: { select: { id: true, username: true, firstName: true, lastName: true, school: { select: { name: true } } } },

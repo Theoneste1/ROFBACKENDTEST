@@ -7,6 +7,7 @@
  * students one course × division holds hundreds of thousands of published
  * results, which were all loaded into memory before.
  */
+import { NOT_ARCHIVED, notArchivedSql } from '../users/not-archived.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { Prisma } from '../generated/prisma/client.js';
@@ -86,12 +87,12 @@ export class AnalyticsService {
         orderBy: { deadline: 'asc' },
         select:  {
           id: true, title: true, deadline: true, maximumMarks: true, resultsPublishedAt: true,
-          _count: { select: { submissions: true } },
+          _count: { select: { submissions: { where: { student: NOT_ARCHIVED } } } },
         },
       }),
       this.resultStats(courseId, divisionId),
       this.prisma.submission.groupBy({
-        by: ['status'], where: { assignment: scope }, _count: { _all: true },
+        by: ['status'], where: { assignment: scope, student: NOT_ARCHIVED }, _count: { _all: true },
       }),
       this.prisma.courseResource.findMany({
         where:  { ...scope, isPublished: true },
@@ -181,8 +182,9 @@ export class AnalyticsService {
           SELECT s."assignmentId", COALESCE(r."percentage", 0)::float8 AS p, r."assignedAt", r."returnedAt"
             FROM "Submission" AS s
             JOIN "Assignment" AS a ON a."id" = s."assignmentId"
+            JOIN "User" AS st ON st."id" = s."studentId"
             LEFT JOIN "MentorReview" AS r ON r."id" = s."publishedReviewId"
-           WHERE a."courseId" = ${courseId} AND a."divisionId" = ${divisionId} AND s."status" = 'PUBLISHED'
+           WHERE a."courseId" = ${courseId} AND a."divisionId" = ${divisionId} AND s."status" = 'PUBLISHED' AND ${notArchivedSql('st')}
         ) AS x
        GROUP BY x."assignmentId"`;
   }

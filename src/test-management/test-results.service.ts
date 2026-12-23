@@ -21,6 +21,7 @@
  * distribution, per-question averages, per school and per division. Every list is paginated and read in a fixed number
  * of queries.
  */
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Response } from 'express';
 
@@ -84,16 +85,16 @@ export class TestResultsService {
       select: { id: true, title: true, status: true, maxMarks: true, closesAt: true, discipline: { select: { id: true, code: true, name: true } } },
     });
     const { page, limit, skip, take } = pageArgs(q);
-    const unapprovedWhere: Prisma.TestSubmissionWhereInput = { testId, status: { in: [...UNAPPROVED_STATUSES] } };
+    const unapprovedWhere: Prisma.TestSubmissionWhereInput = { testId, status: { in: [...UNAPPROVED_STATUSES] }, student: NOT_ARCHIVED };
     const [byStatus, unapproved, unapprovedTotal, extensions, publications, latest] = await this.prisma.$transaction([
-      this.prisma.testSubmission.groupBy({ by: ['status'], where: { testId }, orderBy: { status: 'asc' }, _count: { _all: true } }),
+      this.prisma.testSubmission.groupBy({ by: ['status'], where: { testId, student: NOT_ARCHIVED }, orderBy: { status: 'asc' }, _count: { _all: true } }),
       this.prisma.testSubmission.findMany({
         where: unapprovedWhere, skip, take, orderBy: [{ student: { lastName: 'asc' } }, { student: { firstName: 'asc' } }, { id: 'asc' }],
         select: { id: true, publicCode: true, status: true, updatedAt: true, student: { select: { id: true, username: true, firstName: true, lastName: true, school: { select: { id: true, name: true } } } } },
       }),
       this.prisma.testSubmission.count({ where: unapprovedWhere }),
       this.prisma.testExtension.findMany({
-        where: { testId, cancelledAt: null, newDeadline: { gt: now } }, orderBy: [{ newDeadline: 'desc' }, { id: 'asc' }], take: 200,
+        where: { testId, cancelledAt: null, newDeadline: { gt: now }, OR: [{ studentId: null }, { student: NOT_ARCHIVED }] }, orderBy: [{ newDeadline: 'desc' }, { id: 'asc' }], take: 200,
         select: { id: true, kind: true, newDeadline: true, reason: true, student: PERSON, teacher: PERSON },
       }),
       this.prisma.testPublication.count({ where: { testId } }),
@@ -236,6 +237,7 @@ export class TestResultsService {
       testId, finalMarkingId: { not: null },
       status: q.published === true ? 'PUBLISHED' : q.published === false ? 'APPROVED' : { in: ['APPROVED', 'PUBLISHED'] },
       AND: [
+        { student: NOT_ARCHIVED },
         ...(q.schoolId ? [{ student: { schoolId: q.schoolId } }] : []),
         // The ranking group (owner 2026-11-21): the level at submission, else the student's level now (DIVISION_SQL).
         ...(q.division && q.division !== 'UNKNOWN' ? [{ OR: [{ level: q.division }, { level: null, student: { division: { code: q.division } } }] }] : []),

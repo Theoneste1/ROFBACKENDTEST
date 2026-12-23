@@ -58,6 +58,7 @@ import {
 } from './report-sources.js';
 import type { ReportGrantDto, SaveReportDto } from './custom-reports.dto.js';
 import { cellText, documentCell, renderPdf, renderXlsx, type Cell, type ReportDocument, type SummaryGroup } from './report-documents.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 export const EXPORT_MAX_ROWS = 20_000;
 const PERSON = { select: { id: true, firstName: true, lastName: true, username: true } } as const;
@@ -144,9 +145,10 @@ export class CustomReportsService {
     if (isAdmin(viewer)) return { student: visibleUsersWhere(viewer) };
     if (isHeadCoach(viewer)) {
       const ids = (await this.prisma.programmeMembership.findMany({ where: { userId: viewer.id, isActive: true }, select: { disciplineId: true } })).map((m) => m.disciplineId);
-      return ids.length ? { test: { disciplineId: { in: ids } } } : { id: { in: [] } };
+      return ids.length ? { test: { disciplineId: { in: ids } }, student: NOT_ARCHIVED } : { id: { in: [] } };
     }
-    if (isTeacher(viewer)) return { student: schoolStudentsWhere(await activeSchoolsOf(this.prisma, viewer.id)) };
+    // SR-1: a Teacher sees only ACTIVE students (and so never an archived one, owner 2026-12-23).
+    if (isTeacher(viewer)) return { student: { AND: [schoolStudentsWhere(await activeSchoolsOf(this.prisma, viewer.id)), { accountStatus: 'ACTIVE' }] } };
     // Owner 2026-11-29 (blind marking turned off: coaches see names and schools): a Coach sees the answers of the subjects
     // of their programmes (unless seeing students was taken away there) and of the subjects they are authorised to mark.
     if (isCoach(viewer)) {
@@ -158,7 +160,7 @@ export class CustomReportsService {
         this.prisma.markerAuthorization.findMany({ where: { coachId: viewer.id, revokedAt: null }, select: { disciplineId: true } }),
       ]);
       const ids = [...new Set([...programmes, ...authorised].map((m) => m.disciplineId))];
-      return ids.length ? { test: { disciplineId: { in: ids } } } : { id: { in: [] } };
+      return ids.length ? { test: { disciplineId: { in: ids } }, student: NOT_ARCHIVED } : { id: { in: [] } };
     }
     return { id: { in: [] } };
   }
@@ -183,10 +185,12 @@ export class CustomReportsService {
       const ids = programmes.map((p) => p.disciplineId);
       const members: Prisma.UserWhereInput = { programmeMemberships: { some: { isActive: true, disciplineId: { in: ids } } } };
       // A Head Coach: the members of their programmes; a Coach: the students of them, or of the divisions they teach.
-      if (isHeadCoach(viewer)) return ids.length ? members : { id: { in: [] } };
-      return { role: 'STUDENT', OR: [members, { divisionId: { in: taught.map((t) => t.divisionId) } }] };
+      // Owner 2026-12-23: never an archived account.
+      if (isHeadCoach(viewer)) return ids.length ? { AND: [members, NOT_ARCHIVED] } : { id: { in: [] } };
+      return { role: 'STUDENT', ...NOT_ARCHIVED, OR: [members, { divisionId: { in: taught.map((t) => t.divisionId) } }] };
     }
-    if (isTeacher(viewer)) return schoolStudentsWhere(await activeSchoolsOf(this.prisma, viewer.id));
+    // SR-1: a Teacher sees only ACTIVE students.
+    if (isTeacher(viewer)) return { AND: [schoolStudentsWhere(await activeSchoolsOf(this.prisma, viewer.id)), { accountStatus: 'ACTIVE' }] };
     return { id: { in: [] } };
   }
 

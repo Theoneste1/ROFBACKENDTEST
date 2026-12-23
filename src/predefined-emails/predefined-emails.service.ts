@@ -29,6 +29,10 @@ import { PermissionOverridesService } from '../permission-overrides/permission-o
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { isEmailAddress, renderPredefinedEmail } from './predefined-email-format.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
+
+/** A custom-group member shown and counted: an outside address, or an account that is not archived (owner 2026-12-23). */
+const VISIBLE_MEMBER = { OR: [{ userId: null }, { user: NOT_ARCHIVED }] } satisfies Prisma.EmailGroupMemberWhereInput;
 
 export const SEND_PERMISSION = 'emails.sendPredefined';
 /** Owner 2026-12-09: adding whole groups (Administrators by default; given one person at a time). */
@@ -393,7 +397,7 @@ export class PredefinedEmailsService {
 
   private async customGroupOut(id: string) {
     const g = await this.prisma.emailGroup.findUnique({
-      where: { id }, select: { id: true, name: true, description: true, createdAt: true, updatedAt: true, updatedById: true, _count: { select: { members: true } } },
+      where: { id }, select: { id: true, name: true, description: true, createdAt: true, updatedAt: true, updatedById: true, _count: { select: { members: { where: VISIBLE_MEMBER } } } },
     });
     if (!g) throw new NotFoundException('This group does not exist.');
     const by = g.updatedById ? await this.prisma.user.findUnique({ where: { id: g.updatedById }, select: { firstName: true, lastName: true } }) : null;
@@ -464,7 +468,7 @@ export class PredefinedEmailsService {
   async customGroupMembers(id: string) {
     const group = await this.customGroupOut(id);
     const rows = await this.prisma.emailGroupMember.findMany({
-      where: { groupId: id }, orderBy: [{ name: 'asc' }, { email: 'asc' }],
+      where: { groupId: id, ...VISIBLE_MEMBER }, orderBy: [{ name: 'asc' }, { email: 'asc' }],
       select: { id: true, email: true, name: true, userId: true, addedAt: true, addedById: true, user: { select: { email: true, firstName: true, lastName: true, role: true, isActive: true } } },
     });
     const adders = new Map((await this.prisma.user.findMany({
@@ -571,7 +575,7 @@ export class PredefinedEmailsService {
         where, orderBy: [{ name: 'asc' }, { id: 'asc' }], skip: (page - 1) * limit, take: limit,
         select: {
           id: true, name: true, code: true, province: true, district: true, sector: true,
-          _count: { select: { contacts: { where: { type: 'EMAIL', removedAt: null } }, teachers: { where: { isActive: true } } } },
+          _count: { select: { contacts: { where: { type: 'EMAIL', removedAt: null } }, teachers: { where: { isActive: true, teacher: NOT_ARCHIVED } } } },
           ...(editionId && { competitionRegistrations: { where: { editionId }, select: { id: true }, take: 1 } }),
         },
       }),

@@ -10,6 +10,7 @@
  *     once, the way an Administrator correction does, every earlier mark kept as history; Head Coaches and
  *     Administrators see every change (list).
  */
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 import { randomUUID } from 'node:crypto';
 
 import { HttpStatus, Injectable } from '@nestjs/common';
@@ -88,7 +89,7 @@ export class MarksReportAccessService {
       this.prisma.marksReportAccess.findMany({ where: { disciplineId: programmeId }, include: { grantedBy: who } }),
     ]);
     const ids = [...new Set([...members.map((m) => m.userId), ...markers.map((m) => m.coachId), ...grants.map((g) => g.coachId)])];
-    const users = await this.prisma.user.findMany({ where: { id: { in: ids }, role: 'MENTOR' }, select: { id: true, username: true, firstName: true, lastName: true } });
+    const users = await this.prisma.user.findMany({ where: { id: { in: ids }, role: 'MENTOR', ...NOT_ARCHIVED }, select: { id: true, username: true, firstName: true, lastName: true } });
     const byCoach = new Map(grants.map((g) => [g.coachId, g]));
     return users
       .map((u) => {

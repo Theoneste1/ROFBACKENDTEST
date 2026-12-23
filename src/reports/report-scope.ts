@@ -24,6 +24,7 @@ import { AppError } from '../common/errors/app-error.js';
 import { DATE_PATTERN, DEFAULT_TIME_ZONE, fromZoned } from '../common/time/zoned-time.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { ReportFiltersDto, UserStatusFilter } from './dto/report-filters.dto.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -139,7 +140,7 @@ export class ReportScopeService {
    */
   studentWhere(s: ReportScope): Prisma.UserWhereInput {
     return {
-      role: 'STUDENT',
+      role: 'STUDENT', ...NOT_ARCHIVED,
       ...this.memberWhere(s),
       ...(s.year
         ? { studentEnrollments: { some: { academicYearId: s.year.id, ...(s.divisionId && { divisionId: s.divisionId }) } } }
@@ -150,7 +151,7 @@ export class ReportScopeService {
   /** Mentors in scope: those assigned to the division and/or course. */
   mentorWhere(s: ReportScope): Prisma.UserWhereInput {
     return {
-      role: 'MENTOR',
+      role: 'MENTOR', ...NOT_ARCHIVED,
       ...this.memberWhere(s),
       ...((s.divisionId || s.courseId) && {
         mentorAssignments: {
@@ -165,12 +166,13 @@ export class ReportScopeService {
   }
 
   /** Account status as defined by the account flags. */
+  /** Owner 2026-12-23: never an archived account, whatever the status filter (archived users: Users → Archived only). */
   userStatusWhere(status?: UserStatusFilter): Prisma.UserWhereInput {
     switch (status) {
       case 'ACTIVE':         return { isActive: true, activatedAt: { not: null } };
-      case 'INACTIVE':       return { isActive: false };
+      case 'INACTIVE':       return { isActive: false, ...NOT_ARCHIVED };
       case 'AWAITING_SETUP': return { isActive: true, activatedAt: null };
-      default:               return {};
+      default:               return NOT_ARCHIVED;
     }
   }
 

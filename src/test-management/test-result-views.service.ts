@@ -27,6 +27,7 @@ import { teacherTestStudentsWhere } from '../teachers/teacher-scope.js';
 import type { MyResultsQueryDto, SchoolResultsQueryDto } from './dto/results.dto.js';
 import { assertResultSafe, resultView, studentRankingsVisible } from './results-rules.js';
 import { rankingPage } from './results-store.js';
+import { NOT_ARCHIVED, notArchivedSql } from '../users/not-archived.js';
 import { TestDeadlineService } from './test-deadline.service.js';
 import { TestSubmissionsService } from './test-submissions.service.js';
 import { subjectFilter } from './test-rules.js';
@@ -155,7 +156,7 @@ export class TestResultViewsService {
   /** Tests of my programmes' subjects with published results, with how many (never an average or a rank). */
   async coachTests(user: AuthUser, q: MyResultsQueryDto) {
     const subjects = await this.coachResultSubjects(user);
-    const where: Prisma.TestWhereInput = { disciplineId: { in: subjects }, submissions: { some: { status: 'PUBLISHED' } } };
+    const where: Prisma.TestWhereInput = { disciplineId: { in: subjects }, submissions: { some: { status: 'PUBLISHED', student: NOT_ARCHIVED } } };
     const { page, limit, skip, take } = pageArgs(q);
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.test.findMany({ where, skip, take, orderBy: [{ closesAt: 'desc' }, { id: 'asc' }], select: { ...TEST_SUMMARY, closesAt: true } }),
@@ -163,7 +164,7 @@ export class TestResultViewsService {
     ]);
     const ids = rows.map((r) => r.id);
     const counts = ids.length
-      ? await this.prisma.testSubmission.groupBy({ by: ['testId'], where: { testId: { in: ids }, status: 'PUBLISHED' }, _count: { _all: true }, _max: { publishedAt: true } })
+      ? await this.prisma.testSubmission.groupBy({ by: ['testId'], where: { testId: { in: ids }, status: 'PUBLISHED', student: NOT_ARCHIVED }, _count: { _all: true }, _max: { publishedAt: true } })
       : [];
     const out = paginated(rows.map((t) => {
       const c = counts.find((x) => x.testId === t.id);
@@ -185,6 +186,7 @@ export class TestResultViewsService {
     const where: Prisma.TestSubmissionWhereInput = {
       testId, status: 'PUBLISHED',
       student: { AND: [
+        NOT_ARCHIVED,
         ...(q.schoolId ? [{ schoolId: q.schoolId }] : []),
         ...(contains ? [{ OR: [{ firstName: contains }, { lastName: contains }, { username: contains }] }] : []),
       ] },
@@ -213,6 +215,8 @@ export class TestResultViewsService {
     const subjects = await this.coachResultSubjects(user);
     const test = await this.prisma.test.findUnique({ where: { id: testId }, select: { disciplineId: true } });
     if (!test || !subjects.includes(test.disciplineId)) throw resultNotFound();
+    // An archived student's result is not shown to coaches (owner 2026-12-23).
+    if (!(await this.prisma.user.count({ where: { id: studentId, ...NOT_ARCHIVED } }))) throw resultNotFound();
     return this.publishedResult(testId, studentId, 'TEACHER');
   }
 
@@ -278,8 +282,8 @@ export class TestResultViewsService {
       this.prisma.test.groupBy({ by: ['disciplineId', 'status'], where: inScope, orderBy: { disciplineId: 'asc' }, _count: { _all: true } }),
       this.prisma.$queryRaw<Array<{ disciplineId: string; status: string; n: number }>>`
         SELECT t."disciplineId", s."status"::text AS "status", count(*)::int AS "n"
-          FROM "TestSubmission" s JOIN "Test" t ON t."id" = s."testId"
-         WHERE (${subjectIds}::text[] IS NULL OR t."disciplineId" = ANY(${subjectIds}::text[]))
+          FROM "TestSubmission" s JOIN "Test" t ON t."id" = s."testId" JOIN "User" st ON st."id" = s."studentId"
+         WHERE (${subjectIds}::text[] IS NULL OR t."disciplineId" = ANY(${subjectIds}::text[])) AND ${notArchivedSql('st')}
          GROUP BY t."disciplineId", s."status"`,
       this.prisma.$queryRaw<Array<{ disciplineId: string; n: number }>>`
         SELECT t."disciplineId", count(*)::int AS "n" FROM "TestExtension" e JOIN "Test" t ON t."id" = e."testId"
@@ -296,7 +300,7 @@ export class TestResultViewsService {
          GROUP BY d."id"`,
       this.prisma.$queryRaw<Array<{ disciplineId: string; n: number }>>`
         SELECT m."disciplineId", count(DISTINCT m."userId")::int AS "n" FROM "ProgrammeMembership" m JOIN "User" u ON u."id" = m."userId"
-         WHERE m."isActive" AND u."role" IN ('HEAD_COACH', 'ROF_STAFF') AND (${subjectIds}::text[] IS NULL OR m."disciplineId" = ANY(${subjectIds}::text[]))
+         WHERE m."isActive" AND u."role" IN ('HEAD_COACH', 'ROF_STAFF') AND ${notArchivedSql('u')} AND (${subjectIds}::text[] IS NULL OR m."disciplineId" = ANY(${subjectIds}::text[]))
          GROUP BY m."disciplineId"`,
       this.prisma.$queryRaw<Array<{ coachId: string; firstName: string; lastName: string; assigned: number; notStarted: number; inProgress: number; marked: number; returned: number }>>`
         SELECT a."coachId", u."firstName", u."lastName", count(*)::int AS "assigned",
@@ -306,16 +310,16 @@ export class TestResultViewsService {
                count(*) FILTER (WHERE m."status" = 'RETURNED')::int AS "returned"
           FROM "TestMarkerAssignment" a
           JOIN "TestSubmission" s ON s."id" = a."submissionId" JOIN "Test" t ON t."id" = s."testId"
-          JOIN "User" u ON u."id" = a."coachId"
+          JOIN "User" u ON u."id" = a."coachId" JOIN "User" st ON st."id" = s."studentId"
           LEFT JOIN "TestMarking" m ON m."assignmentId" = a."id"
-         WHERE a."endedAt" IS NULL AND (${subjectIds}::text[] IS NULL OR t."disciplineId" = ANY(${subjectIds}::text[]))
+         WHERE a."endedAt" IS NULL AND ${notArchivedSql('u')} AND ${notArchivedSql('st')} AND (${subjectIds}::text[] IS NULL OR t."disciplineId" = ANY(${subjectIds}::text[]))
          GROUP BY a."coachId", u."firstName", u."lastName"
          ORDER BY count(*) FILTER (WHERE m."id" IS NULL OR m."status" IN ('DRAFT', 'RETURNED')) DESC, u."lastName", a."coachId"
          LIMIT 20`,
     ]);
     const ids = tests.map((t) => t.id);
     const [perTest, extPerTest, pubs, latestPublished] = await Promise.all([
-      ids.length ? this.prisma.testSubmission.groupBy({ by: ['testId', 'status'], where: { testId: { in: ids } }, orderBy: { testId: 'asc' }, _count: { _all: true } }) : [],
+      ids.length ? this.prisma.testSubmission.groupBy({ by: ['testId', 'status'], where: { testId: { in: ids }, student: NOT_ARCHIVED }, orderBy: { testId: 'asc' }, _count: { _all: true } }) : [],
       ids.length ? this.prisma.testExtension.groupBy({ by: ['testId'], where: { testId: { in: ids }, cancelledAt: null, newDeadline: { gt: now } }, orderBy: { testId: 'asc' }, _count: { _all: true } }) : [],
       ids.length ? this.prisma.testPublication.groupBy({ by: ['testId'], where: { testId: { in: ids } }, orderBy: { testId: 'asc' }, _max: { createdAt: true }, _count: { _all: true } }) : [],
       this.prisma.testPublication.findFirst({ where: { test: inScope }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], select: { test: { select: { id: true, title: true, maxMarks: true } } } }),

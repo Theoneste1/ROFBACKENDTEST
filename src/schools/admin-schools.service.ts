@@ -43,6 +43,7 @@ import {
   assertCodeFree, assertSchoolPlace, codeTaken, EDITABLE, findPossibleDuplicates, newSchoolRecord, possibleDuplicateError, schoolNameKey, schoolSnapshot, validateSchoolFields,
   type DuplicateCandidate, type Editable, type SchoolFields,
 } from './school-validation.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 type Tx = Prisma.TransactionClient;
 type Place = SchoolFields;
@@ -170,7 +171,7 @@ export class AdminSchoolsService {
     const school = await this.prisma.school.findUnique({ where: { id }, select: { id: true } });
     if (!school) throw new NotFoundException('School not found.');
     const { page, limit, skip, take } = pageArgs(q);
-    const where: Prisma.UserWhereInput = { schoolId: id, role: 'STUDENT' };
+    const where: Prisma.UserWhereInput = { schoolId: id, role: 'STUDENT', ...NOT_ARCHIVED };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.user.findMany({
         where, skip, take, orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],

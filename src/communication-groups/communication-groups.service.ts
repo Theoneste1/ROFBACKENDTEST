@@ -21,6 +21,7 @@ import {
   GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, MAX_ADD_AT_ONCE, cleanText, displayNameFor, groupAccess, groupLink, mayGiveRole, preview,
   type GroupAccess, type GroupRole, type PostingPolicy,
 } from './communication-groups.rules.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 export const MANAGE_PERMISSION = 'communicationGroups.manage';
 const NO_STORE = 'private, no-store';
@@ -152,7 +153,7 @@ export class CommunicationGroupsService {
         where, skip: (page - 1) * limit, take: limit, orderBy: [{ lastActivityAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
         select: {
           id: true, name: true, description: true, pictureFileId: true, archivedAt: true, lastActivityAt: true, createdAt: true,
-          _count: { select: { members: true } }, members: { where: { userId: user.id }, select: { role: true } },
+          _count: { select: { members: { where: { user: NOT_ARCHIVED } } } }, members: { where: { userId: user.id }, select: { role: true } },
         },
       }),
     ]);
@@ -171,12 +172,12 @@ export class CommunicationGroupsService {
       select: {
         id: true, name: true, description: true, pictureFileId: true, postingPolicy: true, adminsCanEmail: true, version: true,
         archivedAt: true, lastActivityAt: true, createdAt: true, createdBy: { select: PERSON },
-        _count: { select: { members: true } },
+        _count: { select: { members: { where: { user: NOT_ARCHIVED } } } },
       },
     });
     const [admins, recent, openReports] = await Promise.all([
       this.prisma.communicationGroupMember.findMany({
-        where: { groupId, role: { in: ['ADMIN', 'MODERATOR'] } }, take: 20, orderBy: [{ role: 'asc' }, { addedAt: 'asc' }],
+        where: { groupId, role: { in: ['ADMIN', 'MODERATOR'] }, user: NOT_ARCHIVED }, take: 20, orderBy: [{ role: 'asc' }, { addedAt: 'asc' }],
         select: { role: true, user: { select: PERSON } },
       }),
       this.prisma.communicationGroupMessage.findMany({
@@ -271,7 +272,8 @@ export class CommunicationGroupsService {
     const search = q.search?.trim();
     const where: Prisma.CommunicationGroupMemberWhereInput = {
       groupId, ...(q.role && { role: q.role }),
-      ...(search && { user: { OR: [{ username: { contains: search, mode: 'insensitive' } }, { firstName: { contains: search, mode: 'insensitive' } }, { lastName: { contains: search, mode: 'insensitive' } }] } }),
+      // Owner 2026-12-23: an archived account is not listed (src/users/not-archived.ts).
+      user: { ...NOT_ARCHIVED, ...(search && { OR: [{ username: { contains: search, mode: 'insensitive' } }, { firstName: { contains: search, mode: 'insensitive' } }, { lastName: { contains: search, mode: 'insensitive' } }] }) },
     };
     const [total, rows] = await Promise.all([
       this.prisma.communicationGroupMember.count({ where }),

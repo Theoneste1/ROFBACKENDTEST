@@ -4,6 +4,7 @@
  * PostgreSQL's full row lock), then the task(s) at L3, then $t, and changes a task only by a conditional transition
  * (TASK_CHANGED to the reviewer who lost). G4: Administrators and Super Admins never mark nor decide marks.
  */
+import { notArchivedSql } from '../../users/not-archived.js';
 import { isHeadCoachRole } from '../../common/access/roles.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -535,7 +536,8 @@ export class QuestionMarkingService {
              (t."status" = 'IN_PROGRESS' AND t."lockExpiresAt" < clock_timestamp()) AS "expired",
              CASE WHEN t."reservedForId" IS NULL THEN NULL ELSE can_mark_subject(t."reservedForId", te."disciplineId") END AS "canReserved"
         FROM "TestQuestionTask" t JOIN "TestQuestion" q ON q."id" = t."questionId" JOIN "TestSubmission" s ON s."id" = t."submissionId" JOIN "Test" te ON te."id" = s."testId"
-       WHERE s."testId" = ${testId}`;
+        JOIN "User" st ON st."id" = s."studentId"
+       WHERE s."testId" = ${testId} AND ${notArchivedSql('st')}`;
     const first = tasks.filter((x) => x.round === 'FIRST');
     const byStatus = (rows: typeof tasks) => rows.reduce<Record<string, number>>((m, r) => { const k = r.expired ? 'EXPIRED' : r.status; m[k] = (m[k] ?? 0) + 1; return m; }, {});
     const papers = new Map<string, TaskStatus[]>();
@@ -551,7 +553,8 @@ export class QuestionMarkingService {
         JOIN "TestQuestionAssessment" a ON a."markerId" = u."id"
         JOIN "TestQuestionTask" t ON t."id" = a."taskId"
         JOIN "TestSubmission" s ON s."id" = t."submissionId"
-       WHERE s."testId" = ${testId}
+        JOIN "User" st ON st."id" = s."studentId"
+       WHERE s."testId" = ${testId} AND ${notArchivedSql('u')} AND ${notArchivedSql('st')}
        GROUP BY u."id" ORDER BY "submitted" DESC, u."lastName"`;
     return {
       papers: { total: papers.size, ...paperStates, fullyApproved: paperStates.FULLY_APPROVED ?? 0 },

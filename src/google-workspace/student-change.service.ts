@@ -175,11 +175,12 @@ export class StudentChangeService {
       where: { ...(f.status && { status: f.status as never }), ...(f.kind && { kind: f.kind as never }), ...(f.sheetId && { sheetId: f.sheetId }) },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], take: 500,
     });
-    const students = await this.prisma.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.studentId).filter((x): x is string => !!x))] } }, select: { id: true, firstName: true, lastName: true, username: true } });
+    const students = await this.prisma.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.studentId).filter((x): x is string => !!x))] } }, select: { id: true, firstName: true, lastName: true, username: true, accountStatus: true } });
     const deciders = await this.prisma.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.decidedById).filter((x): x is string => !!x))] } }, select: { id: true, firstName: true, lastName: true } });
     const byId = new Map(students.map((s) => [s.id, s]));
     const deciderById = new Map(deciders.map((s) => [s.id, s]));
-    return rows.map((r) => ({
+    // Owner 2026-12-23: a request about an archived account is not listed.
+    return rows.filter((r) => !r.studentId || byId.get(r.studentId)?.accountStatus !== 'ARCHIVED').map((r) => ({
       id: r.id, kind: r.kind, status: r.status, studentId: r.studentId, student: r.studentId ? person(byId.get(r.studentId)) : null,
       username: r.studentId ? byId.get(r.studentId)?.username ?? null : null, sheetId: r.sheetId, testId: r.testId,
       current: r.current, proposed: r.proposed, duplicates: r.duplicates ?? [], requestedBy: r.requestedByLabel, requestedAt: r.createdAt,

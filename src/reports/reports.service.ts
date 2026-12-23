@@ -9,6 +9,7 @@ import { ReportScopeService } from './report-scope.js';
 import type { ReportFiltersDto } from './dto/report-filters.dto.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { visibleUsersWhere } from '../common/access/super-admin-privacy.js';
+import { NOT_ARCHIVED } from '../users/not-archived.js';
 
 /** Coaches per batch for the workload export: each row loads that coach's reviews. */
 const WORKLOAD_BATCH = 200;
@@ -123,7 +124,7 @@ export class ReportsService {
     // The course columns are known first; the students are then read a batch at a time.
     const courses = await this.prisma.course.findMany({ orderBy: { sortOrder: 'asc' }, select: { id: true, title: true } });
     const pages = keysetBatches((page) => this.prisma.user.findMany({
-        where:   { role: 'STUDENT', divisionId },
+        where:   { role: 'STUDENT', divisionId, ...NOT_ARCHIVED },
         orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
         ...page,
         select: {
@@ -156,7 +157,7 @@ export class ReportsService {
   /** One row per mentor: scopes, open reviews, completed reviews and turnaround. */
   async mentorWorkloadCsv(): Promise<CsvExport> {
     const pages = keysetBatches((page) => this.prisma.user.findMany({
-      where:   { role: 'MENTOR' },
+      where:   { role: 'MENTOR', ...NOT_ARCHIVED },
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
       ...page,
       select: {

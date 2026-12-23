@@ -672,7 +672,8 @@ describe("getReviewQueue (M2/M3: scope, search, groups, sort and counts in the d
 
     it("returns counts by group from the scope, independent of search and status", async () => {
       const { res, prisma } = await run({ q: "x", group: "done" });
-      expect(prisma.submission.groupBy.mock.calls[0][0].where.student).toBeUndefined();
+      // The counts ignore the search; they only leave out archived accounts (owner 2026-12-23).
+      expect(prisma.submission.groupBy.mock.calls[0][0].where.student).toEqual({ accountStatus: { not: 'ARCHIVED' } });
       expect(prisma.submission.groupBy.mock.calls[0][0].where.status).toBeUndefined();
       expect(res.counts).toEqual({ open: 4, done: 6, all: 10 });
       expect(res.meta).toBeDefined();

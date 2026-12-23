@@ -8,8 +8,9 @@ function makeService() {
     notificationSetting:    { findMany: vi.fn().mockResolvedValue([]) },
     notificationPreference: { findMany: vi.fn().mockResolvedValue([]) },
     user: {
-      findMany: vi.fn().mockImplementation(({ where }: { where: { id: { in: string[] } } }) =>
-        Promise.resolve(where.id.in.map((id) => ({ id, email: `${id}@x.test`, firstName: id })))),
+      // Nobody is archived here (the archived lookup asks for accountStatus ARCHIVED).
+      findMany: vi.fn().mockImplementation(({ where }: { where: { id: { in: string[] }; accountStatus?: string } }) =>
+        Promise.resolve(where.accountStatus === 'ARCHIVED' ? [] : where.id.in.map((id) => ({ id, email: `${id}@x.test`, firstName: id })))),
     },
     emailDelivery: { createMany: vi.fn().mockResolvedValue({ count: 0 }) },
   };
