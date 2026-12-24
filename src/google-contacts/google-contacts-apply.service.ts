@@ -416,7 +416,7 @@ export class GoogleContactsApplyService {
 
   private async processAuto(runId: string) {
     try {
-      const regs = await this.contacts.latestRegistrations();
+      const regs = await this.contacts.sources();
       const { token } = await this.contacts.accessToken();
       const contacts = await this.contacts.readContacts(token);
       const { proposals, counts } = propose(regs, contacts, await this.contacts.skipSet());

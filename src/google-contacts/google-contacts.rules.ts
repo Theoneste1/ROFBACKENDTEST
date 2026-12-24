@@ -19,32 +19,40 @@
  *  - one contact without a name, or with the same person's name              → RENAME;
  *  - one contact with another name, or several contacts with the number      → REVIEW (never renamed automatically).
  * Nothing is ever deleted.
+ *
+ * LMS teachers (owner 2026-12-25): every active Teacher account with a phone number joins its school's people (each
+ * school it is actively assigned to) as "<School> T <Full name>" (source LMS_TEACHER). The school name is the one typed
+ * on the school's registration when the school registered, otherwise the directory name. A teacher already in the
+ * registration (same number, compatible name) is the same person: one contact, the registration's label (HT stays HT).
  */
 import { normalisePhone } from '../schools/directory/school-contacts.js';
 import type { GooglePerson } from './people-api.js';
 import { sha256hex } from './token-crypto.js';
 
 export type Label = 'HT' | 'T';
-export type Source = 'HEAD_TEACHER' | 'CONTACT' | 'COORDINATOR';
+export type Source = 'HEAD_TEACHER' | 'CONTACT' | 'COORDINATOR' | 'LMS_TEACHER';
 export type Action = 'CREATE' | 'RENAME' | 'NONE' | 'REVIEW' | 'SKIP';
 /** The proposal actions (named: an `action: '…'` literal would read as an audit action to audit-categories.spec). */
 export const ACT = { CREATE: 'CREATE', RENAME: 'RENAME', NONE: 'NONE', REVIEW: 'REVIEW', SKIP: 'SKIP' } as const satisfies Record<Action, Action>;
 
 export interface PersonInput { firstName: string; lastName: string; phone: string }
 export interface RegistrationInput {
-  registrationId: string;
+  /** Null for a school known only from its LMS teachers (it has no registration). */
+  registrationId: string | null;
   schoolKey: string;
   schoolName: string;
   headTeacher: PersonInput;
   contact: PersonInput & { role: string };
   coordinator: PersonInput;
+  /** Active LMS Teacher accounts of this school (owner 2026-12-25). */
+  teachers?: PersonInput[];
 }
 
 export interface Proposal {
   key: string;
   schoolKey: string;
   schoolName: string;
-  registrationId: string;
+  registrationId: string | null;
   label: Label;
   fullName: string;
   phone: string;
@@ -59,7 +67,7 @@ export interface Proposal {
 
 /** The private key this application writes on the contacts it manages (Google "client data"). */
 export const CLIENT_DATA_KEY = 'rofLmsKey';
-const SOURCE_WORDS: Record<Source, string> = { HEAD_TEACHER: 'head teacher', CONTACT: 'contact person', COORDINATOR: 'coordinating teacher' };
+const SOURCE_WORDS: Record<Source, string> = { HEAD_TEACHER: 'head teacher', CONTACT: 'contact person', COORDINATOR: 'coordinating teacher', LMS_TEACHER: 'LMS teacher account' };
 
 export const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 export const fullNameOf = (p: { firstName: string; lastName: string }) => clean(`${p.firstName} ${p.lastName}`);
@@ -108,6 +116,7 @@ export function schoolPeople(reg: RegistrationInput): { people: Proposal[]; othe
   let merged = 0;
   const add = (source: Source, p: PersonInput, label: Label) => {
     const name = fullNameOf(p);
+    if (!name && !clean(p.phone)) return; // an empty section (a school known only from its LMS teachers)
     const phone = usablePhone(p.phone);
     if (!phone) {
       others.push({ ...draft(reg, label, name, '', [source]), action: ACT.SKIP, reason: 'NO_PHONE', detail: `No usable phone number for the ${SOURCE_WORDS[source]}.` });
@@ -146,6 +155,7 @@ export function schoolPeople(reg: RegistrationInput): { people: Proposal[]; othe
     add('CONTACT', reg.contact, 'T');
   }
   add('COORDINATOR', reg.coordinator, 'T');
+  for (const t of reg.teachers ?? []) add('LMS_TEACHER', t, 'T');
   return { people, others, merged };
 }
 
@@ -220,6 +230,8 @@ export function classify(p: Proposal, index: GoogleIndex): Proposal {
 
 export interface Counts {
   schools: number; headTeachers: number; teachers: number;
+  /** People who come (also) from an LMS Teacher account (owner 2026-12-25). */
+  lmsTeachers: number;
   create: number; rename: number; alreadyCorrect: number; review: number; skipped: number;
   duplicatesAvoided: number; googleContactsRead: number; schoolsWithChanges: number;
 }
@@ -256,6 +268,7 @@ export function propose(regs: RegistrationInput[], contacts: GooglePerson[], ski
     schools: regs.length,
     headTeachers: proposals.filter((p) => p.label === 'HT' && p.action !== 'SKIP').length,
     teachers: proposals.filter((p) => p.label === 'T' && p.action !== 'SKIP').length,
+    lmsTeachers: proposals.filter((p) => p.sources.includes('LMS_TEACHER') && p.action !== 'SKIP').length,
     create: n('CREATE'), rename: n('RENAME'), alreadyCorrect: n('NONE'), review: n('REVIEW'), skipped: n('SKIP'),
     duplicatesAvoided: built.merged, googleContactsRead: contacts.length,
     schoolsWithChanges: new Set(proposals.filter((p) => p.action === 'CREATE' || p.action === 'RENAME').map((p) => p.schoolKey)).size,
