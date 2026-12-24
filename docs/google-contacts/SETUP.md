@@ -34,3 +34,16 @@ back in the LMS: connected. **Run a dry run** → the report and every proposed 
 
 **Disconnect** revokes the authorisation at Google and deletes it from the LMS. The account owner can also remove it at
 <https://myaccount.google.com/permissions>.
+
+## 4. Saving the contacts (PR 2)
+
+On the latest dry run: **Create** and **Rename** are saved unless you choose **Skip**; each **Review** waits for your
+choice — **Create a new contact**, **Rename your contact** (when one of your contacts has the number) or **Skip**. A skip
+is remembered (Google Contacts → **Not saved**, where it can be removed). **Apply** reads your contacts again first: a
+contact changed in Google since the dry run is left as it is (run a new dry run). Nothing is ever deleted by an apply.
+
+**Undo** (per apply): renamed contacts get their old name back; contacts the LMS created are deleted — only those nobody
+changed in Google since. **Automatic saving** (switch, after a first apply): every 10 minutes when a registration
+changed, and once a day, it creates contacts for new numbers and keeps the contacts the LMS saved named after the
+registration; everything else waits for you. Before the first apply, export your contacts at contacts.google.com
+(Export → Google CSV) as a backup.

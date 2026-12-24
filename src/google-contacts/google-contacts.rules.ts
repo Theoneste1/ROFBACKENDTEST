@@ -224,11 +224,27 @@ export interface Counts {
   duplicatesAvoided: number; googleContactsRead: number; schoolsWithChanges: number;
 }
 
+/** The key of a person the owner chose not to save (GoogleContactsSkip): two people can share a number, so the name too. */
+export const skipKey = (p: { phone: string; schoolKey: string; label: string; fullName: string }) => `${p.phone}|${p.schoolKey}|${p.label}|${p.fullName}`;
+
+/**
+ * What automatic saving may do without the owner (PR 2): create a contact for a new number, and rename a contact this
+ * LMS saved earlier that still carries an LMS-style name (the registration changed). Everything else waits for the owner.
+ */
+export function autoApplicable(p: Pick<Proposal, 'action' | 'reason' | 'googleCurrentName'>): boolean {
+  if (p.action === ACT.CREATE) return p.reason === 'NEW_NUMBER';
+  return p.action === ACT.RENAME && p.reason === 'MANAGED' && looksLikeConvention(p.googleCurrentName ?? '');
+}
+
 /** The whole proposal: every person classified, the review and skip entries, and the report's counts. */
-export function propose(regs: RegistrationInput[], contacts: GooglePerson[]): { proposals: Proposal[]; counts: Counts } {
+export function propose(regs: RegistrationInput[], contacts: GooglePerson[], skips: ReadonlySet<string> = new Set()): { proposals: Proposal[]; counts: Counts } {
   const built = buildPeople(regs);
   const index = indexGoogle(contacts);
   let proposals = [...built.people.map((p) => classify(p, index)), ...built.others];
+  // People the owner chose not to save: skipped, unless already correct.
+  proposals = proposals.map((p) => (p.phone && p.action !== ACT.NONE && p.action !== ACT.SKIP && skips.has(skipKey(p))
+    ? { ...p, action: ACT.SKIP, reason: 'OWNER_SKIPPED', detail: 'You chose not to save this person (Google Contacts → Not saved, to change it).' }
+    : p));
   // One of the owner's contacts matched by two people of the LMS (it holds both numbers): never decide automatically.
   const byResource = new Map<string, number>();
   for (const p of proposals) if (p.googleResourceName && (p.action === 'RENAME' || p.action === 'NONE')) byResource.set(p.googleResourceName, (byResource.get(p.googleResourceName) ?? 0) + 1);

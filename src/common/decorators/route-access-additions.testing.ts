@@ -644,6 +644,15 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/admin/google-contacts/runs/:id  GoogleContactsController.run':                                           SUPER_ADMIN_ONLY,
   'GET /api/v1/admin/google-contacts/runs/:id/proposals  GoogleContactsController.proposals':                           SUPER_ADMIN_ONLY,
   'GET /api/v1/admin/google-contacts/runs/:id/proposals.csv  GoogleContactsController.proposalsCsv':                    SUPER_ADMIN_ONLY,
+  // Google Contacts sync PR 2 (2026-12-21): choices, apply, undo, automatic saving, "not saved" (googleContacts.manage).
+  'POST /api/v1/admin/google-contacts/runs/:id/choices  GoogleContactsController.choose':                               SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-contacts/runs/:id/summary  GoogleContactsController.summary':                               SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-contacts/runs/:id/apply  GoogleContactsController.apply':                                  SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-contacts/runs/:id/changes  GoogleContactsController.changes':                               SUPER_ADMIN_ONLY,
+  'POST /api/v1/admin/google-contacts/runs/:id/undo  GoogleContactsController.undo':                                    SUPER_ADMIN_ONLY,
+  'PATCH /api/v1/admin/google-contacts/settings  GoogleContactsController.settings':                                    SUPER_ADMIN_ONLY,
+  'GET /api/v1/admin/google-contacts/skips  GoogleContactsController.skips':                                            SUPER_ADMIN_ONLY,
+  'DELETE /api/v1/admin/google-contacts/skips/:id  GoogleContactsController.removeSkip':                                SUPER_ADMIN_ONLY,
   'GET /api/v1/google-contacts/oauth/callback  GoogleContactsOAuthController.callback':                                 PUBLIC,
   // Communication Groups (owner 2026-12-13): administration (communicationGroups.manage) and every role (membership
   // and the group role decide in the service; an unknown role is refused).

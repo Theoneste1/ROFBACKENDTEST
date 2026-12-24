@@ -21525,6 +21525,126 @@
           }
         },
         {
+          "name": "POST /admin/google-contacts/runs/{id}/apply",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/runs/:id/apply",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "runs",
+                ":id",
+                "apply"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-contacts/runs/{id}/changes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/runs/:id/changes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "runs",
+                ":id",
+                "changes"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "DONE",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-contacts/runs/{id}/choices",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/runs/:id/choices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "runs",
+                ":id",
+                "choices"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"00000000-0000-4000-8000-000000000000\"\n  ],\n  \"choice\": \"CREATE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /admin/google-contacts/runs/{id}/proposals",
           "request": {
             "method": "GET",
@@ -21572,6 +21692,12 @@
                   "value": "search",
                   "disabled": true,
                   "description": "A name, a school or a number."
+                },
+                {
+                  "key": "result",
+                  "value": "DONE",
+                  "disabled": true,
+                  "description": "After an apply: DONE, CHANGED (left as it is) or FAILED."
                 }
               ]
             },
@@ -21626,8 +21752,175 @@
                   "value": "search",
                   "disabled": true,
                   "description": "A name, a school or a number."
+                },
+                {
+                  "key": "result",
+                  "value": "DONE",
+                  "disabled": true,
+                  "description": "After an apply: DONE, CHANGED (left as it is) or FAILED."
                 }
               ]
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/google-contacts/runs/{id}/summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/runs/:id/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "runs",
+                ":id",
+                "summary"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "POST /admin/google-contacts/runs/{id}/undo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/runs/:id/undo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "runs",
+                ":id",
+                "undo"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "PATCH /admin/google-contacts/settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "settings"
+              ],
+              "variable": [],
+              "query": []
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"autoSync\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /admin/google-contacts/skips",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/skips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "skips"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "search",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
+          }
+        },
+        {
+          "name": "DELETE /admin/google-contacts/skips/{id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/google-contacts/skips/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "google-contacts",
+                "skips",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
             },
             "description": "**Access:** permission `googleContacts.manage` (SUPER_ADMIN)"
           }
