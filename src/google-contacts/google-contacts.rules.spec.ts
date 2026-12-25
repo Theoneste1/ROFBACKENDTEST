@@ -135,8 +135,45 @@ describe('Google Contacts: the owner\'s existing contacts', () => {
       [g('Catherine KAZIBERA', ['0787149603']), g('Lycee de Kigali HT Emmanuel', ['0788000010'])],
     );
     expect(r.counts).toEqual({
-      schools: 2, headTeachers: 2, teachers: 2, create: 2, rename: 1, alreadyCorrect: 1, review: 0, skipped: 1,
+      schools: 2, headTeachers: 2, teachers: 2, lmsTeachers: 0, create: 2, rename: 1, alreadyCorrect: 1, review: 0, skipped: 1,
       duplicatesAvoided: 1, googleContactsRead: 2, schoolsWithChanges: 2,
     });
+  });
+});
+
+describe('Google Contacts: LMS teachers (owner 2026-12-25)', () => {
+  const teacherOnly = (teachers: RegistrationInput['teachers']): RegistrationInput => ({
+    registrationId: null, schoolKey: 'id:s9', schoolName: 'EP Nyamata',
+    headTeacher: { firstName: '', lastName: '', phone: '' }, contact: { firstName: '', lastName: '', phone: '', role: '' },
+    coordinator: { firstName: '', lastName: '', phone: '' }, teachers,
+  });
+  it('an LMS teacher of a registered school: "<School as registered> T <Full name>"', () => {
+    const s = schoolPeople(reg({ teachers: [{ firstName: 'Alice', lastName: 'UWASE', phone: '0788333444' }] }));
+    expect(s.people.map((p) => [p.targetName, p.sources])).toEqual([
+      ['GS Kigali HT Catherine KAZIBERA', ['HEAD_TEACHER']],
+      ['GS Kigali T Jean de Dieu MUNEZERO', ['CONTACT', 'COORDINATOR']],
+      ['GS Kigali T Alice UWASE', ['LMS_TEACHER']],
+    ]);
+  });
+  it('a teacher already in the registration (same number, same person) is one contact; the head teacher stays HT', () => {
+    const s = schoolPeople(reg({ teachers: [{ firstName: 'Catherine', lastName: 'Kazibera', phone: '+250 787 149 603' }, { firstName: 'Jean', lastName: 'Munezero', phone: '0788111222' }] }));
+    expect(s.people.map((p) => [p.label, p.fullName, p.sources])).toEqual([
+      ['HT', 'Catherine KAZIBERA', ['HEAD_TEACHER', 'LMS_TEACHER']],
+      ['T', 'Jean de Dieu MUNEZERO', ['CONTACT', 'COORDINATOR', 'LMS_TEACHER']],
+    ]);
+    expect(s.merged).toBe(3);
+  });
+  it('the same number with another name → review, never merged', () => {
+    const s = schoolPeople(reg({ teachers: [{ firstName: 'Patrick', lastName: 'HABIMANA', phone: '0788111222' }] }));
+    expect(s.others.map((p) => [p.fullName, p.action, p.reason])).toEqual([['Patrick HABIMANA', 'REVIEW', 'SAME_PHONE_DIFFERENT_NAMES']]);
+  });
+  it('a school known only from its LMS teachers: its directory name, no empty sections skipped', () => {
+    const s = schoolPeople(teacherOnly([{ firstName: 'Eric', lastName: 'MUGISHA', phone: '0788555666' }]));
+    expect(s.people.map((p) => [p.targetName, p.registrationId])).toEqual([['EP Nyamata T Eric MUGISHA', null]]);
+    expect(s.others).toEqual([]);
+  });
+  it('counted in the report', () => {
+    const r = propose([reg({ teachers: [{ firstName: 'Alice', lastName: 'UWASE', phone: '0788333444' }] }), teacherOnly([{ firstName: 'Eric', lastName: 'MUGISHA', phone: '0788555666' }])], []);
+    expect(r.counts).toMatchObject({ schools: 2, teachers: 3, lmsTeachers: 2, create: 4 });
   });
 });

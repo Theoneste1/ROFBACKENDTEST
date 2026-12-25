@@ -12,6 +12,7 @@ import { HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/commo
 import { ConfigService } from '@nestjs/config';
 
 import { AuditService } from '../audit/audit.service.js';
+import { schoolKeyOf } from '../competitions/registration.rules.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { AppError } from '../common/errors/app-error.js';
 import { paginated } from '../common/pagination.js';
@@ -237,6 +238,34 @@ export class GoogleContactsService {
     return run;
   }
 
+  /**
+   * Everyone to save, by school: each school's latest registration (not rejected or withdrawn) plus the school's active
+   * LMS Teacher accounts with a phone number (owner 2026-12-25). A school with LMS teachers but no registration is added
+   * with its directory name.
+   */
+  async sources(): Promise<RegistrationInput[]> {
+    const regs = await this.latestRegistrations();
+    const bySchool = new Map(regs.map((r) => [r.schoolKey, r]));
+    const rows = await this.prisma.teacherSchoolAssignment.findMany({
+      where: { isActive: true, teacher: { role: 'TEACHER', accountStatus: 'ACTIVE', phone: { not: null } } },
+      orderBy: [{ schoolId: 'asc' }, { createdAt: 'asc' }],
+      select: { school: { select: { id: true, name: true } }, teacher: { select: { firstName: true, lastName: true, phone: true } } },
+    });
+    const empty = { firstName: '', lastName: '', phone: '' };
+    for (const { school, teacher } of rows) {
+      if (!teacher.phone?.trim()) continue;
+      const key = schoolKeyOf({ schoolId: school.id });
+      let reg = bySchool.get(key);
+      if (!reg) {
+        reg = { registrationId: null, schoolKey: key, schoolName: school.name, headTeacher: empty, contact: { ...empty, role: '' }, coordinator: empty, teachers: [] };
+        bySchool.set(key, reg);
+        regs.push(reg);
+      }
+      (reg.teachers ??= []).push({ firstName: teacher.firstName, lastName: teacher.lastName, phone: teacher.phone });
+    }
+    return regs;
+  }
+
   /** Each school's latest registration that was not rejected or withdrawn. */
   async latestRegistrations(): Promise<RegistrationInput[]> {
     const rows = await this.prisma.competitionRegistration.findMany({
@@ -260,7 +289,7 @@ export class GoogleContactsService {
 
   private async processDryRun(runId: string, user: AuthUser): Promise<void> {
     try {
-      const regs = await this.latestRegistrations();
+      const regs = await this.sources();
       const { token } = await this.accessToken();
       const contacts = await this.readContacts(token);
       const { proposals, counts } = propose(regs, contacts, await this.skipSet());

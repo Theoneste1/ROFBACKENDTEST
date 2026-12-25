@@ -170,6 +170,29 @@ describe('Google Contacts sync (e2e)', () => {
     expect(await code(http().get(`${A}/runs/${runId}/proposals`).set(bearer(admin)))).toEqual([403, 'PERMISSION_REQUIRED']);
   });
 
+  it('LMS teachers (owner 2026-12-25): every active Teacher account with a number, as "<School> T <Full name>"; archived or without a school left out', async () => {
+    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash!;
+    const nyamata = await p().school.create({ data: { name: 'EP Nyamata', location: 'Bugesera' } });
+    const teacher = (u: string, first: string, last: string, phone: string | null, status: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE') => p().user.create({ data: {
+      username: u, firstName: first, lastName: last, email: `${u}@test.local`, role: 'TEACHER', passwordHash: hash, activatedAt: new Date(), phone, accountStatus: status,
+    } });
+    const eric = await teacher('gc.t1', 'Eric', 'MUGISHA', '+250788555666');
+    const gone = await teacher('gc.t2', 'Old', 'TEACHER', '+250788555667', 'ARCHIVED');
+    const nophone = await teacher('gc.t3', 'No', 'PHONE', null);
+    await teacher('gc.t4', 'No', 'SCHOOL', '+250788555668');
+    await p().teacherSchoolAssignment.createMany({ data: [eric, gone, nophone].map((t, i) => ({ teacherId: t.id, schoolId: nyamata.id, role: i === 0 ? 'PRIMARY' as const : 'SECONDARY' as const })) });
+
+    const run = (await http().post(`${A}/dry-runs`).set(bearer(sa)).expect(201)).body;
+    await service().idle();
+    const done = (await http().get(`${A}/runs/${run.id}`).set(bearer(sa)).expect(200)).body;
+    expect(done.counts).toMatchObject({ lmsTeachers: 1 });
+    const found = (await http().get(`${A}/runs/${run.id}/proposals`).query({ search: 'Nyamata' }).set(bearer(sa)).expect(200)).body.data;
+    expect(found.map((x: any) => [x.targetName, x.action, x.sources, x.registrationId])).toEqual([['EP Nyamata T Eric MUGISHA', 'CREATE', ['LMS_TEACHER'], null]]);
+    const all = (await http().get(`${A}/runs/${run.id}/proposals`).query({ limit: 200 }).set(bearer(sa)).expect(200)).body.data.map((x: any) => x.fullName);
+    for (const n of ['Old TEACHER', 'No PHONE', 'No SCHOOL']) expect(all).not.toContain(n);
+    runId = run.id;
+  });
+
   it('one run at a time; a run left running by a restart is closed', async () => {
     const stuck = await p().googleContactsRun.create({ data: { kind: 'DRY_RUN', googleAccountEmail: 'owner@rof.test' } });
     expect(await code(http().post(`${A}/dry-runs`).set(bearer(sa)))).toEqual([409, 'RUN_IN_PROGRESS']);
