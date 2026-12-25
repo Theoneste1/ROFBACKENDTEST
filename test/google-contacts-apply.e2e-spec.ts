@@ -241,6 +241,25 @@ describe('Google Contacts sync — apply, undo, automatic saving (e2e)', () => {
     expect(by(rows, 'Alice UWASE')).toMatchObject({ action: 'REVIEW', reason: 'SAME_PHONE_DIFFERENT_NAMES' });
   });
 
+  it('contact person = coordinating teacher on the head teacher number (owner 2026-12-25): saved as a teacher too, never mixed', async () => {
+    await addRegistration('EP Gahanga', ['Bizoza', 'Pierre', '+250785220689'], ['Misago', 'Venuste', '+250785220689', 'TEACHER'], ['Misago', 'Venuste', '+250785220689']);
+    const rows = (await proposals(await dryRun())).filter((r) => r.schoolName === 'EP Gahanga');
+    expect(rows.map((r) => [r.targetName, r.action, r.reason])).toEqual([
+      ['EP Gahanga HT Bizoza Pierre', 'CREATE', 'NEW_NUMBER'],
+      ['EP Gahanga T Misago Venuste', 'CREATE', 'SHARED_WITH_HEAD_TEACHER'],
+    ]);
+    expect((await http().patch(`${A}/settings`).set(bearer(sa)).send({ autoSync: true }).expect(200)).body.autoSync.on).toBe(true);
+    const runId = await applying().autoSyncIfDue();
+    expect((await http().get(`${A}/runs/${runId}`).set(bearer(sa)).expect(200)).body.counts).toMatchObject({ created: 2, changed: 0, failed: 0 });
+    expect(fake.byName('EP Gahanga HT Bizoza Pierre')).toHaveLength(1);
+    expect(fake.byName('EP Gahanga T Misago Venuste')).toHaveLength(1);
+    // Next time: both already correct, nothing to do, nothing to review for this school.
+    expect(await applying().autoSyncIfDue()).toBeNull();
+    const again = (await proposals(await dryRun())).filter((r) => r.schoolName === 'EP Gahanga');
+    expect(again.map((r) => [r.fullName, r.action])).toEqual([['Bizoza Pierre', 'NONE'], ['Misago Venuste', 'NONE']]);
+    await http().patch(`${A}/settings`).set(bearer(sa)).send({ autoSync: false }).expect(200);
+  });
+
   it('Google withdraws the authorisation during an apply: the run stops, the connection asks to reconnect', async () => {
     const run = await dryRun();
     const rows = await proposals(run);

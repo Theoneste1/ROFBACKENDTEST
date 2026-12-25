@@ -25,7 +25,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { GoogleContactsClient } from './google-contacts.client.js';
 import { contactsEnabled } from './google-contacts.config.js';
-import { CLIENT_DATA_KEY, autoApplicable, displayNameOf, indexGoogle, personKey, propose } from './google-contacts.rules.js';
+import { CLIENT_DATA_KEY, SHARED_WITH_HEAD_TEACHER, autoApplicable, displayNameOf, indexGoogle, keyOf, personKey, propose } from './google-contacts.rules.js';
 import { GoogleContactsService } from './google-contacts.service.js';
 import { PeopleApiError, type GooglePerson } from './people-api.js';
 
@@ -195,9 +195,9 @@ export class GoogleContactsApplyService {
       for (const p of todo) {
         const kind = what(p);
         if (kind === 'CREATE') {
-          const managed = index.byKey.get(personKey(p.phone));
+          const managed = index.byKey.get(keyOf(p));
           if (managed) { tally.changed++; await result(p, 'CHANGED', `A contact for this number already exists in Google ("${displayNameOf(managed)}"). Run a new dry run.`); continue; }
-          if (p.action === 'CREATE' && index.byPhone.get(p.phone)?.length) { tally.changed++; await result(p, 'CHANGED', 'A contact with this number was added in Google since the dry run. Run a new dry run.'); continue; }
+          if (p.action === 'CREATE' && p.reason !== SHARED_WITH_HEAD_TEACHER && index.byPhone.get(p.phone)?.length) { tally.changed++; await result(p, 'CHANGED', 'A contact with this number was added in Google since the dry run. Run a new dry run.'); continue; }
           creates.push(p);
         } else {
           const c = p.googleResourceName ? byResource.get(p.googleResourceName) : undefined;
@@ -215,7 +215,7 @@ export class GoogleContactsApplyService {
         await this.pace(batch.length);
         let made: GooglePerson[];
         try {
-          made = await this.client.get().createContacts(token, batch.map((p) => ({ name: p.targetName, phone: p.phone, clientData: [{ key: CLIENT_DATA_KEY, value: personKey(p.phone) }] })));
+          made = await this.client.get().createContacts(token, batch.map((p) => ({ name: p.targetName, phone: p.phone, clientData: [{ key: CLIENT_DATA_KEY, value: keyOf(p) }] })));
         } catch (e) {
           if (e instanceof PeopleApiError && e.reconnect) throw e;
           tally.failed += batch.length;
@@ -237,7 +237,8 @@ export class GoogleContactsApplyService {
       for (const [p, c] of renames) {
         await this.pace(1);
         try {
-          const clientData = [...c.clientData.filter((d) => d.key !== CLIENT_DATA_KEY), { key: CLIENT_DATA_KEY, value: personKey(p.phone) }];
+          // A contact this LMS already manages keeps its key (a teacher on the head teacher's number has its own).
+          const clientData = c.clientData.some((d) => d.key === CLIENT_DATA_KEY) ? c.clientData : [...c.clientData, { key: CLIENT_DATA_KEY, value: personKey(p.phone) }];
           const after = await this.client.get().updateContact(token, c.resourceName, c.etag, { names: [{ givenName: p.targetName }], clientData });
           await this.prisma.$transaction([
             this.prisma.googleContactsChange.create({ data: {
