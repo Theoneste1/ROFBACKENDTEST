@@ -42,7 +42,7 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     const students = cat.sources.find((s: any) => s.key === 'STUDENTS');
     expect(students.fields.filter((f: any) => f.protected).map((f: any) => f.key).sort())
       .toEqual(['dateOfBirth', 'guardianPhone', 'homeDistrict', 'homeProvince', 'homeSector', 'phone']);
-    for (const s of cat.sources) expect(['People', 'Schools', 'Learning', 'Applications', 'Administration']).toContain(s.group);
+    for (const s of cat.sources) expect(['People', 'Schools', 'Learning', 'Applications', 'Camps', 'Administration']).toContain(s.group);
   });
 
   it('every source, sort and filter answers without a server error (the Super Admin)', async () => {
@@ -298,5 +298,45 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     await http().put(`${R}/${saved.body.id}/grants`).set(bearer(admin)).send({ grants: [{ role: 'MENTOR', canView: true, canDownload: false, canEdit: false }] }).expect(200);
     expect((await http().get(`${R}/${saved.body.id}/run`).set(bearer(coach)).expect(200)).body.rows).toEqual([row]);
     expect((await http().get(`${R}/${saved.body.id}/export?format=csv`).set(bearer(coach))).status).toBe(403);
+  });
+
+  it('December Camp (owner 2026-12-25): every invited student with every field, filtered by answer and camp; archived never; personal data the Super Admin only', async () => {
+    const maths = (await p().discipline.findUniqueOrThrow({ where: { code: 'MATHEMATICS' } })).id;
+    const physics = (await p().discipline.upsert({ where: { code: 'PHYSICS' }, create: { code: 'PHYSICS', name: 'Physics' }, update: {} })).id;
+    const camp = (campName: string, disciplineId: string) => p().camp.create({ data: {
+      year: 2026, campName, disciplineId, campDates: '26-31 December 2026', venue: 'Kigali', reportingDate: 'Saturday, 26 December 2026', reportingTime: '9:00 AM',
+      confirmationDeadline: new Date(Date.now() + 86_400_000),
+    } });
+    const mc = (await camp('Report Maths Camp', maths)).id;
+    const pc = (await camp('Report Physics Camp', physics)).id;
+    const hash = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.admin } })).passwordHash!;
+    const jr = await p().user.findUniqueOrThrow({ where: { id: ctx.ids.studentJunior }, select: { gradeLevel: true, divisionId: true } });
+    const gone = await p().user.create({ data: { username: 'crd.gone', firstName: 'Gone', lastName: 'Archived', email: 'crd.gone@test.local', role: 'STUDENT', passwordHash: hash, accountStatus: 'ARCHIVED', gradeLevel: jr.gradeLevel, divisionId: jr.divisionId } });
+    await p().campInvitation.createMany({ data: [
+      { campId: mc, disciplineId: maths, studentId: ctx.ids.studentJunior, status: 'PUBLISHED', publishedAt: new Date(), referenceNumber: 'ROF/CAMP/2026/MATH/101',
+        response: 'ATTENDING', respondedAt: new Date(), arrivalDate: '2026-12-26', arrivalTime: '10:00', contactPhone: '+250788000101', guardianName: 'Mama Junior', guardianPhone: '+250788000102' },
+      { campId: pc, disciplineId: physics, studentId: ctx.ids.studentJunior2, status: 'PUBLISHED', publishedAt: new Date(), referenceNumber: 'ROF/CAMP/2026/PHY/101', response: 'DECLINED', declineReason: 'Family trip' },
+      { campId: mc, disciplineId: maths, studentId: gone.id, status: 'PUBLISHED', response: 'ATTENDING' },
+    ] });
+    const columns = ['studentName', 'subject', 'camp', 'reference', 'response', 'arrivalDate', 'arrivalTime', 'guardianName', 'guardianPhone', 'consentUploaded', 'dateOfBirth', 'age'];
+    const all = (await http().post(`${R}/preview`).set(bearer(superAdmin)).send({ source: 'CAMP_INVITATIONS', columns, filters: [{ field: 'camp', op: 'contains', value: 'Report ' }] }).expect(201)).body;
+    expect(all.meta.total).toBe(2);   // the archived student is never listed
+    const coming = (await http().post(`${R}/preview`).set(bearer(superAdmin)).send({ source: 'CAMP_INVITATIONS', columns,
+      filters: [{ field: 'camp', op: 'contains', value: 'Report ' }, { field: 'response', op: 'eq', value: ['ATTENDING'] }] }).expect(201)).body;
+    expect(coming.meta.total).toBe(1);
+    const row = coming.rows[0];
+    const at = (k: string) => row[columns.indexOf(k)];
+    expect([at('subject'), at('camp'), at('reference'), at('response'), at('arrivalDate'), at('arrivalTime'), at('guardianName'), at('guardianPhone'), at('consentUploaded')])
+      .toEqual(['Mathematics', 'Report Maths Camp', 'ROF/CAMP/2026/MATH/101', 'Coming', '2026-12-26', '10:00', 'Mama Junior', '+250788000102', false]);
+    expect(at('dateOfBirth')).toMatch(/^2010-05-06/);
+    expect(typeof at('age')).toBe('number');
+    const declined = (await http().post(`${R}/preview`).set(bearer(superAdmin)).send({ source: 'CAMP_INVITATIONS', columns: ['studentName', 'declineReason'],
+      filters: [{ field: 'subject', op: 'eq', value: 'Physics' }, { field: 'camp', op: 'contains', value: 'Report ' }] }).expect(201)).body;
+    expect(declined.rows.map((r: any[]) => r[1])).toEqual(['Family trip']);
+    // An Administrator: the source, but personal data cannot be added; a coach cannot use it.
+    expect((await http().post(`${R}/preview`).set(bearer(admin)).send({ source: 'CAMP_INVITATIONS', columns: ['studentName', 'response', 'guardianName'] })).status).toBe(201);
+    const priv = await http().post(`${R}/preview`).set(bearer(admin)).send({ source: 'CAMP_INVITATIONS', columns: ['studentName', 'guardianPhone'] });
+    expect([priv.status, priv.body.code]).toEqual([400, 'INVALID_REPORT']);
+    expect((await http().post(`${R}/preview`).set(bearer(coach)).send({ source: 'CAMP_INVITATIONS', columns: ['studentName'] })).status).toBe(403);
   });
 });

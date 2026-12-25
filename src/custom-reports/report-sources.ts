@@ -13,6 +13,7 @@
  */
 import type { Prisma } from '../generated/prisma/client.js';
 import { ADMIN_SOURCES } from './report-sources-admin.js';
+import { CAMP_SOURCES } from './report-sources-camp.js';
 import { SUBMISSION_SOURCES } from './report-sources-submissions.js';
 
 export type FieldType = 'text' | 'enum' | 'date' | 'boolean' | 'list' | 'number';
@@ -450,7 +451,7 @@ const P = {
   schoolAccount: bank('schoolAccount', 'School bank account number', 'schoolAccountNumber'),
 };
 
-export type SourceGroup = 'People' | 'Schools' | 'Learning' | 'Applications' | 'Administration';
+export type SourceGroup = 'People' | 'Schools' | 'Learning' | 'Applications' | 'Camps' | 'Administration';
 
 export interface SourceDef {
   key: string;
@@ -506,6 +507,7 @@ export const SOURCES: Readonly<Record<string, SourceDef>> = {
   USERS: people('USERS', 'All users', {}, [...COMMON, F.role, ...OWN_SCHOOL, C.points, ...PERSONAL, ...BANK]),
   ...ADMIN_SOURCES,
   ...SUBMISSION_SOURCES,
+  ...CAMP_SOURCES,
 };
 
 export const FILTER_OPS: readonly FilterOp[] = ['eq', 'neq', 'in', 'contains', 'gte', 'lte', 'isEmpty', 'isNotEmpty'];

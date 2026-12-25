@@ -77,7 +77,7 @@ const ALL: Levels = { view: true, download: true, edit: true, manage: true };
 const notFound = () => new NotFoundException('Report not found.');
 
 /** Administrators' sources whose rows are about one person, and that person's relation (Super Administrator privacy). */
-const PERSON_RELATION: Readonly<Record<string, string>> = { ACTIVITY: 'user', PROGRAMME_MEMBERS: 'user' };
+const PERSON_RELATION: Readonly<Record<string, string>> = { ACTIVITY: 'user', PROGRAMME_MEMBERS: 'user', CAMP_INVITATIONS: 'student' };
 
 /** A field's fixed values as offered to this viewer: the SUPER_ADMIN role only to a Super Administrator. */
 function visibleValues(values: readonly string[] | undefined, viewer: AuthUser): readonly string[] | null {

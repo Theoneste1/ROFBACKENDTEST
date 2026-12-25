@@ -42,7 +42,7 @@ describe('Custom reports: no combination ends in a server error (e2e)', () => {
       }
     }
     expect(fails).toEqual([]);
-  }, 300_000);  // about 1,000 requests
+  }, 900_000);  // about 1,400 requests, one at a time (December Camp 2026-12-25 added ~50 fields; parallel requests reset connections in CI)
 
   it('the results stay right: sorted by last name; "is empty" on a never-empty column matches nothing, "is not empty" everything', async () => {
     const cols = ['lastName', 'username'];
