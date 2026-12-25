@@ -4,7 +4,7 @@
  */
 import type { GooglePerson } from './people-api.js';
 import {
-  CLIENT_DATA_KEY, buildPeople, classify, contactName, indexGoogle, looksLikeConvention, namesCompatible, personKey, propose, schoolPeople,
+  CLIENT_DATA_KEY, autoApplicable, sharedKey, buildPeople, classify, contactName, indexGoogle, looksLikeConvention, namesCompatible, personKey, propose, schoolPeople,
   usablePhone, type Proposal, type RegistrationInput,
 } from './google-contacts.rules.js';
 
@@ -177,3 +177,45 @@ describe('Google Contacts: LMS teachers (owner 2026-12-25)', () => {
     expect(r.counts).toMatchObject({ schools: 2, teachers: 3, lmsTeachers: 2, create: 4 });
   });
 });
+
+describe('Google Contacts: one review per person (owner 2026-12-25)', () => {
+  it('contact person = coordinating teacher on the head teacher number: saved as a teacher too, no review (owner 2026-12-25)', () => {
+    const s = schoolPeople(reg({
+      contact: { firstName: 'Misago', lastName: 'Venuste', phone: '0787149603', role: 'TEACHER' },
+      coordinator: { firstName: 'Misago', lastName: 'Venuste', phone: '+250787149603' },
+    }));
+    expect(s.others).toEqual([]);
+    expect(s.people.map((p) => [p.targetName, p.action, p.reason, p.sources])).toEqual([
+      ['GS Kigali HT Catherine KAZIBERA', 'CREATE', 'NEW_NUMBER', ['HEAD_TEACHER']],
+      ['GS Kigali T Misago Venuste', 'CREATE', 'SHARED_WITH_HEAD_TEACHER', ['CONTACT', 'COORDINATOR']],
+    ]);
+    expect(s.people[1].key).toBe(sharedKey('+250787149603', 'Misago Venuste'));
+    expect(s.people[1].key).not.toBe(s.people[0].key);
+  });
+  it('the two contacts on one number never mix: created next to the head teacher, then both already correct', () => {
+    const r = reg({ contact: { firstName: 'Misago', lastName: 'Venuste', phone: '0787149603', role: 'TEACHER' }, coordinator: { firstName: 'Misago', lastName: 'Venuste', phone: '0787149603' } });
+    const first = propose([r], [g('GS Kigali HT Catherine KAZIBERA', ['0787149603'], personKey('+250787149603'))]);
+    expect(first.proposals.map((p) => [p.fullName, p.action, p.reason])).toEqual([
+      ['Catherine KAZIBERA', 'NONE', 'ALREADY_CORRECT'], ['Misago Venuste', 'CREATE', 'SHARED_WITH_HEAD_TEACHER'],
+    ]);
+    expect(autoApplicable(first.proposals[1])).toBe(true);
+    const later = propose([r], [
+      g('GS Kigali HT Catherine KAZIBERA', ['0787149603'], personKey('+250787149603')),
+      g('GS Kigali T Misago Venuste', ['0787149603'], sharedKey('+250787149603', 'Misago Venuste')),
+    ]);
+    expect(later.proposals.map((p) => [p.fullName, p.action])).toEqual([['Catherine KAZIBERA', 'NONE'], ['Misago Venuste', 'NONE']]);
+    expect(later.counts.review).toBe(0);
+  });
+  it('the contact person alone on the head teacher number (coordinator elsewhere): still reviewed', () => {
+    const s = schoolPeople(reg({ contact: { firstName: 'Misago', lastName: 'Venuste', phone: '0787149603', role: 'TEACHER' }, coordinator: { firstName: 'Alice', lastName: 'UWASE', phone: '0788333444' } }));
+    expect(s.others.map((p) => [p.fullName, p.reason])).toEqual([['Misago Venuste', 'SAME_PHONE_DIFFERENT_NAMES']]);
+  });
+  it('two different people on the head teacher number: two review entries', () => {
+    const s = schoolPeople(reg({
+      contact: { firstName: 'Misago', lastName: 'Venuste', phone: '0787149603', role: 'TEACHER' },
+      coordinator: { firstName: 'Alice', lastName: 'UWASE', phone: '0787149603' },
+    }));
+    expect(s.others.map((p) => p.fullName)).toEqual(['Misago Venuste', 'Alice UWASE']);
+  });
+});
+

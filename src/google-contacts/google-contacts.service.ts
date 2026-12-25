@@ -30,7 +30,6 @@ const CONNECTION_ID = 'default';
 const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const STATE_TTL_MS = 10 * 60_000;
 /** A run still "running" after this long was interrupted (a restart): it is closed as failed. */
-const STALE_RUN_MS = 30 * 60_000;
 const KEEP_RUNS = 5;
 const MAX_PAGES = 100;
 
@@ -42,6 +41,8 @@ export interface ProposalsQuery { action?: 'CREATE' | 'RENAME' | 'NONE' | 'REVIE
 @Injectable()
 export class GoogleContactsService {
   private readonly logger = new Logger(GoogleContactsService.name);
+  /** When this server started: a run still RUNNING from before it was interrupted by a restart. */
+  private readonly startedAt = new Date();
   private access: { token: string; expiresAt: number; forToken: string } | null = null;
   private pending: Promise<void> = Promise.resolve();
 
@@ -58,6 +59,7 @@ export class GoogleContactsService {
   // ── Status ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
   async status() {
+    await this.closeInterrupted();
     const missing = missingSettings(this.config);
     const runSelect = { id: true, kind: true, status: true, startedAt: true, finishedAt: true, counts: true, error: true, sourceRunId: true, undoStartedAt: true, undoneAt: true } as const;
     const [c, latest, running, latestApply, latestAuto, everApplied] = await Promise.all([
@@ -208,24 +210,33 @@ export class GoogleContactsService {
    * as failed. `quiet`: return false instead of refusing (automatic saving).
    */
   async assertIdle(quiet = false): Promise<boolean> {
-    const stale = new Date(Date.now() - STALE_RUN_MS);
+    await this.closeInterrupted();
     const running = await this.prisma.googleContactsRun.findFirst({ where: { status: 'RUNNING' } });
     if (running) {
-      if (running.startedAt > stale) {
-        if (quiet) return false;
-        throw new AppError(HttpStatus.CONFLICT, 'RUN_IN_PROGRESS', 'A run is already in progress. Wait for it to finish.');
-      }
-      await this.prisma.googleContactsRun.update({ where: { id: running.id }, data: { status: 'FAILED', finishedAt: new Date(), error: 'Interrupted (the server restarted). Run it again.' } });
+      if (quiet) return false;
+      throw new AppError(HttpStatus.CONFLICT, 'RUN_IN_PROGRESS', 'A run is already in progress. Wait for it to finish.');
     }
     const undoing = await this.prisma.googleContactsRun.findFirst({ where: { undoStartedAt: { not: null }, undoneAt: null } });
     if (undoing) {
-      if (undoing.undoStartedAt! > stale) {
-        if (quiet) return false;
-        throw new AppError(HttpStatus.CONFLICT, 'RUN_IN_PROGRESS', 'An undo is in progress. Wait for it to finish.');
-      }
-      await this.prisma.googleContactsRun.update({ where: { id: undoing.id }, data: { undoStartedAt: null } });
+      if (quiet) return false;
+      throw new AppError(HttpStatus.CONFLICT, 'RUN_IN_PROGRESS', 'An undo is in progress. Wait for it to finish.');
     }
     return true;
+  }
+
+  /**
+   * A run or an undo this server is not carrying out (started before this server started) was interrupted by a
+   * restart; a long save (2,400 contacts take about 50 minutes) is never cut short: close it, so the page does not wait for it forever (owner 2026-12-25:
+   * a save stopped when the server restarted and the page kept showing "Running…"). What it already saved stays saved
+   * and is recognised by the next dry run (the contacts carry this LMS's key), so nothing is duplicated.
+   */
+  async closeInterrupted(): Promise<void> {
+    const before = this.startedAt; // only one server runs the jobs: anything older than it was interrupted
+    await this.prisma.googleContactsRun.updateMany({
+      where: { status: 'RUNNING', startedAt: { lt: before } },
+      data: { status: 'FAILED', finishedAt: new Date(), error: 'Interrupted (the server restarted). What was already saved stays saved: run a new dry run and save again to finish.' },
+    });
+    await this.prisma.googleContactsRun.updateMany({ where: { undoStartedAt: { lt: before }, undoneAt: null }, data: { undoStartedAt: null } });
   }
 
   /** Start a dry run in the background (one at a time); its progress is the run's status. */

@@ -24,6 +24,10 @@
  * school it is actively assigned to) as "<School> T <Full name>" (source LMS_TEACHER). The school name is the one typed
  * on the school's registration when the school registered, otherwise the directory name. A teacher already in the
  * registration (same number, compatible name) is the same person: one contact, the registration's label (HT stays HT).
+ *
+ * Shared with the head teacher (owner 2026-12-25): when the contact person and the coordinating teacher are the same
+ * person but the school gave the head teacher's number, they are not reviewed: saved as a teacher too (a second contact
+ * with that number, reason SHARED_WITH_HEAD_TEACHER, its own key so the two contacts never mix).
  */
 import { normalisePhone } from '../schools/directory/school-contacts.js';
 import type { GooglePerson } from './people-api.js';
@@ -74,6 +78,11 @@ export const fullNameOf = (p: { firstName: string; lastName: string }) => clean(
 export const contactName = (school: string, label: Label, fullName: string) => clean(`${clean(school)} ${label} ${clean(fullName)}`);
 /** A stable key per person (the number, hashed: the key is stored in Google and is not itself a phone number). */
 export const personKey = (phone: string) => `rof-lms:${sha256hex(phone).slice(0, 24)}`;
+/** The key of a teacher saved on the head teacher's number (owner 2026-12-25): the number and the name. */
+export const sharedKey = (phone: string, fullName: string) => personKey(`${phone}|${clean(fullName).toLowerCase()}`);
+export const SHARED_WITH_HEAD_TEACHER = 'SHARED_WITH_HEAD_TEACHER';
+/** The key a proposal's contact carries in Google. */
+export const keyOf = (p: { phone: string; fullName: string; reason: string }) => (p.reason === SHARED_WITH_HEAD_TEACHER ? sharedKey(p.phone, p.fullName) : personKey(p.phone));
 
 /** A number in E.164, or null (missing or not a phone number). */
 export function usablePhone(raw: string | null | undefined): string | null {
@@ -129,6 +138,14 @@ export function schoolPeople(reg: RegistrationInput): { people: Proposal[]; othe
         merged++;
         return;
       }
+      // The same person already waiting for review (contact person = coordinating teacher, both on the head
+      // teacher's number): one review entry with both sections, decided once (owner 2026-12-25).
+      const waiting = others.find((x) => x.action === ACT.REVIEW && x.reason === 'SAME_PHONE_DIFFERENT_NAMES' && x.phone === phone && namesCompatible(x.fullName, name));
+      if (waiting) {
+        if (!waiting.sources.includes(source)) waiting.sources.push(source);
+        merged++;
+        return;
+      }
       others.push({
         ...draft(reg, label, name, phone, [source]), action: ACT.REVIEW, reason: 'SAME_PHONE_DIFFERENT_NAMES',
         detail: `Same number as ${same.fullName} (${same.sources.map((s) => SOURCE_WORDS[s]).join(', ')}), but a different name.`,
@@ -156,6 +173,16 @@ export function schoolPeople(reg: RegistrationInput): { people: Proposal[]; othe
   }
   add('COORDINATOR', reg.coordinator, 'T');
   for (const t of reg.teachers ?? []) add('LMS_TEACHER', t, 'T');
+  // The contact person and the coordinating teacher are one person on the head teacher's number: a teacher, not a review.
+  const htPhone = people.find((x) => x.sources.includes('HEAD_TEACHER'))?.phone;
+  for (const x of [...others]) {
+    if (x.action === ACT.REVIEW && x.reason === 'SAME_PHONE_DIFFERENT_NAMES' && x.label === 'T' && x.phone === htPhone
+      && x.sources.includes('CONTACT') && x.sources.includes('COORDINATOR')) {
+      others.splice(others.indexOf(x), 1);
+      people.push({ ...x, key: sharedKey(x.phone, x.fullName), action: ACT.CREATE, reason: SHARED_WITH_HEAD_TEACHER,
+        detail: `Contact person and coordinating teacher, on the head teacher's number (${people.find((y) => y.phone === htPhone)!.fullName}): saved as a teacher too.` });
+    }
+  }
   return { people, others, merged };
 }
 
@@ -207,13 +234,15 @@ export function indexGoogle(contacts: GooglePerson[]): GoogleIndex {
 /** What to do for one person, given the owner's contacts. */
 export function classify(p: Proposal, index: GoogleIndex): Proposal {
   const managed = index.byKey.get(p.key);
+  if (!managed && p.reason === SHARED_WITH_HEAD_TEACHER) return p;   // its own new contact (the number is the head teacher's)
   if (managed) {
     const current = displayNameOf(managed);
     return { ...p, googleResourceName: managed.resourceName, googleCurrentName: current, ...(current === p.targetName
       ? { action: ACT.NONE, reason: 'ALREADY_CORRECT', detail: null }
       : { action: ACT.RENAME, reason: 'MANAGED', detail: 'A contact this LMS saved earlier; its name follows the registration.' }) };
   }
-  const found = index.byPhone.get(p.phone) ?? [];
+  // A contact this LMS saved for another person (e.g. a teacher on the head teacher's number) is never this person's.
+  const found = (index.byPhone.get(p.phone) ?? []).filter((c) => { const k = c.clientData.find((d) => d.key === CLIENT_DATA_KEY)?.value; return !k || k === p.key; });
   if (!found.length) return { ...p, action: ACT.CREATE, reason: 'NEW_NUMBER', detail: null };
   if (found.length > 1) {
     return { ...p, action: ACT.REVIEW, reason: 'SEVERAL_CONTACTS', detail: `${found.length} of your contacts have this number: ${found.map(displayNameOf).map((n) => n || '(no name)').join(', ')}.` };
@@ -244,7 +273,7 @@ export const skipKey = (p: { phone: string; schoolKey: string; label: string; fu
  * LMS saved earlier that still carries an LMS-style name (the registration changed). Everything else waits for the owner.
  */
 export function autoApplicable(p: Pick<Proposal, 'action' | 'reason' | 'googleCurrentName'>): boolean {
-  if (p.action === ACT.CREATE) return p.reason === 'NEW_NUMBER';
+  if (p.action === ACT.CREATE) return p.reason === 'NEW_NUMBER' || p.reason === SHARED_WITH_HEAD_TEACHER;
   return p.action === ACT.RENAME && p.reason === 'MANAGED' && looksLikeConvention(p.googleCurrentName ?? '');
 }
 
