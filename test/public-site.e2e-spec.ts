@@ -135,6 +135,20 @@ describe('Public site (e2e)', () => {
       await http().patch('/api/v1/admin/settings').set(bearer(admin)).send({ 'platform.supportEmail': null }).expect(200);
     });
 
+    it('the WhatsApp number (owner 2026-12-25): stored in E.164, in the e-mail with a WhatsApp link; an invalid one refused', async () => {
+      await http().patch('/api/v1/admin/settings').set(bearer(admin)).send({ 'platform.supportEmail': 'support@rof.test' }).expect(200);
+      const res = await http().post('/api/v1/public/contact').send({ ...valid(15), whatsapp: '0788 123 456' }).expect(201);
+      expect((await ctx.prisma.contactMessage.findUniqueOrThrow({ where: { id: res.body.id } })).whatsapp).toBe('+250788123456');
+      await waitForEvents();
+      const mail = await ctx.prisma.emailDelivery.findFirstOrThrow({ where: { recipientEmail: 'support@rof.test', subject: { contains: 'Question 15' } } });
+      expect(mail.body).toContain('WhatsApp: +250788123456 (https://wa.me/250788123456)');
+      const bad = await http().post('/api/v1/public/contact').send({ ...valid(16), whatsapp: '12' }).expect(400);
+      expect(bad.body).toMatchObject({ code: 'VALIDATION_FAILED', message: expect.stringContaining('WhatsApp') });
+      const list = (await http().get('/api/v1/admin/contact-messages').set(bearer(admin)).expect(200)).body.data;
+      expect(list.find((m: any) => m.id === res.body.id).whatsapp).toBe('+250788123456');
+      await http().patch('/api/v1/admin/settings').set(bearer(admin)).send({ 'platform.supportEmail': null }).expect(200);
+    });
+
     it('validates every field on the server and stores nothing when invalid', async () => {
       const before = await ctx.prisma.contactMessage.count();
       for (const body of [
