@@ -32,6 +32,7 @@ import { NOT_SUPER_ADMIN } from '../common/access/super-admin-privacy.js';
 import { pageArgs, paginated } from '../common/pagination.js';
 import type { AuthUser } from '../common/auth-user.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { normalisePhone } from '../schools/directory/school-contacts.js';
 import type { CreateContactMessageDto, ListContactMessagesDto, UpdateContactMessageDto } from './dto/contact.dto.js';
 
 export const ACTIVE_MEMBER: Prisma.UserWhereInput = { isActive: true, isApproved: true, activatedAt: { not: null } };
@@ -50,7 +51,7 @@ const STATS_TTL_MS = 5 * 60_000;
 export const CONTACT_PER_EMAIL_PER_HOUR = 3;
 
 const CONTACT_ADMIN_SELECT = {
-  id: true, fullName: true, email: true, subject: true, message: true, status: true,
+  id: true, fullName: true, email: true, whatsapp: true, subject: true, message: true, status: true,
   notification: true, handledAt: true, handledById: true, createdAt: true,
 } as const;
 
@@ -98,6 +99,10 @@ export class PublicSiteService {
     await this.forms.assertOpen('CONTACT');
     // Honeypot filled in: look like success, store and send nothing.
     if (dto.website && dto.website.trim() !== '') return { received: true, notification: 'QUEUED' as const };
+    const whatsapp = dto.whatsapp ? normalisePhone(dto.whatsapp) : null;
+    if (dto.whatsapp && !whatsapp) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED', 'Enter a valid WhatsApp number, for example 0788 123 456 or +250 788 123 456.', { whatsapp: 'Enter a valid WhatsApp number.' });
+    }
 
     const since = new Date(Date.now() - 60 * 60_000);
     const recent = await this.prisma.contactMessage.count({ where: { email: dto.email, createdAt: { gte: since } } });
@@ -116,7 +121,7 @@ export class PublicSiteService {
     const notification = supportEmail ? ('QUEUED' as const) : ('NOT_CONFIGURED' as const);
     const saved = await this.prisma.contactMessage.create({
       data: {
-        fullName: dto.fullName, email: dto.email, subject: dto.subject, message: dto.message,
+        fullName: dto.fullName, email: dto.email, whatsapp, subject: dto.subject, message: dto.message,
         notification, ipHash: this.hashIp(ip),
       },
       select: { id: true, createdAt: true },
@@ -127,7 +132,8 @@ export class PublicSiteService {
       await this.notifications.queueEmail(
         supportEmail,
         `Contact form: ${dto.subject}`,
-        [`New message from the website contact form.`, '', `From: ${dto.fullName} <${dto.email}>`, `Subject: ${dto.subject}`, '', dto.message].join('\n'),
+        [`New message from the website contact form.`, '', `From: ${dto.fullName} <${dto.email}>`,
+          ...(whatsapp ? [`WhatsApp: ${whatsapp} (https://wa.me/${whatsapp.slice(1)})`] : []), `Subject: ${dto.subject}`, '', dto.message].join('\n'),
         { link: '/admin/messages' },
       );
     }

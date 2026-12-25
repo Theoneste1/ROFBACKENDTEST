@@ -2526,6 +2526,8 @@ model ContactMessage {
   id           String               @id @default(uuid())
   fullName     String
   email        String
+  /// The sender's WhatsApp number, E.164 (owner 2026-12-25: asked on the contact form); null on older messages.
+  whatsapp     String?
   subject      String
   message      String
   status       ContactMessageStatus @default(NEW)

@@ -10152,6 +10152,7 @@ Body (JSON):
 |---|---|:-:|---|
 | `fullName` | string | ✓ |  |
 | `email` | string (email) | ✓ |  |
+| `whatsapp` | string |  | The sender's WhatsApp number (owner 2026-12-25), any common way of writing it; stored in E.164. The website always asks for it; optional here only so a page loaded before this change can still send. |
 | `subject` | string | ✓ |  |
 | `message` | string | ✓ |  |
 | `website` | string |  | Honeypot: a field hidden from people. Bots fill it in; when it is not empty the message is accepted silently and discarded. |

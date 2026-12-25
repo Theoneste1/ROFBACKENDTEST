@@ -79845,6 +79845,11 @@
             "maxLength": 254,
             "format": "email"
           },
+          "whatsapp": {
+            "type": "string",
+            "description": "The sender's WhatsApp number (owner 2026-12-25), any common way of writing it; stored in E.164. The website always\nasks for it; optional here only so a page loaded before this change can still send.",
+            "maxLength": 30
+          },
           "subject": {
             "type": "string",
             "minLength": 3,
