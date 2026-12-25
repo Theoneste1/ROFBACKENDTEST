@@ -177,3 +177,22 @@ describe('Google Contacts: LMS teachers (owner 2026-12-25)', () => {
     expect(r.counts).toMatchObject({ schools: 2, teachers: 3, lmsTeachers: 2, create: 4 });
   });
 });
+
+describe('Google Contacts: one review per person (owner 2026-12-25)', () => {
+  it('contact person = coordinating teacher, both on the head teacher number: ONE review entry with both sections', () => {
+    const s = schoolPeople(reg({
+      contact: { firstName: 'Misago', lastName: 'Venuste', phone: '0787149603', role: 'TEACHER' },
+      coordinator: { firstName: 'Misago', lastName: 'Venuste', phone: '+250787149603' },
+    }));
+    expect(s.people.map((p) => p.fullName)).toEqual(['Catherine KAZIBERA']);
+    expect(s.others.map((p) => [p.fullName, p.action, p.reason, p.sources])).toEqual([['Misago Venuste', 'REVIEW', 'SAME_PHONE_DIFFERENT_NAMES', ['CONTACT', 'COORDINATOR']]]);
+  });
+  it('two different people on the head teacher number: two review entries', () => {
+    const s = schoolPeople(reg({
+      contact: { firstName: 'Misago', lastName: 'Venuste', phone: '0787149603', role: 'TEACHER' },
+      coordinator: { firstName: 'Alice', lastName: 'UWASE', phone: '0787149603' },
+    }));
+    expect(s.others.map((p) => p.fullName)).toEqual(['Misago Venuste', 'Alice UWASE']);
+  });
+});
+

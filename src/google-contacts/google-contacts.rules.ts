@@ -129,6 +129,14 @@ export function schoolPeople(reg: RegistrationInput): { people: Proposal[]; othe
         merged++;
         return;
       }
+      // The same person already waiting for review (contact person = coordinating teacher, both on the head
+      // teacher's number): one review entry with both sections, decided once (owner 2026-12-25).
+      const waiting = others.find((x) => x.action === ACT.REVIEW && x.reason === 'SAME_PHONE_DIFFERENT_NAMES' && x.phone === phone && namesCompatible(x.fullName, name));
+      if (waiting) {
+        if (!waiting.sources.includes(source)) waiting.sources.push(source);
+        merged++;
+        return;
+      }
       others.push({
         ...draft(reg, label, name, phone, [source]), action: ACT.REVIEW, reason: 'SAME_PHONE_DIFFERENT_NAMES',
         detail: `Same number as ${same.fullName} (${same.sources.map((s) => SOURCE_WORDS[s]).join(', ')}), but a different name.`,
