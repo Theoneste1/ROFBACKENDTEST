@@ -202,6 +202,16 @@ describe('Google Contacts sync (e2e)', () => {
     expect(await p().googleContactsRun.findUniqueOrThrow({ where: { id: stuck.id } })).toMatchObject({ status: 'FAILED', error: expect.stringContaining('Interrupted') });
   });
 
+  it('a save interrupted by a restart (owner 2026-12-25): the page no longer shows "Running…"; a running save is never cut short', async () => {
+    const fresh = await p().googleContactsRun.create({ data: { kind: 'APPLY', googleAccountEmail: 'owner@rof.test' } });
+    expect((await http().get(A).set(bearer(sa)).expect(200)).body.running).toMatchObject({ id: fresh.id });   // started by this server: running
+    await p().googleContactsRun.update({ where: { id: fresh.id }, data: { startedAt: new Date(Date.now() - 13 * 3_600_000) } });
+    expect((await http().get(A).set(bearer(sa)).expect(200)).body.running).toBeNull();
+    expect(await p().googleContactsRun.findUniqueOrThrow({ where: { id: fresh.id } })).toMatchObject({ status: 'FAILED', error: expect.stringContaining('What was already saved stays saved') });
+    await http().post(`${A}/dry-runs`).set(bearer(sa)).expect(201);
+    await service().idle();
+  });
+
   it('Google withdraws the authorisation: the run fails, the connection asks to reconnect; connecting again works', async () => {
     fake.revokeAll();
     await http().post(`${A}/dry-runs`).set(bearer(sa)).expect(201);
