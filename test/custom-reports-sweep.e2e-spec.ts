@@ -25,9 +25,10 @@ describe('Custom reports: no combination ends in a server error (e2e)', () => {
 
   it('every source, sort and filter answers without a server error', async () => {
     const fails: string[] = [];
-    // Collected, then sent 8 at a time (the sources grow: December Camp 2026-12-25 added ~50 fields).
-    const queue: Array<[string, object]> = [];
-    const check = async (label: string, body: object) => { queue.push([label, body]); };
+    const check = async (label: string, body: object) => {
+      const r = await preview(body);
+      if (r.status >= 500) fails.push(`${label}: ${r.status}`);
+    };
     // As an Administrator: the Super-Admin-only source and protected fields are refused to them (covered as the Super
     // Admin in custom-reports-data.e2e-spec.ts).
     for (const src of Object.values(SOURCES).filter((x) => !x.superAdminOnly).map((x) => ({ ...x, fields: x.fields.filter((f) => !f.protected) }))) {
@@ -40,14 +41,8 @@ describe('Custom reports: no combination ends in a server error (e2e)', () => {
         }
       }
     }
-    for (let i = 0; i < queue.length; i += 8) {
-      await Promise.all(queue.slice(i, i + 8).map(async ([label, body]) => {
-        const r = await preview(body);
-        if (r.status >= 500) fails.push(`${label}: ${r.status}`);
-      }));
-    }
     expect(fails).toEqual([]);
-  }, 600_000);  // about 1,400 requests
+  }, 900_000);  // about 1,400 requests, one at a time (December Camp 2026-12-25 added ~50 fields; parallel requests reset connections in CI)
 
   it('the results stay right: sorted by last name; "is empty" on a never-empty column matches nothing, "is not empty" everything', async () => {
     const cols = ['lastName', 'username'];
