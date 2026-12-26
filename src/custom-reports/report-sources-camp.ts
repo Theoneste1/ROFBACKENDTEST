@@ -36,9 +36,26 @@ const consentUploaded: FieldDef = {
 export const ANSWER_WORDS: Record<string, string> = { PENDING: 'No answer yet', ATTENDING: 'Coming', DECLINED: 'Not coming' };
 export const STATUS_WORDS: Record<string, string> = { ASSIGNED: 'Selected, not sent', QUEUED: 'Being sent', PUBLISHED: 'Sent' };
 
-/** The LMS page that opens an invitation's uploaded parental form (signed-in Administrators). */
-export const parentalFormLink = (invitationId: string) =>
-  `${(emailSiteUrl(process.env.APP_URL) ?? OFFICIAL_SITE_URL).replace(/\/+$/, '')}/admin/camp-files/parental-form/${invitationId}`;
+/** The files a December Camp report links to (owner 2026-12-26: the parental forms and the letters). */
+export type CampFileKind = 'parental-form' | 'letter';
+export const CAMP_FILE_COLUMN: Record<CampFileKind, string> = { 'parental-form': 'parentalFormFile', letter: 'invitationLetter' };
+/**
+ * The role-neutral LMS page that opens a file of an invitation. A saved report's rows add `?report=<id>`
+ * (withReport): anyone the report is shared with opens the files of its own rows through it.
+ */
+export const campFileLink = (kind: CampFileKind, invitationId: string) =>
+  `${(emailSiteUrl(process.env.APP_URL) ?? OFFICIAL_SITE_URL).replace(/\/+$/, '')}/camp-files/${kind}/${invitationId}`;
+export const parentalFormLink = (invitationId: string) => campFileLink('parental-form', invitationId);
+/** A cell of a saved report: its camp-file links carry the report, so those it is shared with can open them. */
+export const withReport = (v: string | number | boolean | null, reportId: string) =>
+  typeof v === 'string' && /^https?:\/\/\S+\/camp-files\/(parental-form|letter)\/[\w-]+$/.test(v) ? `${v}?report=${reportId}` : v;
+
+/** The invitation letter as a link, once sent (owner 2026-12-26). */
+const invitationLetter: FieldDef = {
+  key: 'invitationLetter', label: 'Invitation letter', type: 'text',
+  value: (r) => (r.status === 'PUBLISHED' ? campFileLink('letter', r.id) : null),
+  where: (op: FilterOp) => (op === 'isEmpty' ? { status: { not: 'PUBLISHED' } } : op === 'isNotEmpty' ? { status: 'PUBLISHED' } : null),
+};
 
 /** The uploaded parental form as a link (owner 2026-12-26: "on the report, I want also to access the file uploaded"). */
 const parentalFormFile: FieldDef = {
@@ -104,6 +121,7 @@ export const CAMP_SOURCES: Readonly<Record<string, SourceDef>> = {
       textField('reportingDate', 'Reporting date', ['camp', 'reportingDate']),
       // ── Invitation ──
       textField('reference', 'Reference number', ['referenceNumber'], true),
+      invitationLetter,
       pathField({ key: 'status', label: 'Invitation status', path: ['status'], type: 'enum', values: vals(CampInvitationStatus), display: (r) => STATUS_WORDS[r.status] ?? r.status }),
       dateField('selectedAt', 'Selected on', ['assignedAt']),
       dateField('sentAt', 'Invitation sent on', ['publishedAt'], true),

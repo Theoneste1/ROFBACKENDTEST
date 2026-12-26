@@ -213,6 +213,14 @@ export class CampPortalService {
     await this.audit.log({ actorId: teacher.id, actorRole: teacher.role, action: 'CAMP_CONSENT_FORM_VIEWED', entity: 'CampInvitation', entityId: id, metadata: { via: 'SCHOOL' } });
   }
 
+  /** A form opened from a December Camp report it belongs to (owner 2026-12-26; access checked by the report). */
+  async reportConsent(caller: CallerCtx, id: string, reportId: string, res: Response) {
+    const inv = await this.prisma.campInvitation.findUnique({ where: { id }, include: INCLUDE });
+    if (!inv) throw new NotFoundException('Invitation not found.');
+    await this.sendConsent(inv, res);
+    await this.audit.log({ actorId: caller.id, actorRole: caller.role, action: 'CAMP_CONSENT_FORM_VIEWED', entity: 'CampInvitation', entityId: id, metadata: { via: 'REPORT', reportId } });
+  }
+
   /** ROF staff with camp access open any uploaded form. */
   async staffConsent(caller: CallerCtx, id: string, res: Response) {
     const inv = await this.prisma.campInvitation.findUnique({ where: { id }, include: INCLUDE });

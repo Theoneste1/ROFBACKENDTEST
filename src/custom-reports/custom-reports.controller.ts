@@ -82,6 +82,19 @@ export class CustomReportsController {
     return this.reports.run(id, user, q.page, q.limit);
   }
 
+  /**
+   * A file of a December Camp report row (owner 2026-12-26): the uploaded parental form or the invitation letter, for
+   * anyone who may view the report, when the report shows that column and the invitation is one of its rows. Audited.
+   */
+  @Get(':id/camp-files/:invitationId/:kind')
+  @Authenticated()
+  campFile(
+    @Param('id', ParseUUIDPipe) id: string, @Param('invitationId', ParseUUIDPipe) invitationId: string, @Param('kind') kind: string,
+    @CurrentUser() user: AuthUser, @Res() res: Response,
+  ) {
+    return this.reports.campFile(id, invitationId, kind, user, res);
+  }
+
   /** Summary statistics: the row count and the counts by the source's summary fields (view level). */
   @Get(':id/summary')
   @Authenticated()

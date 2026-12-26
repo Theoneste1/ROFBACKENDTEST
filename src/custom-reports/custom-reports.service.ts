@@ -31,6 +31,9 @@ import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import type { Response } from 'express';
 
 import { AuditService } from '../audit/audit.service.js';
+import { CampInvitationsService } from '../camp-invitations/camp-invitations.service.js';
+import { CampPortalService } from '../camp-invitations/camp-portal.service.js';
+import { CAMP_FILE_COLUMN, withReport } from './report-sources-camp.js';
 import { PermissionService } from '../auth/permission.service.js';
 import { APP_ROLES } from '../auth/permissions.js';
 import { schoolStudentsWhere } from '../common/access/access.service.js';
@@ -95,6 +98,8 @@ export class CustomReportsService {
     private readonly audit: AuditService,
     private readonly permissions: PermissionService,
     private readonly registration: RegistrationDataService,
+    private readonly campPortal: CampPortalService,
+    private readonly campInvitations: CampInvitationsService,
   ) {}
 
   private builds(viewer: AuthUser) {
@@ -423,7 +428,7 @@ export class CustomReportsService {
     await this.auditPersonal(d, viewer, reportId, 'view', as);
     return {
       columns: this.headers(d, as),
-      rows: rows.map((r) => cells(d, r, isSuperAdmin(as), this.seesFlags(as))),
+      rows: rows.map((r) => this.linked(cells(d, r, isSuperAdmin(as), this.seesFlags(as)), reportId)),
       meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     };
   }
@@ -466,6 +471,38 @@ export class CustomReportsService {
     if (!personal.length) return;
     await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_PERSONAL_DATA_SHOWN', entity: 'CustomReport', entityId: r.id,
       metadata: { source: REGISTRATION_VIEW_SOURCE, fields: personal, what, ...(r.createdById && r.createdById !== viewer.id && { sharedBy: r.createdById }) } });
+  }
+
+  /** A saved report's cells: its camp-file links carry the report (owner 2026-12-26: those it is shared with open them). */
+  private linked(row: Array<string | number | boolean | null>, reportId: string | null) {
+    return reportId ? row.map((v) => withReport(v, reportId)) : row;
+  }
+
+  /**
+   * A file of a December Camp report row (owner 2026-12-26: "all should be able to open the forms … the letters"): the
+   * uploaded parental form or the invitation letter, for anyone who may view the report — only when the report shows
+   * that column and the invitation is one of its rows (as they see them). Audited.
+   */
+  async campFile(reportId: string, invitationId: string, kind: string, viewer: AuthUser, res: Response) {
+    const notHere = () => new AppError(HttpStatus.NOT_FOUND, 'NOT_IN_REPORT', 'This file is not part of this report. Open the report again and use its link.');
+    if (kind !== 'parental-form' && kind !== 'letter') throw notHere();
+    const { r, levels, schools } = await this.load(reportId, viewer);
+    const d = this.definitionOf(r);
+    if (d.source !== 'CAMP_INVITATIONS' || !d.columns.includes(CAMP_FILE_COLUMN[kind])) throw notHere();
+    const src = SOURCES[d.source];
+    const as = await this.authorityFor(r, viewer, schools);
+    // The parental form is personal data: shown only where the report shows it (the Super Admin's report, or shared).
+    if (kind === 'parental-form' && !isSuperAdmin(as)) throw notHere();
+    const where = definitionWhere(d, await this.rowScope(as, src, levels.onlySchools, viewer));
+    const extra = kind === 'letter' ? { status: 'PUBLISHED' as const } : { consentFileId: { not: null } };
+    if (!(await this.prisma.campInvitation.count({ where: { AND: [where, { id: invitationId }, extra] } }))) throw notHere();
+    if (kind === 'parental-form') return this.campPortal.reportConsent(viewer, invitationId, reportId, res);
+    const { pdf, fileName } = await this.campInvitations.letterPdf(invitationId);
+    await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'CAMP_LETTER_VIEWED', entity: 'CampInvitation', entityId: invitationId, metadata: { via: 'REPORT', reportId } });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${fileName.replace(/[^\w.-]/g, '-')}"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(Buffer.from(pdf));
   }
 
   /** Run a saved report (view level). */
@@ -540,7 +577,7 @@ export class CustomReportsService {
     if (loaded.r.source === REGISTRATION_VIEW_SOURCE) return this.exportRegistrationView(loaded.r, loaded.levels, format, viewer, res);
     const { r, d, src, raw, as } = await this.allRows(id, viewer, 'download');
     const headers = this.headers(d, as).map((h) => h.label);
-    const data = raw.map((x) => cells(d, x, isSuperAdmin(as), this.seesFlags(as)));
+    const data = raw.map((x) => this.linked(cells(d, x, isSuperAdmin(as), this.seesFlags(as)), id));
     await this.auditPersonal(d, viewer, id, `export ${format}`, as);
     const base = `${r.name.replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'report'}-${new Date().toISOString().slice(0, 10)}`;
     await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_EXPORTED', entity: 'CustomReport', entityId: id, metadata: { name: r.name, format, rows: data.length } });

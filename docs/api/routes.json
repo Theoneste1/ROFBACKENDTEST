@@ -5332,6 +5332,20 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/reports/{id}/camp-files/{invitationId}/{kind}",
+    "roles": [
+      "STUDENT",
+      "TEACHER",
+      "MENTOR",
+      "HEAD_COACH",
+      "ROF_STAFF",
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "custom-reports"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/reports/{id}/export",
     "roles": [
       "STUDENT",
