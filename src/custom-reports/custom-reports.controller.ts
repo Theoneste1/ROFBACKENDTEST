@@ -7,7 +7,7 @@ import type { AuthUser } from '../common/auth-user.js';
 import { Authenticated } from '../common/decorators/authenticated.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import {
-  ReportDefinitionDto, ReportExportQueryDto, ReportPageQueryDto, SaveReportDto, SetReportGrantsDto,
+  ReportDefinitionDto, ReportExportQueryDto, ReportPageQueryDto, ReportRunQueryDto, SaveReportDto, SetReportGrantsDto,
 } from './custom-reports.dto.js';
 import { CustomReportsService } from './custom-reports.service.js';
 
@@ -78,8 +78,8 @@ export class CustomReportsController {
   /** The report's rows, a page at a time (view level). */
   @Get(':id/run')
   @Authenticated()
-  run(@Param('id', ParseUUIDPipe) id: string, @Query() q: ReportPageQueryDto, @CurrentUser() user: AuthUser) {
-    return this.reports.run(id, user, q.page, q.limit);
+  run(@Param('id', ParseUUIDPipe) id: string, @Query() q: ReportRunQueryDto, @CurrentUser() user: AuthUser) {
+    return this.reports.run(id, user, q.page, q.limit, q.search);
   }
 
   /**

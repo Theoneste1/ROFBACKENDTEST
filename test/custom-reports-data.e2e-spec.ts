@@ -368,5 +368,21 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     const plain = await http().post(R).set(bearer(superAdmin)).send({ name: 'Camp names', source: 'CAMP_INVITATIONS', columns: ['studentName'] });
     expect((await http().get(`${R}/${plain.body.id}/camp-files/${mine.id}/letter`).set(bearer(superAdmin))).body.code).toBe('NOT_IN_REPORT');
   });
+
+  it('search on a saved report (owner 2026-12-26): every word in any text field; a full name finds the person; nothing found is empty', async () => {
+    const jr = await p().user.findUniqueOrThrow({ where: { id: ctx.ids.studentJunior }, select: { firstName: true, lastName: true, username: true } });
+    const saved = await http().post(R).set(bearer(admin)).send({ name: 'Find students', source: 'STUDENTS', columns: ['fullName', 'username'] });
+    expect(saved.status).toBe(201);
+    const run = (search: string) => http().get(`${R}/${saved.body.id}/run`).query({ search }).set(bearer(admin)).expect(200).then((r) => r.body);
+    const all = (await http().get(`${R}/${saved.body.id}/run`).set(bearer(admin)).expect(200)).body.meta.total;
+    const full = await run(`${jr.firstName} ${jr.lastName.toLowerCase()}`);
+    expect(full.meta.total).toBeGreaterThanOrEqual(1);
+    expect(full.meta.total).toBeLessThan(all);
+    expect(full.rows.map((r: any[]) => r[1])).toContain(jr.username);
+    expect((await run(jr.username)).rows.map((r: any[]) => r[1])).toContain(jr.username);
+    expect((await run('no-such-person-zz')).meta.total).toBe(0);
+    expect((await run('   ')).meta.total).toBe(all);
+    expect((await http().get(`${R}/${saved.body.id}/run`).query({ search: 'x'.repeat(101) }).set(bearer(admin))).status).toBe(400);
+  });
 });
 

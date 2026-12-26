@@ -569,6 +569,20 @@ export function filterWhere(def: FieldDef, op: FilterOp, v: unknown): object | n
   return op === 'neq' ? { AND: parts } : { OR: parts };
 }
 
+/**
+ * A search over a report's rows (owner 2026-12-26: "on the report I should be able to search anyone"): every word must
+ * appear in one of the source's text fields (first name, last name, school, username…; protected and staff-only fields
+ * are never searched), so "Aline UWASE" finds Aline UWASE. Null: nothing to search.
+ */
+export function searchWhere(d: ReportDefinition, search: string | undefined): object | null {
+  const words = (search ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 6);
+  if (!words.length) return null;
+  const fields = SOURCES[d.source].fields.filter((f) => f.type === 'text' && !!f.where && !f.protected && !f.staffOnly);
+  const perWord = words.map((w) => fields.map((f) => f.where!('contains', w)).filter((x): x is object => x !== null));
+  if (perWord.some((parts) => !parts.length)) return { AND: [{ OR: [] }] };
+  return { AND: perWord.map((parts) => ({ OR: parts })) };
+}
+
 /** The where clause of a (valid) definition, inside the viewer's scope. */
 export function definitionWhere(d: ReportDefinition, scope: object): object {
   const src = SOURCES[d.source];

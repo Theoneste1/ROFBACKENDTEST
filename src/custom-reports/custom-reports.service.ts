@@ -57,7 +57,7 @@ interface ReportTable {
   count(args: { where: object }): Promise<number>;
 }
 import {
-  cells, definitionOrder, definitionProblems, definitionWhere, FILTER_OPS, SOURCES, usesProtected, type ReportDefinition, type SourceDef,
+  cells, definitionOrder, definitionProblems, definitionWhere, FILTER_OPS, searchWhere, SOURCES, usesProtected, type ReportDefinition, type SourceDef,
 } from './report-sources.js';
 import type { ReportGrantDto, SaveReportDto } from './custom-reports.dto.js';
 import { cellText, documentCell, renderPdf, renderXlsx, type Cell, type ReportDocument, type SummaryGroup } from './report-documents.js';
@@ -417,9 +417,11 @@ export class CustomReportsService {
     return { AND: [scope, { [src.idField ?? 'id']: { in: [] } }] };
   }
 
-  private async page(d: ReportDefinition, viewer: AuthUser, page: number, limit: number, reportId: string | null = null, onlySchools?: string[], as: AuthUser = viewer) {
+  private async page(d: ReportDefinition, viewer: AuthUser, page: number, limit: number, reportId: string | null = null, onlySchools?: string[], as: AuthUser = viewer, search?: string) {
     const src = SOURCES[d.source];
-    const where = definitionWhere(d, await this.rowScope(as, src, onlySchools, viewer));
+    const base = definitionWhere(d, await this.rowScope(as, src, onlySchools, viewer));
+    const found = searchWhere(d, search);
+    const where = found ? { AND: [base, found] } : base;
     const t = this.table(src);
     const [rows, total] = await Promise.all([
       t.findMany({ where, select: src.select, orderBy: definitionOrder(d), skip: (page - 1) * limit, take: limit }),
@@ -506,7 +508,7 @@ export class CustomReportsService {
   }
 
   /** Run a saved report (view level). */
-  async run(id: string, viewer: AuthUser, page = 1, limit = 50) {
+  async run(id: string, viewer: AuthUser, page = 1, limit = 50, search?: string) {
     const { r, levels, schools } = await this.load(id, viewer);
     if (r.source === REGISTRATION_VIEW_SOURCE) {
       const p = await this.registration.reportPage(await this.registrationInput(r), this.registrationRestrict(viewer, levels), page, limit);
@@ -515,7 +517,7 @@ export class CustomReportsService {
       return { report: { id: r.id, name: r.name }, columns: p.columns, rows: p.rows, meta: p.meta };
     }
     const as = await this.authorityFor(r, viewer, schools);
-    const result = await this.page(this.definitionOf(r), viewer, page, limit, r.id, levels.onlySchools, as);
+    const result = await this.page(this.definitionOf(r), viewer, page, limit, r.id, levels.onlySchools, as, search);
     // The access log (owner 2026-11-28): every view, by whom, which page and how many rows they could see.
     await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_VIEWED', entity: 'CustomReport', entityId: id, metadata: { name: r.name, page, total: result.meta.total } });
     return { report: { id: r.id, name: r.name }, ...result };
