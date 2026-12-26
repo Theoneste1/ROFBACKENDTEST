@@ -8246,6 +8246,7 @@ The report's rows, a page at a time (view level).
 | `id` | path | string | ✓ |  |
 | `page` | query | number |  |  |
 | `limit` | query | number |  |  |
+| `search` | query | string |  |  |
 
 Returns `200` JSON.
 

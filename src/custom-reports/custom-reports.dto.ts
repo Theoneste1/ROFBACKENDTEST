@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEnum, IsISO8601, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEnum, IsISO8601, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 
 import { Role } from '../generated/prisma/client.js';
 import { FILTER_OPS, type FilterOp } from './report-sources.js';
@@ -54,6 +54,11 @@ export class SetReportGrantsDto {
 export class ReportPageQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
+}
+
+/** A saved report's rows: a page, optionally narrowed by a search (owner 2026-12-26: "search anyone on the report"). */
+export class ReportRunQueryDto extends ReportPageQueryDto {
+  @IsOptional() @IsString() @MaxLength(100) search?: string;
 }
 
 export class ReportExportQueryDto {
