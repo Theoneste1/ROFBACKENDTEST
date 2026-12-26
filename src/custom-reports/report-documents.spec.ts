@@ -55,13 +55,13 @@ describe('report documents (ROF formatting)', () => {
     expect(wb.getWorksheet('Summary')!.getRow(5).values).toEqual([undefined, 'Submitted', 4]);
   });
 
-  it('a link (owner 2026-12-26, the parental form): "Open", clickable in Excel and the PDF', async () => {
+  it('a link (owner 2026-12-26, the parental form): "File", clickable in Excel and the PDF', async () => {
     const url = 'https://lms.rwandaolympiadfoundation.org/admin/camp-files/parental-form/0b6f3c3e-1111-4222-8333-944455556666';
-    expect(cellText(url)).toBe('Open');
+    expect(cellText(url)).toBe('File');
     const d: ReportDocument = { ...doc(1), headers: ['Student name', 'Parental form (file)'], rows: [['Aline UWASE', url]] };
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load((await renderXlsx(d)) as never);
-    expect(wb.worksheets[0].getRow(8).getCell(2).value).toEqual({ text: 'Open', hyperlink: url });
+    expect(wb.worksheets[0].getRow(8).getCell(2).value).toEqual({ text: 'File', hyperlink: url });
     expect((await renderPdf(d)).toString('latin1')).toContain('/admin/camp-files/parental-form/');
   });
 });
