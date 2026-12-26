@@ -53,15 +53,15 @@ export function documentCell(type: string, v: Cell): Cell {
 }
 
 /** A cell as text (Yes / No, dates in Kigali time, empty as an en dash). */
-/** A web address in a cell (shown as a clickable "Open"). */
+/** A web address in a cell (shown as a clickable "File"). */
 export const isLink = (v: unknown): v is string => typeof v === 'string' && /^https?:\/\/\S+$/.test(v);
 
 export function cellText(v: Cell): string {
   if (v === null || v === undefined || v === '') return '–';
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   if (v instanceof Date) return kigali(v);
-  // A link (e.g. the parental form, owner 2026-12-26): "Open", clickable in the PDF and Excel.
-  if (isLink(v)) return 'Open';
+  // A link (the parental form, the letter; owner 2026-12-26): "File", clickable in the PDF and Excel.
+  if (isLink(v)) return 'File';
   return String(v);
 }
 
@@ -226,7 +226,7 @@ export async function renderXlsx(doc: ReportDocument): Promise<Buffer> {
     r.forEach((v, i) => {
       const c = row.getCell(i + 1);
       // A link (e.g. the parental form): clickable in Excel (owner 2026-12-26).
-      c.value = v === null ? null : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : isLink(v) ? { text: 'Open', hyperlink: v } : v;
+      c.value = v === null ? null : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : isLink(v) ? { text: 'File', hyperlink: v } : v;
       if (v instanceof Date) c.numFmt = 'dd mmm yyyy hh:mm';
       if (ri % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
     });
