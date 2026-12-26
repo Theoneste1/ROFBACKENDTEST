@@ -7,6 +7,7 @@
  */
 import { CampInvitationResponse, CampInvitationStatus, Gender, GradeLevel } from '../generated/prisma/enums.js';
 import { NOT_ARCHIVED } from '../users/not-archived.js';
+import { OFFICIAL_SITE_URL, emailSiteUrl } from '../email/email-brand.js';
 import type { FieldDef, FilterOp, SourceDef } from './report-sources.js';
 import { choiceField, dateField, numField, pathField, personFields, textField, vals } from './report-sources-admin.js';
 
@@ -34,6 +35,17 @@ const consentUploaded: FieldDef = {
 /** The words people read (the filter keeps the codes; the website shows the same words). */
 export const ANSWER_WORDS: Record<string, string> = { PENDING: 'No answer yet', ATTENDING: 'Coming', DECLINED: 'Not coming' };
 export const STATUS_WORDS: Record<string, string> = { ASSIGNED: 'Selected, not sent', QUEUED: 'Being sent', PUBLISHED: 'Sent' };
+
+/** The LMS page that opens an invitation's uploaded parental form (signed-in Administrators). */
+export const parentalFormLink = (invitationId: string) =>
+  `${(emailSiteUrl(process.env.APP_URL) ?? OFFICIAL_SITE_URL).replace(/\/+$/, '')}/admin/camp-files/parental-form/${invitationId}`;
+
+/** The uploaded parental form as a link (owner 2026-12-26: "on the report, I want also to access the file uploaded"). */
+const parentalFormFile: FieldDef = {
+  key: 'parentalFormFile', label: 'Parental form (file)', type: 'text', protected: true,
+  value: (r) => (r.consentFileId ? parentalFormLink(r.id) : null),
+  where: (op: FilterOp) => (op === 'isEmpty' ? { consentFileId: null } : op === 'isNotEmpty' ? { consentFileId: { not: null } } : null),
+};
 
 const yesNo = (key: string, label: string, path: readonly string[]) => pathField({ key, label, path, type: 'boolean' });
 const secret = (key: string, label: string, path: readonly string[]) => pathField({ key, label, path, type: 'text', nullable: true, protected: true });
@@ -117,6 +129,7 @@ export const CAMP_SOURCES: Readonly<Record<string, SourceDef>> = {
       secret('guardianPhone', 'Parent / guardian phone', ['guardianPhone']),
       // ── Parental form ──
       consentUploaded,
+      parentalFormFile,
       dateField('consentUploadedAt', 'Parental form uploaded on', ['consentUploadedAt'], true),
     ],
   },
