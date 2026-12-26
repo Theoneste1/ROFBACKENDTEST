@@ -9,7 +9,7 @@
  *    start a new report from it.
  */
 import { FILTER_OPS, SOURCES } from '../src/custom-reports/report-sources.js';
-import { createTestApp, login, bearer, type TestContext } from './helpers.js';
+import { createTestApp, login, bearer, PDF, type TestContext } from './helpers.js';
 
 describe('Custom reports: any data, protected fields, templates (e2e)', () => {
   let ctx: TestContext;
@@ -339,4 +339,34 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     expect([priv.status, priv.body.code]).toEqual([400, 'INVALID_REPORT']);
     expect((await http().post(`${R}/preview`).set(bearer(coach)).send({ source: 'CAMP_INVITATIONS', columns: ['studentName'] })).status).toBe(403);
   });
+
+  it('December Camp files (owner 2026-12-26): those a report is shared with open the parental forms and letters — only those', async () => {
+    const mine = await p().campInvitation.findFirstOrThrow({ where: { studentId: ctx.ids.studentJunior, camp: { campName: 'Report Maths Camp' } } });
+    const other = await p().campInvitation.findFirstOrThrow({ where: { studentId: ctx.ids.studentJunior2, camp: { campName: 'Report Physics Camp' } } });
+    const sj = await login(ctx, 'student.j');
+    await http().post(`/api/v1/me/camp-invitations/${mine.id}/parental-form`).set(bearer(sj)).attach('file', PDF, 'form.pdf').expect(201);
+    const saved = await http().post(R).set(bearer(superAdmin)).send({ name: 'Camp files', source: 'CAMP_INVITATIONS',
+      columns: ['studentName', 'parentalFormFile', 'invitationLetter'], filters: [{ field: 'camp', op: 'eq', value: 'Report Maths Camp' }] });
+    expect(saved.status).toBe(201);
+    const id = saved.body.id;
+    await http().put(`${R}/${id}/grants`).set(bearer(superAdmin)).send({ grants: [{ role: 'MENTOR', canView: true, canDownload: false, canEdit: false }] }).expect(200);
+    // The coach sees the links, carrying the report.
+    const run = (await http().get(`${R}/${id}/run`).set(bearer(coach)).expect(200)).body;
+    expect(run.rows[0][1]).toContain(`/camp-files/parental-form/${mine.id}?report=${id}`);
+    expect(run.rows[0][2]).toContain(`/camp-files/letter/${mine.id}?report=${id}`);
+    // …and opens both files of that row.
+    const form = await http().get(`${R}/${id}/camp-files/${mine.id}/parental-form`).set(bearer(coach)).buffer(true).expect(200);
+    expect(form.headers['content-type']).toMatch(/pdf/);
+    const letter = await http().get(`${R}/${id}/camp-files/${mine.id}/letter`).set(bearer(coach)).buffer(true).expect(200);
+    expect(letter.headers['content-type']).toMatch(/pdf/);
+    expect(await p().auditLog.count({ where: { action: { in: ['CAMP_CONSENT_FORM_VIEWED', 'CAMP_LETTER_VIEWED'] }, entityId: mine.id, metadata: { path: ['reportId'], equals: id } } })).toBe(2);
+    // Never a row outside the report, an unknown kind, or someone the report is not shared with.
+    expect((await http().get(`${R}/${id}/camp-files/${other.id}/letter`).set(bearer(coach))).body.code).toBe('NOT_IN_REPORT');
+    expect((await http().get(`${R}/${id}/camp-files/${mine.id}/passport`).set(bearer(coach))).status).toBe(404);
+    expect((await http().get(`${R}/${id}/camp-files/${mine.id}/letter`).set(bearer(sj))).status).toBe(404);
+    // A report without the column gives nothing.
+    const plain = await http().post(R).set(bearer(superAdmin)).send({ name: 'Camp names', source: 'CAMP_INVITATIONS', columns: ['studentName'] });
+    expect((await http().get(`${R}/${plain.body.id}/camp-files/${mine.id}/letter`).set(bearer(superAdmin))).body.code).toBe('NOT_IN_REPORT');
+  });
 });
+

@@ -396,6 +396,8 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   // Submission reports and sharing (owner 2026-11-28): signed in; the report's grants decide in the service (404 / 403).
   'GET /api/v1/reports/:id/summary  CustomReportsController.summary':                                            SIGNED_IN,
   'GET /api/v1/reports/:id/access-log  CustomReportsController.accessLog':                                       SIGNED_IN,
+  // A December Camp report row's parental form or letter (owner 2026-12-26): signed in; the report and its rows decide.
+  'GET /api/v1/reports/:id/camp-files/:invitationId/:kind  CustomReportsController.campFile':                    SIGNED_IN,
   'POST /api/v1/reports/:id/grants/:grantId/revoke  CustomReportsController.revokeGrant':                        SIGNED_IN,
   // Registration data (owner 2026-11-23): registrationData.manage — Super Administrators only (never grantable).
   'GET /api/v1/admin/registration-data/fields  RegistrationDataController.fields':                               SUPER_ADMIN_ONLY,

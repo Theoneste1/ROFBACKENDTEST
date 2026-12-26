@@ -25089,6 +25089,66 @@
         "description": "**Access:** Any signed-in user"
       }
     },
+    "/api/v1/reports/{id}/camp-files/{invitationId}/{kind}": {
+      "get": {
+        "operationId": "CustomReportsController_campFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invitationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A file of a December Camp report row (owner 2026-12-26): the uploaded parental form or the invitation letter, for\nanyone who may view the report, when the report shows that column and the invitation is one of its rows. Audited.",
+        "tags": [
+          "custom-reports"
+        ],
+        "x-roles": [
+          "STUDENT",
+          "TEACHER",
+          "MENTOR",
+          "HEAD_COACH",
+          "ROF_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "description": "**Access:** Any signed-in user"
+      }
+    },
     "/api/v1/reports/{id}/summary": {
       "get": {
         "operationId": "CustomReportsController_summary",

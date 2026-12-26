@@ -15,7 +15,7 @@
  *   former student — id of student.j, with a division on the caller.
  *   fresh          — an id that does not exist in the database.
  *
- * UR-01…UR-71 cover every REGISTERED @Authenticated route (the two dormant
+ * UR-01…UR-73 cover every REGISTERED @Authenticated route (the two dormant
  * Study Groups handlers are covered by the P1-02 declaration test only).
  * UR-37 (POST /auth/logout) is retired: logout became @Public in H1 (it is
  * authenticated by the refresh token; covered by test/auth.e2e-spec.ts). The
@@ -313,6 +313,8 @@ describe('unknown / unsupported caller roles (P1-03)', () => {
     { id: 'UR-71', route: 'GET /api/v1/students/:id/profile', kind: '404', run: (u) => c.profiles.profile(ctx.ids.studentJunior, u) },
     // Sidebar Menu Management (owner 2026-12-06): an unsupported role reads no hidden menus — its sidebar shows everything it would anyway.
     { id: 'UR-72', route: 'GET /api/v1/me/sidebar', kind: 'same', run: (u) => c.sidebar.mine(u) },
+    // A December Camp report's files (owner 2026-12-26): an unknown report is not found for every role; the report decides.
+    { id: 'UR-73', route: 'GET /api/v1/reports/:id/camp-files/:invitationId/:kind', kind: '404', run: (u, res) => c.reports.campFile(randomUUID(), randomUUID(), 'letter', u, res) },
   ];
   /** Read-only role-independent cases: the unsupported caller must get exactly the same value. */
   const READ_ONLY = new Set(['UR-35', 'UR-36', 'UR-40', 'UR-41', 'UR-43', 'UR-46', 'UR-47', 'UR-52', 'UR-55', 'UR-58']);
@@ -320,11 +322,11 @@ describe('unknown / unsupported caller roles (P1-03)', () => {
   /** Ids of cases whose route is no longer @Authenticated; never reused. */
   const RETIRED = new Set(['UR-37']);   // POST /auth/logout → @Public (H1)
 
-  it('the UR cases cover exactly the registered @Authenticated routes (71), numbered UR-01…UR-72 without the retired UR-37', async () => {
+  it('the UR cases cover exactly the registered @Authenticated routes (72), numbered UR-01…UR-73 without the retired UR-37', async () => {
     expect(CASES.map((x) => x.id)).toEqual(
-      Array.from({ length: 72 }, (_, i) => `UR-${String(i + 1).padStart(2, '0')}`).filter((id) => !RETIRED.has(id)),
+      Array.from({ length: 73 }, (_, i) => `UR-${String(i + 1).padStart(2, '0')}`).filter((id) => !RETIRED.has(id)),
     );
-    expect(CASES).toHaveLength(71);
+    expect(CASES).toHaveLength(72);
     expect(CASES.map((x) => x.route).sort()).toEqual(await registeredAuthenticatedRoutes());
   });
 

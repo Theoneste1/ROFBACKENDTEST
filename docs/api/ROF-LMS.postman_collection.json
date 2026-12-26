@@ -19926,6 +19926,45 @@
           }
         },
         {
+          "name": "GET /reports/{id}/camp-files/{invitationId}/{kind}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/:id/camp-files/:invitationId/:kind",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                ":id",
+                "camp-files",
+                ":invitationId",
+                ":kind"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "invitationId",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "kind",
+                  "value": "",
+                  "description": ""
+                }
+              ],
+              "query": []
+            },
+            "description": "**Access:** Any signed-in user"
+          }
+        },
+        {
           "name": "GET /reports/{id}/export",
           "request": {
             "method": "GET",

@@ -482,7 +482,8 @@ const CAMP_MOVE_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-23-camp-move.json
 const EMAIL_ATTACHMENTS_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-23-email-attachments.json';
 const GOOGLE_CONTACTS_APPLY_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-24-google-contacts-apply.json';
 const CONTACT_WHATSAPP_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-25-contact-whatsapp.json';
-const CURRENT_SNAPSHOT = CONTACT_WHATSAPP_SNAPSHOT;
+const CAMP_REPORT_FILES_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-26-camp-report-files.json';
+const CURRENT_SNAPSHOT = CAMP_REPORT_FILES_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -3334,6 +3335,15 @@ describe('approved API contract history', () => {
     assert.deepEqual(res.breaking, []);
     assert.deepEqual(res.review, []);
     assert.deepEqual([...res.additive].sort(), ['POST /api/v1/public/contact › request application/json.whatsapp: new optional field']);
+  });
+
+  test('contact WhatsApp -> December Camp report files (owner 2026-12-26): one operation; nothing breaking or for review', () => {
+    for (const f of [CONTACT_WHATSAPP_SNAPSHOT, CAMP_REPORT_FILES_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(CONTACT_WHATSAPP_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(CAMP_REPORT_FILES_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), ['GET /api/v1/reports/{id}/camp-files/{invitationId}/{kind}: operation added']);
   });
 
   test('the P0-03 snapshot is the recorded historical evidence (fingerprint unchanged)', () => {

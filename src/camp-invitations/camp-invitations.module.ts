@@ -20,5 +20,7 @@ import { PublicCampListService } from './public-camp-list.service.js';
   imports: [GoogleWorkspaceModule, PermissionOverridesModule, SettingsModule],
   controllers: [CampInvitationsController, MyCampInvitationsController, SchoolCampInvitationsController, SharedCampInvitationsController, PublicCampListController],
   providers: [CampInvitationsService, CampLettersService, CampMailerService, CampNoticesService, CampPortalService, CampPublishWorker, PublicCampListService],
+  // Reports open a camp report row's parental form and letter (owner 2026-12-26).
+  exports: [CampInvitationsService, CampPortalService],
 })
 export class CampInvitationsModule {}
