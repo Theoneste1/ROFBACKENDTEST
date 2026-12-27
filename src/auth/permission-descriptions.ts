@@ -39,7 +39,7 @@ export const GRANTED_PERMISSION_DESCRIPTIONS: Readonly<Partial<Record<Permission
   },
   'campInvitations.select': {
     label:       'Select students for a camp',
-    description: 'You can choose students for a camp and remove them before the invitations are published. Someone with sending access publishes the invitations.',
+    description: 'You can choose students for a camp and remove them before the invitations are published, which someone with sending access does.',
   },
 };
 
