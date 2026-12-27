@@ -73,6 +73,8 @@ export class PermissionService {
         else grants.set(o.permission as Permission, grantScopeOf(o.permission));
       }
     }
+    // Camp selection (owner 2026-12-27): whoever may send camp invitations may also select the students.
+    if (grants.has('campInvitations.send') && !grants.has('campInvitations.select')) grants.set('campInvitations.select', 'global');
     if ((ADMINISTRATIVE_ROLES as readonly string[]).includes(role)) {
       for (const p of ADMIN_PROHIBITED) grants.delete(p);
     }
@@ -121,6 +123,7 @@ export class PermissionService {
         .filter((o) => o.effect === 'GRANT' && grantScopeOf(o.permission) === 'global' && overrideRefusal(role, o.permission, 'GRANT') === null)
         .map((o) => o.permission as Permission)
         .filter((p) => !legacy.includes(p));
+      if (granted.includes('campInvitations.send') && !legacy.includes('campInvitations.select')) granted.push('campInvitations.select');
       return granted.length ? [...legacy, ...new Set(granted)] : legacy;
     }
     const held = this.effective(user);

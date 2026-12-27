@@ -25,6 +25,9 @@ import { CampMailerService, type SchoolStudentLine } from './camp-mailer.service
 import { CampPublishWorker } from './camp-publish.worker.js';
 
 const SEND_PERMISSION = 'campInvitations.send';
+/** Select students only (owner 2026-12-27); a sender holds it too. */
+const SELECT_PERMISSION = 'campInvitations.select';
+const ACCESS_PERMISSION = { SEND: SEND_PERMISSION, SELECT: SELECT_PERMISSION } as const;
 const MAX_ASSIGN = 5000;
 /** A student or a school is not reminded twice within this time. */
 const REMIND_GAP_MS = 20 * 60 * 60 * 1000;
@@ -169,20 +172,20 @@ export class CampInvitationsService {
   async senders() {
     const now = new Date();
     const rows = await this.prisma.userPermissionOverride.findMany({
-      where: { permission: SEND_PERMISSION, effect: 'GRANT', revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-      select: { id: true, reason: true, expiresAt: true, createdAt: true, user: { select: { id: true, firstName: true, lastName: true, username: true, role: true } }, createdBy: { select: { firstName: true, lastName: true } } },
+      where: { permission: { in: [SEND_PERMISSION, SELECT_PERMISSION] }, effect: 'GRANT', revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+      select: { id: true, permission: true, reason: true, expiresAt: true, createdAt: true, user: { select: { id: true, firstName: true, lastName: true, username: true, role: true } }, createdBy: { select: { firstName: true, lastName: true } } },
       orderBy: { createdAt: 'desc' },
     });
-    return rows.map((r) => ({ overrideId: r.id, user: r.user, reason: r.reason, expiresAt: r.expiresAt, grantedAt: r.createdAt, grantedBy: r.createdBy ? personName(r.createdBy) : null }));
+    return rows.map((r) => ({ overrideId: r.id, access: r.permission === SELECT_PERMISSION ? 'SELECT' as const : 'SEND' as const, user: r.user, reason: r.reason, expiresAt: r.expiresAt, grantedAt: r.createdAt, grantedBy: r.createdBy ? personName(r.createdBy) : null }));
   }
 
-  async grantSender(userId: string, reason: string, expiresAt: string | undefined, caller: CallerCtx) {
-    await this.overrides.create(userId, { permission: SEND_PERMISSION, effect: 'GRANT', reason, ...(expiresAt && { expiresAt }) } as never, caller);
+  async grantSender(userId: string, reason: string, expiresAt: string | undefined, caller: CallerCtx, access: 'SEND' | 'SELECT' = 'SEND') {
+    await this.overrides.create(userId, { permission: ACCESS_PERMISSION[access], effect: 'GRANT', reason, ...(expiresAt && { expiresAt }) } as never, caller);
     return this.senders();
   }
 
   async revokeSender(overrideId: string, caller: CallerCtx) {
-    const o = await this.prisma.userPermissionOverride.findFirst({ where: { id: overrideId, permission: SEND_PERMISSION, effect: 'GRANT' }, select: { userId: true } });
+    const o = await this.prisma.userPermissionOverride.findFirst({ where: { id: overrideId, permission: { in: [SEND_PERMISSION, SELECT_PERMISSION] }, effect: 'GRANT' }, select: { userId: true } });
     if (!o) throw new NotFoundException('This sending access does not exist.');
     await this.overrides.revoke(o.userId, overrideId, caller);
     return this.senders();
@@ -258,7 +261,7 @@ export class CampInvitationsService {
             where: { campSelection: { status: { in: ['SELECTED', 'CONFIRMED'] } } },
             select: { campSelection: { select: { status: true } }, test: { select: { title: true, disciplineId: true, discipline: { select: { name: true } } } } },
           },
-          campInvitations: { select: { campId: true, status: true, response: true, discipline: { select: { name: true } }, camp: { select: { campName: true } } } },
+          campInvitations: { select: { id: true, campId: true, status: true, response: true, discipline: { select: { name: true } }, camp: { select: { campName: true } } } },
         },
       }),
     ]);
@@ -271,7 +274,7 @@ export class CampInvitationsService {
           studentId: st.id, name: personName(st), username: st.username, gender: st.gender, gradeLevel: st.gradeLevel, level: st.division?.name ?? null,
           schoolId: st.school?.id ?? null, schoolName: st.school?.name ?? null, district: st.school?.district ?? null, hasEmail: isUsableEmail(st.email),
           selectedPapers: st.testSubmissions.map((s) => ({ test: s.test.title, subject: subjectName(s.test.discipline.name), status: s.campSelection!.status })),
-          thisCamp: here ? { status: here.status, response: here.response, subject: subjectName(here.discipline.name) } : null,
+          thisCamp: here ? { id: here.id, status: here.status, response: here.response, subject: subjectName(here.discipline.name) } : null,
           otherCamps: st.campInvitations.filter((i) => i.campId !== camp.id).map((i) => i.camp.campName),
         };
       }),

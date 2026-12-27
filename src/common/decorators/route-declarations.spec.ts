@@ -244,7 +244,7 @@ describe('route declarations (P1-02 §5)', () => {
       // Google Workspace integration (2027-01): 14 stage 1 (connection, spreadsheets, collaborators) + 4 stage 2 (paper copies)
       'settings.manageSystem': 23,
       // Olympiad Camp Invitations (2026-12-06).
-      'campInvitations.manage': 12, 'campInvitations.send': 28, 'communicationGroups.manage': 5, 'googleContacts.manage': 16,
+      'campInvitations.manage': 12, 'campInvitations.send': 22, 'campInvitations.select': 6, 'communicationGroups.manage': 5, 'googleContacts.manage': 16,
       // Competitions (2026-12-08).
       'competitions.registrations.view': 4, 'competitions.registrations.manage': 7, 'competitions.resources.view': 4, 'competitions.resources.manage': 14,
     });

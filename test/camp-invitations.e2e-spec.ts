@@ -435,6 +435,33 @@ describe('December Camp management (e2e)', () => {
     expect((await http().get(`${A}/senders`).set(bearer(sa)).expect(200)).body).toEqual([]);
   });
 
+  it('selecting students only, by grant (owner 2026-12-27): a Coach selects and removes drafts, never publishes or sees answers', async () => {
+    const coachId = (await p().user.findUniqueOrThrow({ where: { username: 'mentor.j' } })).id;
+    const granted = (await http().post(`${A}/senders`).set(bearer(sa)).send({ userId: coachId, reason: 'Selects the Physics campers', access: 'SELECT' }).expect(201)).body;
+    expect(granted).toEqual([expect.objectContaining({ access: 'SELECT', user: expect.objectContaining({ id: coachId }) })]);
+    const c = await login(ctx, 'mentor.j');
+    expect((await http().get('/api/v1/me/permissions').set(bearer(c)).expect(200)).body.permissions).toEqual(expect.arrayContaining(['campInvitations.select']));
+    await http().get(`${A}/options`).set(bearer(c)).expect(200);
+    await http().get(`${A}/schools`).query({ search: 'No Coord' }).set(bearer(c)).expect(200);
+    const list = (await http().get(`${A}/candidates`).query({ campId: physicsCamp, assigned: 'yes' }).set(bearer(c)).expect(200)).body;
+    const j2 = list.students.find((s: { studentId: string }) => s.studentId === ctx.ids.studentJunior2);
+    expect(j2.thisCamp).toMatchObject({ id: expect.any(String), status: 'ASSIGNED' });
+    await http().get(`${A}/candidates/ids`).query({ campId: physicsCamp }).set(bearer(c)).expect(200);
+    await http().delete(`${A}/assignments/${j2.thisCamp.id}`).set(bearer(c)).expect(200);
+    expect((await http().post(`${A}/assignments`).set(bearer(c)).send({ campId: physicsCamp, studentIds: [ctx.ids.studentJunior2] }).expect(201)).body.assigned).toBe(1);
+    // A published invitation is never removed; nothing beyond selecting.
+    const published = await inv(ctx.ids.studentJunior, physicsCamp);
+    expect(await code(http().delete(`${A}/assignments/${published.id}`).set(bearer(c)))).toEqual([409, 'ALREADY_PUBLISHED']);
+    for (const req of [
+      http().get(`${A}/review`).query({ campId: physicsCamp }), http().post(`${A}/publish`).send({ campId: physicsCamp }),
+      http().get(`${A}/invitations`).query({ campId: physicsCamp }), http().get(`${A}/dashboard`), http().get(`${A}/senders`), http().get(`${A}/template`),
+    ]) expect((await req.set(bearer(c))).status).toBe(403);
+    // Revoking ends it.
+    await http().delete(`${A}/senders/${granted[0].overrideId}`).set(bearer(sa)).expect(200);
+    expect((await http().get(`${A}/options`).set(bearer(await login(ctx, 'mentor.j')))).status).toBe(403);
+    expect((await http().get(`${A}/senders`).set(bearer(admin)).expect(200)).body).toEqual([]);
+  });
+
   it('letters attached when sent: the student their own letter, a school its school letter (its own students only)', async () => {
     const letters = ctx.app.get(CampLettersService);
     const j = await inv(ctx.ids.studentJunior, physicsCamp);

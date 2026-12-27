@@ -14101,7 +14101,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)",
+            "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -14138,7 +14138,7 @@
               ],
               "query": []
             },
-            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -14285,7 +14285,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -14307,7 +14307,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -14791,7 +14791,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
           }
         },
         {
@@ -15045,7 +15045,7 @@
               "variable": [],
               "query": []
             },
-            "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+            "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
           }
         },
         {

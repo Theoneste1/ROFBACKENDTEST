@@ -30,16 +30,17 @@ export const GRANTABLE: Readonly<Partial<Record<AppRole, readonly Permission[]>>
   // Predefined e-mails (owner 2026-12-09): an Administrator chooses who may send them — any Coach, Head Coach, ROF Staff
   // or Teacher, one by one (Administrators have it by default; students never).
   TEACHER: ['students.viewProfile', 'emails.sendPredefined', 'emails.sendToGroups'],
-  MENTOR: ['emails.sendPredefined', 'emails.sendToGroups'],
+  // Camp selection only (owner 2026-12-27): a chosen Coach, Head Coach or ROF Staff selects students for a camp.
+  MENTOR: ['emails.sendPredefined', 'emails.sendToGroups', 'campInvitations.select'],
   // View as, read only (owner 2026-11-23): never to Students, Teachers or Coaches.
   // Camp invitations (owner 2026-12-06): sending to chosen ROF Staff and Head Coaches. Never to everyone in a role.
   // Administrators manage and send by default since 2026-12-11 (permissions.ts): nothing to grant them.
-  HEAD_COACH: ['users.impersonate', 'campInvitations.send', 'emails.sendPredefined', 'emails.sendToGroups'],
-  ROF_STAFF: ['users.impersonate', 'campInvitations.send', 'emails.sendPredefined', 'emails.sendToGroups'],
+  HEAD_COACH: ['users.impersonate', 'campInvitations.send', 'emails.sendPredefined', 'emails.sendToGroups', 'campInvitations.select'],
+  ROF_STAFF: ['users.impersonate', 'campInvitations.send', 'emails.sendPredefined', 'emails.sendToGroups', 'campInvitations.select'],
 };
 
 /** GRANTs that apply everywhere (no course × division, no school): limited by their own rules instead. */
-export const GLOBAL_GRANTS: readonly Permission[] = ['users.impersonate', 'campInvitations.manage', 'campInvitations.send', 'emails.sendPredefined', 'emails.sendToGroups'];
+export const GLOBAL_GRANTS: readonly Permission[] = ['users.impersonate', 'campInvitations.manage', 'campInvitations.send', 'campInvitations.select', 'emails.sendPredefined', 'emails.sendToGroups'];
 
 /**
  * Teacher delegations (P1-11): the GRANTs an Administrator may also give or revoke
