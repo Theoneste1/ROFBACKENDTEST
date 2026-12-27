@@ -452,10 +452,16 @@ describe('December Camp management (e2e)', () => {
     // A published invitation is never removed; nothing beyond selecting.
     const published = await inv(ctx.ids.studentJunior, physicsCamp);
     expect(await code(http().delete(`${A}/assignments/${published.id}`).set(bearer(c)))).toEqual([409, 'ALREADY_PUBLISHED']);
-    for (const req of [
-      http().get(`${A}/review`).query({ campId: physicsCamp }), http().post(`${A}/publish`).send({ campId: physicsCamp }),
-      http().get(`${A}/invitations`).query({ campId: physicsCamp }), http().get(`${A}/dashboard`), http().get(`${A}/senders`), http().get(`${A}/template`),
-    ]) expect((await req.set(bearer(c))).status).toBe(403);
+    // Each request is made only when it is awaited (a supertest request starts at once).
+    const refused = [
+      () => http().get(`${A}/review`).query({ campId: physicsCamp }).set(bearer(c)),
+      () => http().post(`${A}/publish`).set(bearer(c)).send({ campId: physicsCamp }),
+      () => http().get(`${A}/invitations`).query({ campId: physicsCamp }).set(bearer(c)),
+      () => http().get(`${A}/dashboard`).set(bearer(c)),
+      () => http().get(`${A}/senders`).set(bearer(c)),
+      () => http().get(`${A}/template`).set(bearer(c)),
+    ];
+    for (const req of refused) expect((await req()).status).toBe(403);
     // Revoking ends it.
     await http().delete(`${A}/senders/${granted[0].overrideId}`).set(bearer(sa)).expect(200);
     expect((await http().get(`${A}/options`).set(bearer(await login(ctx, 'mentor.j')))).status).toBe(403);
