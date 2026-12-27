@@ -28,6 +28,13 @@ export enum RecipientMode {
   ALL      = 'ALL',
 }
 
+/**
+ * The roles a bulk e-mail can go to, and the e-mail user list filters by (owner 2026-12-27: "I should be able to email
+ * any role"). The Super Administrator account is never a group recipient (kept out of every list).
+ */
+export const EMAIL_RECIPIENT_ROLES = ['STUDENT', 'TEACHER', 'MENTOR', 'HEAD_COACH', 'ROF_STAFF', 'ADMIN'] as const;
+export const EMAIL_RECIPIENT_ROLES_TEXT = 'STUDENT, TEACHER, MENTOR, HEAD_COACH, ROF_STAFF or ADMIN';
+
 export class SendEmailDto {
   /**
    * Documents to attach (owner 2026-12-23): ids from POST /admin/email/attachments, uploaded by the sender. At most 5;
@@ -64,12 +71,12 @@ export class SendEmailDto {
 
   /**
    * Required when recipientMode is ROLE.
-   * Valid values: STUDENT | MENTOR | ADMIN
+   * Valid values: EMAIL_RECIPIENT_ROLES (every role but the Super Administrator).
    */
   @ValidateIf((o) => o.recipientMode === RecipientMode.ROLE)
   @IsString()
-  @IsEnum(['STUDENT', 'MENTOR', 'ADMIN'], {
-    message: 'recipientRole must be STUDENT, MENTOR, or ADMIN.',
+  @IsEnum(EMAIL_RECIPIENT_ROLES, {
+    message: `recipientRole must be ${EMAIL_RECIPIENT_ROLES_TEXT}.`,
   })
   recipientRole?: string;
 

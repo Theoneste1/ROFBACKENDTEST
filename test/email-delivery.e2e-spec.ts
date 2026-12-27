@@ -220,6 +220,17 @@ describe('E-mail delivery through Resend (e2e)', () => {
     expect(explicit.body.totalRecipients).toBe(2);
     const role = await send('role', { recipientMode: 'ROLE', recipientRole: 'MENTOR' }).expect(201);
     expect(role.body.totalRecipients).toBe(3);
+    // Owner 2026-12-27: every role can be e-mailed (teachers, Head Coaches, ROF Staff too); never the Super Administrator.
+    const teacher = await ctx.prisma.user.create({ data: {
+      username: 'email.any.teacher', email: 'email.any.teacher@test.local', firstName: 'Tina', lastName: 'Teacher',
+      role: 'TEACHER', isActive: true, isApproved: true, passwordHash: 'x',
+    } });
+    const teachers = await send('role-teacher', { recipientMode: 'ROLE', recipientRole: 'TEACHER' }).expect(201);
+    expect(teachers.body.totalRecipients).toBe(await ctx.prisma.user.count({ where: { role: 'TEACHER', isActive: true, isApproved: true } }));
+    const listed = await ctx.http().get('/api/v1/admin/email/users').query({ role: 'TEACHER' }).set(bearer(admin)).expect(200);
+    expect(listed.body.data.map((u: { id: string }) => u.id)).toContain(teacher.id);
+    for (const r of ['HEAD_COACH', 'ROF_STAFF']) await ctx.http().get('/api/v1/admin/email/users').query({ role: r }).set(bearer(admin)).expect(200);
+    await send('role-super', { recipientMode: 'ROLE', recipientRole: 'SUPER_ADMIN' }).expect(400);
     const school = (await ctx.prisma.user.findUniqueOrThrow({ where: { id: ctx.ids.studentSenior } })).schoolId!;
     const bySchool = await send('school', { recipientMode: 'SCHOOL', recipientSchoolId: school }).expect(201);
     expect(bySchool.body.totalRecipients).toBe(3);
