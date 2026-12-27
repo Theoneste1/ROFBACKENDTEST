@@ -738,7 +738,7 @@ Body (JSON):
 | `idempotencyKey` | string | ✓ | Idempotency key supplied by the caller. Re-submitting the same key returns the existing job rather than dispatching duplicate messages. Use a UUID or a stable hash. |
 | `recipientMode` | EXPLICIT \| ROLE \| DIVISION \| SCHOOL \| ALL | ✓ |  |
 | `recipientUserIds` | string[] |  | Required when recipientMode is EXPLICIT. Maximum 500 recipients per request. |
-| `recipientRole` | string |  | Required when recipientMode is ROLE. Valid values: STUDENT | MENTOR | ADMIN |
+| `recipientRole` | string |  | Required when recipientMode is ROLE. Valid values: EMAIL_RECIPIENT_ROLES (every role but the Super Administrator). |
 | `recipientDivisionId` | string (uuid) |  | Required when recipientMode is DIVISION. |
 | `recipientSchoolId` | string (uuid) |  | Required when recipientMode is SCHOOL. |
 | `subject` | string | ✓ |  |

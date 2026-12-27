@@ -10,6 +10,7 @@ import {
   Min,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+import { EMAIL_RECIPIENT_ROLES, EMAIL_RECIPIENT_ROLES_TEXT } from './send-email.dto.js';
 
 /**
  * Query parameters for the admin user-search endpoint.
@@ -18,8 +19,8 @@ import { Transform, Type } from 'class-transformer';
 export class ListUsersDto {
   /** Filter by global role. */
   @IsOptional()
-  @IsEnum(['STUDENT', 'MENTOR', 'ADMIN'], {
-    message: 'role must be STUDENT, MENTOR, or ADMIN.',
+  @IsEnum(EMAIL_RECIPIENT_ROLES, {
+    message: `role must be ${EMAIL_RECIPIENT_ROLES_TEXT}.`,
   })
   role?: string;
 

@@ -75629,7 +75629,7 @@
           },
           "recipientRole": {
             "type": "string",
-            "description": "Required when recipientMode is ROLE.\nValid values: STUDENT | MENTOR | ADMIN"
+            "description": "Required when recipientMode is ROLE.\nValid values: EMAIL_RECIPIENT_ROLES (every role but the Super Administrator)."
           },
           "recipientDivisionId": {
             "type": "string",
