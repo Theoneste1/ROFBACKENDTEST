@@ -121,6 +121,7 @@ permission guard.
 | `users.impersonate` | — | — | — | — | — | all | all |
 | `campInvitations.manage` | — | — | — | — | — | all | all |
 | `campInvitations.send` | — | — | — | — | — | all | all |
+| `campInvitations.select` | — | — | — | — | — | all | all |
 | `communicationGroups.manage` | — | — | — | — | — | all | all |
 | `googleContacts.manage` | — | — | — | — | — | — | all |
 | `emails.sendPredefined` | — | — | — | — | — | all | all |

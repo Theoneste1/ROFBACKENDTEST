@@ -37,6 +37,10 @@ export const GRANTED_PERMISSION_DESCRIPTIONS: Readonly<Partial<Record<Permission
     label:       'Select campers and send camp invitations',
     description: 'You can assign students to camps, preview their letters, publish invitations to students and their schools, follow deliveries and answers, and send reminders.',
   },
+  'campInvitations.select': {
+    label:       'Select students for a camp',
+    description: 'You can choose students for a camp and remove them before the invitations are published, which someone with sending access does.',
+  },
 };
 
 /** Every permission that can be granted to someone (any role on the GRANT list). */

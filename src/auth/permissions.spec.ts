@@ -100,6 +100,8 @@ describe('permissions', () => {
       'emails.sendPredefined', 'emails.sendToGroups',
       // appended 2026-12-11 (owner): December Camp management
       'campInvitations.manage', 'campInvitations.send',
+      // appended 2026-12-27 (owner): select students for a camp
+      'campInvitations.select',
       // appended 2026-12-13 (owner): Communication Groups
       'communicationGroups.manage',
     ]);
@@ -129,6 +131,8 @@ describe('permissions', () => {
       'emails.sendPredefined', 'emails.sendToGroups',
       // December Camp management (owner 2026-12-11)
       'campInvitations.manage', 'campInvitations.send',
+      // Select students for a camp (owner 2026-12-27)
+      'campInvitations.select',
       // Communication Groups (owner 2026-12-13)
       'communicationGroups.manage'] as const;   // Test Management (2026-11-19, Phases 1–4; 2026-11-21 locked submissions, Olympiad levels), after countries
     expect(ROLE_PERMISSIONS.ADMIN.slice(-TM.length)).toEqual([...TM]);
@@ -270,7 +274,7 @@ describe('permissions', () => {
       // Predefined e-mails (owner 2026-12-09)
       'emails.sendPredefined': G, 'emails.sendToGroups': G,
       // December Camp management (owner 2026-12-11): Administrators by default.
-      'campInvitations.manage': G, 'campInvitations.send': G,
+      'campInvitations.manage': G, 'campInvitations.send': G, 'campInvitations.select': G,
       'communicationGroups.manage': G,
     };
     const EXPECTED: Record<AppRole, Record<string, ScopeKind>> = {
@@ -337,7 +341,7 @@ describe('permissions', () => {
       ADMIN: ADMIN_TABLE,
       SUPER_ADMIN: { ...ADMIN_TABLE, 'permissions.manageOverrides': G, 'settings.manageSystem': G, 'schools.syncDirectory': G, 'registrationData.manage': G,
         // Camp invitations (owner 2026-12-06): the Super Admin by default; others by individual grant only.
-        'campInvitations.manage': G, 'campInvitations.send': G, 'emails.sendPredefined': G, 'emails.sendToGroups': G, 'communicationGroups.manage': G,
+        'campInvitations.manage': G, 'campInvitations.send': G, 'campInvitations.select': G, 'emails.sendPredefined': G, 'emails.sendToGroups': G, 'communicationGroups.manage': G,
         // Google Contacts sync (owner 2026-12-14): Super Administrators only.
         'googleContacts.manage': G },
     };

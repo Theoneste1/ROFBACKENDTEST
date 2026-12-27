@@ -59,6 +59,8 @@ export class GrantSenderDto {
   @IsUUID() userId: string;
   @IsString() @Length(3, 500) reason: string;
   @IsOptional() @IsDateString() expiresAt?: string;
+  /** SEND (default): select, publish and follow; SELECT (owner 2026-12-27): select students only (Coaches too). */
+  @IsOptional() @IsIn(['SEND', 'SELECT']) access?: 'SEND' | 'SELECT';
 }
 
 /** The list of students to select (every active student, with filters), a page at a time. */
@@ -301,7 +303,7 @@ export class CampInvitationsController {
   @Post('senders')
   @RequirePermission('campInvitations.manage')
   grantSender(@Body() body: GrantSenderDto, @CurrentUser() user: AuthUser) {
-    return this.service.grantSender(body.userId, body.reason, body.expiresAt, user);
+    return this.service.grantSender(body.userId, body.reason, body.expiresAt, user, body.access ?? 'SEND');
   }
 
   @Delete('senders/:overrideId')
@@ -325,41 +327,41 @@ export class CampInvitationsController {
 
   /** The camps, subjects and levels a sender chooses from. */
   @Get('options')
-  @RequirePermission('campInvitations.send')
+  @RequirePermission('campInvitations.select')
   options() {
     return this.service.options();
   }
 
   /** Schools with students, by name (the school filter). */
   @Get('schools')
-  @RequirePermission('campInvitations.send')
+  @RequirePermission('campInvitations.select')
   schools(@Query() q: SchoolSearchDto) {
     return this.service.schools(q.search ?? '');
   }
 
   @Get('candidates')
-  @RequirePermission('campInvitations.send')
+  @RequirePermission('campInvitations.select')
   candidates(@Query() q: CandidateQueryDto) {
     return this.service.candidates(q);
   }
 
   /** The ids of every student matching the filters (select all), at most 5,000. */
   @Get('candidates/ids')
-  @RequirePermission('campInvitations.send')
+  @RequirePermission('campInvitations.select')
   candidateIds(@Query() q: CandidateQueryDto) {
     return this.service.candidateIds(q);
   }
 
   /** Assign students to a camp (draft invitations: nothing is sent). */
   @Post('assignments')
-  @RequirePermission('campInvitations.send')
+  @RequirePermission('campInvitations.select')
   assign(@Body() body: AssignDto, @CurrentUser() user: AuthUser) {
     return this.service.assign(body.campId, body.disciplineId, body.studentIds, user);
   }
 
   /** Take a student out of a camp before publication. */
   @Delete('assignments/:id')
-  @RequirePermission('campInvitations.send')
+  @RequirePermission('campInvitations.select')
   unassign(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
     return this.service.unassign(id, user);
   }

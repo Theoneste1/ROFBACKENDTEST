@@ -3834,8 +3834,8 @@
           "ADMIN",
           "SUPER_ADMIN"
         ],
-        "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+        "x-permission": "campInvitations.select",
+        "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/schools": {
@@ -3865,8 +3865,8 @@
           "ADMIN",
           "SUPER_ADMIN"
         ],
-        "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+        "x-permission": "campInvitations.select",
+        "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/candidates": {
@@ -3895,8 +3895,8 @@
           "ADMIN",
           "SUPER_ADMIN"
         ],
-        "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+        "x-permission": "campInvitations.select",
+        "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/candidates/ids": {
@@ -3926,8 +3926,8 @@
           "ADMIN",
           "SUPER_ADMIN"
         ],
-        "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+        "x-permission": "campInvitations.select",
+        "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/assignments": {
@@ -3967,8 +3967,8 @@
           "ADMIN",
           "SUPER_ADMIN"
         ],
-        "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+        "x-permission": "campInvitations.select",
+        "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/assignments/{id}": {
@@ -4007,8 +4007,8 @@
           "ADMIN",
           "SUPER_ADMIN"
         ],
-        "x-permission": "campInvitations.send",
-        "description": "**Access:** permission `campInvitations.send` (ADMIN, SUPER_ADMIN)"
+        "x-permission": "campInvitations.select",
+        "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
       }
     },
     "/api/v1/admin/camp-invitations/invitations/{id}": {

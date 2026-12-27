@@ -149,6 +149,10 @@ export const PERMISSIONS = [
                                  // may send: the Super Admin by default; grantable to an individual Administrator (override)
   'campInvitations.send',        // preview and send camp invitations to selected students, see their answers (no editing):
                                  // the Super Admin by default; grantable to an individual Administrator, ROF Staff or Head Coach
+  'campInvitations.select',      // select students for a camp only (owner 2026-12-27): the filtered student list, assign to a
+                                 // camp and remove before publication; never preview, publish, answers or contact details.
+                                 // Administrators by default; grantable to an individual Coach, Head Coach or ROF Staff.
+                                 // Holding campInvitations.send includes it (permission.service.ts).
   // ── Communication Groups (owner 2026-12-13) ──
   'communicationGroups.manage',  // create, archive and restore communication groups, see and manage every group, add
                                  // members from camps and competitions: Administrators and Super Admins by default.
@@ -250,7 +254,7 @@ const ADMIN_GRANTS: Grants = {
   'emails.sendPredefined': 'global', 'emails.sendToGroups': 'global',
   // December Camp management (owner 2026-12-11: "Administrators: manage camps, assignments, invitations, communications
   // and confirmations"): by default, as for the Super Administrator (no longer only by an individual grant).
-  'campInvitations.manage': 'global', 'campInvitations.send': 'global',
+  'campInvitations.manage': 'global', 'campInvitations.send': 'global', 'campInvitations.select': 'global',
   // Communication Groups (owner 2026-12-13).
   'communicationGroups.manage': 'global',
 };
@@ -353,7 +357,7 @@ export const ROLE_GRANTS: Readonly<Record<AppRole, Grants>> = {
     'users.manageHeadCoaches': 'global', 'users.manageAdmins': 'global',
     'programmes.manageHeads': 'global', 'programmes.manageMembers': 'global', 'coaches.monitor': 'global',
     'permissions.view': 'global', 'permissions.manageOverrides': 'global', 'settings.manageSystem': 'global',
-    'campInvitations.manage': 'global', 'campInvitations.send': 'global',
+    'campInvitations.manage': 'global', 'campInvitations.send': 'global', 'campInvitations.select': 'global',
     'schools.manage': 'global', 'schools.syncDirectory': 'global',
     'users.viewStatusHistory': 'global', 'users.changeStatus': 'global', 'users.suspend': 'global', 'users.archive': 'global',
     'users.bulkManage': 'global', 'users.export': 'global',
@@ -497,6 +501,8 @@ export const ROLE_PERMISSIONS: Record<LegacyRole, readonly Permission[]> = {
     'emails.sendPredefined', 'emails.sendToGroups',
     // appended 2026-12-11 (owner): December Camp management — camps, assignments, invitations, communications, confirmations
     'campInvitations.manage', 'campInvitations.send',
+    // appended 2026-12-27 (owner): select students for a camp (also grantable alone to Coaches)
+    'campInvitations.select',
     // appended 2026-12-13 (owner): Communication Groups — create, archive, restore and manage every group
     'communicationGroups.manage',
   ],
