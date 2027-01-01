@@ -23,6 +23,9 @@ export const DecisionEvents = {
   /** Test Management Phase 4 (G6): a published result was withdrawn by an unlock — the student and the teachers of their
    *  school, once per withdrawal. */
   TestResultWithdrawn:        'test.result.withdrawn',
+  /** A custom report was shared with someone (owner 2027-01-01: "when I share, the people should get an email"): each
+   *  person newly given access — named, through their role or their school — told once per sharing. */
+  ReportShared:               'report.shared',
 } as const;
 
 export type DecisionEventType = (typeof DecisionEvents)[keyof typeof DecisionEvents];
@@ -69,9 +72,22 @@ export interface TestResultsPayload {
   activated: boolean; testId: string; testTitle: string; subjectName: string; audience: 'STUDENT' | 'TEACHER'; count?: number;
 }
 
+/**
+ * report.shared: the report (id for the link, name), who shared it, what the recipient may do and where their portal
+ * opens it (path). Never the report's rows.
+ */
+export interface ReportSharedPayload {
+  activated: boolean; reportId: string; reportName: string; sharedBy: string; access: 'VIEW' | 'DOWNLOAD' | 'EDIT'; path: string;
+}
+
 export type DecisionPayload =
   SchoolVerifiedPayload | ApprovedPayload | PermissionsGrantedPayload | StudentsAssignedPayload | TestExtensionPayload | TestMarkingPayload
-  | TestResultsPayload;
+  | TestResultsPayload | ReportSharedPayload;
+
+/** What the recipient of a shared report may do, in words. */
+const REPORT_ACCESS_WORDS: Record<ReportSharedPayload['access'], string> = {
+  VIEW: 'open it', DOWNLOAD: 'open it and download it (CSV, Excel or PDF)', EDIT: 'open it, download it and change it',
+};
 
 /** The results page of the recipient's portal for one test (the in-app link and the e-mail button). */
 export const resultsPageOf = (audience: 'STUDENT' | 'TEACHER', testId: string) =>
@@ -251,6 +267,20 @@ ${ORG}`,
         action: p.activated && base ? { label: 'Open the results', url: `${base}${resultsPageOf(p.audience, p.testId)}` } : undefined,
       };
     }
+    case DecisionEvents.ReportShared: {
+      const p = payload as ReportSharedPayload;
+      const base = appUrl?.trim().replace(/\/+$/, '');
+      const subject = `A report was shared with you: ${p.reportName}`;
+      return {
+        subject, heading: subject, greeting,
+        body: `${p.sharedBy} shared the report "${p.reportName}" with you on the ${ORG} platform. You can ${REPORT_ACCESS_WORDS[p.access]}.
+
+You find it under Reports.
+
+${ORG}`,
+        action: p.activated && base ? { label: 'Open the report', url: `${base}${p.path}` } : undefined,
+      };
+    }
     default:
       throw new Error(`Unknown decision notification type "${type}".`);
   }
@@ -321,6 +351,10 @@ export function decisionInApp(type: string, payload: unknown): DecisionInApp {
           : `A result of the ${p.subjectName} test "${p.testTitle}" for a student of your school has been withdrawn for review.`,
         link: resultsPageOf(p.audience, p.testId),
       };
+    }
+    case DecisionEvents.ReportShared: {
+      const p = payload as ReportSharedPayload;
+      return { title: 'A report was shared with you', body: `${p.sharedBy} shared "${p.reportName}" with you: you can ${REPORT_ACCESS_WORDS[p.access]}.`, link: p.path };
     }
     default:
       throw new Error(`Unknown decision notification type "${type}".`);

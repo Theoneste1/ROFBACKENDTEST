@@ -27,6 +27,8 @@ type GrantRow = { userId: string | null; role: Role | null; schoolId?: string | 
 /** A grant gives something: not revoked, not expired. */
 export const grantLive = (g: { expiresAt?: Date | null; revokedAt?: Date | null }, now = Date.now()) =>
   !g.revokedAt && (!g.expiresAt || g.expiresAt.getTime() > now);
+import { DecisionNotificationsService } from '../decision-notifications/decision-notifications.service.js';
+import { DecisionEvents, type ReportSharedPayload } from '../decision-notifications/decision-content.js';
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import type { Response } from 'express';
 
@@ -94,6 +96,13 @@ const editInRegistration = () => new AppError(HttpStatus.CONFLICT, 'EDIT_IN_REGI
   'This report is a saved view of Registration data: change its filters and columns there, and the report follows.');
 const forbidden = (level: string) => new AppError(HttpStatus.FORBIDDEN, 'REPORT_ACCESS_DENIED', `You may not ${level} this report.`);
 
+/** Where a person's portal opens a report (owner 2027-01-01: the link in "a report was shared with you"). */
+export function reportPathFor(role: string, reportId: string): string {
+  if (role === 'ADMIN' || role === 'SUPER_ADMIN') return `/admin/custom-reports/${reportId}`;
+  if (role === 'TEACHER') return `/teacher/reports/${reportId}`;
+  return `/mentor/reports/${reportId}`;
+}
+
 @Injectable()
 export class CustomReportsService {
   constructor(
@@ -103,6 +112,7 @@ export class CustomReportsService {
     private readonly registration: RegistrationDataService,
     private readonly campPortal: CampPortalService,
     private readonly campInvitations: CampInvitationsService,
+    private readonly notices: DecisionNotificationsService,
   ) {}
 
   private builds(viewer: AuthUser) {
@@ -710,7 +720,9 @@ export class CustomReportsService {
     // A shared Registration data view is changed in Registration data only: its grants never carry "edit".
     const editable = r.source !== REGISTRATION_VIEW_SOURCE;
     const next = new Map(wanted.map((g) => (editable ? g : { ...g, canEdit: false })).filter((g) => g.canView || g.canDownload || g.canEdit).map((g) => [keyOf(g), g]));
+    const sent: string[] = [];
     await this.prisma.$transaction(async (tx) => {
+      const fresh: Array<{ userId?: string | null; role?: string | null; schoolId?: string | null; access: ReportSharedPayload['access'] }> = [];
       const current = await tx.customReportGrant.findMany({ where: { reportId: id }, include: { user: { select: { role: true } } } });
       // Grants the viewer cannot see (a Super Administrator's) are kept as they are.
       // Removed = revoked (owner 2026-11-28): kept for the history, gives nothing.
@@ -731,6 +743,10 @@ export class CustomReportsService {
           // Granting again after a revocation restores it (grantedById and updatedAt record the new grant).
           update: { ...data, revokedAt: null, revokedById: null, grantedById: viewer.id },
         });
+        // Newly given access (or given it again after a revocation or expiry): told by e-mail (owner 2027-01-01).
+        if (!before || before.revokedAt || (before.expiresAt && before.expiresAt.getTime() <= now)) {
+          fresh.push({ userId: g.userId, role: g.role, schoolId: g.schoolId, access: data.canEdit ? 'EDIT' : data.canDownload ? 'DOWNLOAD' : 'VIEW' });
+        }
         changes.push({ grantee, ...data, before: before ? { canView: before.canView, canDownload: before.canDownload, canEdit: before.canEdit, expiresAt: before.expiresAt, revoked: !!before.revokedAt } : null });
       }
       if (changes.length || removed.length) {
@@ -739,9 +755,48 @@ export class CustomReportsService {
           metadata: { name: r.name, changed: changes, revoked: removed.map((c) => c.grantee) },
         }, tx);
       }
+      if (fresh.length) sent.push(...await this.notifyShared(tx, { id: r.id, name: r.name }, fresh, viewer));
     });
+    this.notices.dispatchAfterCommit(sent);
     return this.grants(id, viewer);
   }
+  /**
+   * "A report was shared with you" (owner 2027-01-01): every active, activated person behind the new grants — the named
+   * user, everyone with the role, the school's teachers — once, never the one who shared it, never a student. Super
+   * Administrator accounts are reached only when the sharer may see them.
+   */
+  private async notifyShared(
+    tx: Prisma.TransactionClient, report: { id: string; name: string },
+    fresh: ReadonlyArray<{ userId?: string | null; role?: string | null; schoolId?: string | null; access: ReportSharedPayload['access'] }>, viewer: AuthUser,
+  ): Promise<string[]> {
+    const order = { VIEW: 0, DOWNLOAD: 1, EDIT: 2 } as const;
+    const people = new Map<string, { id: string; email: string; firstName: string; role: string; activatedAt: Date | null; access: ReportSharedPayload['access'] }>();
+    for (const g of fresh) {
+      const who: Prisma.UserWhereInput = g.userId ? { id: g.userId }
+        : g.role ? { role: g.role as Role }
+        : { teacherSchools: { some: { schoolId: g.schoolId!, isActive: true } } };
+      const rows = await tx.user.findMany({
+        where: { AND: [who, visibleUsersWhere(viewer), { accountStatus: 'ACTIVE', isActive: true, role: { not: 'STUDENT' }, id: { not: viewer.id } }] },
+        select: { id: true, email: true, firstName: true, role: true, activatedAt: true },
+      });
+      for (const u of rows) {
+        const had = people.get(u.id);
+        if (!had || order[g.access] > order[had.access]) people.set(u.id, { ...u, access: g.access });
+      }
+    }
+    if (!people.size) return [];
+    const sharer = await tx.user.findUnique({ where: { id: viewer.id }, select: { firstName: true, lastName: true, role: true } });
+    // A Super Administrator appears as "ROF Administration" to everyone else (Super Administrator privacy).
+    const sharedBy = !sharer ? 'ROF Administration' : sharer.role === 'SUPER_ADMIN' ? 'ROF Administration' : `${sharer.firstName} ${sharer.lastName}`.trim();
+    const stamp = Date.now();
+    return this.notices.enqueueMany(tx, [...people.values()].map((u) => ({
+      type: DecisionEvents.ReportShared, dedupeKey: `${DecisionEvents.ReportShared}:${report.id}:${u.id}:${stamp}`,
+      recipient: { userId: u.id, email: u.email, firstName: u.firstName },
+      entity: { type: 'CustomReport', id: report.id },
+      payload: { activated: u.activatedAt !== null, reportId: report.id, reportName: report.name, sharedBy, access: u.access, path: reportPathFor(u.role, report.id) },
+    })));
+  }
+
   /** Revoke one grant now (who may manage access): kept for the history, gives nothing from now on. Audited. */
   async revokeGrant(id: string, grantId: string, viewer: AuthUser) {
     const { r, levels } = await this.load(id, viewer);
