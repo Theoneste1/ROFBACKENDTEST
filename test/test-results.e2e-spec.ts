@@ -321,10 +321,11 @@ describe('Test Management Phase 4 — publication, results, rankings, dashboards
       expect(await p().testPublication.count({ where: { testId: id } })).toBe(2);
       await waitForEvents();
       const rows = await outbox('test.results.published', id);
-      expect(rows).toHaveLength(before + 2);
+      expect(rows).toHaveLength(before + 1);   // the newly published student only (owner 2027-01-01: not their teacher)
       expect(rows.filter((r) => r.recipientUserId === stS)).toHaveLength(1);
-      expect(rows.filter((r) => r.recipientUserId === tO)).toHaveLength(1);
-      for (const u of [stJ, stJ2, tA]) expect(rows.filter((r) => r.recipientUserId === u)).toHaveLength(1);
+      expect(rows.filter((r) => r.recipientUserId === tO)).toHaveLength(0);
+      for (const u of [stJ, stJ2]) expect(rows.filter((r) => r.recipientUserId === u)).toHaveLength(1);
+      expect(rows.filter((r) => r.recipientUserId === tA)).toHaveLength(0);
       expect(await p().notification.count({ where: { type: 'test.results.published', userId: stS } })).toBe(1);
       // The publications list: newest first, with who and whether it overrode.
       const pubs = (await http().get(`${R(id)}/publications`).set(bearer(hm)).expect(200)).body;
@@ -564,7 +565,7 @@ describe('Test Management Phase 4 — publication, results, rankings, dashboards
     expect(await p().notificationOutbox.count({ where: { type: 'test.results.published', entityId: id } })).toBe(5000);   // the 5,000 students only (owner 2027-01-01)
     // Again: nothing new.
     expect((await http().post(`${R(id)}/publish`).set(bearer(admin)).send({}).expect(200)).body.replayed).toBe(true);
-    expect(await p().notificationOutbox.count({ where: { type: 'test.results.published', entityId: id } })).toBe(5001);
+    expect(await p().notificationOutbox.count({ where: { type: 'test.results.published', entityId: id } })).toBe(5000);
 
     // While the 5,000 e-mails are being sent (one background worker, one at a time), the API keeps answering.
     const during = Date.now();
@@ -574,7 +575,7 @@ describe('Test Management Phase 4 — publication, results, rankings, dashboards
     const sendStarted = Date.now();
     await waitForEvents();
     const sendElapsed = Date.now() - sendStarted;
-    expect(await p().notificationOutbox.count({ where: { type: 'test.results.published', entityId: id, status: 'SENT' } })).toBe(5001);
+    expect(await p().notificationOutbox.count({ where: { type: 'test.results.published', entityId: id, status: 'SENT' } })).toBe(5000);
     expect(sendElapsed).toBeLessThan(180_000);
     const count = async (fn: () => Promise<unknown>) => { await waitForEvents(); queries = 0; await fn(); return queries; };
     for (const path of [`${R(id)}?limit=1`, `${R(id)}/rankings?limit=1`, `${TR}/${id}?limit=1`]) {
