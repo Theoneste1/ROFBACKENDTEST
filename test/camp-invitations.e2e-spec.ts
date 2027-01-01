@@ -468,6 +468,25 @@ describe('December Camp management (e2e)', () => {
     expect((await http().get(`${A}/senders`).set(bearer(admin)).expect(200)).body).toEqual([]);
   });
 
+  it('inviting the students of a saved report (owner 2027-01-01): counted, added as drafts once, students only; a report of other people refused', async () => {
+    const j2 = (await p().user.findUniqueOrThrow({ where: { id: ctx.ids.studentJunior2 } })).username;
+    const fresh = await p().user.create({ data: { username: 'camp.report.new', firstName: 'Report', lastName: 'Camper', email: 'camp.report.new@test.local', role: 'STUDENT', activatedAt: new Date() } });
+    const R = '/api/v1/reports';
+    const report = (await http().post(R).set(bearer(sa)).send({ name: 'Campers list', source: 'STUDENTS', columns: ['fullName'], filters: [{ field: 'username', op: 'eq', value: `${j2}, camp.report.new` }] }).expect(201)).body;
+    expect((await http().get(`${R}/${report.id}/students`).set(bearer(admin)).expect(200)).body).toMatchObject({ report: { name: 'Campers list' }, students: 2 });
+    const added = (await http().post(`${R}/${report.id}/camp-assignments`).set(bearer(admin)).send({ campId: physicsCamp }).expect(201)).body;
+    expect(added).toMatchObject({ listed: 2, assigned: 1, alreadyInCamp: 1 });
+    expect((await inv(fresh.id, physicsCamp)).status).toBe('ASSIGNED');
+    // Again: nothing new.
+    expect((await http().post(`${R}/${report.id}/camp-assignments`).set(bearer(admin)).send({ campId: physicsCamp }).expect(201)).body).toMatchObject({ assigned: 0, alreadyInCamp: 2 });
+    const teachers = (await http().post(R).set(bearer(sa)).send({ name: 'Teachers', source: 'TEACHERS', columns: ['fullName'] }).expect(201)).body;
+    expect(await code(http().post(`${R}/${teachers.id}/camp-assignments`).set(bearer(admin)).send({ campId: physicsCamp }))).toEqual([400, 'REPORT_NOT_STUDENTS']);
+    // Without camp selection access: refused.
+    expect((await http().post(`${R}/${report.id}/camp-assignments`).set(bearer(teacher)).send({ campId: physicsCamp })).status).toBe(403);
+    const draft = await inv(fresh.id, physicsCamp);
+    await http().delete(`${A}/assignments/${draft.id}`).set(bearer(admin)).expect(200);
+  });
+
   it('letters attached when sent: the student their own letter, a school its school letter (its own students only)', async () => {
     const letters = ctx.app.get(CampLettersService);
     const j = await inv(ctx.ids.studentJunior, physicsCamp);

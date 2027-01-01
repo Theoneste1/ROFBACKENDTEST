@@ -24809,6 +24809,96 @@
         "description": "**Access:** permission `reports.build` (ADMIN, SUPER_ADMIN)"
       }
     },
+    "/api/v1/reports/{id}/students": {
+      "get": {
+        "operationId": "CustomReportsController_reportStudents",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "How many students a saved report lists today (owner 2027-01-01: before inviting them to a camp).",
+        "tags": [
+          "custom-reports"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.select",
+        "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/reports/{id}/camp-assignments": {
+      "post": {
+        "operationId": "CustomReportsController_assignToCamp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCampAssignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Invite a saved report's students to a camp { campId, disciplineId? } — drafts; published later in Camp invitations.",
+        "tags": [
+          "custom-reports"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "campInvitations.select",
+        "description": "**Access:** permission `campInvitations.select` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/reports/{id}": {
       "get": {
         "operationId": "CustomReportsController_get",
@@ -76873,6 +76963,10 @@
           "source",
           "columns"
         ]
+      },
+      "ReportCampAssignDto": {
+        "type": "object",
+        "properties": {}
       },
       "ReportGrantDto": {
         "type": "object",
