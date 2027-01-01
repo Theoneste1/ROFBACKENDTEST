@@ -14,6 +14,7 @@
  */
 import type { Prisma } from '../generated/prisma/client.js';
 import { ADMIN_SOURCES } from './report-sources-admin.js';
+import { personNameWhere } from './report-names.js';
 import { CAMP_SOURCES } from './report-sources-camp.js';
 import { SUBMISSION_SOURCES } from './report-sources-submissions.js';
 
@@ -173,7 +174,8 @@ function dateField(key: string, label: string, column: 'createdAt' | 'lastLoginA
 
 const F = {
   fullName: { key: 'fullName', label: 'Full name', type: 'text', value: (r: Row) => `${r.firstName} ${r.lastName}`.trim(),
-    where: (op: FilterOp, v: unknown) => (op === 'contains' ? { OR: [{ firstName: { contains: String(v ?? ''), ...ins } }, { lastName: { contains: String(v ?? ''), ...ins } }] } : null),
+    // Every word of the name in the first or last name, any order (owner 2027-01-01); "is" works as "contains".
+    where: (op: FilterOp, v: unknown) => (op === 'contains' || op === 'eq' ? personNameWhere(v) : null),
     orderBy: (dir: 'asc' | 'desc') => [{ lastName: dir }, { firstName: dir }] } satisfies FieldDef,
   firstName: text('firstName', 'First name', 'firstName'),
   lastName: text('lastName', 'Last name', 'lastName'),
@@ -275,10 +277,7 @@ const asNumber = (v: unknown): number | null => {
   return String(v ?? '').trim() !== '' && Number.isFinite(n) ? n : null;
 };
 /** "is" / "contains" on a person's first or last name (a full name never matches a single column). */
-const nameMatch = (op: FilterOp, v: unknown): object | null => {
-  const c = textMatch(op === 'eq' ? 'contains' : op, v);
-  return c ? { OR: [{ firstName: c }, { lastName: c }] } : null;
-};
+const nameMatch = (op: FilterOp, v: unknown): object | null => (op === 'contains' || op === 'eq' ? personNameWhere(v) : null);
 
 /** A column of the row's school (a student's or any account's own school): "is" / "contains" / empty; sorted, empty last. */
 function schoolColumn(key: string, label: string, column: 'code' | 'sector' | 'cell' | 'village' | 'ownership'): FieldDef {
