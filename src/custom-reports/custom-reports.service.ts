@@ -96,6 +96,9 @@ const editInRegistration = () => new AppError(HttpStatus.CONFLICT, 'EDIT_IN_REGI
   'This report is a saved view of Registration data: change its filters and columns there, and the report follows.');
 const forbidden = (level: string) => new AppError(HttpStatus.FORBIDDEN, 'REPORT_ACCESS_DENIED', `You may not ${level} this report.`);
 
+/** Reports whose students may be invited to a camp (owner 2027-01-01). */
+const STUDENT_REPORT_SOURCES: readonly string[] = ['STUDENTS', 'USERS'];
+
 /** Where a person's portal opens a report (owner 2027-01-01: the link in "a report was shared with you"). */
 export function reportPathFor(role: string, reportId: string): string {
   if (role === 'ADMIN' || role === 'SUPER_ADMIN') return `/admin/custom-reports/${reportId}`;
@@ -545,7 +548,8 @@ export class CustomReportsService {
   async studentIdsOf(id: string, viewer: AuthUser, max = 5000): Promise<{ name: string; ids: string[] }> {
     const { r, levels, schools } = await this.load(id, viewer);
     const src = SOURCES[r.source];
-    if (!src || src.model !== 'user') {
+    // Only the reports of students (Students) or of everyone (All users): never Teachers or Coaches.
+    if (!src || src.model !== 'user' || !STUDENT_REPORT_SOURCES.includes(r.source)) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'REPORT_NOT_STUDENTS', 'This report does not list students. Choose a Students report (or an All users report) to invite from.');
     }
     const as = await this.authorityFor(r, viewer, schools);
