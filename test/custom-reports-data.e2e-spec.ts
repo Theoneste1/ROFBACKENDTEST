@@ -120,6 +120,13 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     expect(JSON.stringify(shared.metadata)).not.toContain('+250788');
     // An Administrator with edit access may now save it with those columns.
     await http().put(`${R}/${saved.body.id}`).set(bearer(admin)).send({ name: 'Students with phones', ...def }).expect(200);
+    // Sharing told every Administrator by e-mail and in the app, once (owner 2027-01-01); never the one who shared it.
+    const told = await p().notificationOutbox.findMany({ where: { type: 'report.shared', entityId: saved.body.id } });
+    expect(told.map((n) => n.recipientUserId)).toContain(ctx.ids.admin);
+    expect(new Set(told.map((n) => n.recipientUserId)).size).toBe(told.length);
+    expect(told.find((n) => n.recipientUserId === ctx.ids.admin)!.payload).toMatchObject({ reportName: 'Students with phones', sharedBy: 'ROF Administration', access: 'EDIT', path: `/admin/custom-reports/${saved.body.id}` });
+    const superId = (await p().user.findUniqueOrThrow({ where: { username: 'crd.super' } })).id;
+    expect(told.map((n) => n.recipientUserId)).not.toContain(superId);
   });
 
   it('bank details in full for the Super Admin (owner 2026-11-30) and anyone it is shared with (2026-12-03); primary teachers with their bank details', async () => {
