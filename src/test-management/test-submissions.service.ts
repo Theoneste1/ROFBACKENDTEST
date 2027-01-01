@@ -170,6 +170,9 @@ export class TestSubmissionsService {
       status: 'PUBLISHED', archivedAt: null,
       division: { in: division ? ['ALL', division] : ['ALL'] },
       ...windowWhere(q.window, now, mine),
+      // A closed test only for those who sat it (owner 2027-01-01: "if I did not submit marks for the student, he did not do
+      // that test" — no Computing or Physics test for a Mathematics student); open and upcoming tests for the whole level.
+      AND: [{ OR: [{ NOT: windowWhere('CLOSED', now, mine) }, { submissions: { some: { studentId: me.id, versionCount: { gt: 0 } } } }] }],
     };
     const { page, limit, skip, take } = pageArgs(q);
     const [rows, total] = await this.prisma.$transaction([
