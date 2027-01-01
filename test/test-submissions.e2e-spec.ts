@@ -421,6 +421,14 @@ describe('Test Management Phase 2 — deadlines, extensions, submissions (e2e)',
       expect(await status(uploadAs(sj, `${ME}/${id}`, randomUUID(), 1))).toEqual([409, 'DEADLINE_PASSED']);
       expect(await status(commit(ta, `${TT}/${id}/students/${stJ}`, { clientKey: randomUUID(), typedAnswer: 'late' }))).toEqual([409, 'DEADLINE_PASSED']);
       expect((await http().get(`${ME}/${id}`).set(bearer(sj)).expect(200)).body).toMatchObject({ canSubmit: false, test: { window: 'CLOSED' } });
+      // My tests (owner 2027-01-01): a closed test is listed only for those who sat it.
+      const listed = async () => (await http().get(ME).query({ limit: 100 }).set(bearer(sj)).expect(200)).body.data.map((t: any) => t.id);
+      expect(await listed()).not.toContain(id);
+      const sat = await publishedTest({ title: 'Sat and closed' });
+      await commit(sj, `${ME}/${sat}`, { clientKey: randomUUID(), typedAnswer: 'my answer' }).expect(201);
+      await closeNow(sat);
+      expect(await listed()).toContain(sat);
+      expect((await http().get(ME).query({ window: 'CLOSED', limit: 100 }).set(bearer(sj)).expect(200)).body.data.map((t: any) => t.id)).toEqual(expect.arrayContaining([sat]));
     });
 
     it('extensions: validated; a student extension reopens that student only; the original deadline never changes', async () => {
