@@ -69,7 +69,7 @@ describe('Custom reports, table layouts and sorting (e2e)', () => {
       expect(grades).toEqual([...grades].sort());
       expect(JSON.stringify(pv)).not.toContain('788999');
       for (const bad of [
-        { ...definition, source: 'SECRETS' }, { ...definition, columns: ['fullName', 'phone'] }, { ...definition, columns: [] },
+        { ...definition, source: 'SECRETS' }, { ...definition, columns: ['fullName', 'personalAccount'] }, { ...definition, columns: [] },
         { ...definition, filters: [{ field: 'coachCourses', op: 'eq', value: 'x' }] }, { ...definition, sort: [{ field: 'subjects', dir: 'asc' }] },
         { ...definition, columns: ['grade', 'grade'] }, studentsByGrade,
       ]) expect((await status(http().post(`${R}/preview`).set(bearer(admin)).send(bad)))[0]).toBe(400);

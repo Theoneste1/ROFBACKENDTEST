@@ -207,9 +207,8 @@ describe('Custom reports: any data, protected fields, templates (e2e)', () => {
     expect(await preview({ ...tr, filters: [{ field: 'studentEmail', op: 'eq', value: 'crd.conn.s@test.local' }, { field: 'suspectedCheating', op: 'eq', value: ['NOT_ASSESSED'] }] })).toEqual([]);
     const notAssessed = await preview({ source: 'TEST_RESULTS', columns: ['suspectedCheating'], filters: [{ field: 'suspectedCheating', op: 'eq', value: ['NOT_ASSESSED'] }] });
     expect(notAssessed.every((r: unknown[]) => r[0] === 'NOT_ASSESSED')).toBe(true);
-    // The cheating note is personal data: refused for an Administrator.
-    const refused = await http().post(`${R}/preview`).set(bearer(admin)).send(tr);
-    expect([refused.status, refused.body.code]).toEqual([400, 'INVALID_REPORT']);
+    // The cheating note is personal data: an Administrator may add it too (owner 2027-01-01).
+    expect((await http().post(`${R}/preview`).set(bearer(admin)).send(tr)).status).toBe(201);
 
     // Submissions: the flags for Administrators (and coaches); a Teacher's own preview cannot add them, but a report an
     // Administrator shares with them shows them (owner 2026-12-03).
