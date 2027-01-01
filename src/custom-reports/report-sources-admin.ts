@@ -14,6 +14,7 @@ import {
 } from '../generated/prisma/enums.js';
 import { bankingSummary } from '../banking/banking-rules.js';
 import type { FieldDef, FieldType, FilterOp, SourceDef } from './report-sources.js';
+import { personNameWhere } from './report-names.js';
 import { toMarks } from '../test-management/marks.js';
 
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === 'string' ? [v] : []);
@@ -120,10 +121,14 @@ const num = (key: string, label: string, path: readonly string[], nullable = fal
 const choice = (key: string, label: string, path: readonly string[], values: readonly string[], nullable = false) => pathField({ key, label, path, type: 'enum', values, nullable });
 const yesNo = (key: string, label: string, path: readonly string[]) => pathField({ key, label, path, type: 'boolean' });
 /** A person (student, applicant, account) along `rel`: full name (sorted by last name), e-mail. */
-const personFields = (rel: string, who: string) => [
-  pathField({ key: `${rel}Name`, label: `${who} name`, path: [rel, 'lastName'], type: 'text', display: (r) => (r[rel] ? `${r[rel].firstName} ${r[rel].lastName}`.trim() : null) }),
-  text(`${rel}Email`, `${who} e-mail`, [rel, 'email']),
-];
+const personFields = (rel: string, who: string) => {
+  const name = pathField({ key: `${rel}Name`, label: `${who} name`, path: [rel, 'lastName'], type: 'text', display: (r) => (r[rel] ? `${r[rel].firstName} ${r[rel].lastName}`.trim() : null) });
+  const base = name.where!;
+  // A full name: every word in the first or last name, any order (owner 2027-01-01); empty checks as before.
+  const where = (op: FilterOp, v: unknown): object | null =>
+    op === 'contains' || op === 'eq' ? { [rel]: personNameWhere(v) } : op === 'neq' ? { NOT: { [rel]: personNameWhere(v) } } : base(op, v);
+  return [{ ...name, where }, text(`${rel}Email`, `${who} e-mail`, [rel, 'email'])];
+};
 const PERSON = { select: { firstName: true, lastName: true, email: true, role: true, school: { select: { name: true, district: true } } } };
 const admin = (d: Omit<SourceDef, 'scope'>): SourceDef => ({ ...d, scope: 'admin' });
 
@@ -137,10 +142,7 @@ const textCond = (op: FilterOp, v: unknown): object | null => {
   return op === 'eq' ? { equals: s, ...ins } : op === 'contains' ? { contains: s, ...ins } : null;
 };
 /** "contains" on a person's first or last name ("is" works as "contains": a full name never matches one column). */
-const nameCond = (op: FilterOp, v: unknown): object | null => {
-  const c = textCond(op === 'eq' ? 'contains' : op, v);
-  return c ? { OR: [{ firstName: c }, { lastName: c }] } : null;
-};
+const nameCond = (op: FilterOp, v: unknown): object | null => (op === 'contains' || op === 'eq' ? personNameWhere(v) : null);
 
 /**
  * Records connected through a to-many relation `rel` (path to it: `at`), shown as one joined list (`display`):
