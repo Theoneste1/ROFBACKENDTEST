@@ -186,16 +186,20 @@ const PUBLISHED_CAMPS = { status: 'PUBLISHED' } as const;
 const STUDENT_WITH_CAMPS = {
   select: {
     ...STUDENT.select,
-    campInvitations: { where: PUBLISHED_CAMPS, orderBy: { createdAt: 'desc' as const }, select: { response: true, camp: { select: { campName: true } } } },
+    campInvitations: { where: PUBLISHED_CAMPS, orderBy: { createdAt: 'desc' as const }, select: { response: true, camp: { select: { campName: true } }, discipline: { select: { name: true } } } },
   },
 };
-type CampRow = { student?: { campInvitations?: Array<{ response: string; camp: { campName: string } }> } | null };
+type CampInvite = { response: string; camp: { campName: string }; discipline?: { name: string } | null };
+type CampRow = { student?: { campInvitations?: CampInvite[] } | null };
+/** "December Camp 2026 - Physics": every camp shares the name, the subject tells them apart. */
+const campOf = (i: CampInvite) => (i.discipline?.name ? `${i.camp.campName} - ${i.discipline.name}` : i.camp.campName);
 const campFields = (): FieldDef[] => [
   related({ key: 'camp', label: 'Camp', at: ['student'], rel: 'campInvitations', active: PUBLISHED_CAMPS,
-    display: (r: CampRow) => joined((r.student?.campInvitations ?? []).map((i) => i.camp.campName)),
-    match: (op, v) => { const c = textCond(op, v); return c ? { camp: { campName: c } } : null; } }),
+    display: (r: CampRow) => joined((r.student?.campInvitations ?? []).map(campOf)),
+    // The camp's name or its subject ("Physics" finds the Physics camp).
+    match: (op, v) => { const c = textCond(op === 'eq' ? 'contains' : op, v); return c ? { OR: [{ camp: { campName: c } }, { discipline: { name: c } }] } : null; } }),
   related({ key: 'campAnswer', label: 'Camp answer', at: ['student'], rel: 'campInvitations', active: PUBLISHED_CAMPS,
-    display: (r: CampRow) => joined((r.student?.campInvitations ?? []).map((i) => `${i.camp.campName}: ${CAMP_ANSWER[i.response] ?? i.response}`)) }),
+    display: (r: CampRow) => joined((r.student?.campInvitations ?? []).map((i) => `${campOf(i)}: ${CAMP_ANSWER[i.response] ?? i.response}`)) }),
 ];
 /** The student's details beyond name, e-mail, school and district (each source adds those it lacks). */
 const studentDetails = () => [
