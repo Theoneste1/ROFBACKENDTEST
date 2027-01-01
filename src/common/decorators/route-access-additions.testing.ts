@@ -398,6 +398,9 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   'GET /api/v1/reports/:id/access-log  CustomReportsController.accessLog':                                       SIGNED_IN,
   // A December Camp report row's parental form or letter (owner 2026-12-26): signed in; the report and its rows decide.
   'GET /api/v1/reports/:id/camp-files/:invitationId/:kind  CustomReportsController.campFile':                    SIGNED_IN,
+  // Invite a saved report's students to a camp (owner 2027-01-01): campInvitations.select — Administrators by default.
+  'GET /api/v1/reports/:id/students  CustomReportsController.reportStudents':                                    ADMINISTRATORS,
+  'POST /api/v1/reports/:id/camp-assignments  CustomReportsController.assignToCamp':                             ADMINISTRATORS,
   'POST /api/v1/reports/:id/grants/:grantId/revoke  CustomReportsController.revokeGrant':                        SIGNED_IN,
   // Registration data (owner 2026-11-23): registrationData.manage — Super Administrators only (never grantable).
   'GET /api/v1/admin/registration-data/fields  RegistrationDataController.fields':                               SUPER_ADMIN_ONLY,
