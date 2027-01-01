@@ -246,10 +246,10 @@ describe('Test Management Phase 4 — publication, results, rankings, dashboards
       expect(await status(http().get(`${MR}/${id}`).set(bearer(ss)))).toEqual([404, 'RESULT_NOT_FOUND']);
     });
 
-    it('notifications: each student once, their school\'s teacher once (not once per student), written with the publication; no other student\'s data', async () => {
+    it('notifications: each student once, their school\'s written with the publication; only students, owner 2027-01-01 (not their teachers); no other student\'s data', async () => {
       await waitForEvents();
       const rows = await outbox('test.results.published', id);
-      expect(rows.map((r) => r.recipientUserId).sort()).toEqual([stJ, stJ2, tA].sort());
+      expect(rows.map((r) => r.recipientUserId).sort()).toEqual([stJ, stJ2].sort());
       for (const r of rows) {
         expect(r.inAppNotificationId).not.toBeNull();
         const text = JSON.stringify(r.payload);
@@ -258,13 +258,11 @@ describe('Test Management Phase 4 — publication, results, rankings, dashboards
         expect(text).not.toMatch(/totalMarks|marks|rank|Sign error/);
         expect(r.payload).toMatchObject({ testId: id, testTitle: 'Results round', subjectName: 'Mathematics' });
       }
-      expect(rows.find((r) => r.recipientUserId === tA)!.payload).toMatchObject({ audience: 'TEACHER', count: 2 });
       expect(rows.find((r) => r.recipientUserId === stJ)!.payload).toMatchObject({ audience: 'STUDENT' });
       const inApp = await p().notification.findMany({ where: { type: 'test.results.published', userId: stJ } });
       expect(inApp.map((n) => n.link)).toEqual([`/student/results/${id}`]);
-      expect((await p().notification.findFirstOrThrow({ where: { type: 'test.results.published', userId: tA } })).link).toBe(`/teacher/results/${id}`);
       // Nobody else: not the unapproved student, not another school's teacher, not the coach.
-      expect(await p().notification.count({ where: { type: 'test.results.published', userId: { in: [stS, tO, tX, c1Id] } } })).toBe(0);
+      expect(await p().notification.count({ where: { type: 'test.results.published', userId: { in: [tA, stS, tO, tX, c1Id] } } })).toBe(0);
     });
 
     it('students see only their own published result: marks per question, total, comments — never the marker, never a rank', async () => {
@@ -563,8 +561,7 @@ describe('Test Management Phase 4 — publication, results, rankings, dashboards
     // A fixed number of statements whatever the number of results (the notices are 3 statements per 1,000).
     expect(publishQueries).toBeLessThan(80);
     expect(await p().testSubmission.count({ where: { testId: id, status: 'PUBLISHED' } })).toBe(5000);
-    expect(await p().notificationOutbox.count({ where: { type: 'test.results.published', entityId: id } })).toBe(5001);   // 5,000 students + teacher.a once
-    expect((await p().notificationOutbox.findFirstOrThrow({ where: { type: 'test.results.published', entityId: id, recipientUserId: tA } })).payload).toMatchObject({ count: 5000 });
+    expect(await p().notificationOutbox.count({ where: { type: 'test.results.published', entityId: id } })).toBe(5000);   // the 5,000 students only (owner 2027-01-01)
     // Again: nothing new.
     expect((await http().post(`${R(id)}/publish`).set(bearer(admin)).send({}).expect(200)).body.replayed).toBe(true);
     expect(await p().notificationOutbox.count({ where: { type: 'test.results.published', entityId: id } })).toBe(5001);

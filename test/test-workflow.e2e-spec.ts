@@ -152,7 +152,7 @@ describe('Test Management — the complete workflow from test creation to public
     expect(pub).toMatchObject({ replayed: false, published: 2, publication: { number: 1, override: false } });
     await waitForEvents();
     const notices = await p().notificationOutbox.findMany({ where: { type: 'test.results.published', entityId: id } });
-    expect(notices.map((n) => n.recipientUserId).sort()).toEqual([stJ, stJ2, tA].sort());
+    expect(notices.map((n) => n.recipientUserId).sort()).toEqual([stJ, stJ2].sort());   // only the students (owner 2027-01-01)
   });
 
   it('7. each student sees their own marks per question, total and comments (never a rank or a marker); the teacher sees the school\'s results; Administrator and Head Coach see the rankings', async () => {

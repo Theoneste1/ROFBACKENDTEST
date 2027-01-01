@@ -44,7 +44,7 @@ import type { SubmissionStatus } from './marking-rules.js';
 import type { Actor } from './marking-store.js';
 import { UNAPPROVED_STATUSES, average, decidePublication, distributionBands, median } from './results-rules.js';
 import {
-  activeStudents, allResults, lockApproved, publishApproved, questionAverages, rankingPage, resultNotices, schoolTeachersOf,
+  activeStudents, allResults, lockApproved, publishApproved, questionAverages, rankingPage, resultNotices,
   type ResultRow,
 } from './results-store.js';
 import { TestDeadlineService } from './test-deadline.service.js';
@@ -198,15 +198,17 @@ export class TestResultsService {
     return out;
   }
 
-  /** The students of a publication and their schools' teachers, told once (same transaction, dedupe keys). */
+  /**
+   * The students of a publication, told once (same transaction, dedupe keys). Only the students (owner 2027-01-01:
+   * "only students should be notified"): their schools' teachers still see the results on their results page.
+   */
   private async notifyPublished(tx: Tx, test: { id: string; title: string; disciplineId: string }, publicationId: string, studentIds: string[]) {
-    const [subject, students, teachers] = await Promise.all([
+    const [subject, students] = await Promise.all([
       tx.discipline.findUniqueOrThrow({ where: { id: test.disciplineId }, select: { name: true } }),
       activeStudents(tx, studentIds),
-      schoolTeachersOf(tx, studentIds),
     ]);
     return this.notices.enqueueMany(tx, resultNotices(DecisionEvents.TestResultsPublished, publicationId,
-      { id: test.id, title: test.title, subjectName: subject.name }, students, teachers));
+      { id: test.id, title: test.title, subjectName: subject.name }, students, []));
   }
 
   /** Every publication of the test, newest first (who, when, override and reason, counts, how many withdrawn since). */
