@@ -96,6 +96,9 @@ const editInRegistration = () => new AppError(HttpStatus.CONFLICT, 'EDIT_IN_REGI
   'This report is a saved view of Registration data: change its filters and columns there, and the report follows.');
 const forbidden = (level: string) => new AppError(HttpStatus.FORBIDDEN, 'REPORT_ACCESS_DENIED', `You may not ${level} this report.`);
 
+/** Reports whose students may be invited to a camp (owner 2027-01-01). */
+const STUDENT_REPORT_SOURCES: readonly string[] = ['STUDENTS', 'USERS'];
+
 /** Where a person's portal opens a report (owner 2027-01-01: the link in "a report was shared with you"). */
 export function reportPathFor(role: string, reportId: string): string {
   if (role === 'ADMIN' || role === 'SUPER_ADMIN') return `/admin/custom-reports/${reportId}`;
@@ -535,6 +538,36 @@ export class CustomReportsService {
     // The access log (owner 2026-11-28): every view, by whom, which page and how many rows they could see.
     await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_VIEWED', entity: 'CustomReport', entityId: id, metadata: { name: r.name, page, total: result.meta.total } });
     return { report: { id: r.id, name: r.name }, ...result };
+  }
+
+  /**
+   * The students a saved report lists for this viewer (owner 2027-01-01: "invite the students by selecting their
+   * report"): a people report (Students, All users…) read with the same reach as its rows, students only, at most
+   * `max`. 400 REPORT_NOT_STUDENTS for a report of anything else.
+   */
+  async studentIdsOf(id: string, viewer: AuthUser, max = 5000): Promise<{ name: string; ids: string[] }> {
+    const { r, levels, schools } = await this.load(id, viewer);
+    const src = SOURCES[r.source];
+    // Only the reports of students (Students) or of everyone (All users): never Teachers or Coaches.
+    if (!src || src.model !== 'user' || !STUDENT_REPORT_SOURCES.includes(r.source)) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'REPORT_NOT_STUDENTS', 'This report does not list students. Choose a Students report (or an All users report) to invite from.');
+    }
+    const as = await this.authorityFor(r, viewer, schools);
+    const rows = await this.prisma.user.findMany({
+      where: { AND: [definitionWhere(this.definitionOf(r), await this.rowScope(as, src, levels.onlySchools, viewer)), { role: 'STUDENT' }] },
+      select: { id: true }, orderBy: { id: 'asc' }, take: max + 1,
+    });
+    if (rows.length > max) throw new AppError(HttpStatus.BAD_REQUEST, 'REPORT_TOO_LARGE', `This report lists more than ${max} students. Add a filter to the report, then try again.`);
+    return { name: r.name, ids: rows.map((x) => x.id) };
+  }
+
+  /** Invite a saved report's students to a camp (draft invitations: nothing is sent until the camp is published). */
+  async assignReportToCamp(id: string, campId: string, disciplineId: string | undefined, viewer: AuthUser) {
+    const { name, ids } = await this.studentIdsOf(id, viewer);
+    if (!ids.length) throw new AppError(HttpStatus.BAD_REQUEST, 'REPORT_HAS_NO_STUDENTS', 'This report lists no students today. Check its filters, then try again.');
+    const result = await this.campInvitations.assign(campId, disciplineId, ids, viewer);
+    await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_USED_FOR_CAMP', entity: 'CustomReport', entityId: id, metadata: { name, campId, listed: ids.length, assigned: result.assigned } });
+    return { report: { id, name }, listed: ids.length, ...result };
   }
 
   /** The rows of a saved report for a document (capped; within the viewer's scope). */

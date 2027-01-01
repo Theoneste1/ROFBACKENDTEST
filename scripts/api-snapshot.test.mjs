@@ -484,7 +484,8 @@ const GOOGLE_CONTACTS_APPLY_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-24-go
 const CONTACT_WHATSAPP_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-25-contact-whatsapp.json';
 const CAMP_REPORT_FILES_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-26-camp-report-files.json';
 const REPORT_SEARCH_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-26-report-search.json';
-const CURRENT_SNAPSHOT = REPORT_SEARCH_SNAPSHOT;
+const CAMP_FROM_REPORT_SNAPSHOT = 'docs/baseline/api-snapshot-2027-01-01-camp-from-report.json';
+const CURRENT_SNAPSHOT = CAMP_FROM_REPORT_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -3354,6 +3355,15 @@ describe('approved API contract history', () => {
     assert.deepEqual(res.breaking, []);
     assert.deepEqual(res.review, []);
     assert.deepEqual([...res.additive].sort(), ['GET /api/v1/reports/{id}/run: new optional query parameter "search"']);
+  });
+
+  test('report search -> camp invitations from a report (owner 2027-01-01): two operations and their request; nothing breaking or for review', () => {
+    for (const f of [REPORT_SEARCH_SNAPSHOT, CAMP_FROM_REPORT_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(REPORT_SEARCH_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(CAMP_FROM_REPORT_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), ['GET /api/v1/reports/{id}/students: operation added', 'POST /api/v1/reports/{id}/camp-assignments: operation added', 'schema ReportCampAssignDto: added']);
   });
 
   test('the P0-03 snapshot is the recorded historical evidence (fingerprint unchanged)', () => {

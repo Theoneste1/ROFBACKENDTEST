@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { IsOptional, IsUUID } from 'class-validator';
 import type { Response } from 'express';
 
 import { RequirePermission } from '../auth/decorators/require-permission.decorator.js';
@@ -10,6 +11,12 @@ import {
   ReportDefinitionDto, ReportExportQueryDto, ReportPageQueryDto, ReportRunQueryDto, SaveReportDto, SetReportGrantsDto,
 } from './custom-reports.dto.js';
 import { CustomReportsService } from './custom-reports.service.js';
+
+/** POST …/camp-assignments: the camp, and its subject when the camp is for every subject. */
+class ReportCampAssignDto {
+  @IsUUID() campId!: string;
+  @IsOptional() @IsUUID() disciplineId?: string;
+}
 
 /**
  * Custom reports (owner 2026-11-22). Building them: reports.build (Administrators). Using a shared report: any
@@ -46,6 +53,21 @@ export class CustomReportsController {
   @RequirePermission('reports.build')
   preview(@Body() body: ReportDefinitionDto, @Query() q: ReportPageQueryDto, @CurrentUser() user: AuthUser) {
     return this.reports.preview(body, user, q.page, q.limit);
+  }
+
+  /** How many students a saved report lists today (owner 2027-01-01: before inviting them to a camp). */
+  @Get(':id/students')
+  @RequirePermission('campInvitations.select')
+  async reportStudents(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    const { name, ids } = await this.reports.studentIdsOf(id, user);
+    return { report: { id, name }, students: ids.length };
+  }
+
+  /** Invite a saved report's students to a camp { campId, disciplineId? } — drafts; published later in Camp invitations. */
+  @Post(':id/camp-assignments')
+  @RequirePermission('campInvitations.select')
+  assignToCamp(@Param('id', ParseUUIDPipe) id: string, @Body() body: ReportCampAssignDto, @CurrentUser() user: AuthUser) {
+    return this.reports.assignReportToCamp(id, body.campId, body.disciplineId, user);
   }
 
   @Get(':id')
