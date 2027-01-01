@@ -38,7 +38,7 @@ import { PermissionService } from '../auth/permission.service.js';
 import { APP_ROLES } from '../auth/permissions.js';
 import { schoolStudentsWhere } from '../common/access/access.service.js';
 import type { AuthUser } from '../common/auth-user.js';
-import { isAdmin, isCoach, isHeadCoach, isSuperAdmin, isTeacher } from '../common/access/roles.js';
+import { isAdmin, isCoach, isHeadCoach, isSuperAdmin, isTeacher, seesPersonalData } from '../common/access/roles.js';
 import { HIDDEN_ROLE, isHiddenAccount, seesSuperAdmins, visibleUsersWhere } from '../common/access/super-admin-privacy.js';
 import { AppError } from '../common/errors/app-error.js';
 import type { Prisma, Role } from '../generated/prisma/client.js';
@@ -57,7 +57,7 @@ interface ReportTable {
   count(args: { where: object }): Promise<number>;
 }
 import {
-  cells, definitionOrder, definitionProblems, definitionWhere, FILTER_OPS, searchWhere, SOURCES, usesProtected, type ReportDefinition, type SourceDef,
+  cells, definitionOrder, definitionProblems, definitionWhere, FILTER_OPS, searchWhere, SOURCES, usesProtected, mayUseField, type ProtectedAccess, type ReportDefinition, type SourceDef,
 } from './report-sources.js';
 import type { ReportGrantDto, SaveReportDto } from './custom-reports.dto.js';
 import { cellText, documentCell, renderPdf, renderXlsx, type Cell, type ReportDocument, type SummaryGroup } from './report-documents.js';
@@ -81,6 +81,9 @@ const notFound = () => new NotFoundException('Report not found.');
 
 /** Administrators' sources whose rows are about one person, and that person's relation (Super Administrator privacy). */
 const PERSON_RELATION: Readonly<Record<string, string>> = { ACTIVITY: 'user', PROGRAMME_MEMBERS: 'user', CAMP_INVITATIONS: 'student' };
+
+/** Protected fields this viewer may use (owner 2027-01-01): all for the Super Admin, personal data for Administrators, none otherwise. */
+const protectedAccess = (u: AuthUser): ProtectedAccess => (isSuperAdmin(u) ? 'all' : seesPersonalData(u) ? 'personal' : 'none');
 
 /** A field's fixed values as offered to this viewer: the SUPER_ADMIN role only to a Super Administrator. */
 function visibleValues(values: readonly string[] | undefined, viewer: AuthUser): readonly string[] | null {
@@ -286,7 +289,7 @@ export class CustomReportsService {
         .filter((s) => (s.superAdminOnly ? superAdmin : s.scope === 'admin' ? isAdmin(viewer) : true))
         .map((s) => ({
           key: s.key, label: s.label, group: s.group, superAdminOnly: !!s.superAdminOnly,
-          fields: s.fields.filter((f) => superAdmin || !f.protected)
+          fields: s.fields.filter((f) => mayUseField(f, protectedAccess(viewer)))
             .map((f) => ({ key: f.key, label: f.label, type: f.type, values: visibleValues(f.values, viewer), filterable: !!f.where, sortable: !!f.orderBy, protected: !!f.protected })),
         })),
       operators: FILTER_OPS,
@@ -380,7 +383,7 @@ export class CustomReportsService {
       const f = src.fields.find((x) => x.key === c)!;
       // type: so a screen can show values for people (dates in Kigali time, codes as words) as the documents do.
       const label = f.staffOnly && !staff ? `${f.label} (hidden: staff only)` : f.label;
-      return { key: c, type: f.type, label: f.protected && viewer.role !== 'SUPER_ADMIN' ? `${label} (hidden: personal data)` : label };
+      return { key: c, type: f.type, label: mayUseField(f, protectedAccess(viewer)) ? label : `${label} (hidden: personal data)` };
     });
   }
 
@@ -392,11 +395,12 @@ export class CustomReportsService {
     return isAdmin(viewer) || isHeadCoach(viewer) || isCoach(viewer);
   }
 
-  /** Personal data shown (the Super Admin): recorded in the audit log, which report and which fields — never values. */
+  /** Personal data shown (Administrators): recorded in the audit log, which report and which fields — never values. */
   private async auditPersonal(d: ReportDefinition, viewer: AuthUser, reportId: string | null, what: string, as: AuthUser = viewer) {
-    if (!isSuperAdmin(as) || !usesProtected(d)) return;
+    const access = protectedAccess(as);
+    if (!usesProtected(d, access)) return;
     const src = SOURCES[d.source];
-    const fields = [...d.columns, ...d.filters.map((f) => f.field)].filter((k) => src.fields.find((f) => f.key === k)?.protected);
+    const fields = [...d.columns, ...d.filters.map((f) => f.field)].filter((k) => { const f = src.fields.find((x) => x.key === k); return !!f?.protected && mayUseField(f, access); });
     await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_PERSONAL_DATA_SHOWN', entity: 'CustomReport', entityId: reportId ?? undefined,
       metadata: { source: d.source, fields: [...new Set(fields)], what, ...(as.id !== viewer.id && { sharedBy: as.id }) } });
   }
@@ -430,7 +434,7 @@ export class CustomReportsService {
     await this.auditPersonal(d, viewer, reportId, 'view', as);
     return {
       columns: this.headers(d, as),
-      rows: rows.map((r) => this.linked(cells(d, r, isSuperAdmin(as), this.seesFlags(as)), reportId)),
+      rows: rows.map((r) => this.linked(cells(d, r, protectedAccess(as), this.seesFlags(as)), reportId)),
       meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     };
   }
@@ -579,7 +583,7 @@ export class CustomReportsService {
     if (loaded.r.source === REGISTRATION_VIEW_SOURCE) return this.exportRegistrationView(loaded.r, loaded.levels, format, viewer, res);
     const { r, d, src, raw, as } = await this.allRows(id, viewer, 'download');
     const headers = this.headers(d, as).map((h) => h.label);
-    const data = raw.map((x) => this.linked(cells(d, x, isSuperAdmin(as), this.seesFlags(as)), id));
+    const data = raw.map((x) => this.linked(cells(d, x, protectedAccess(as), this.seesFlags(as)), id));
     await this.auditPersonal(d, viewer, id, `export ${format}`, as);
     const base = `${r.name.replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'report'}-${new Date().toISOString().slice(0, 10)}`;
     await this.audit.log({ actorId: viewer.id, actorRole: viewer.role, action: 'REPORT_EXPORTED', entity: 'CustomReport', entityId: id, metadata: { name: r.name, format, rows: data.length } });

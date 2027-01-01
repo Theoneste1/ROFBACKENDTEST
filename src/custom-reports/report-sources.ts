@@ -2,7 +2,8 @@
  * Custom report sources (owner 2026-11-22): what a report may list, field by field. Every row is a user account; each
  * source fixes which accounts (students, coaches, teachers, every user) and which fields may be chosen, filtered and
  * sorted. Personal data (phone numbers, a guardian's phone, date of birth, home place, bank account numbers) are
- * PROTECTED fields (owner 2026-11-25): only the Super Admin may add them to a report, every run or download that shows
+ * PROTECTED fields (owner 2026-11-25; 2027-01-01: every Administrator may add date of birth, phone numbers and home
+ * place — bank details and parental forms stay the Super Admin's, `superAdminField`): only they may add them to a report, every run or download that shows
  * them is recorded in the audit log, and anyone else who runs a shared report sees them blank. Bank details (owner
  * 2026-11-30: "teachers with their names, bank names, bank account number … shareable"): account name, bank and the FULL
  * account number, so the Super Admin's Excel / PDF can be used and shared. Passwords and tokens are a field of no source.
@@ -82,8 +83,10 @@ export interface FieldDef {
   where?: (op: FilterOp, v: unknown) => object | null;
   /** Sort: absent: not sortable. */
   orderBy?: (dir: 'asc' | 'desc') => object[];
-  /** Personal data: only the Super Admin may add it; blank for anyone else (see the file header). */
+  /** Personal data: only Administrators may add it; blank for anyone else (see the file header). */
   protected?: boolean;
+  /** A protected field for the Super Admin only (bank details, parental forms). */
+  superAdminField?: boolean;
   /** Staff decisions (Suspected to Cheat / Coming to Camp): blank for anyone but Administrators, Head Coaches and Coaches. */
   staffOnly?: boolean;
 }
@@ -250,7 +253,7 @@ function teacherSchoolWhere(op: FilterOp, school: Record<string, object | null>)
 
 /** A bank detail of the row (protected; the Super Admin only). */
 const bank = (key: string, label: string, column: keyof NonNullable<Row['bankDetails']>): FieldDef => ({
-  key, label, type: 'text', protected: true, value: (r: Row) => r.bankDetails?.[column] || null,
+  key, label, type: 'text', protected: true, superAdminField: true, value: (r: Row) => r.bankDetails?.[column] || null,
   where: (op, v) => {
     const s = String(v ?? '');
     switch (op) {
@@ -523,6 +526,15 @@ export interface ReportDefinition {
  * Problems of a report definition (empty: valid): known source, its fields only, filterable / sortable ones. With the
  * author's role: a source for Administrators only, and protected fields only for the Super Admin.
  */
+/**
+ * Which protected fields a viewer may use: 'all' (the Super Admin), 'personal' (Administrators, owner 2027-01-01: date of
+ * birth, phone numbers, home place — not bank details or parental forms) or 'none' (anyone else).
+ */
+export type ProtectedAccess = 'all' | 'personal' | 'none';
+export const mayUseField = (f: FieldDef, access: ProtectedAccess): boolean =>
+  !f.protected || access === 'all' || (access === 'personal' && !f.superAdminField);
+const accessOfRole = (role: string | undefined): ProtectedAccess => (role === 'SUPER_ADMIN' ? 'all' : role === 'ADMIN' ? 'personal' : 'none');
+
 export function definitionProblems(d: ReportDefinition, role?: string): string[] {
   const src = SOURCES[d.source];
   if (!src) return [`unknown source ${d.source}`];
@@ -532,7 +544,11 @@ export function definitionProblems(d: ReportDefinition, role?: string): string[]
     if (src.superAdminOnly && role !== 'SUPER_ADMIN') out.push(`${src.label}: only the Super Admin can use this data`);
     else if (src.scope === 'admin' && role !== 'ADMIN' && role !== 'SUPER_ADMIN') out.push(`${src.label}: only Administrators can use this data`);
     const used = new Set([...d.columns, ...d.filters.map((f) => f.field), ...d.sort.map((s) => s.field)]);
-    if (role !== 'SUPER_ADMIN') for (const k of used) if (field(k)?.protected) out.push(`${field(k)!.label}: only the Super Admin can add personal data`);
+    const access = accessOfRole(role);
+    for (const k of used) {
+      const f = field(k);
+      if (f && !mayUseField(f, access)) out.push(`${f.label}: ${f.superAdminField ? 'only the Super Admin can add this data' : 'only Administrators can add personal data'}`);
+    }
   }
   if (!d.columns.length) out.push('choose at least one column');
   for (const c of d.columns) if (!field(c)) out.push(`unknown column ${c}`);
@@ -597,23 +613,22 @@ export function definitionOrder(d: ReportDefinition): object[] {
   return [...(by.length ? by : src.defaultOrder), { [src.idField ?? 'id']: 'asc' }];
 }
 
-/** Whether the definition shows protected (personal) fields: columns, filters or sort. */
-export function usesProtected(d: ReportDefinition): boolean {
+/** Whether the definition shows protected (personal) fields this access may see: columns, filters or sort. */
+export function usesProtected(d: ReportDefinition, access: ProtectedAccess = 'all'): boolean {
   const src = SOURCES[d.source];
   const keys = [...d.columns, ...d.filters.map((f) => f.field), ...d.sort.map((s) => s.field)];
-  return keys.some((k) => src?.fields.find((f) => f.key === k)?.protected);
+  return keys.some((k) => { const f = src?.fields.find((x) => x.key === k); return !!f?.protected && mayUseField(f, access); });
 }
 
 /**
- * A row's cells for the chosen columns (dates as ISO text). `showProtected` false (anyone but the Super Admin): the
- * protected columns are blank; `showStaff` false (anyone but Administrators, Head Coaches and Coaches): the staff-only ones too.
+ * A row's cells for the chosen columns (dates as ISO text). The protected columns this `access` may not use are blank; `showStaff` false (anyone but Administrators, Head Coaches and Coaches): the staff-only ones too.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each source reads its own table's row
-export function cells(d: ReportDefinition, r: any, showProtected = false, showStaff = false): Array<string | number | boolean | null> {
+export function cells(d: ReportDefinition, r: any, access: ProtectedAccess = 'none', showStaff = false): Array<string | number | boolean | null> {
   const src = SOURCES[d.source];
   return d.columns.map((c) => {
     const f = src.fields.find((x) => x.key === c)!;
-    if ((f.protected && !showProtected) || (f.staffOnly && !showStaff)) return null;
+    if (!mayUseField(f, access) || (f.staffOnly && !showStaff)) return null;
     const v = f.value(r);
     return v instanceof Date ? v.toISOString() : v;
   });

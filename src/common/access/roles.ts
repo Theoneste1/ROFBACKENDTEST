@@ -25,6 +25,11 @@ type Caller = { role: string };
 export const isAdmin   = (u: Caller): boolean => u.role === 'ADMIN' || u.role === 'SUPER_ADMIN';
 /** Only the Super Administrator (P1-08): managing ADMIN / SUPER_ADMIN accounts, step-up promotion. */
 export const isSuperAdmin = (u: Caller): boolean => u.role === 'SUPER_ADMIN';
+/**
+ * Report personal data (owner 2027-01-01: "add all so I can use them in my reports"): date of birth, phone numbers and
+ * home place in custom reports — every Administrator (bank details and parental forms stay the Super Admin's).
+ */
+export const seesPersonalData = (u: Caller): boolean => u.role === 'ADMIN' || u.role === 'SUPER_ADMIN';
 export const isCoach   = (u: Caller): boolean => u.role === 'MENTOR';
 export const isStudent = (u: Caller): boolean => u.role === 'STUDENT';
 /** Teacher (P1-11): school-scoped views; further capabilities only by individual delegation. */
