@@ -48,14 +48,16 @@ describe('Custom reports, table layouts and sorting (e2e)', () => {
   describe('reports', () => {
     let reportId: string;
 
-    it('the catalogue: an Administrator sees the people and Administrators\' sources (no banking), no personal field; builders only', async () => {
+    it('the catalogue: an Administrator sees the people and Administrators\' sources (no banking), personal fields marked protected (owner 2027-01-01), no bank field; builders only', async () => {
       const cat = (await http().get(`${R}/sources`).set(bearer(admin)).expect(200)).body;
       expect(cat.sources.map((s: any) => s.key).slice(0, 4)).toEqual(['STUDENTS', 'COACHES', 'TEACHERS', 'USERS']);
       expect(cat.sources.map((s: any) => s.key)).toEqual(expect.arrayContaining(['SCHOOLS', 'TEST_RESULTS', 'ASSIGNMENT_GRADES', 'ENROLMENTS', 'TEACHER_APPLICATIONS', 'COACH_APPLICATIONS', 'SUBSCRIBERS']));
       expect(cat.sources.map((s: any) => s.key)).not.toContain('BANKING');
       const keys = cat.sources.flatMap((s: any) => s.fields.map((f: any) => f.key));
-      for (const k of ['phone', 'guardianPhone', 'dateOfBirth', 'homeLocation', 'homeSector', 'passwordHash', 'personalAccount', 'schoolAccount']) expect(keys).not.toContain(k);
-      expect(cat.sources.flatMap((s: any) => s.fields).every((f: any) => f.protected === false)).toBe(true);
+      for (const k of ['phone', 'guardianPhone', 'dateOfBirth', 'homeSector']) expect(keys).toContain(k);
+      for (const k of ['homeLocation', 'passwordHash', 'personalAccount', 'schoolAccount', 'parentalFormFile']) expect(keys).not.toContain(k);
+      const students = cat.sources.find((s: any) => s.key === 'STUDENTS').fields;
+      expect(students.filter((f: any) => f.protected).map((f: any) => f.key).sort()).toEqual(['dateOfBirth', 'guardianPhone', 'homeDistrict', 'homeProvince', 'homeSector', 'phone']);
       for (const token of [coach, student, teacher, hc]) expect((await http().get(`${R}/sources`).set(bearer(token))).status).toBe(403);
     });
 

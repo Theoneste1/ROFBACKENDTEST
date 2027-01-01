@@ -59,7 +59,7 @@ const invitationLetter: FieldDef = {
 
 /** The uploaded parental form as a link (owner 2026-12-26: "on the report, I want also to access the file uploaded"). */
 const parentalFormFile: FieldDef = {
-  key: 'parentalFormFile', label: 'Parental form (file)', type: 'text', protected: true,
+  key: 'parentalFormFile', label: 'Parental form (file)', type: 'text', protected: true, superAdminField: true,
   value: (r) => (r.consentFileId ? parentalFormLink(r.id) : null),
   where: (op: FilterOp) => (op === 'isEmpty' ? { consentFileId: null } : op === 'isNotEmpty' ? { consentFileId: { not: null } } : null),
 };
