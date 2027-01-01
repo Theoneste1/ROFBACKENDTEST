@@ -177,6 +177,30 @@ const STUDENT = {
     school: { select: { name: true, code: true, province: true, district: true, sector: true } },
   },
 };
+/**
+ * A test result's camp (owner 2027-01-01: "the list of all campers and their final marks, and the camp they attended"):
+ * the student's published camp invitations — the camp and the student's answer.
+ */
+const CAMP_ANSWER: Record<string, string> = { PENDING: 'No answer yet', ATTENDING: 'Coming', DECLINED: 'Not coming' };
+const PUBLISHED_CAMPS = { status: 'PUBLISHED' } as const;
+const STUDENT_WITH_CAMPS = {
+  select: {
+    ...STUDENT.select,
+    campInvitations: { where: PUBLISHED_CAMPS, orderBy: { createdAt: 'desc' as const }, select: { response: true, camp: { select: { campName: true } }, discipline: { select: { name: true } } } },
+  },
+};
+type CampInvite = { response: string; camp: { campName: string }; discipline?: { name: string } | null };
+type CampRow = { student?: { campInvitations?: CampInvite[] } | null };
+/** "December Camp 2026 - Physics": every camp shares the name, the subject tells them apart. */
+const campOf = (i: CampInvite) => (i.discipline?.name ? `${i.camp.campName} - ${i.discipline.name}` : i.camp.campName);
+const campFields = (): FieldDef[] => [
+  related({ key: 'camp', label: 'Camp', at: ['student'], rel: 'campInvitations', active: PUBLISHED_CAMPS,
+    display: (r: CampRow) => joined((r.student?.campInvitations ?? []).map(campOf)),
+    // The camp's name or its subject ("Physics" finds the Physics camp).
+    match: (op, v) => { const c = textCond(op === 'eq' ? 'contains' : op, v); return c ? { OR: [{ camp: { campName: c } }, { discipline: { name: c } }] } : null; } }),
+  related({ key: 'campAnswer', label: 'Camp answer', at: ['student'], rel: 'campInvitations', active: PUBLISHED_CAMPS,
+    display: (r: CampRow) => joined((r.student?.campInvitations ?? []).map((i) => `${campOf(i)}: ${CAMP_ANSWER[i.response] ?? i.response}`)) }),
+];
 /** The student's details beyond name, e-mail, school and district (each source adds those it lacks). */
 const studentDetails = () => [
   text('studentUsername', 'Student username', ['student', 'username']),
@@ -371,7 +395,7 @@ export const ADMIN_SOURCES: Readonly<Record<string, SourceDef>> = {
     select: {
       id: true, status: true, level: true, firstSubmittedAt: true, lastSubmittedAt: true, publishedAt: true, versionCount: true,
       test: { select: { title: true, division: true, maxMarks: true, opensAt: true, closesAt: true, discipline: { select: { name: true } } } },
-      student: STUDENT, finalMarking: { select: { totalMarks: true, approvedAt: true } }, flags: FLAGS_SELECT,
+      student: STUDENT_WITH_CAMPS, finalMarking: { select: { totalMarks: true, approvedAt: true } }, flags: FLAGS_SELECT,
       _count: { select: { corrections: true } },
     },
     defaultOrder: [{ lastSubmittedAt: { sort: 'desc', nulls: 'last' } }],
@@ -379,6 +403,7 @@ export const ADMIN_SOURCES: Readonly<Record<string, SourceDef>> = {
       ...personFields('student', 'Student'), text('studentSchool', 'School', ['student', 'school', 'name'], false, 2),
       text('studentDistrict', 'School district', ['student', 'school', 'district'], true, 2), ...studentDetails(),
       text('test', 'Test', ['test', 'title']), text('subject', 'Subject', ['test', 'discipline', 'name']), text('division', 'Division', ['test', 'division']),
+      ...campFields(),
       date('testOpensAt', 'Test opens', ['test', 'opensAt']), date('testClosesAt', 'Test closes', ['test', 'closesAt']),
       text('level', 'Level', ['level'], true), choice('status', 'Status', ['status'], vals(TestSubmissionStatus)),
       pathField({ key: 'marks', label: 'Marks', path: ['finalMarking', 'totalMarks'], type: 'number', nullable: true, via: 1, display: (r) => toMarks(r.finalMarking?.totalMarks) }),   // numeric(7,2): a number, not a Decimal
