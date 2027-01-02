@@ -196,7 +196,7 @@ describe('route declarations (P1-02 §5)', () => {
       'users.bulkManage': 14, 'users.export': 1,   // bulk user operations (2026-11-17); + 8 generic bulk routes (2026-11-19)
       'courses.complete': 1, 'resources.manage': 9, 'courses.manage': 4,
       'discussions.moderate': 8, 'divisions.manage': 5, 'email.bulkSend': 33, 'emails.sendPredefined': 10, 'emails.sendToGroups': 2, 'mentorRequests.decide': 5,
-      'settings.manage': 7, 'users.view': 3, 'submissions.submit': 1, 'submissions.distribute': 5, 'results.approve': 4,
+      'settings.manage': 11, 'users.view': 3, 'submissions.submit': 1, 'submissions.distribute': 5, 'results.approve': 4,
       'results.publish': 3, 'reviews.grade': 7, 'submissions.viewOwn': 4, 'analytics.course': 1,
       // P1-09: individual overrides (new routes, listed in route-access-additions.testing.ts)
       'permissions.manageOverrides': 3, 'permissions.view': 2,
