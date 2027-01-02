@@ -478,6 +478,42 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/gallery",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Gallery"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/gallery",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Gallery"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/gallery/{id}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Gallery"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/gallery/{id}",
+    "roles": [
+      "ADMIN",
+      "SUPER_ADMIN"
+    ],
+    "tag": "Admin · Gallery"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/google-workspace",
     "roles": [
       "SUPER_ADMIN"
@@ -6870,6 +6906,22 @@
   {
     "method": "POST",
     "path": "/api/v1/public/contact",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "Public site"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/gallery",
+    "roles": [
+      "PUBLIC"
+    ],
+    "tag": "Public site"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/gallery/{id}/photo",
     "roles": [
       "PUBLIC"
     ],

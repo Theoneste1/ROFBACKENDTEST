@@ -23898,6 +23898,233 @@
         "description": "**Access:** SUPER_ADMIN"
       }
     },
+    "/api/v1/public/gallery": {
+      "get": {
+        "operationId": "PublicGalleryController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every Gallery photo, by year (newest first). No sign-in.",
+        "tags": [
+          "Public site"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
+    "/api/v1/public/gallery/{id}/photo": {
+      "get": {
+        "operationId": "PublicGalleryController_photo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A Gallery photo's image. No sign-in.",
+        "tags": [
+          "Public site"
+        ],
+        "x-roles": [
+          "PUBLIC"
+        ],
+        "description": "**Access:** Public (no token)",
+        "security": []
+      }
+    },
+    "/api/v1/admin/gallery": {
+      "get": {
+        "operationId": "AdminGalleryController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every photo with its order and dates (settings.manage: Administrators).",
+        "tags": [
+          "Admin · Gallery"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manage",
+        "description": "**Access:** permission `settings.manage` (ADMIN, SUPER_ADMIN)"
+      },
+      "post": {
+        "operationId": "AdminGalleryController_add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGalleryPhotoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a photo (JPEG, PNG or WebP, at most 10 MB) with its title, year, place and caption.",
+        "tags": [
+          "Admin · Gallery"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manage",
+        "description": "**Access:** permission `settings.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
+    "/api/v1/admin/gallery/{id}": {
+      "patch": {
+        "operationId": "AdminGalleryController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGalleryPhotoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change a photo's title, year, place, caption or order.",
+        "tags": [
+          "Admin · Gallery"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manage",
+        "description": "**Access:** permission `settings.manage` (ADMIN, SUPER_ADMIN)"
+      },
+      "delete": {
+        "operationId": "AdminGalleryController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove a photo from the Gallery.",
+        "tags": [
+          "Admin · Gallery"
+        ],
+        "x-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-permission": "settings.manage",
+        "description": "**Access:** permission `settings.manage` (ADMIN, SUPER_ADMIN)"
+      }
+    },
     "/api/v1/admin/registration-data/fields": {
       "get": {
         "operationId": "RegistrationDataController_fields",
@@ -76648,6 +76875,67 @@
         "required": [
           "content"
         ]
+      },
+      "CreateGalleryPhotoDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "year": {
+            "type": "number",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "sortOrder": {
+            "type": "number",
+            "description": "Lower first within its year (default 0).",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "title",
+          "year"
+        ]
+      },
+      "UpdateGalleryPhotoDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "year": {
+            "type": "number",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "sortOrder": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        }
       },
       "RegistrationSortDto": {
         "type": "object",
