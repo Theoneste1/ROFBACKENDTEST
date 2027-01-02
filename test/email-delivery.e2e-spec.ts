@@ -236,11 +236,21 @@ describe('E-mail delivery through Resend (e2e)', () => {
     expect(bySchool.body.totalRecipients).toBe(3);
     const all = await send('all', { recipientMode: 'ALL' }).expect(201);
     expect(all.body.totalRecipients).toBe(await ctx.prisma.user.count({ where: { isActive: true, isApproved: true } }));
+    // An e-mail group (owner 2027-01-02): its LMS members at their account address, typed addresses as they are, each once.
+    const group = await ctx.prisma.emailGroup.create({ data: { name: 'December campers', nameKey: 'december campers', members: { create: [
+      { email: 'student.j2@test.local', memberKey: 'student.j2@test.local', userId: ctx.ids.studentJunior2 },
+      { email: 'mentor.s@test.local', memberKey: 'mentor.s@test.local', userId: ctx.ids.mentorSenior },
+      { email: 'Parent.Outside@example.org', memberKey: 'parent.outside@example.org' },
+    ] } } });
+    const byGroup = await send('group', { recipientMode: 'GROUP', recipientGroupId: group.id }).expect(201);
+    expect(byGroup.body.totalRecipients).toBe(3);
+    await send('group-missing', { recipientMode: 'GROUP' }).expect(400);
 
     await drain();
     expect(inbox.filter((m) => m.subject.endsWith('Bulk explicit')).flatMap((m) => m.to).sort())
       .toEqual(['mentor.s@test.local', 'student.j2@test.local']);
     expect(inbox.filter((m) => m.subject.endsWith('Bulk role')).length).toBe(3);
+    expect(inbox.filter((m) => m.subject.endsWith('Bulk group')).flatMap((m) => m.to).sort()).toEqual(['Parent.Outside@example.org', 'mentor.s@test.local', 'student.j2@test.local']);
     // Each person is greeted by first name (owner 2026-11-27), in the text and the HTML.
     for (const [to, id] of [['mentor.s@test.local', ctx.ids.mentorSenior], ['student.j2@test.local', ctx.ids.studentJunior2]] as const) {
       const first = (await ctx.prisma.user.findUniqueOrThrow({ where: { id } })).firstName;
