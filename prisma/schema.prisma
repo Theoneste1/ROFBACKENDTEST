@@ -408,6 +408,8 @@ enum FilePurpose {
   GROUP_PICTURE
   /// Communication Groups (owner 2026-12-13): a document or picture shared in a group's discussion (members only).
   GROUP_ATTACHMENT
+  /// The Gallery (owner 2027-01-02): a photo on the public Gallery page (JPEG, PNG or WebP, at most 10 MB; public).
+  GALLERY_PHOTO
 }
 
 /// Notification categories. Users may opt out of e-mail per category
@@ -678,6 +680,7 @@ model User {
   googleContactsRuns                GoogleContactsRun[]             @relation("GoogleContactsRunStartedBy")
   googleContactsChoices             GoogleContactsProposal[]        @relation("GoogleContactsProposalChosenBy")
   googleContactsSkips               GoogleContactsSkip[]            @relation("GoogleContactsSkipCreatedBy")
+  galleryPhotosAdded GalleryPhoto[] @relation("GalleryPhotoCreatedBy")
 }
 
 model RefreshToken {
@@ -1604,6 +1607,8 @@ model FileObject {
   @@index([purpose])
   @@index([createdAt])
   @@index([uploadedById])
+  /// The Gallery photo this file is (owner 2027-01-02).
+  galleryPhotoOf GalleryPhoto?
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -5711,4 +5716,24 @@ model GoogleContactsSkip {
   createdAt   DateTime @default(now())
 
   @@unique([phone, schoolKey, label, fullName])
+}
+
+/// The Gallery (owner 2027-01-02): a photo of ROF camps, Olympiad rounds and workshops on the public Gallery page, with
+/// its title, year, place and caption. Administrators add, change, order and remove them (settings.manage).
+model GalleryPhoto {
+  id          String     @id @default(uuid())
+  fileId      String     @unique
+  file        FileObject @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  title       String
+  year        Int
+  place       String?
+  caption     String?
+  /// Lower first within its year.
+  sortOrder   Int        @default(0)
+  createdById String?
+  createdBy   User?      @relation("GalleryPhotoCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([year, sortOrder])
 }

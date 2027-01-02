@@ -358,6 +358,8 @@ export const FEATURES = {
    * show (GET /public/camp-list/pictures/:id), for the public website's Competitions → Camp menu.
    */
   publicCampList: 'always',
+  /** The Gallery (owner 2027-01-02): GET /public/gallery and its photos (no sign-in); Administrators manage it (/admin/gallery). */
+  gallery: 'always',
   /**
    * December Camp management (owner 2026-12-11): camps (optionally one subject's), assignments (draft invitations),
    * review and background publication (/admin/camp-invitations/{assignments,review,publish,publications,dashboard,…}),

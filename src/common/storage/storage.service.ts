@@ -248,6 +248,7 @@ export class StorageService implements OnModuleInit {
         campConsentFormOf:          { is: null },   // a camper's signed parental release form
         communicationGroupPictureOf:  { is: null },   // a communication group's picture
         communicationGroupAttachment: { is: null },   // a file shared in a group's discussion
+        galleryPhotoOf:               { is: null },   // a photo on the public Gallery page (owner 2027-01-02)
       },
       select: { id: true, storageKey: true },
       take:   500,

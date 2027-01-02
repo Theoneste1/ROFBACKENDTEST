@@ -17,7 +17,7 @@ admits exactly the roles it names; a permission route admits the roles holding t
 | Administrators manage the workflow but cannot grade or write academic feedback | mark / review endpoints are MENTOR-only |
 | Unpublished, hidden or other people's records answer 404 (not 403), so their existence is not revealed | everywhere |
 
-Totals: 818 endpoints — 44 public, 391 administrator-only (Admin and / or Super Admin).
+Totals: 824 endpoints — 46 public, 395 administrator-only (Admin and / or Super Admin).
 
 ## Academic years
 
@@ -134,6 +134,15 @@ Totals: 818 endpoints — 44 public, 391 administrator-only (Admin and / or Supe
 | PATCH | `/api/v1/admin/forms/{key}/availability` |  |  |  |  |  | ✓ | ✓ |
 | GET | `/api/v1/admin/forms/{key}/history` |  |  |  |  |  | ✓ | ✓ |
 | PATCH | `/api/v1/admin/forms/{key}/messages` |  |  |  |  |  | ✓ | ✓ |
+
+## Admin · Gallery
+
+| Method | Path | Public | Student | Teacher | Coach (MENTOR) | Head Coach | Admin | Super Admin |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| GET | `/api/v1/admin/gallery` |  |  |  |  |  | ✓ | ✓ |
+| POST | `/api/v1/admin/gallery` |  |  |  |  |  | ✓ | ✓ |
+| PATCH | `/api/v1/admin/gallery/{id}` |  |  |  |  |  | ✓ | ✓ |
+| DELETE | `/api/v1/admin/gallery/{id}` |  |  |  |  |  | ✓ | ✓ |
 
 ## Admin · Google Workspace
 
@@ -1018,6 +1027,8 @@ Totals: 818 endpoints — 44 public, 391 administrator-only (Admin and / or Supe
 | GET | `/api/v1/public/camp-list` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/public/camp-list/pictures/{id}` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | POST | `/api/v1/public/contact` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/public/gallery` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/v1/public/gallery/{id}/photo` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/v1/public/statistics` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | POST | `/api/v1/public/subscribe` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | POST | `/api/v1/public/unsubscribe` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

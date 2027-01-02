@@ -802,4 +802,11 @@ export const ADDED_SINCE_BASELINE: Readonly<Record<string, AddedRouteDecisions>>
   // The public December Camp list (owner 2026-12-22): no sign-in.
   'GET /api/v1/public/camp-list  PublicCampListController.list':                     PUBLIC,
   'GET /api/v1/public/camp-list/pictures/:id  PublicCampListController.picture':     PUBLIC,
+  // The Gallery (owner 2027-01-02): the photos and their images for everyone; Administrators manage them (settings.manage).
+  'GET /api/v1/public/gallery  PublicGalleryController.list':                         PUBLIC,
+  'GET /api/v1/public/gallery/:id/photo  PublicGalleryController.photo':              PUBLIC,
+  'GET /api/v1/admin/gallery  AdminGalleryController.list':                           ADMINISTRATORS,
+  'POST /api/v1/admin/gallery  AdminGalleryController.add':                           ADMINISTRATORS,
+  'PATCH /api/v1/admin/gallery/:id  AdminGalleryController.update':                   ADMINISTRATORS,
+  'DELETE /api/v1/admin/gallery/:id  AdminGalleryController.remove':                  ADMINISTRATORS,
 };
