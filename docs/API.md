@@ -736,11 +736,12 @@ Body (JSON):
 |---|---|:-:|---|
 | `attachmentIds` | string[] |  | Documents to attach (owner 2026-12-23): ids from POST /admin/email/attachments, uploaded by the sender. At most 5; PDF, Word, PowerPoint or pictures, 10 MB each (the e-mail attachment rules). |
 | `idempotencyKey` | string | ✓ | Idempotency key supplied by the caller. Re-submitting the same key returns the existing job rather than dispatching duplicate messages. Use a UUID or a stable hash. |
-| `recipientMode` | EXPLICIT \| ROLE \| DIVISION \| SCHOOL \| ALL | ✓ |  |
+| `recipientMode` | EXPLICIT \| ROLE \| DIVISION \| SCHOOL \| ALL \| GROUP | ✓ |  |
 | `recipientUserIds` | string[] |  | Required when recipientMode is EXPLICIT. Maximum 500 recipients per request. |
 | `recipientRole` | string |  | Required when recipientMode is ROLE. Valid values: EMAIL_RECIPIENT_ROLES (every role but the Super Administrator). |
 | `recipientDivisionId` | string (uuid) |  | Required when recipientMode is DIVISION. |
 | `recipientSchoolId` | string (uuid) |  | Required when recipientMode is SCHOOL. |
+| `recipientGroupId` | string (uuid) |  | Required when recipientMode is GROUP: one of the e-mail groups (Predefined e-mails → Groups). |
 | `subject` | string | ✓ |  |
 | `body` | string | ✓ | Plain-text message body. HTML is intentionally not supported to reduce XSS risk and simplify the implementation. Add HTML support here when needed. |
 

@@ -485,7 +485,8 @@ const CONTACT_WHATSAPP_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-25-contact
 const CAMP_REPORT_FILES_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-26-camp-report-files.json';
 const REPORT_SEARCH_SNAPSHOT = 'docs/baseline/api-snapshot-2026-12-26-report-search.json';
 const CAMP_FROM_REPORT_SNAPSHOT = 'docs/baseline/api-snapshot-2027-01-01-camp-from-report.json';
-const CURRENT_SNAPSHOT = CAMP_FROM_REPORT_SNAPSHOT;
+const EMAIL_TO_GROUP_SNAPSHOT = 'docs/baseline/api-snapshot-2027-01-02-email-to-group.json';
+const CURRENT_SNAPSHOT = EMAIL_TO_GROUP_SNAPSHOT;
 /** Bulk user operations (2026-11-17): preview, execute, progress, items, list, cancel, export. Additive only; after account states. */
 const BULK_OPERATIONS_ADDITIONS = [
   'GET /api/v1/admin/users/bulk/{id}/items: operation added',
@@ -3364,6 +3365,15 @@ describe('approved API contract history', () => {
     assert.deepEqual(res.breaking, []);
     assert.deepEqual(res.review, []);
     assert.deepEqual([...res.additive].sort(), ['GET /api/v1/reports/{id}/students: operation added', 'POST /api/v1/reports/{id}/camp-assignments: operation added', 'schema ReportCampAssignDto: added']);
+  });
+
+  test('camp from a report -> e-mail to a group (owner 2027-01-02): the GROUP recipient mode and its group; nothing breaking or for review', () => {
+    for (const f of [CAMP_FROM_REPORT_SNAPSHOT, EMAIL_TO_GROUP_SNAPSHOT]) assert.ok(existsSync(f), `${f} is missing`);
+    const res = compare(JSON.parse(readFileSync(CAMP_FROM_REPORT_SNAPSHOT, 'utf8')), JSON.parse(readFileSync(EMAIL_TO_GROUP_SNAPSHOT, 'utf8')));
+    assert.equal(res.versionMismatch, false);
+    assert.deepEqual(res.breaking, []);
+    assert.deepEqual(res.review, []);
+    assert.deepEqual([...res.additive].sort(), ['POST /api/v1/admin/email/send › request application/json.recipientGroupId: new optional field', 'POST /api/v1/admin/email/send › request application/json.recipientMode: enum values added: GROUP']);
   });
 
   test('the P0-03 snapshot is the recorded historical evidence (fingerprint unchanged)', () => {

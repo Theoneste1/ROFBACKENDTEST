@@ -26,6 +26,8 @@ export enum RecipientMode {
   DIVISION = 'DIVISION',
   SCHOOL   = 'SCHOOL',
   ALL      = 'ALL',
+  /** An e-mail group (owner 2027-01-02: "in the e-mail, add the group too"): its members, LMS accounts and typed addresses. */
+  GROUP    = 'GROUP',
 }
 
 /**
@@ -93,6 +95,13 @@ export class SendEmailDto {
   @ValidateIf((o) => o.recipientMode === RecipientMode.SCHOOL)
   @IsUUID()
   recipientSchoolId?: string;
+
+  /**
+   * Required when recipientMode is GROUP: one of the e-mail groups (Predefined e-mails → Groups).
+   */
+  @ValidateIf((o) => o.recipientMode === RecipientMode.GROUP)
+  @IsUUID()
+  recipientGroupId?: string;
 
   @IsString()
   @Length(2, 200)

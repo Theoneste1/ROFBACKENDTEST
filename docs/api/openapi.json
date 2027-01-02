@@ -75704,7 +75704,8 @@
               "ROLE",
               "DIVISION",
               "SCHOOL",
-              "ALL"
+              "ALL",
+              "GROUP"
             ]
           },
           "recipientUserIds": {
@@ -75729,6 +75730,11 @@
           "recipientSchoolId": {
             "type": "string",
             "description": "Required when recipientMode is SCHOOL.",
+            "format": "uuid"
+          },
+          "recipientGroupId": {
+            "type": "string",
+            "description": "Required when recipientMode is GROUP: one of the e-mail groups (Predefined e-mails → Groups).",
             "format": "uuid"
           },
           "subject": {

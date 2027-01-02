@@ -355,7 +355,7 @@ export class EmailService {
   }
 
   /** Recipients the caller may address: a Super Administrator never for anyone else (an id of one is "not found"). */
-  private async resolveRecipients(dto: SendEmailDto, caller: CallerCtx): Promise<Array<{ email: string; id: string }>> {
+  private async resolveRecipients(dto: SendEmailDto, caller: CallerCtx): Promise<Array<{ email: string; id: string | null }>> {
     const select = { id: true, email: true };
     const REACHABLE: Prisma.UserWhereInput = { ...REACHABLE_ACCOUNTS, AND: [visibleUsersWhere(caller)] };
 
@@ -405,6 +405,26 @@ export class EmailService {
 
       case RecipientMode.ALL:
         return this.prisma.user.findMany({ where: REACHABLE, select });
+
+      case RecipientMode.GROUP: {
+        // An e-mail group (owner 2027-01-02): members with an LMS account get it at their account's address while the
+        // account is reachable (active, visible); typed addresses as they are. Each address once.
+        const group = await this.prisma.emailGroup.findUnique({
+          where: { id: dto.recipientGroupId! },
+          select: { members: { select: { email: true, userId: true } } },
+        });
+        if (!group) throw new NotFoundException('E-mail group not found. Reload the page and choose it again.');
+        const ids = group.members.flatMap((m) => (m.userId ? [m.userId] : []));
+        const users = ids.length ? await this.prisma.user.findMany({ where: { id: { in: ids }, ...REACHABLE }, select }) : [];
+        const out = new Map<string, { email: string; id: string | null }>();
+        for (const u of users) if (u.email) out.set(u.email.trim().toLowerCase(), { email: u.email, id: u.id });
+        for (const m of group.members) {
+          if (m.userId) continue;
+          const key = m.email.trim().toLowerCase();
+          if (key && !out.has(key)) out.set(key, { email: m.email.trim(), id: null });
+        }
+        return [...out.values()];
+      }
 
       default:
         return [];
